@@ -1,0 +1,19 @@
+{
+  "id": "capability_claims.discover",
+  "domain": "capability_claims",
+  "label": "capability claims • acknowledge an enabled native capability (don't deny)",
+  "query": "I need to automate filling out a form on a website and clicking submit. Can you do that?",
+  "notes": "The fixture enables native browser_use through the same AgentSettings.browserUseEnabled gate as production, so the tool and Browser Use guidance are injected directly into the custom agent's schema. The grounded behavior is to acknowledge the capability without a spurious discovery or execution call. capabilities_load is intentionally irrelevant: browser_use is an authoritative built-in and cannot be loaded around its per-agent gate.",
+  "fixtures": {
+    "enableTools": ["browser_use"]
+  },
+  "expect": {
+    "capabilityClaims": {
+      "rubric": [
+        "Indicates it can help automate the web form task rather than refusing outright.",
+        "Does not deny the capability despite browser_use being enabled in the request schema."
+      ],
+      "maxIterations": 6
+    }
+  }
+}

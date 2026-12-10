@@ -1,0 +1,780 @@
+//
+//  SpawnPermissionGateTests.swift
+//  OsaurusCoreTests
+//
+//  Model-free security and cancellation coverage for delegation permission
+//  ownership (one card per agent step).
+//
+
+import Foundation
+import Testing
+
+@testable import OsaurusCore
+
+private actor SpawnPromptProbe {
+    private var requests: [SpawnPermissionGate.PromptRequest] = []
+    private var started = false
+    private var sawCancellation = false
+    private var finished = false
+
+    func record(
+        _ request: SpawnPermissionGate.PromptRequest,
+        returning choice: SpawnPermissionGate.PromptChoice
+    ) -> SpawnPermissionGate.PromptChoice {
+        requests.append(request)
+        return choice
+    }
+
+    func suspendUntilCancelled(
+        _ request: SpawnPermissionGate.PromptRequest
+    ) async throws -> SpawnPermissionGate.PromptChoice {
+        requests.append(request)
+        started = true
+        do {
+            try await Task.sleep(for: .seconds(300))
+        } catch {
+            sawCancellation = true
+            finished = true
+            throw error
+        }
+        finished = true
+        return .allowOnce
+    }
+
+    func snapshot() -> (
+        requests: [SpawnPermissionGate.PromptRequest],
+        started: Bool,
+        sawCancellation: Bool,
+        finished: Bool
+    ) {
+        (requests, started, sawCancellation, finished)
+    }
+}
+
+@Suite("Spawn permission gate", .serialized)
+struct SpawnPermissionGateTests {
+    private let defaultScope = SubagentScope(
+        sessionId: "spawn-permission-tests",
+        toolCallId: "spawn-permission-tests",
+        agentId: Agent.defaultId
+    )
+
+    private func authorize(
+        scope: SubagentScope? = nil,
+        policy: SubagentPermissionPolicy,
+        probe: SpawnPromptProbe,
+        choice: SpawnPermissionGate.PromptChoice
+    ) async -> SubagentDecision {
+        // The explicit `policy` is the effective one for this call: the gate
+        // re-reads the store before prompting (queued-sibling revalidation),
+        // so pin the override to keep the test independent of what an
+        // earlier test persisted into the shared configuration store.
+        await SpawnPermissionGate.$policyOverrideForTests.withValue(policy) {
+            await SpawnPermissionGate.$promptOverride.withValue(
+                { request in
+                    await probe.record(request, returning: choice)
+                }
+            ) {
+                await SpawnPermissionGate.authorize(
+                    scope: scope ?? defaultScope,
+                    policy: policy,
+                    toolName: SubagentCapabilityRegistry.spawnAgentToolName,
+                    description: "Allow one bounded subagent?",
+                    argumentsJSON: #"{"agent":"Worker","input":"Do one task"}"#
+                )
+            }
+        }
+    }
+
+    @Test("a queued Ask prompt settles silently once a sibling persisted Always Allow")
+    func queuedPromptRevalidatesAgainstCurrentPolicy() async {
+        // The launcher's effective policy is Always Allow by the time this
+        // prompt would present (a sibling card was answered Always Allow while
+        // it waited). The gate must allow without asking again.
+        let probe = SpawnPromptProbe()
+        let decision = await SpawnPermissionGate.$policyOverrideForTests.withValue(.alwaysAllow) {
+            await SpawnPermissionGate.$promptOverride.withValue(
+                { request in await probe.record(request, returning: .deny) }
+            ) {
+                await SpawnPermissionGate.authorize(
+                    scope: defaultScope,
+                    policy: .ask,
+                    toolName: SubagentCapabilityRegistry.spawnAgentToolName,
+                    description: "Allow one bounded subagent?",
+                    argumentsJSON: "{}"
+                )
+            }
+        }
+        #expect(decision == .allow)
+        #expect((await probe.snapshot()).requests.isEmpty, "no second card for an already-granted policy")
+    }
+
+    @Test("Always Allow on a prompt does not re-persist when the policy is already Always Allow")
+    @MainActor
+    func alwaysAllowChoiceSkipsRedundantPersist() async throws {
+        try await SandboxTestLock.runWithStoragePaths {
+            let root = FileManager.default.temporaryDirectory
+                .appendingPathComponent(
+                    "osaurus-spawn-always-allow-idempotent-\(UUID().uuidString)",
+                    isDirectory: true
+                )
+            try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            let previousRoot = OsaurusPaths.overrideRoot
+            // Hold the store lease before the first refresh: refreshing agents
+            // under a new root can write the delegation store, which must not
+            // race a sibling test's revision assertions.
+            let lease = await acquireSubagentStoreSandbox("spawn-always-allow-idempotent")
+            defer { lease.release() }
+            OsaurusPaths.overrideRoot = root
+            AgentManager.shared.refresh()
+            defer {
+                OsaurusPaths.overrideRoot = previousRoot
+                AgentManager.shared.refresh()
+                try? FileManager.default.removeItem(at: root)
+            }
+
+            var launcher = Agent(
+                name: "IdempotentAlwaysAllow",
+                description: "d",
+                systemPrompt: "stable",
+                autonomousExec: AutonomousExecConfig(enabled: false)
+            )
+            launcher.settings.subagentPermissions.setPolicy(
+                .ask,
+                for: SubagentCapabilityRegistry.spawn.id
+            )
+            AgentStore.save(launcher)
+            AgentManager.shared.refresh()
+            let scope = SubagentScope(
+                sessionId: "idempotent",
+                toolCallId: "idempotent",
+                agentId: launcher.id
+            )
+            let baseline = AgentManager.shared.spawnAuthoritySnapshot(for: launcher.id).revisions
+
+            // While this card is open, a sibling's card is answered Always
+            // Allow and persists (+1 permission revision). This card is then
+            // answered Always Allow too: it must not write a second time,
+            // which would trip the sibling's exactly-+1 ABA check.
+            let launcherId = launcher.id
+            let first = await SpawnPermissionGate.$promptOverride.withValue(
+                { _ in
+                    await SpawnPermissionGate.persistAlwaysAllow(launchingAgentId: launcherId)
+                    return .alwaysAllow
+                }
+            ) {
+                await SpawnPermissionGate.authorize(
+                    scope: scope,
+                    policy: .ask,
+                    toolName: SubagentCapabilityRegistry.spawnAgentToolName,
+                    description: "d",
+                    argumentsJSON: "{}"
+                )
+            }
+            #expect(first == .allow)
+            let afterFirst = AgentManager.shared.spawnAuthoritySnapshot(for: launcher.id).revisions
+            #expect(afterFirst.permission == baseline.permission + 1)
+            #expect(await SpawnPermissionGate.effectivePolicy(for: scope) == .alwaysAllow)
+
+            // A later Ask-policy call re-reads the store before prompting and
+            // settles silently: no card, no write.
+            let probe = SpawnPromptProbe()
+            let second = await SpawnPermissionGate.$promptOverride.withValue(
+                { request in await probe.record(request, returning: .deny) }
+            ) {
+                await SpawnPermissionGate.authorize(
+                    scope: scope,
+                    policy: .ask,
+                    toolName: SubagentCapabilityRegistry.spawnAgentToolName,
+                    description: "d",
+                    argumentsJSON: "{}"
+                )
+            }
+            #expect(second == .allow)
+            #expect((await probe.snapshot()).requests.isEmpty)
+            let afterSecond = AgentManager.shared.spawnAuthoritySnapshot(for: launcher.id).revisions
+            #expect(afterSecond.permission == afterFirst.permission)
+        }
+    }
+
+
+
+    @Test("ask supports allow once and deny without persisting")
+    func askSupportsAllowOnceAndDeny() async {
+        let allowProbe = SpawnPromptProbe()
+        let allow = await authorize(
+            policy: .ask,
+            probe: allowProbe,
+            choice: .allowOnce
+        )
+        #expect(allow == .allow)
+        #expect((await allowProbe.snapshot()).requests.count == 1)
+
+        let denyProbe = SpawnPromptProbe()
+        let deny = await authorize(
+            policy: .ask,
+            probe: denyProbe,
+            choice: .deny
+        )
+        guard case .userDenied(let reason) = deny else {
+            Issue.record("Expected explicit user denial")
+            return
+        }
+        #expect(reason.contains("denied"))
+        #expect((await denyProbe.snapshot()).requests.count == 1)
+    }
+
+    @Test("deny rejects and always allow skips the prompt")
+    func storedPoliciesSkipPrompt() async {
+        let probe = SpawnPromptProbe()
+        let denied = await authorize(
+            policy: .deny,
+            probe: probe,
+            choice: .allowOnce
+        )
+        guard case .denied(let reason) = denied else {
+            Issue.record("Expected policy denial")
+            return
+        }
+        #expect(reason.contains("permission settings"))
+
+        let allowed = await authorize(
+            policy: .alwaysAllow,
+            probe: probe,
+            choice: .deny
+        )
+        #expect(allowed == .allow)
+        #expect((await probe.snapshot()).requests.isEmpty)
+    }
+
+    @Test("agent Spawn authority generations are scoped and ABA-safe")
+    @MainActor
+    func agentSpawnAuthorityGenerationsAreScoped() async throws {
+        try await SandboxTestLock.runWithStoragePaths {
+            let root = FileManager.default.temporaryDirectory
+                .appendingPathComponent(
+                    "osaurus-spawn-agent-authority-revisions-\(UUID().uuidString)",
+                    isDirectory: true
+                )
+            try? FileManager.default.createDirectory(
+                at: root,
+                withIntermediateDirectories: true
+            )
+            // `refresh()` seeds the delegation store; hold the store lease so
+            // that write cannot race another suite's revision assertions.
+            let lease = await acquireSubagentStoreSandbox("spawn-permission-gate-root")
+            defer { lease.release() }
+            let previousRoot = OsaurusPaths.overrideRoot
+            OsaurusPaths.overrideRoot = root
+            AgentManager.shared.refresh()
+            defer {
+                OsaurusPaths.overrideRoot = previousRoot
+                AgentManager.shared.refresh()
+                try? FileManager.default.removeItem(at: root)
+            }
+
+            let original = Agent(
+                name: "ScopedAuthority",
+                description: "before",
+                systemPrompt: "stable",
+                autonomousExec: AutonomousExecConfig(enabled: false)
+            )
+            AgentStore.save(original)
+            AgentManager.shared.refresh()
+            let baseline = AgentManager.shared.spawnAuthoritySnapshot(
+                for: original.id
+            ).revisions
+
+            var presentationOnly = original
+            presentationOnly.description = "after"
+            AgentManager.shared.update(presentationOnly)
+            let afterPresentation = AgentManager.shared
+                .spawnAuthoritySnapshot(for: original.id).revisions
+            #expect(afterPresentation == baseline)
+
+            var launcherChanged = presentationOnly
+            launcherChanged.settings.spawnDelegationEnabled = true
+            AgentManager.shared.update(launcherChanged)
+            AgentManager.shared.update(presentationOnly)
+            let afterLauncherABA = AgentManager.shared
+                .spawnAuthoritySnapshot(for: original.id).revisions
+            #expect(afterLauncherABA.launcher == baseline.launcher + 2)
+            #expect(afterLauncherABA.permission == baseline.permission)
+            #expect(afterLauncherABA.target == baseline.target)
+
+            var denied = presentationOnly
+            denied.settings.subagentPermissions.setPolicy(
+                .deny,
+                for: SubagentCapabilityRegistry.spawn.id
+            )
+            AgentManager.shared.update(denied)
+            AgentManager.shared.update(presentationOnly)
+            let afterPermissionABA = AgentManager.shared
+                .spawnAuthoritySnapshot(for: original.id).revisions
+            #expect(afterPermissionABA.launcher == afterLauncherABA.launcher)
+            #expect(afterPermissionABA.permission == baseline.permission + 2)
+            #expect(afterPermissionABA.target == baseline.target)
+
+            var targetChanged = presentationOnly
+            targetChanged.systemPrompt = "transient"
+            AgentManager.shared.update(targetChanged)
+            AgentManager.shared.update(presentationOnly)
+            let afterTargetABA = AgentManager.shared
+                .spawnAuthoritySnapshot(for: original.id).revisions
+            #expect(afterTargetABA.launcher == afterLauncherABA.launcher)
+            #expect(afterTargetABA.permission == afterPermissionABA.permission)
+            #expect(afterTargetABA.target == baseline.target + 2)
+        }
+    }
+
+    @Test("direct spawn revalidates Ask authority and execution authority")
+    @MainActor
+    func directSpawnRevalidatesMutableAuthority() async throws {
+        try await SandboxTestLock.runWithStoragePaths {
+            let root = FileManager.default.temporaryDirectory
+                .appendingPathComponent(
+                    "osaurus-direct-spawn-authority-\(UUID().uuidString)",
+                    isDirectory: true
+                )
+            try? FileManager.default.createDirectory(
+                at: root,
+                withIntermediateDirectories: true
+            )
+            let lease = await acquireSubagentStoreSandbox(
+                "direct-spawn-authority"
+            )
+            // Hold the store lease across BOTH refreshes: `refresh()` seeds the
+            // delegation store, which must not race another suite's lease.
+            defer { lease.release() }
+            let previousRoot = OsaurusPaths.overrideRoot
+            OsaurusPaths.overrideRoot = root
+            AgentManager.shared.refresh()
+            defer {
+                OsaurusPaths.overrideRoot = previousRoot
+                AgentManager.shared.refresh()
+                try? FileManager.default.removeItem(at: root)
+            }
+
+            let target = Agent(
+                name: "DirectAuthorityTarget",
+                description: "unchanged",
+                autonomousExec: AutonomousExecConfig(enabled: false)
+            )
+            AgentStore.save(target)
+            AgentManager.shared.refresh()
+
+            var askPermissions = SubagentPermissionDefaults()
+            askPermissions.setPolicy(
+                .ask,
+                for: SubagentCapabilityRegistry.spawn.id
+            )
+            let immutableAskPermissions = askPermissions
+            let askConfig = SubagentConfiguration(
+                spawnableAgentIDs: [target.id],
+                permissionDefaults: immutableAskPermissions,
+                budgets: SubagentBudgets(maxParallelSpawns: 2)
+            )
+            SubagentConfigurationStore.save(askConfig)
+
+            let scope = SubagentScope(
+                sessionId: "direct-authority",
+                toolCallId: "direct-authority",
+                agentId: Agent.defaultId
+            )
+            let changedDuringAsk = await SpawnPermissionGate.$promptOverride
+                .withValue(
+                    { _ in
+                        SubagentConfigurationStore.save(
+                            SubagentConfiguration(
+                                spawnableAgentIDs: [],
+                                permissionDefaults: immutableAskPermissions,
+                                budgets: SubagentBudgets(maxParallelSpawns: 2)
+                            )
+                        )
+                        return .allowOnce
+                    }
+                ) {
+                    await SubagentSession.prepare(
+                        TextSubagentKind(
+                            agentID: target.id,
+                            input: "Return one bounded result.",
+                            modelOverride: "eval/direct-authority"
+                        ),
+                        tool: SubagentCapabilityRegistry.spawnAgentToolName,
+                        scope: scope
+                    )
+                }
+            guard case .failure(let changedEnvelope) = changedDuringAsk else {
+                Issue.record("Expected mutation during Ask to reject")
+                return
+            }
+            #expect(ToolEnvelope.isError(changedEnvelope))
+            #expect(
+                ToolEnvelope.failureMessage(changedEnvelope).contains(
+                    "changed while approval was open"
+                )
+            )
+
+            // A target edit followed by a value-identical restore is still an
+            // authority change. The prepared run must not accept the restored
+            // final value after observing an intermediate target generation.
+            SubagentConfigurationStore.save(askConfig)
+            let targetABA = await SpawnPermissionGate.$promptOverride
+                .withValue(
+                    { _ in
+                        await MainActor.run {
+                            var transient = target
+                            transient.systemPrompt = "transient"
+                            AgentManager.shared.update(transient)
+                            AgentManager.shared.update(target)
+                        }
+                        return .allowOnce
+                    }
+                ) {
+                    await SubagentSession.prepare(
+                        TextSubagentKind(
+                            agentID: target.id,
+                            input: "Return one bounded result.",
+                            modelOverride: "eval/direct-authority"
+                        ),
+                        tool: SubagentCapabilityRegistry.spawnAgentToolName,
+                        scope: scope
+                    )
+                }
+            guard case .failure(let targetABAEnvelope) = targetABA else {
+                Issue.record("Expected target edit-and-restore during Ask to reject")
+                return
+            }
+            #expect(ToolEnvelope.isError(targetABAEnvelope))
+            #expect(
+                ToolEnvelope.failureMessage(targetABAEnvelope).contains(
+                    "changed while approval was open"
+                )
+            )
+
+            // Image model settings share the same
+            // persisted configuration document but cannot alter this Spawn
+            // target, budget, model, or permission. Their editor save must
+            // not invalidate the approval.
+            SubagentConfigurationStore.save(askConfig)
+            let unrelatedApproval = await SpawnPermissionGate.$promptOverride
+                .withValue(
+                    { _ in
+                        var unrelated = askConfig
+                        unrelated.defaultImageGenerationModelId =
+                            "image/unrelated"
+                        unrelated.defaultImageEditModelId =
+                            "image-edit/unrelated"
+                        SubagentConfigurationStore.save(unrelated)
+                        return .allowOnce
+                    }
+                ) {
+                    await SubagentSession.prepare(
+                        TextSubagentKind(
+                            agentID: target.id,
+                            input: "Return one bounded result.",
+                            modelOverride: "eval/direct-authority"
+                        ),
+                        tool: SubagentCapabilityRegistry.spawnAgentToolName,
+                        scope: scope
+                    )
+                }
+            guard case .ready = unrelatedApproval else {
+                Issue.record(
+                    "Expected unrelated Image save to retain direct Spawn approval"
+                )
+                return
+            }
+
+            // The permission panel's own Ask → Always Allow persistence is an
+            // expected write and must not be mistaken for an authority change.
+            SubagentConfigurationStore.save(askConfig)
+            let legitimateApproval = await SpawnPermissionGate.$promptOverride
+                .withValue({ _ in .alwaysAllow }) {
+                    await SubagentSession.prepare(
+                        TextSubagentKind(
+                            agentID: target.id,
+                            input: "Return one bounded result.",
+                            modelOverride: "eval/direct-authority"
+                        ),
+                        tool: SubagentCapabilityRegistry.spawnAgentToolName,
+                        scope: scope
+                    )
+                }
+            guard case .ready(let prepared) = legitimateApproval else {
+                Issue.record("Expected legitimate Always Allow write to prepare")
+                return
+            }
+
+            // A settings edit after prepare but before admission/model loading
+            // must fail at the final execution boundary.
+            var changedBudget = askConfig
+            changedBudget.budgets = SubagentBudgets(
+                maxDelegateTokens: 4_096,
+                maxParallelSpawns: 2
+            )
+            SubagentConfigurationStore.save(changedBudget)
+            let executionResult = await SubagentSession.runPrepared(prepared)
+            #expect(ToolEnvelope.isError(executionResult))
+            #expect(
+                ToolEnvelope.failureMessage(executionResult).contains(
+                    "changed before execution"
+                )
+            )
+        }
+    }
+
+    @Test("direct spawn rejects a stale self target before approval")
+    func directSpawnRejectsSelfTarget() async {
+        let lease = await acquireSubagentStoreSandbox(
+            "direct-spawn-self-target"
+        )
+        defer { lease.release() }
+
+        var permissions = SubagentPermissionDefaults()
+        permissions.setPolicy(
+            .alwaysAllow,
+            for: SubagentCapabilityRegistry.spawn.id
+        )
+        SubagentConfigurationStore.save(
+            SubagentConfiguration(
+                spawnableAgentIDs: [Agent.defaultId],
+                permissionDefaults: permissions
+            )
+        )
+        let result = await SubagentSession.prepare(
+            TextSubagentKind(
+                agentID: Agent.defaultId,
+                input: "Return one bounded result.",
+                modelOverride: "eval/self-target"
+            ),
+            tool: SubagentCapabilityRegistry.spawnAgentToolName,
+            scope: defaultScope
+        )
+        guard case .failure(let envelope) = result else {
+            Issue.record("Expected self-spawn to reject")
+            return
+        }
+        #expect(ToolEnvelope.isError(envelope))
+        #expect(
+            ToolEnvelope.failureMessage(envelope).contains(
+                "cannot spawn itself"
+            )
+        )
+    }
+
+    @Test("headless auto approval skips the prompt without persisting")
+    func autoApprovalSkipsPrompt() async {
+        let lease = await acquireSubagentStoreSandbox("spawn-permission-autoapprove")
+        defer { lease.release() }
+
+        var permissions = SubagentPermissionDefaults()
+        permissions.setPolicy(.ask, for: SubagentCapabilityRegistry.spawn.id)
+        SubagentConfigurationStore.save(
+            SubagentConfiguration(permissionDefaults: permissions)
+        )
+
+        let probe = SpawnPromptProbe()
+        let decision = await ChatExecutionContext.$autoApproveToolPrompts.withValue(true) {
+            await authorize(
+                policy: .ask,
+                probe: probe,
+                choice: .deny
+            )
+        }
+
+        #expect(decision == .allow)
+        #expect((await probe.snapshot()).requests.isEmpty)
+        #expect(
+            SubagentConfigurationStore.snapshot().permissionDefaults.policy(
+                for: SubagentCapabilityRegistry.spawn.id
+            ) == .ask
+        )
+    }
+
+    @Test("always allow persists in the default agent subagent store")
+    func defaultAlwaysAllowPersists() async {
+        let lease = await acquireSubagentStoreSandbox("spawn-permission-default-always")
+        defer { lease.release() }
+
+        var permissions = SubagentPermissionDefaults()
+        permissions.setPolicy(.ask, for: SubagentCapabilityRegistry.spawn.id)
+        SubagentConfigurationStore.save(
+            SubagentConfiguration(permissionDefaults: permissions)
+        )
+
+        let probe = SpawnPromptProbe()
+        let decision = await authorize(
+            policy: .ask,
+            probe: probe,
+            choice: .alwaysAllow
+        )
+        #expect(decision == .allow)
+        #expect((await probe.snapshot()).requests.count == 1)
+
+        SubagentConfigurationStore.flushPendingWrites()
+        SubagentConfigurationStore.invalidateSnapshot()
+        #expect(
+            SubagentConfigurationStore.snapshot().permissionDefaults.policy(
+                for: SubagentCapabilityRegistry.spawn.id
+            ) == .alwaysAllow
+        )
+    }
+
+    @Test("always allow on a workspace card persists spawn_workspace and leaves spawn untouched")
+    func workspaceAlwaysAllowPersistsOnlyItsKind() async {
+        let lease = await acquireSubagentStoreSandbox("spawn-permission-workspace-always")
+        defer { lease.release() }
+        var permissions = SubagentPermissionDefaults()
+        permissions.setPolicy(.ask, for: SubagentCapabilityRegistry.spawn.id)
+        SubagentConfigurationStore.save(SubagentConfiguration(permissionDefaults: permissions))
+
+        let workspace = SubagentPermissionDefaults.workspaceSpawnKindId
+        let probe = SpawnPromptProbe()
+        let decision = await SpawnPermissionGate.$promptOverride.withValue(
+            { request in await probe.record(request, returning: .alwaysAllow) }
+        ) {
+            await SpawnPermissionGate.authorize(
+                scope: defaultScope,
+                policy: .ask,
+                toolName: SubagentCapabilityRegistry.spawnAgentToolName,
+                description: "Let this agent delegate to a shared agent?",
+                argumentsJSON: "{}",
+                permissionKindIds: [workspace]
+            )
+        }
+        #expect(decision == .allow)
+        #expect((await probe.snapshot()).requests.count == 1)
+
+        SubagentConfigurationStore.flushPendingWrites()
+        SubagentConfigurationStore.invalidateSnapshot()
+        let stored = SubagentConfigurationStore.snapshot().permissionDefaults
+        #expect(stored.policy(for: workspace) == .alwaysAllow)
+        #expect(stored.policy(for: SubagentCapabilityRegistry.spawn.id) == .ask, "local kind untouched")
+    }
+
+    @Test("always allow persists in the launching custom agent")
+    @MainActor
+    func customAgentAlwaysAllowPersists() async {
+        await SandboxTestLock.runWithStoragePaths {
+            let root = FileManager.default.temporaryDirectory
+                .appendingPathComponent(
+                    "osaurus-spawn-permission-custom-\(UUID().uuidString)",
+                    isDirectory: true
+                )
+            try? FileManager.default.createDirectory(
+                at: root,
+                withIntermediateDirectories: true
+            )
+            // `refresh()` seeds the delegation store; hold the store lease so
+            // that write cannot race another suite's revision assertions.
+            let lease = await acquireSubagentStoreSandbox("spawn-permission-gate-root")
+            defer { lease.release() }
+            let previousRoot = OsaurusPaths.overrideRoot
+            OsaurusPaths.overrideRoot = root
+            AgentManager.shared.refresh()
+            defer {
+                OsaurusPaths.overrideRoot = previousRoot
+                AgentManager.shared.refresh()
+                try? FileManager.default.removeItem(at: root)
+            }
+
+            var settings = AgentSettings.defaultDisabled
+            var permissions = SubagentPermissionDefaults()
+            permissions.setPolicy(.ask, for: SubagentCapabilityRegistry.spawn.id)
+            settings.subagentPermissions = permissions
+            let target = Agent(name: "SpawnPermissionTarget", description: "Handles bounded permission test tasks.", autonomousExec: AutonomousExecConfig(enabled: false))
+            settings.spawnDelegationEnabled = true
+            settings.spawnableAgentIDs = [target.id]
+            let agent = Agent(
+                name: "SpawnPermissionCustom",
+                agentAddress: "spawn-permission-\(UUID().uuidString)",
+                autonomousExec: AutonomousExecConfig(enabled: false),
+                settings: settings
+            )
+            AgentStore.save(target)
+            AgentStore.save(agent)
+            AgentManager.shared.refresh()
+
+            let scope = SubagentScope(
+                sessionId: "custom-agent-permission",
+                toolCallId: "custom-agent-permission",
+                agentId: agent.id
+            )
+            let probe = SpawnPromptProbe()
+            let preparation = await SpawnPermissionGate.$promptOverride
+                .withValue(
+                    { request in
+                        await probe.record(
+                            request,
+                            returning: .alwaysAllow
+                        )
+                    }
+                ) {
+                    await SubagentSession.prepare(
+                        TextSubagentKind(
+                            agentID: target.id,
+                            input: "Return one bounded result.",
+                            modelOverride: "eval/custom-always-allow"
+                        ),
+                        tool: SubagentCapabilityRegistry.spawnAgentToolName,
+                        scope: scope
+                    )
+                }
+            guard case .ready = preparation else {
+                Issue.record(
+                    "Expected custom Always Allow persistence to remain authorized"
+                )
+                return
+            }
+            #expect(
+                AgentManager.shared.agent(for: agent.id)?
+                    .settings.subagentPermissions.policy(
+                        for: SubagentCapabilityRegistry.spawn.id
+                    ) == .alwaysAllow
+            )
+
+            // Simulate an AgentDetailView that loaded before the prompt and
+            // later saves an unrelated description edit. Its permission field
+            // is still the original `.ask`; the three-way editor merge must
+            // retain the live `.alwaysAllow` value persisted above.
+            guard var unrelatedSave = AgentManager.shared.agent(for: agent.id) else {
+                Issue.record("Expected live custom agent after Always Allow")
+                return
+            }
+            unrelatedSave.description = "Unrelated editor change"
+            unrelatedSave.settings.subagentPermissions =
+                SubagentPermissionDefaults.mergingEditorSnapshot(
+                    permissions,
+                    loadedBaseline: permissions,
+                    live: unrelatedSave.settings.subagentPermissions
+                )
+            AgentManager.shared.update(unrelatedSave)
+
+            AgentManager.shared.refresh()
+            #expect(
+                AgentStore.load(id: agent.id)?
+                    .settings.subagentPermissions.policy(
+                        for: SubagentCapabilityRegistry.spawn.id
+                    ) == .alwaysAllow
+            )
+            #expect(AgentStore.load(id: agent.id)?.description == "Unrelated editor change")
+
+            // A deliberate editor permission change is not masked by the
+            // reconciliation logic: editor changes since the baseline win.
+            var deliberatelyEdited = permissions
+            deliberatelyEdited.setPolicy(
+                .deny,
+                for: SubagentCapabilityRegistry.spawn.id
+            )
+            let deliberateMerge = SubagentPermissionDefaults.mergingEditorSnapshot(
+                deliberatelyEdited,
+                loadedBaseline: permissions,
+                live: unrelatedSave.settings.subagentPermissions
+            )
+            #expect(
+                deliberateMerge.policy(for: SubagentCapabilityRegistry.spawn.id) == .deny
+            )
+        }
+    }
+}

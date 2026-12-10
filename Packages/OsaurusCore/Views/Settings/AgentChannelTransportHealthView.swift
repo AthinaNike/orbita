@@ -1,0 +1,263 @@
+//
+//  AgentChannelTransportHealthView.swift
+//  osaurus
+//
+//  Inline receive-transport health for native Agent Channel settings.
+//
+
+import SwiftUI
+
+/// Shows the live health of a receive transport runtime (Slack Socket Mode,
+/// Telegram long polling) inside the channel's settings pane, so users can
+/// tell whether receive is running, failed, backing off, or in conflict
+/// without calling the diagnostics tool.
+struct AgentChannelTransportHealthView: View {
+    @ObservedObject private var themeManager = ThemeManager.shared
+
+    let connectionId: String
+    let transportId: String
+    let title: String
+    /// Shown when the runtime has not published any state this session.
+    let notRunningHint: String
+    /// Bump from the parent (save/test actions) to re-fetch the health state.
+    var refreshToken: Int = 0
+
+    @State private var state: AgentChannelTransportHealthState?
+    /// What the transport reported before this launch, shown until it
+    /// reports again.
+    @State private var lastKnown: AgentChannelTransportHealthState?
+    @State private var isRefreshing = false
+
+    private var theme: ThemeProtocol { themeManager.currentTheme }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: theme.space.s8) {
+            HStack(spacing: theme.space.s8) {
+                Circle()
+                    .fill(statusColor)
+                    .frame(width: 8, height: 8)
+                Text(LocalizedStringKey(title), bundle: .module)
+                    .font(SettingsFont.compactLabel)
+                    .foregroundColor(theme.text.primary)
+                AgentChannelStatusBadge(presentation: statusPresentation)
+                Spacer(minLength: 0)
+                Button {
+                    Task { await refresh() }
+                } label: {
+                    if isRefreshing {
+                        SettingsSpinner(size: .mini)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .glyphSize(.footnote, weight: .medium)
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(theme.text.secondary)
+                .disabled(isRefreshing)
+                .help(Text("Refresh receive status", bundle: .module))
+            }
+
+            if let state {
+                Text(AgentChannelStatusPresentation.transportSentence(for: state, now: Date()))
+                    .font(SettingsFont.rowDescription)
+                    .foregroundColor(theme.text.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let detail = state.detail, !detail.isEmpty {
+                    Text(detail)
+                        .font(SettingsFont.rowDescription)
+                        .foregroundColor(
+                            state.severity == .info ? theme.text.tertiary : theme.status.warning.foreground
+                        )
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                metricsRow(state)
+            } else {
+                Text(LocalizedStringKey(notRunningHint), bundle: .module)
+                    .font(SettingsFont.rowDescription)
+                    .foregroundColor(theme.text.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let lastKnown {
+                    Text(Self.lastKnownLine(lastKnown, now: Date()))
+                        .font(SettingsFont.footnote)
+                        .foregroundColor(theme.text.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(theme.space.s8)
+        .settingsChrome(.control)
+        .task(id: refreshToken) {
+            await refresh()
+        }
+    }
+
+    @ViewBuilder
+    private func metricsRow(_ state: AgentChannelTransportHealthState) -> some View {
+        let facts = AgentChannelStatusPresentation.transportFacts(for: state, now: Date())
+        if !facts.isEmpty {
+            Text(facts.joined(separator: "  ·  "))
+                .font(SettingsFont.footnote)
+                .foregroundColor(theme.text.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    static func lastKnownLine(_ state: AgentChannelTransportHealthState, now: Date) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .full
+        let when = formatter.localizedString(for: state.updatedAt, relativeTo: now)
+        return L("Last status, \(when): \(AgentChannelStatusPresentation.transport(status: state.status).label)")
+    }
+
+    private var statusPresentation: AgentChannelStatusPresentation {
+        guard let state else { return .transportNotRunning }
+        return .transport(status: state.status)
+    }
+
+    private var statusColor: Color {
+        statusPresentation.tone.color(theme)
+    }
+
+    @discardableResult
+    func refresh() async -> AgentChannelTransportHealthState? {
+        isRefreshing = true
+        defer { isRefreshing = false }
+        let refreshed = await AgentChannelTransportHealthCenter.shared.state(
+            connectionId: connectionId,
+            transportId: transportId
+        )
+        state = refreshed
+        if refreshed == nil {
+            lastKnown = await AgentChannelTransportHealthCenter.shared.lastKnownStates(connectionId: connectionId)
+                .first { $0.transportId == AgentChannelConnection.normalizedId(transportId) }
+        }
+        return refreshed
+    }
+}
+
+/// Recent per-event inbound stages (received → stored → dispatched → replied,
+/// or the exact rejection/suppression boundary) so users can see what
+/// happened to the message they just sent instead of a generic "connected".
+struct AgentChannelInboundActivityListView: View {
+    @ObservedObject private var themeManager = ThemeManager.shared
+
+    let connectionId: String
+    let emptyHint: String
+    var limit: Int = 8
+    /// Bump from the parent to re-fetch the activity records.
+    var refreshToken: Int = 0
+
+    @State private var events: [AgentChannelInboundActivityEvent] = []
+    /// The newest messages in this connection's local inbox (what agent read
+    /// tools see).
+    @State private var messages: [AgentChannelInboxMessage] = []
+
+    private var theme: ThemeProtocol { themeManager.currentTheme }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: theme.space.s6) {
+            Text("Recent incoming events", bundle: .module)
+                .font(SettingsFont.smallLabel)
+                .foregroundColor(theme.text.secondary)
+
+            if events.isEmpty {
+                Text(LocalizedStringKey(emptyHint), bundle: .module)
+                    .font(SettingsFont.footnote)
+                    .foregroundColor(theme.text.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(events) { event in
+                    eventRow(event)
+                }
+            }
+
+            if !messages.isEmpty {
+                Text("Recent Messages", bundle: .module)
+                    .font(SettingsFont.smallLabel)
+                    .foregroundColor(theme.text.secondary)
+                    .padding(.top, theme.space.s6)
+                VStack(spacing: theme.space.s0) {
+                    ForEach(messages) { message in
+                        AgentChannelInboxMessageRow(message: message)
+                        if message.id != messages.last?.id { Divider() }
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: theme.radius.medium))
+                .overlay(RoundedRectangle(cornerRadius: theme.radius.medium).stroke(theme.border.default, lineWidth: theme.stroke.default))
+            }
+        }
+        .task(id: refreshToken) {
+            events = await AgentChannelInboundActivityCenter.shared.recent(
+                connectionId: connectionId,
+                limit: limit
+            )
+            messages =
+                (try? AgentChannelAuditWorkbenchService().snapshot(
+                    connectionId: connectionId, messageLimit: 5, auditLimit: 0
+                ).messages) ?? []
+        }
+    }
+
+    private func eventRow(_ event: AgentChannelInboundActivityEvent) -> some View {
+        VStack(alignment: .leading, spacing: theme.space.s2) {
+            HStack(spacing: theme.space.s6) {
+                Image(systemName: Self.icon(for: event.stage))
+                    .glyphSize(.tiny, weight: .semibold)
+                    .foregroundColor(Self.tone(for: event.stage).color(theme))
+                    .frame(width: 14)
+                Text(AgentChannelInboundActivityPresentation.label(for: event.stage))
+                    .font(SettingsFont.chip)
+                    .foregroundColor(theme.text.primary)
+                Spacer(minLength: 6)
+                Text(event.recordedAt, style: .time)
+                    .font(SettingsFont.monoSmall)
+                    .foregroundColor(theme.text.tertiary)
+            }
+            if let guidance = AgentChannelInboundActivityPresentation.guidance(
+                stage: event.stage,
+                reason: event.reason
+            ) {
+                Text(guidance)
+                    .font(SettingsFont.footnote)
+                    .foregroundColor(theme.text.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, theme.space.s16)
+            }
+        }
+        .padding(.vertical, theme.space.s2)
+    }
+
+    static func icon(for stage: AgentChannelInboundActivityStage) -> String {
+        switch stage {
+        case .received:
+            return "tray.and.arrow.down"
+        case .rejected:
+            return "hand.raised.fill"
+        case .stored:
+            return "internaldrive"
+        case .dispatchSuppressed:
+            return "pause.circle"
+        case .dispatched:
+            return "paperplane"
+        case .agentReplied:
+            return "text.bubble"
+        case .replySent:
+            return "checkmark.bubble"
+        case .failed:
+            return "xmark.octagon"
+        }
+    }
+
+    static func tone(for stage: AgentChannelInboundActivityStage) -> AgentChannelStatusTone {
+        switch stage {
+        case .received, .stored, .dispatched, .agentReplied, .replySent:
+            return .success
+        case .dispatchSuppressed:
+            return .warning
+        case .rejected, .failed:
+            return .error
+        }
+    }
+}

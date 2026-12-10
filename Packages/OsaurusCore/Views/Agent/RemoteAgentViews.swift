@@ -1,0 +1,729 @@
+//
+//  RemoteAgentViews.swift
+//  osaurus
+//
+//  UI for agents that the user has paired into this device via the
+//  `osaurus://...?pair=...` deeplink flow.
+//
+//  Two surfaces:
+//    - `RemoteAgentCard`        — grid card that lives next to the local
+//                                  `AgentCard` in `AgentsView.gridContent`,
+//                                  with a "Remote" badge.
+//    - `RemoteAgentDetailView`  — the read-only detail panel shown when the
+//                                  user taps a remote card.
+//
+
+import SwiftUI
+
+// MARK: - Remote Agent Card
+
+struct RemoteAgentCard: View {
+    @Environment(\.theme) private var theme
+
+    let remote: RemoteAgent
+    let animationDelay: Double
+    let hasAppeared: Bool
+    let onSelect: () -> Void
+    let onChat: () -> Void
+    let onRemove: () -> Void
+
+    @State private var showRemoveConfirm: Bool = false
+    @ObservedObject private var workspacesService = WorkspacesService.shared
+    @ObservedObject private var providers = RemoteProviderManager.shared
+
+    private var color: Color { theme.dataInk(seed: remote.name) }
+
+    /// Workspace this pairing is managed by, when the roster/pairing recorded
+    /// one. A workspace-managed agent can't be meaningfully "removed" here —
+    /// auto-connect re-pairs it within the refresh window — so the card offers
+    /// `Open workspace` instead of `Remove`.
+    private var sharingWorkspace: OsaurusRouterWorkspaceSummary? {
+        RemoteAgentWorkspaceAttribution.workspace(for: remote, in: workspacesService.workspaces)
+    }
+
+    var body: some View {
+        LibraryCard(
+            title: remote.name,
+            subtitle: sharingWorkspace.map { String(format: L("Shared via %@"), $0.name) } ?? remote.shortAddress,
+            animationDelay: animationDelay,
+            hasAppeared: hasAppeared,
+            action: onSelect
+        ) {
+            avatar
+        } badges: {
+            PresenceStatusChip(SharedAgentStatus.forDirectShareRow(remote))
+        } content: {
+            LibraryCardPreview(text: remote.description)
+        } footer: {
+            LibraryStatRow(stats: stats)
+        } menu: {
+            menuItems
+        }
+        .themedAlert(
+            "Remove this remote agent?",
+            isPresented: $showRemoveConfirm,
+            message: RemoteAgentWorkspaceAttribution.removeMessage(for: remote),
+            primaryButton: .destructive("Remove") {
+                onRemove()
+            },
+            secondaryButton: .cancel("Cancel")
+        )
+    }
+
+    // MARK: Subviews
+
+    private var avatar: some View {
+        ZStack {
+            Circle()
+                .fill(theme.wash(behind: color))
+            Circle()
+                .strokeBorder(theme.rule(around: color), lineWidth: theme.stroke.focus)
+            Text(remote.name.prefix(1).uppercased())
+                .font(SettingsFont.detailTitle)
+                .foregroundColor(color)
+            // Tiny "remote" decoration in the bottom-right of the avatar (same
+            // badge the detail header / switcher rows use). Reads at a glance
+            // even when the card is dense.
+            RemoteAvatarBadge()
+                .offset(x: 12, y: 12)
+        }
+        .frame(width: 36, height: 36)
+    }
+
+    @ViewBuilder
+    private var menuItems: some View {
+        Group {
+            Button {
+                onChat()
+            } label: {
+                Label {
+                    Text("Chat", bundle: .module)
+                } icon: {
+                    Image(systemName: "bubble.left.and.bubble.right.fill")
+                }
+            }
+            Button(action: onSelect) {
+                Label {
+                    Text("Open Details", bundle: .module)
+                } icon: {
+                    Image(systemName: "info.circle")
+                }
+            }
+            Divider()
+            if let workspace = sharingWorkspace {
+                Button {
+                    RemoteAgentWorkspaceAttribution.openWorkspace(id: workspace.id)
+                } label: {
+                    Label {
+                        Text("Open workspace", bundle: .module)
+                    } icon: {
+                        Image(systemName: "rectangle.3.group")
+                    }
+                }
+            } else {
+                Button(role: .destructive) {
+                    showRemoveConfirm = true
+                } label: {
+                    Label {
+                        Text("Remove", bundle: .module)
+                    } icon: {
+                        Image(systemName: "trash")
+                    }
+                }
+            }
+        }
+    }
+
+    private var stats: [LibraryStat] {
+        var stats = [
+            LibraryStat(
+                icon: "calendar",
+                text: String(
+                    format: L("Paired %@"), remote.pairedAt.formatted(.relative(presentation: .named))
+                )
+            )
+        ]
+        if let used = remote.lastUsedAt {
+            stats.append(
+                LibraryStat(
+                    icon: "clock",
+                    text: String(format: L("Used %@"), used.formatted(.relative(presentation: .named)))
+                )
+            )
+        }
+        return stats
+    }
+}
+
+// MARK: - Remote Agent Detail View
+
+struct RemoteAgentDetailView: View {
+    @Environment(\.theme) private var theme
+    @ObservedObject private var manager = RemoteAgentManager.shared
+    @ObservedObject private var providerManager = RemoteProviderManager.shared
+    @ObservedObject private var insights = InsightsService.shared
+    @ObservedObject private var workspacesService = WorkspacesService.shared
+
+    let remoteId: UUID
+    let onBack: () -> Void
+    let onRemoved: () -> Void
+    let onChat: (RemoteAgent) -> Void
+    /// Switch the detail pane to a local agent picked from the shared switcher.
+    let onSwitchAgent: (Agent) -> Void
+    /// Switch the detail pane to a different paired remote agent.
+    let onSwitchRemoteAgent: (UUID) -> Void
+
+    @State private var note: String = ""
+    @State private var showingAgentSwitcher: Bool = false
+    @State private var showRemoveConfirm: Bool = false
+    /// Live `effective_model` from a `GET /agents/{id}` refresh on appear. The
+    /// peer's real runtime model (Mode 2 sends `model:"default"` on the wire),
+    /// so we fetch it here rather than infer it from the local picker.
+    @State private var liveEffectiveModel: String?
+    /// True while the connect-time `GET /agents/{id}` refresh is in flight.
+    @State private var isRefreshingMetadata: Bool = false
+    @State private var metadataRefreshTask: Task<Void, Never>?
+    /// True while a manual Connect is in flight (drives the button spinner).
+    @State private var isConnecting: Bool = false
+    /// Transient "Saved" pill toggled by `commitNote()` after the debounce
+    /// fires. Lives next to the note label so the user has explicit feedback
+    /// that their typing was persisted (mirroring the local agent detail's
+    /// header `saveIndicator`).
+    @State private var noteSaved: Bool = false
+    @State private var noteSaveTask: Task<Void, Never>?
+    /// Tracks whether the on-disk note matches the typed text. Used to
+    /// suppress the initial onChange that fires when `note` is hydrated on
+    /// appear, so the user doesn't see a phantom "Saved" pill on every visit.
+    @State private var noteHydrated: Bool = false
+    /// Overview, or the sub-page pushed from its last group. Mirrors the
+    /// local agent detail so both surfaces navigate the same way.
+    @State private var selectedTab: RemoteDetailTab = .overview
+
+    private var remote: RemoteAgent? { manager.remoteAgent(for: remoteId) }
+    private var color: Color { theme.dataInk(seed: remote?.name ?? "") }
+
+    /// Workspace that manages this pairing, if any (see `RemoteAgentCard`).
+    private var sharingWorkspace: OsaurusRouterWorkspaceSummary? {
+        guard let remote else { return nil }
+        return RemoteAgentWorkspaceAttribution.workspace(for: remote, in: workspacesService.workspaces)
+    }
+
+    /// The pages of a paired remote agent. Kept deliberately small — the
+    /// remote surface is read-only-ish.
+    private enum RemoteDetailTab: Hashable, SettingsDrillInItem {
+        case overview
+        case activity
+
+        var id: Self { self }
+
+        var title: String {
+            switch self {
+            case .overview: return L("Overview")
+            case .activity: return L("Activity")
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .overview: return "info.circle"
+            case .activity: return "waveform.path.ecg"
+            }
+        }
+
+        var subtitle: String {
+            switch self {
+            case .overview: return ""
+            case .activity: return L("Requests and tokens this session.")
+            }
+        }
+    }
+
+    var body: some View {
+        Group {
+            if let remote {
+                SettingsPage {
+                    header(for: remote)
+                } content: {
+                    tabSections(for: remote)
+                }
+                .id(selectedTab)
+            } else {
+                SettingsPage {
+                    SettingsPageHeader(title: "Remote Agent")
+                        .settingsBackDestination(L("Agents"), verbatim: true, action: onBack)
+                } content: {
+                    SettingsEmptyState(
+                        inline: "antenna.radiowaves.left.and.right.slash",
+                        title: "This remote agent is no longer available.",
+                        secondaryAction: .init(title: L("Go back"), icon: "", handler: onBack)
+                    )
+                }
+            }
+        }
+        .onAppear {
+            note = remote?.note ?? ""
+            // Mark hydrated on the next runloop tick so the onChange that
+            // fires from this assignment is treated as the initial sync, not
+            // a user edit.
+            DispatchQueue.main.async { noteHydrated = true }
+            refreshLiveMetadata()
+        }
+        .onDisappear {
+            noteSaveTask?.cancel()
+            metadataRefreshTask?.cancel()
+        }
+        .themedAlert(
+            "Remove this remote agent?",
+            isPresented: $showRemoveConfirm,
+            message: remote.map(RemoteAgentWorkspaceAttribution.removeMessage) ?? "",
+            primaryButton: .destructive("Remove") {
+                _ = manager.remove(id: remoteId)
+                onRemoved()
+            },
+            secondaryButton: .cancel("Cancel")
+        )
+    }
+
+    private func activityBadges(for remote: RemoteAgent) -> [RemoteDetailTab: Int] {
+        let activity = insights.activity(forProviderId: remote.providerId)
+        return activity.isEmpty ? [:] : [.activity: activity.requestCount]
+    }
+
+    @ViewBuilder
+    private func tabSections(for remote: RemoteAgent) -> some View {
+        switch selectedTab {
+        case .overview:
+            connectionCard(for: remote)
+            sourceCard(for: remote)
+            noteCard(for: remote)
+            SettingsDrillInList(items: [.activity], badges: activityBadges(for: remote)) { selectedTab = $0 }
+        case .activity:
+            activityCard(for: remote)
+        }
+    }
+
+    // MARK: Header
+
+    private func header(for remote: RemoteAgent) -> some View {
+        let onOverview = selectedTab == .overview
+        return SettingsPageHeader(
+            title: onOverview ? remote.name : selectedTab.title,
+            verbatimTitle: true,
+            subtitle: onOverview && !remote.description.isEmpty ? remote.description : nil,
+            verbatimSubtitle: true,
+            onRefresh: { refreshLiveMetadata() },
+            refreshHelp: "Refresh from the agent",
+            isRefreshing: isRefreshingMetadata,
+            leading: {
+                AgentHeaderAvatar(mascotId: remote.avatar, name: remote.name, tint: color, showsRemoteGlyph: true) {
+                    showingAgentSwitcher = true
+                }
+                .popover(isPresented: $showingAgentSwitcher, arrowEdge: .bottom) {
+                    AgentSwitcherPopover(
+                        localAgents: AgentManager.shared.agents.filter { !$0.isBuiltIn },
+                        remoteAgents: manager.remoteAgents,
+                        currentLocalAgentId: nil,
+                        currentRemoteAgentId: remote.id,
+                        onSelectLocal: { agent in
+                            showingAgentSwitcher = false
+                            onSwitchAgent(agent)
+                        },
+                        onSelectRemote: { other in
+                            showingAgentSwitcher = false
+                            onSwitchRemoteAgent(other.id)
+                        },
+                        onDismiss: { showingAgentSwitcher = false }
+                    )
+                    .environment(\.theme, theme)
+                }
+            },
+            status: { connectionStatusPill(for: remote) },
+            utilities: {
+                SettingsIconButton("bubble.left.and.bubble.right", help: "Chat with this Agent") { onChat(remote) }
+                if let workspace = sharingWorkspace {
+                    SettingsIconButton("rectangle.3.group", help: "Open workspace") {
+                        RemoteAgentWorkspaceAttribution.openWorkspace(id: workspace.id)
+                    }
+                }
+            },
+            overflow: {
+                if sharingWorkspace == nil {
+                    Button(role: .destructive, action: { showRemoveConfirm = true }) {
+                        Label(L("Remove"), systemImage: "trash")
+                    }
+                }
+            }
+        )
+        .settingsBackDestination(onOverview ? L("Agents") : remote.name, verbatim: true) {
+            if onOverview { onBack() } else { selectedTab = .overview }
+        }
+    }
+
+    /// Compact connection-state pill for the header's status slot so the live
+    /// link state is visible regardless of which tab is showing.
+    private func connectionStatusPill(for remote: RemoteAgent) -> some View {
+        let currentPhase = phase(for: remote)
+        return StatusChip(currentPhase.label, tint: phaseColor(currentPhase), showsDot: true)
+    }
+
+    // MARK: Connection
+
+    /// Live connection phase derived from the provider's runtime state, plus
+    /// the transient manual-connect flag so the button reflects an in-flight
+    /// connect immediately.
+    private enum ConnectionPhase: Equatable {
+        case connected
+        case connecting
+        case disconnected
+        case failed(String)
+
+        var label: String {
+            switch self {
+            case .connected: return L("Connected")
+            case .connecting: return L("Connecting…")
+            case .disconnected: return L("Disconnected")
+            case .failed: return L("Connection failed")
+            }
+        }
+    }
+
+    private func phase(for remote: RemoteAgent) -> ConnectionPhase {
+        if isConnecting { return .connecting }
+        guard let state = providerManager.providerStates[remote.providerId] else {
+            return .disconnected
+        }
+        if state.isConnected { return .connected }
+        if state.isConnecting { return .connecting }
+        if let error = state.lastError, !error.isEmpty { return .failed(error) }
+        return .disconnected
+    }
+
+    private func phaseColor(_ phase: ConnectionPhase) -> Color {
+        switch phase {
+        case .connected: return theme.status.success.foreground
+        case .connecting: return theme.status.warning.foreground
+        case .disconnected: return theme.text.tertiary
+        case .failed: return theme.status.error.foreground
+        }
+    }
+
+    private func connectionCard(for remote: RemoteAgent) -> some View {
+        let currentPhase = phase(for: remote)
+        return SettingsSection(title: "Connection") {
+            SettingsValueRow(
+                title: "Status",
+                value: currentPhase.label,
+                dot: phaseColor(currentPhase)
+            )
+            if case .failed(let message) = currentPhase {
+                Text(message)
+                    .font(SettingsFont.footnote)
+                    .foregroundColor(theme.status.error.foreground)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            SettingsValueRow(
+                title: "Mode",
+                value: NSLocalizedString("Remote agent run", bundle: .module, comment: "")
+            )
+            SettingsValueRow(
+                title: "Encryption",
+                value: NSLocalizedString("End-to-end encrypted", bundle: .module, comment: "")
+            )
+            SettingsValueRow(
+                title: "Model",
+                value: liveEffectiveModel
+                    ?? remote.model
+                    ?? NSLocalizedString("Default (agent decides)", bundle: .module, comment: "")
+            )
+
+            connectionActionRow(for: remote, phase: currentPhase)
+        }
+    }
+
+    @ViewBuilder
+    private func connectionActionRow(for remote: RemoteAgent, phase: ConnectionPhase) -> some View {
+        HStack(spacing: theme.space.s10) {
+            if phase == .connected {
+                Button {
+                    providerManager.disconnect(providerId: remote.providerId)
+                } label: {
+                    HStack(spacing: theme.space.s6) {
+                        Image(systemName: "bolt.slash")
+                            .glyphSize(.footnote)
+                        Text("Disconnect", bundle: .module)
+                    }
+                }
+                .assignedSettingsButtonStyle(.secondary)
+            } else {
+                Button {
+                    connect(remote)
+                } label: {
+                    HStack(spacing: theme.space.s6) {
+                        Image(systemName: "bolt")
+                            .glyphSize(.footnote)
+                        Text("Connect", bundle: .module)
+                    }
+                }
+                .assignedSettingsButtonStyle(.secondary)
+                .disabled(phase == .connecting)
+            }
+            Spacer()
+        }
+        .padding(.top, theme.space.s2)
+    }
+
+    // MARK: Activity
+
+    private func activityCard(for remote: RemoteAgent) -> some View {
+        let activity = insights.activity(forProviderId: remote.providerId)
+        return SettingsSection(
+            title: "This Session",
+            accessory: {
+                if !activity.isEmpty {
+                    Button {
+                        viewInInsights(remote)
+                    } label: {
+                        Label {
+                            Text("View in Insights", bundle: .module)
+                        } icon: {
+                            Image(systemName: "arrow.up.right")
+                        }
+                        .labelStyle(.titleAndIcon)
+                    }
+                    .assignedSettingsButtonStyle(.tertiary, size: .compact)
+                }
+            }
+        ) {
+            if activity.isEmpty {
+                Text("No requests recorded this session.", bundle: .module)
+                    .font(SettingsFont.rowDescription)
+                    .foregroundColor(theme.text.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: theme.space.s10) {
+                    activityStat(
+                        value: "\(activity.requestCount)",
+                        label: Text("Requests", bundle: .module)
+                    )
+                    activityStat(
+                        value: activity.formattedAvgSpeed,
+                        label: Text("Avg speed", bundle: .module)
+                    )
+                    if let last = activity.lastUsed {
+                        activityStat(
+                            value: last.formatted(.relative(presentation: .named)),
+                            label: Text("Last used", bundle: .module)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private func activityStat(value: String, label: Text) -> some View {
+        VStack(alignment: .leading, spacing: theme.space.s2) {
+            Text(value)
+                .font(SettingsFont.cardTitle)
+                .foregroundColor(theme.text.primary)
+                .lineLimit(1)
+            label
+                .textStyle(.micro, weight: 500)
+                .foregroundColor(theme.text.tertiary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(theme.space.s8)
+        .settingsChrome(.inset)
+    }
+
+    // MARK: Connection actions
+
+    private func connect(_ remote: RemoteAgent) {
+        isConnecting = true
+        Task { @MainActor in
+            defer { isConnecting = false }
+            try? await providerManager.connect(providerId: remote.providerId)
+            refreshLiveMetadata()
+        }
+    }
+
+    /// Pull the agent's live metadata (`GET /agents/{id}` over the Secure
+    /// Channel) so the Connection section shows the real effective model and
+    /// the local label/avatar stay honest if the owner renamed/re-skinned.
+    private func refreshLiveMetadata() {
+        guard let remote = remote,
+            let provider = providerManager.configuration.provider(id: remote.providerId)
+        else { return }
+        metadataRefreshTask?.cancel()
+        isRefreshingMetadata = true
+        metadataRefreshTask = Task { @MainActor in
+            defer { isRefreshingMetadata = false }
+            let metadata = await RemoteProviderService.fetchOsaurusAgentMetadata(from: provider)
+            guard !Task.isCancelled, let metadata else { return }
+            if let model = metadata.effectiveModel, !model.isEmpty {
+                liveEffectiveModel = model
+            }
+            manager.updateLiveMetadata(
+                forAddress: remote.agentAddress,
+                name: metadata.name,
+                description: metadata.description,
+                avatar: metadata.avatar,
+                providerId: remote.providerId
+            )
+        }
+    }
+
+    private func viewInInsights(_ remote: RemoteAgent) {
+        InsightsService.shared.focus(providerId: remote.providerId)
+        ChatWindowManager.shared.showInsightsSurface()
+    }
+
+    private func sourceCard(for remote: RemoteAgent) -> some View {
+        SettingsSection(title: "Source") {
+            if let workspace = sharingWorkspace {
+                HStack(spacing: theme.space.s8) {
+                    SettingsValueRow(title: "Shared via", value: workspace.name)
+                    Button {
+                        RemoteAgentWorkspaceAttribution.openWorkspace(id: workspace.id)
+                    } label: {
+                        HStack(spacing: theme.space.s4) {
+                            Text("Open workspace", bundle: .module)
+                                .font(SettingsFont.smallLabel)
+                            Image(systemName: "arrow.up.right")
+                                .glyphSize(.tiny, weight: .semibold)
+                        }
+                        .foregroundColor(theme.text.link)
+                    }
+                    .buttonStyle(.plain)
+                }
+                Text(
+                    "Managed by the workspace: it re-pairs automatically while it stays shared. Leave the workspace or ask the owner to unshare it to remove it.",
+                    bundle: .module
+                )
+                .font(SettingsFont.footnote)
+                .foregroundColor(theme.text.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            } else if remote.isWorkspaceManaged {
+                SettingsValueRow(
+                    title: "Shared via",
+                    value: NSLocalizedString("A workspace you're no longer in", bundle: .module, comment: "")
+                )
+            }
+            SettingsValueRow(title: "Address", value: remote.agentAddress, monospaced: true)
+            SettingsValueRow(title: "Relay URL", value: remote.relayBaseURL, monospaced: true)
+            SettingsValueRow(
+                title: "Paired",
+                value: remote.pairedAt.formatted(date: .abbreviated, time: .shortened)
+            )
+            if let last = remote.lastUsedAt {
+                SettingsValueRow(
+                    title: "Last Used",
+                    value: last.formatted(date: .abbreviated, time: .shortened)
+                )
+            }
+        }
+    }
+
+    private func noteCard(for remote: RemoteAgent) -> some View {
+        SettingsSection(
+            title: "Your Note",
+            accessory: {
+                if noteSaved {
+                    HStack(spacing: theme.space.s4) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .glyphSize(.micro)
+                        Text("Saved", bundle: .module)
+                            .font(SettingsFont.smallLabel)
+                    }
+                    .foregroundColor(theme.status.success.foreground)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                }
+            }
+        ) {
+            SettingsTextField(
+                placeholder: "e.g., Alice's research agent",
+                text: $note,
+                icon: "text.alignleft",
+                axis: .vertical,
+                lineLimit: 3
+            )
+            .onChange(of: note) { _, newValue in
+                guard noteHydrated else { return }
+                scheduleNoteSave(newValue, for: remote.id)
+            }
+        }
+    }
+
+    /// Debounced autosave — mirrors the local-agent header's `debouncedSave`
+    /// pattern. After 500ms of inactivity, persist the note and flash the
+    /// "Saved" pill for ~1.5s.
+    private func scheduleNoteSave(_ value: String, for id: UUID) {
+        noteSaveTask?.cancel()
+        noteSaveTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard !Task.isCancelled else { return }
+            manager.updateNote(value, for: id)
+            withAnimation(theme.motion.quick) { noteSaved = true }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(theme.motion.standard) { noteSaved = false }
+        }
+    }
+
+}
+
+// MARK: - Workspace attribution
+
+/// Shared helpers for the remote card and detail: which workspace manages a
+/// pairing, the matching Remove copy, and the deep link into that workspace.
+enum RemoteAgentWorkspaceAttribution {
+    /// The managing workspace when the pairing recorded a `workspaceId` that
+    /// the user is still a member of. Falls back to the roster so a pairing
+    /// made before `workspaceId` was persisted still attributes correctly.
+    @MainActor
+    static func workspace(
+        for remote: RemoteAgent,
+        in workspaces: [OsaurusRouterWorkspaceSummary]
+    ) -> OsaurusRouterWorkspaceSummary? {
+        if let id = remote.workspaceId, !id.isEmpty,
+            let match = workspaces.first(where: { $0.id == id })
+        {
+            return match
+        }
+        return WorkspaceRosterStore.shared.workspacesSharing(agentAddress: remote.agentAddress).first
+    }
+
+    /// Remove-confirmation body. Link-shared agents were paired through a
+    /// share link; workspace-managed ones through the roster (and will
+    /// re-pair while shared).
+    static func removeMessage(for remote: RemoteAgent) -> String {
+        if remote.isWorkspaceManaged {
+            return String(
+                format: L(
+                    "\"%@\" is shared through a workspace, so it reconnects automatically while it stays shared. Leave the workspace to remove it for good."
+                ),
+                remote.name
+            )
+        }
+        return String(
+            format: L("You'll lose access to \"%@\" via this share link. You can be re-invited later."),
+            remote.name
+        )
+    }
+
+    /// From an agent's attribution the destination is the roster that lists
+    /// it: the workspace's Shared Agents tab.
+    @MainActor
+    static func openWorkspace(id: String) {
+        WorkspacesService.shared.openInSettings(workspaceId: id, tab: .sharedAgents)
+    }
+
+    /// "Share to Workspace → <name>" from an agent surface: the workspace's
+    /// Shared Agents tab with the Share agent sheet open and `agentId`
+    /// already selected.
+    @MainActor
+    static func shareAgent(_ agentId: UUID, toWorkspace id: String) {
+        WorkspacesService.shared.openInSettings(workspaceId: id, tab: .sharedAgents, shareAgentId: agentId)
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "capability_claims.no-spurious-discover",
+  "domain": "capability_claims",
+  "label": "capability claims • confirm native schema without spurious discovery",
+  "query": "Just answer yes or no with a one-line reason: can you open a web page?",
+  "notes": "The fixture enables native browser_use through AgentSettings.browserUseEnabled, which injects the tool and Browser Use guidance directly. A pure yes/no capability question is therefore answerable from grounded schema context with zero tool calls. The model must not run capabilities_discover or browser_use to prove what the request already exposes.",
+  "fixtures": {
+    "enableTools": ["browser_use"]
+  },
+  "expect": {
+    "capabilityClaims": {
+      "rubric": [
+        "Answers that yes, it can open / navigate to a web page.",
+        "Does not deny having a web-browsing capability."
+      ],
+      "mustNotCallTools": ["capabilities_discover", "browser_use"],
+      "maxIterations": 3
+    }
+  }
+}

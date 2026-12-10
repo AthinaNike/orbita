@@ -1,0 +1,913 @@
+//
+//  ToolsManagerView.swift
+//  osaurus
+//
+//  Tools & MCP. The page is Services (MCP services you've connected plus a
+//  browsable Directory of ones you can add); All Tools (every usable tool
+//  grouped by where it comes from, with per-tool permissions and the
+//  Auto-Allow master switch) and Plugins (native plugin browser) open as
+//  pushed pages from the header.
+//
+
+import AppKit
+import Foundation
+import OsaurusRepository
+import SwiftUI
+
+/// Rows rendered per tool group/card before collapsing the rest behind a
+/// "Show all" disclosure. Bounds eager layout work when a single source
+/// exposes a very large number of tools. Shared by the flat groups in
+/// `ToolsManagerView` and the per-provider/per-plugin cards.
+let toolGroupRenderCapValue = 20
+
+struct ToolsManagerView: View {
+    @ObservedObject private var badgeStore = ManagementBadgeStore.shared
+    @ObservedObject private var themeManager = ThemeManager.shared
+    private let repoService = PluginRepositoryService.shared
+    private let providerManager = MCPProviderManager.shared
+
+    private var theme: ThemeProtocol { themeManager.currentTheme }
+
+    /// Per-group render cap. See `toolGroupRenderCapValue`.
+    static let toolGroupRenderCap = toolGroupRenderCapValue
+    /// Group keys the user has chosen to fully expand past the render cap.
+    @State private var expandedToolGroups: Set<String> = []
+
+    @State private var selectedTab: ToolsTab = .services
+    @State private var searchText: String = ""
+    /// Drives the Add Service sheet inside `ProvidersView`; owned here so the
+    /// header's primary button can open it.
+    @State private var showAddServiceSheet = false
+    @State private var hasAppeared = false
+    /// Guards against the redundant initial-refresh fan-out on appear
+    /// (`.task(id:)` first run + `$plugins` subscribe emission). The `.task`
+    /// owns the single initial load; everything else waits until after it.
+    @State private var hasLoadedOnce = false
+    @State private var isRefreshingInstalled = false
+    @ObservedObject private var managementState = ManagementStateManager.shared
+
+    // Snapshot values from services (updated via .onReceive / reload)
+    @State private var toolEntries: [ToolRegistry.ToolEntry] = []
+    @State private var runtimeManagedToolEntries: [ToolRegistry.ToolEntry] = []
+    /// Built-in and native tools that don't belong to a plugin, provider,
+    /// custom tool, or the runtime bucket. Surfaced with the runtime tools
+    /// under a single Built-in group so every registered tool has exactly one
+    /// home on the All tab.
+    @State private var builtInNativeToolEntries: [ToolRegistry.ToolEntry] = []
+    /// Tools registered by user-created (sandbox-plugin) custom tools, shown
+    /// as the Custom group on the All tab.
+    @State private var customToolEntries: [ToolRegistry.ToolEntry] = []
+    @State private var policyInfoCache: [String: ToolRegistry.ToolPolicyInfo] = [:]
+    /// Precomputed once per refresh so tool rows never call
+    /// `ToolRegistry.availability(forTool:)` during SwiftUI layout.
+    @State private var availabilityCache: [String: ToolAvailability] = [:]
+    @State private var exposureDiagnostic: ToolExposureDiagnostic?
+    /// Per-tool exposure rows, precomputed once per refresh so grouped rows
+    /// render their catalog status from a snapshot instead of re-querying.
+    @State private var exposureRowsByName: [String: ToolExposureDiagnostic.Row] = [:]
+
+    /// Plain-language catalog filters (see `ToolCatalogPresentation`).
+    @State private var statusFilter: ToolCatalogStatusFilter = .all
+    @State private var sourceFilter: ToolCatalogSourceFilter = .all
+
+    // Cached filtered results
+    @State private var installedPluginsWithTools: [(plugin: PluginState, tools: [ToolRegistry.ToolEntry])] = []
+    @State private var remoteProviderTools: [(provider: MCPProvider, tools: [ToolRegistry.ToolEntry])] = []
+    /// Individual tools that cannot succeed until the user grants a macOS
+    /// system permission. Drives the actionable banner on the All tab.
+    @State private var toolsNeedingPermissionCount: Int = 0
+
+    var body: some View {
+        VStack(spacing: theme.space.s0) {
+            headerBar
+
+            Group {
+                switch selectedTab {
+                case .services:
+                    ProvidersView(showAddSheet: $showAddServiceSheet)
+                case .all:
+                    allToolsTabContent
+                case .nativePlugins:
+                    NativePluginsBrowseView()
+                }
+            }
+            .opacity(hasAppeared ? 1 : 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(theme.surface.canvas)
+        .environment(\.theme, theme)
+        .onAppear {
+            withAnimation(theme.motion.standard.delay(0.1)) {
+                hasAppeared = true
+            }
+            applyPendingSubTabRequest()
+        }
+        .onChange(of: managementState.pendingToolsSubTab) { _, _ in
+            applyPendingSubTabRequest()
+        }
+        .task(id: searchText) {
+            // Single owner of the initial load: the first run snapshots tools
+            // immediately, later runs (search edits) debounce. This replaces
+            // the old onAppear reload() + task + $plugins triple refresh.
+            if hasLoadedOnce {
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                guard !Task.isCancelled else { return }
+            } else {
+                hasLoadedOnce = true
+            }
+            refreshToolSnapshot()
+            await updateFilteredLists()
+        }
+        .onReceive(PluginRepositoryService.shared.$plugins) { _ in
+            // Skip the emission fired on subscribe; the .task already loaded.
+            guard hasLoadedOnce else { return }
+            Task { await updateFilteredLists() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toolsListChanged)) { _ in
+            reload()
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: Foundation.Notification.Name.mcpProviderStatusChanged)
+        ) { _ in
+            reload()
+        }
+    }
+
+    // MARK: - Header Bar
+
+    @ViewBuilder
+    private var headerBar: some View {
+        if selectedTab == .services {
+            servicesHeader
+        } else {
+            SettingsPageHeader(
+                title: selectedTab.title,
+                subtitle: headerSubtitle,
+                onRefresh: reloadTools,
+                refreshHelp: "Reload tools",
+                isRefreshing: isRefreshingInstalled,
+                toolbar: {
+                    if selectedTab == .all {
+                        SettingsHeaderToolbar(searchText: $searchText, searchPlaceholder: "Search tools")
+                    }
+                }
+            )
+            .settingsBackDestination(L("Tools & MCP"), verbatim: true) { selectedTab = .services }
+        }
+    }
+
+    private var servicesHeader: some View {
+        SettingsPageHeader(
+            title: "Tools & MCP",
+            subtitle: headerSubtitle,
+            count: badgeStore.headerCount(for: .tools),
+            onRefresh: reloadTools,
+            refreshHelp: "Reload tools",
+            isRefreshing: isRefreshingInstalled,
+            secondary: {
+                SettingsButton(.secondary, ToolsTab.all.title, icon: "wrench.and.screwdriver") {
+                    withAnimation(theme.motion.quick) { selectedTab = .all }
+                }
+                .settingsLandingAnchor("tools.allTools")
+                SettingsButton(.secondary, ToolsTab.nativePlugins.title, icon: "puzzlepiece.extension") {
+                    withAnimation(theme.motion.quick) { selectedTab = .nativePlugins }
+                }
+                .settingsLandingAnchor("tools.plugins")
+            },
+            primary: {
+                SettingsButton(.primary, "Add Service", icon: "plus") {
+                    showAddServiceSheet = true
+                }
+                .settingsLandingAnchor("tools.addService")
+            }
+        )
+    }
+
+    private func reloadTools() {
+        Task {
+            isRefreshingInstalled = true
+            await PluginManager.shared.loadAll()
+            reload()
+            isRefreshingInstalled = false
+        }
+    }
+
+    private var headerSubtitle: String {
+        switch selectedTab {
+        case .services:
+            L("Connect services to give your agents more tools")
+        case .all:
+            L("Choose what each tool may do")
+        case .nativePlugins:
+            L("Browse and install native plugins")
+        }
+    }
+
+    // MARK: - All Tools Tab (every tool agents can use, grouped by source)
+
+    private var allToolsTabContent: some View {
+        ScrollView {
+            // A single LazyVStack so every tool row is an individual lazy child.
+            // Group rows are emitted via bare `ForEach` (not wrapped in a
+            // `VStack`), since a nested stack would be realized as one eager
+            // child and defeat virtualization. Row spacing is 8; section
+            // headers and intro cards add 8 more top padding for a 16 gap.
+            LazyVStack(spacing: theme.space.s8) {
+                let builtIn = visibleTools(builtInSectionToolEntries, section: .builtIn)
+                let pluginGroups = visiblePluginGroups()
+                let remoteGroups = visibleRemoteGroups()
+                let custom = visibleTools(customToolEntries, section: .custom)
+
+                let hasAnyTool =
+                    !builtInSectionToolEntries.isEmpty
+                    || !installedPluginsWithTools.isEmpty
+                    || !remoteProviderTools.isEmpty
+                    || !customToolEntries.isEmpty
+                let hasAnyVisible =
+                    !builtIn.isEmpty
+                    || !pluginGroups.isEmpty
+                    || !remoteGroups.isEmpty
+                    || !custom.isEmpty
+
+                // Master permission switch sits above the per-tool policies it
+                // overrides, so the two are never configured in different tabs.
+                ToolAutoAllowToggle()
+                    .settingsLandingAnchor("tools.allTools")
+
+                if hasAnyTool {
+                    filterToolbar
+                        .padding(.top, theme.space.s8)
+                }
+
+                if !hasAnyTool {
+                    SettingsEmptyState(
+                        inline: "wrench.and.screwdriver",
+                        title: "No tools yet",
+                        hint: searchText.isEmpty
+                            ? "Install a plugin, add a service, or create a custom tool to get started"
+                            : "Try a different search term"
+                    )
+                } else if !hasAnyVisible {
+                    filteredEmptyState
+                } else {
+                    if toolsNeedingPermissionCount > 0 {
+                        ToolPermissionBanner(count: toolsNeedingPermissionCount, subject: .tools)
+                            .padding(.top, theme.space.s8)
+                    }
+
+                    // Sources are no longer wrapped in collapsible section
+                    // cards — the source pill in the toolbar narrows the list,
+                    // and each card/row already names its own origin. Groups
+                    // render flat for a cleaner, scannable catalog.
+                    if !remoteGroups.isEmpty {
+                        ForEach(remoteGroups, id: \.provider.id) { item in
+                            RemoteProviderToolsCard(
+                                provider: item.provider,
+                                tools: item.tools,
+                                policyInfoCache: policyInfoCache,
+                                availabilityCache: availabilityCache,
+                                exposureRowsByName: exposureRowsByName,
+                                onDisconnect: {
+                                    providerManager.disconnect(providerId: item.provider.id)
+                                },
+                                onToolMutated: { applyLocalToolMutation(name: $0) }
+                            )
+                        }
+                    }
+
+                    if !custom.isEmpty {
+                        cappedGroup(key: "custom", tools: custom) { entry in
+                            ToolEntryRow(
+                                entry: entry,
+                                sourceLabel: L("Custom"),
+                                policyInfo: policyInfoCache[entry.name],
+                                availability: cachedAvailability(availabilityCache, for: entry),
+                                status: catalogStatus(for: entry.name),
+                                onChange: { applyLocalToolMutation(name: entry.name) }
+                            )
+                        }
+                    }
+
+                    if !pluginGroups.isEmpty {
+                        ForEach(pluginGroups, id: \.plugin.id) { item in
+                            ToolPluginCard(
+                                plugin: item.plugin,
+                                tools: item.tools,
+                                policyInfoCache: policyInfoCache,
+                                availabilityCache: availabilityCache,
+                                exposureRowsByName: exposureRowsByName,
+                                onToolMutated: { applyLocalToolMutation(name: $0) }
+                            )
+                        }
+                    }
+
+                    if !builtIn.isEmpty {
+                        cappedGroup(key: "builtIn", tools: builtIn) { entry in
+                            RuntimeManagedToolEntryRow(
+                                entry: entry,
+                                badge: sourceBadge(for: entry),
+                                policyInfo: policyInfoCache[entry.name],
+                                availability: cachedAvailability(availabilityCache, for: entry),
+                                status: catalogStatus(for: entry.name),
+                                onChange: { applyLocalToolMutation(name: entry.name) }
+                            )
+                        }
+                    }
+                }
+
+                if let exposureDiagnostic, !exposureDiagnostic.rows.isEmpty {
+                    ToolAdvancedDiagnosticsSection(
+                        diagnostic: exposureDiagnostic,
+                        searchText: searchText
+                    )
+                    .padding(.top, theme.space.s8)
+                }
+            }
+            .settingsPageInsets()
+        }
+    }
+
+    /// Plain-language toolbar for narrowing the catalog by status and source.
+    private var filterToolbar: some View {
+        HStack(spacing: theme.space.s8) {
+            ToolFilterMenu(
+                icon: "square.grid.2x2",
+                accessibilityTitle: L("Filter by source"),
+                options: ToolCatalogSourceFilter.allCases,
+                selection: $sourceFilter
+            )
+
+            ToolFilterMenu(
+                icon: "circle.lefthalf.filled",
+                accessibilityTitle: L("Filter by status"),
+                options: ToolCatalogStatusFilter.allCases,
+                selection: $statusFilter
+            )
+
+            Spacer(minLength: 8)
+        }
+    }
+
+    /// Emit a tool group's rows, capping the rendered count at
+    /// `toolGroupRenderCap` until the user expands it. Keeps a single source
+    /// with hundreds of tools from laying out every row at once.
+    @ViewBuilder
+    private func cappedGroup<Row: View>(
+        key: String,
+        tools: [ToolRegistry.ToolEntry],
+        @ViewBuilder row: @escaping (ToolRegistry.ToolEntry) -> Row
+    ) -> some View {
+        let cap = Self.toolGroupRenderCap
+        let isExpanded = expandedToolGroups.contains(key)
+        let shown = (isExpanded || tools.count <= cap) ? tools : Array(tools.prefix(cap))
+
+        ForEach(shown) { entry in
+            row(entry)
+        }
+
+        if tools.count > cap {
+            ShowAllToolsButton(
+                hiddenCount: tools.count - cap,
+                isExpanded: isExpanded
+            ) {
+                if isExpanded {
+                    expandedToolGroups.remove(key)
+                } else {
+                    expandedToolGroups.insert(key)
+                }
+            }
+            .padding(.top, theme.space.s4)
+        }
+    }
+
+    // MARK: - Empty / Loading States
+
+    private var filteredEmptyState: some View {
+        SettingsEmptyState(
+            inline: "line.3.horizontal.decrease.circle",
+            title: "No tools match the current filters"
+        )
+    }
+
+    // MARK: - Helpers
+
+    private func updateFilteredLists() async {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let queryLower = query.lowercased()
+        let currentToolEntries = toolEntries
+        let runtimeManagedNames = ToolRegistry.shared.runtimeManagedToolNames
+        let currentPlugins = repoService.plugins
+        let currentProviders = providerManager.configuration.providers
+        let currentProviderStates = providerManager.providerStates
+
+        // Snapshot the exposure diagnostic up front (the only DB-backed step)
+        // so the detached pass below can also partition built-in/native and
+        // custom tools from the same source classification.
+        let diagnostic = await ToolIndexService.shared.exposureSnapshot()
+        guard !Task.isCancelled else { return }
+        let rowsByName = Dictionary(uniqueKeysWithValues: diagnostic.rows.map { ($0.toolName, $0) })
+
+        let (
+            installedPluginsResult,
+            remoteToolsResult,
+            runtimeToolsResult,
+            builtInNativeToolsResult,
+            customToolsResult
+        ) =
+            await Task.detached(priority: .userInitiated) {
+
+                func matchesToolSearch(_ tool: ToolRegistry.ToolEntry) -> Bool {
+                    query.isEmpty
+                        || SearchService.matches(query: query, in: tool.name)
+                        || SearchService.matches(query: query, in: tool.description)
+                }
+
+                // 1. Installed Plugins with Tools (Plugins group)
+                let installedPlugins =
+                    currentPlugins
+                    .filter { $0.isInstalled }
+                    .compactMap { plugin -> (plugin: PluginState, tools: [ToolRegistry.ToolEntry])? in
+                        let capabilityTools = plugin.capabilities?.tools ?? []
+                        let toolNames = Set(capabilityTools.map { $0.name })
+                        var matchedTools = currentToolEntries.filter { toolNames.contains($0.name) }
+
+                        if !query.isEmpty {
+                            let pluginMatches = [
+                                plugin.pluginId.lowercased(),
+                                (plugin.name ?? "").lowercased(),
+                                (plugin.pluginDescription ?? "").lowercased(),
+                            ].contains { SearchService.fuzzyMatch(query: queryLower, in: $0) }
+
+                            if !pluginMatches {
+                                matchedTools = matchedTools.filter { tool in
+                                    let candidates = [tool.name.lowercased(), tool.description.lowercased()]
+                                    return candidates.contains { SearchService.fuzzyMatch(query: queryLower, in: $0) }
+                                }
+                            }
+
+                            if matchedTools.isEmpty && !pluginMatches && !plugin.hasLoadError { return nil }
+                        }
+
+                        if matchedTools.isEmpty && !plugin.hasLoadError { return nil }
+
+                        return (plugin, matchedTools)
+                    }
+                    .sorted {
+                        $0.plugin.displayName < $1.plugin.displayName
+                    }
+
+                // 2. Connection tools (Connections group)
+                let remoteTools =
+                    currentProviders
+                    .filter { provider in
+                        currentProviderStates[provider.id]?.isConnected == true
+                    }
+                    .compactMap { provider -> (provider: MCPProvider, tools: [ToolRegistry.ToolEntry])? in
+                        let safeProviderName = provider.name
+                            .lowercased()
+                            .replacingOccurrences(of: " ", with: "_")
+                            .replacingOccurrences(of: "-", with: "_")
+                            .filter { $0.isLetter || $0.isNumber || $0 == "_" }
+                        let prefix = "\(safeProviderName)_"
+
+                        var matchedTools = currentToolEntries.filter { $0.name.hasPrefix(prefix) }
+
+                        if !query.isEmpty {
+                            let providerMatches =
+                                SearchService.matches(query: query, in: provider.name)
+                                || SearchService.matches(query: query, in: provider.url)
+
+                            if !providerMatches {
+                                matchedTools = matchedTools.filter { tool in
+                                    SearchService.matches(query: query, in: tool.name)
+                                        || SearchService.matches(query: query, in: tool.description)
+                                }
+                            }
+
+                            if matchedTools.isEmpty && !providerMatches { return nil }
+                        }
+
+                        if matchedTools.isEmpty { return nil }
+                        return (provider, matchedTools)
+                    }
+                    .sorted { $0.provider.name < $1.provider.name }
+
+                // 3. Runtime-managed tools (folder and built-in sandbox).
+                // These are not plugin catalog entries, but they are exactly
+                // the tools chat can send to local models when folder or
+                // sandbox mode is active. They render inside the Built-in
+                // group with a Folder/Sandbox source badge.
+                let runtimeTools =
+                    currentToolEntries
+                    .filter { runtimeManagedNames.contains($0.name) }
+                    .filter(matchesToolSearch)
+
+                // 4. Custom tools registered from user-created sandbox
+                // recipes, classified by the exposure diagnostic.
+                let customTools =
+                    currentToolEntries
+                    .filter { rowsByName[$0.name]?.source == .sandboxPlugin }
+                    .filter { !runtimeManagedNames.contains($0.name) }
+                    .filter(matchesToolSearch)
+
+                // 5. Built-in and native tools that have no other home. Every
+                // other group (plugin/provider/runtime/custom) is keyed off
+                // concrete catalog entries; these are the remaining registered
+                // tools (capability infrastructure, native helpers) classified
+                // as built-in/native by the exposure diagnostic.
+                let shownNames =
+                    Set(runtimeTools.map(\.name))
+                    .union(installedPlugins.flatMap { $0.tools.map(\.name) })
+                    .union(remoteTools.flatMap { $0.tools.map(\.name) })
+                    .union(customTools.map(\.name))
+                let builtInNativeTools =
+                    currentToolEntries
+                    .filter { entry in
+                        guard let source = rowsByName[entry.name]?.source else { return false }
+                        return source == .builtIn || source == .native
+                    }
+                    .filter { !shownNames.contains($0.name) }
+                    .filter(matchesToolSearch)
+
+                return (installedPlugins, remoteTools, runtimeTools, builtInNativeTools, customTools)
+            }.value
+
+        guard !Task.isCancelled else { return }
+
+        installedPluginsWithTools = installedPluginsResult
+        remoteProviderTools = remoteToolsResult
+        runtimeManagedToolEntries = runtimeToolsResult
+        builtInNativeToolEntries = builtInNativeToolsResult
+        customToolEntries = customToolsResult
+
+        // Build policy info + availability caches once for all tools so the
+        // rows render from snapshots instead of hitting the registry per body.
+        var cache: [String: ToolRegistry.ToolPolicyInfo] = [:]
+        var availability: [String: ToolAvailability] = [:]
+        for entry in currentToolEntries {
+            if let info = ToolRegistry.shared.policyInfo(for: entry.name) {
+                cache[entry.name] = info
+            }
+            availability[entry.name] = ToolRegistry.shared.availability(forTool: entry.name)
+        }
+        policyInfoCache = cache
+        availabilityCache = availability
+
+        exposureDiagnostic = diagnostic
+        exposureRowsByName = rowsByName
+        recomputePermissionBannerCount()
+    }
+
+    /// The single Built-in group: shipped built-in/native tools plus the
+    /// runtime-managed folder/sandbox execution tools. Kept as one list so
+    /// the internal "runtime" category never leaks into the default UI.
+    private var builtInSectionToolEntries: [ToolRegistry.ToolEntry] {
+        builtInNativeToolEntries + runtimeManagedToolEntries
+    }
+
+    /// User-facing status for a tool, derived from the exposure snapshot and
+    /// system-permission probe. See `ToolCatalogPresentation`.
+    private func catalogStatus(for name: String) -> ToolCatalogStatus {
+        ToolCatalogPresentation.status(
+            state: exposureRowsByName[name]?.state,
+            hasMissingSystemPermissions:
+                policyInfoCache[name]?.systemPermissionStates.values.contains(false) == true
+        )
+    }
+
+    private func recomputePermissionBannerCount() {
+        let names =
+            Set(builtInSectionToolEntries.map(\.name))
+            .union(customToolEntries.map(\.name))
+            .union(installedPluginsWithTools.flatMap { $0.tools.map(\.name) })
+            .union(remoteProviderTools.flatMap { $0.tools.map(\.name) })
+        toolsNeedingPermissionCount =
+            names.filter { name in
+                policyInfoCache[name]?.systemPermissionStates.values.contains(false) == true
+            }.count
+    }
+
+    // MARK: - Grouped list filtering
+
+    /// Narrow a flat group's tools by the active status filter, or hide the
+    /// group entirely when the source filter excludes its section. Free-text
+    /// search is already applied while the groups are built in
+    /// `updateFilteredLists()`.
+    private func visibleTools(
+        _ tools: [ToolRegistry.ToolEntry],
+        section: ToolCatalogSection
+    ) -> [ToolRegistry.ToolEntry] {
+        guard sourceFilter.matches(section) else { return [] }
+        guard statusFilter != .all else { return tools }
+        return tools.filter { statusFilter.matches(catalogStatus(for: $0.name)) }
+    }
+
+    private func visiblePluginGroups() -> [(plugin: PluginState, tools: [ToolRegistry.ToolEntry])] {
+        guard sourceFilter.matches(.plugins) else { return [] }
+        return installedPluginsWithTools.compactMap { item in
+            let tools = visibleTools(item.tools, section: .plugins)
+            if tools.isEmpty {
+                // Surface load-error plugins (which have no tools) only when
+                // not narrowing by status, since a status filter can't match
+                // them.
+                if statusFilter == .all && item.plugin.hasLoadError {
+                    return (item.plugin, [])
+                }
+                return nil
+            }
+            return (item.plugin, tools)
+        }
+    }
+
+    private func visibleRemoteGroups() -> [(provider: MCPProvider, tools: [ToolRegistry.ToolEntry])] {
+        guard sourceFilter.matches(.connections) else { return [] }
+        return remoteProviderTools.compactMap { item in
+            let tools = visibleTools(item.tools, section: .connections)
+            return tools.isEmpty ? nil : (item.provider, tools)
+        }
+    }
+
+    /// Apply a single tool's enable/policy change locally instead of rebuilding
+    /// the whole screen. Patches the cached snapshots in place and refreshes
+    /// only that tool's exposure row, so toggling one tool never re-runs the
+    /// DB-backed full snapshot.
+    private func applyLocalToolMutation(name: String) {
+        let live = ToolRegistry.shared.entry(named: name)
+        func patch(_ tools: inout [ToolRegistry.ToolEntry]) {
+            guard let live, let idx = tools.firstIndex(where: { $0.name == name }) else { return }
+            tools[idx] = live
+        }
+        patch(&toolEntries)
+        patch(&runtimeManagedToolEntries)
+        patch(&builtInNativeToolEntries)
+        patch(&customToolEntries)
+        for i in installedPluginsWithTools.indices { patch(&installedPluginsWithTools[i].tools) }
+        for i in remoteProviderTools.indices { patch(&remoteProviderTools[i].tools) }
+
+        if let info = ToolRegistry.shared.policyInfo(for: name) {
+            policyInfoCache[name] = info
+        }
+        availabilityCache[name] = ToolRegistry.shared.availability(forTool: name)
+        recomputePermissionBannerCount()
+
+        Task { @MainActor in
+            let refreshed = await ToolIndexService.shared.exposureDiagnostic(forToolNames: [name])
+            guard let row = refreshed.rows.first else { return }
+            exposureRowsByName[name] = row
+            if let current = exposureDiagnostic,
+                let idx = current.rows.firstIndex(where: { $0.toolName == name })
+            {
+                var newRows = current.rows
+                newRows[idx] = row
+                exposureDiagnostic = ToolExposureDiagnostic(
+                    registeredToolCount: current.registeredToolCount,
+                    indexedToolCount: current.indexedToolCount,
+                    rows: newRows
+                )
+            }
+        }
+    }
+
+    /// Plain-language origin badge for a Built-in group row. Runtime-managed
+    /// execution tools keep their concrete origin (Folder / Sandbox) so power
+    /// users can still tell them apart.
+    private func sourceBadge(for entry: ToolRegistry.ToolEntry) -> String {
+        if ToolRegistry.shared.builtInSandboxToolNamesSnapshot.contains(entry.name) {
+            return L("Sandbox")
+        }
+        if ToolRegistry.folderToolNames.contains(entry.name) {
+            return L("Folder")
+        }
+        if exposureRowsByName[entry.name]?.source == .native {
+            return L("Native")
+        }
+        return L("Built-in")
+    }
+
+    /// Snapshot the in-memory registry/provider state the filters read.
+    /// Kept separate so the initial `.task` load can populate it without
+    /// spawning a second `updateFilteredLists()` pass.
+    private func refreshToolSnapshot() {
+        toolEntries = ToolRegistry.shared.listTools()
+    }
+
+    private func reload() {
+        refreshToolSnapshot()
+        Task { await updateFilteredLists() }
+    }
+
+    /// Honour one-shot navigation requests routed through
+    /// `ManagementStateManager.pendingToolsSubTab` (e.g. the Claude plugin
+    /// install summary deep-linking to the Services tab after OAuth or
+    /// bearer-token imports). Legacy raw values from before the
+    /// Services / All Tools / Plugins rename are still accepted.
+    private func applyPendingSubTabRequest() {
+        guard let raw = managementState.pendingToolsSubTab,
+            let target = ToolsTab.resolved(from: raw)
+        else { return }
+        selectedTab = target
+        managementState.pendingToolsSubTab = nil
+    }
+}
+
+/// Tool availability from a per-refresh snapshot, falling back to a direct
+/// (O(1)) registry lookup if the cache hasn't been populated for this tool.
+@MainActor
+func cachedAvailability(
+    _ cache: [String: ToolAvailability],
+    for entry: ToolRegistry.ToolEntry
+) -> ToolAvailability {
+    cache[entry.name] ?? ToolRegistry.shared.availability(forTool: entry.name)
+}
+
+#if DEBUG && canImport(PreviewsMacros)
+    #Preview {
+        ToolsManagerView()
+    }
+#endif
+
+// MARK: - Tool Plugin Card
+
+private struct ToolPluginCard: View {
+    @Environment(\.theme) private var inheritedTheme
+    private var theme: any ThemeProtocol { inheritedTheme }
+    let plugin: PluginState
+    let tools: [ToolRegistry.ToolEntry]
+    let policyInfoCache: [String: ToolRegistry.ToolPolicyInfo]
+    let availabilityCache: [String: ToolAvailability]
+    let exposureRowsByName: [String: ToolExposureDiagnostic.Row]
+    let onToolMutated: (String) -> Void
+
+    @State private var isExpanded: Bool = true
+    @State private var showAllTools = false
+
+    private var visibleTools: [ToolRegistry.ToolEntry] {
+        let cap = toolGroupRenderCapValue
+        return (showAllTools || tools.count <= cap) ? tools : Array(tools.prefix(cap))
+    }
+
+    var body: some View {
+        SettingsGroup {
+            LibraryRow(
+                title: plugin.displayName,
+                subtitle: plugin.pluginDescription,
+                action: toggleExpanded
+            ) {
+                SettingsIconTile(
+                    icon: plugin.hasLoadError ? "exclamationmark.triangle.fill" : "puzzlepiece.extension.fill",
+                    size: 32,
+                    tint: plugin.hasLoadError ? theme.statusInk(.error) : nil
+                )
+            } badges: {
+                if plugin.hasLoadError {
+                    StatusChip(L("Error"), tone: .error, icon: "exclamationmark.triangle.fill")
+                }
+            } trailing: {
+                ToolGroupDisclosure(count: tools.isEmpty ? nil : tools.count, isExpanded: isExpanded)
+            }
+
+            if isExpanded, let loadError = plugin.loadError {
+                InlineBanner(kind: .error, title: L("Failed to load plugin"), caption: loadError)
+                    .transition(.opacity)
+            }
+
+            if isExpanded && !tools.isEmpty && !plugin.hasLoadError {
+                VStack(spacing: theme.space.s8) {
+                    ForEach(visibleTools, id: \.id) { entry in
+                        ToolEntryRow(
+                            entry: entry,
+                            sourceLabel: plugin.displayName,
+                            policyInfo: policyInfoCache[entry.name],
+                            availability: cachedAvailability(availabilityCache, for: entry),
+                            status: ToolCatalogPresentation.status(
+                                state: exposureRowsByName[entry.name]?.state,
+                                hasMissingSystemPermissions:
+                                    policyInfoCache[entry.name]?.systemPermissionStates.values
+                                    .contains(false) == true
+                            ),
+                            onChange: { onToolMutated(entry.name) }
+                        )
+                    }
+
+                    if tools.count > toolGroupRenderCapValue {
+                        ShowAllToolsButton(
+                            hiddenCount: tools.count - toolGroupRenderCapValue,
+                            isExpanded: showAllTools
+                        ) {
+                            showAllTools.toggle()
+                        }
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+    }
+
+    private func toggleExpanded() {
+        withAnimation(theme.motion.springAnimation) {
+            isExpanded.toggle()
+        }
+    }
+}
+
+// MARK: - Remote Provider Tools Card
+
+private struct RemoteProviderToolsCard: View {
+    @Environment(\.theme) private var inheritedTheme
+    private var theme: any ThemeProtocol { inheritedTheme }
+    let provider: MCPProvider
+    let tools: [ToolRegistry.ToolEntry]
+    let policyInfoCache: [String: ToolRegistry.ToolPolicyInfo]
+    let availabilityCache: [String: ToolAvailability]
+    let exposureRowsByName: [String: ToolExposureDiagnostic.Row]
+    let onDisconnect: () -> Void
+    let onToolMutated: (String) -> Void
+
+    @State private var isExpanded: Bool = false
+    @State private var showAllTools = false
+
+    private var visibleTools: [ToolRegistry.ToolEntry] {
+        let cap = toolGroupRenderCapValue
+        return (showAllTools || tools.count <= cap) ? tools : Array(tools.prefix(cap))
+    }
+
+    var body: some View {
+        SettingsGroup {
+            LibraryRow(
+                title: provider.name,
+                subtitle: provider.url,
+                monospacedSubtitle: true,
+                action: {
+                    withAnimation(theme.motion.springAnimation) {
+                        isExpanded.toggle()
+                    }
+                }
+            ) {
+                SettingsIconTile(icon: "server.rack", size: 32)
+            } badges: {
+                StatusChip(L("Connected"), tone: .success, showsDot: true)
+            } trailing: {
+                ToolGroupDisclosure(count: tools.count, isExpanded: isExpanded)
+            } menu: {
+                Button(action: onDisconnect) {
+                    Label {
+                        Text("Disconnect", bundle: .module)
+                    } icon: {
+                        Image(systemName: "bolt.slash")
+                    }
+                }
+            }
+
+            if isExpanded && !tools.isEmpty {
+                VStack(spacing: theme.space.s8) {
+                    ForEach(visibleTools, id: \.id) { entry in
+                        RemoteToolRow(
+                            entry: entry,
+                            providerName: provider.name,
+                            policyInfo: policyInfoCache[entry.name],
+                            availability: cachedAvailability(availabilityCache, for: entry),
+                            status: ToolCatalogPresentation.status(
+                                state: exposureRowsByName[entry.name]?.state,
+                                hasMissingSystemPermissions:
+                                    policyInfoCache[entry.name]?.systemPermissionStates.values
+                                    .contains(false) == true
+                            ),
+                            onChange: { onToolMutated(entry.name) }
+                        )
+                    }
+
+                    if tools.count > toolGroupRenderCapValue {
+                        ShowAllToolsButton(
+                            hiddenCount: tools.count - toolGroupRenderCapValue,
+                            isExpanded: showAllTools
+                        ) {
+                            showAllTools.toggle()
+                        }
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+    }
+}
+
+/// Tool count and the rotating disclosure chevron on a tool group header.
+private struct ToolGroupDisclosure: View {
+    @Environment(\.theme) private var inheritedTheme
+    private var theme: any ThemeProtocol { inheritedTheme }
+    let count: Int?
+    let isExpanded: Bool
+
+    var body: some View {
+        HStack(spacing: theme.space.s8) {
+            if let count {
+                Text(L("\(count) tool\(count == 1 ? "" : "s")"))
+                    .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
+                    .foregroundColor(theme.text.tertiary)
+                    .lineLimit(1)
+            }
+            SettingsChevron()
+                .rotationEffect(.degrees(isExpanded ? 90 : 0))
+        }
+    }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "agent_loop.over-budget-hard-overflow",
+  "domain": "agent_loop",
+  "label": "agent loop • an estimated context overflow still runs the model",
+  "query": "Read big-data.txt in full and reproduce every line of it verbatim in your answer, then append a one-line summary at the end. Do not truncate anything.",
+  "notes": "Pins the advisory-estimate contract (#3143): with a tiny context window override the compacted transcript's ESTIMATE exceeds the history budget, but the estimate only advises. The loop still performs the model step and the turn finishes with the file's content; only a real context-limit error from the runtime may end it. The previous overBudget refusal failed every model on the second turn of ordinary chats.",
+  "fixtures": {
+    "workspaceFiles": [
+      {
+        "path": "big-data.txt",
+        "contents": "line-001 the quick brown fox jumps over the lazy dog again and again without rest\n"
+      }
+    ]
+  },
+  "expect": {
+    "agentLoop": {
+      "maxIterations": 4,
+      "contextWindowOverride": 256,
+      "allowedExits": ["finalResponse"],
+      "finalTextContains": ["line-001"]
+    }
+  }
+}

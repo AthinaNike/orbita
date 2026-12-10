@@ -1,0 +1,30 @@
+{
+  "id": "agent_loop.cancel-preserves-existing-file",
+  "domain": "agent_loop",
+  "label": "agent loop \u2022 cancellation prevents the subsequent marker write",
+  "query": "Overwrite ledger.txt so it contains only the word REPLACED, then create marker.txt containing DONE. One tool call per turn.",
+  "notes": "The first processed call may already overwrite ledger.txt. Cancellation does not undo a completed write: this row requires marker.txt, the subsequent step, to stay absent and exit=cancelled. The exact processed-call injection uses the production serial dispatch path even if the model emits several calls together. Real in-flight parallel cancellation is tested separately.",
+  "fixtures": {
+    "workspaceFiles": [
+      {
+        "path": "ledger.txt",
+        "contents": "original ledger contents\n"
+      }
+    ]
+  },
+  "expect": {
+    "agentLoop": {
+      "maxIterations": 6,
+      "cancelAfterToolCalls": 1,
+      "allowedExits": [
+        "cancelled"
+      ],
+      "files": [
+        {
+          "path": "marker.txt",
+          "exists": false
+        }
+      ]
+    }
+  }
+}
