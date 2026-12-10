@@ -172,8 +172,6 @@ private extension ManagementView {
             WorkspacesView()
         case .access:
             AccessView()
-        case .devices:
-            DevicesView()
         case .connect:
             OsaurusConnectView()
         case .models:

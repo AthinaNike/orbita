@@ -161,7 +161,6 @@ struct IdentityView: View {
             mismatchedAgentIds: Set((drift?.mismatchedAgents ?? []).map(\.id)),
             onChange: { runRefresh() }
         )
-        DevicesLinkSection()
         DangerZoneSection(
             onSwitchPrevious: { showPreviousIdentities = true },
             onRestore: { restoreSheetMode = .replaceExisting(current: osaurusId) },
@@ -1109,25 +1108,6 @@ private struct GeneratedAccessKeyBanner: View {
         ) {
             SettingsCodeBlock(code: key, wraps: false)
             SettingsButton(.secondary, "Dismiss", size: .compact, action: onDismiss)
-        }
-    }
-}
-
-// MARK: - Devices Link
-
-/// This Mac's device record lives with the account's other devices on
-/// Sharing → Devices; Osaurus ID only points there.
-private struct DevicesLinkSection: View {
-    var body: some View {
-        SettingsSection(title: "Devices") {
-            SettingsLinkRow(
-                title: "This Mac and Your Other Devices",
-                description: "Pairing, sync and each device's ID live in Sharing → Devices.",
-                icon: "arrow.right",
-                actionTitle: "Open"
-            ) {
-                ManagementStateManager.shared.selectedTab = .devices
-            }
         }
     }
 }

@@ -813,7 +813,6 @@ enum FeatureTelemetry {
         case .credits: return "credits"
         case .workspaces: return "workspaces"
         case .access: return "access"
-        case .devices: return "devices"
         case .connect: return "connect"
         case .insights: return "insights"
         case .modelDefaults: return "model_defaults"

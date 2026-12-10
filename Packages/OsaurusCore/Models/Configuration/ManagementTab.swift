@@ -48,7 +48,7 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .home: [.agents, .automations, .approvals]
         case .general: [.settings, .chat, .keys, .identity, .privacy]
-        case .sharing: [.workspaces, .access, .devices]
+        case .sharing: [.workspaces, .access, .connect]
         case .models: [.models, .providers, .modelDefaults]
         case .capabilities:
             [.browser, .computerUse, .tools, .agentChannels, .agentRuntimes, .search, .voice, .imageGeneration]
@@ -100,7 +100,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     case credits
     case workspaces
     case access
-    case devices
     case connect
     case insights
     case keys
@@ -135,7 +134,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case .commands: .chat
         case .credits: .identity
         case .permissions: .privacy
-        case .connect: .devices
         default: nil
         }
     }
@@ -147,7 +145,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case .chat: [.commands]
         case .identity: [.credits]
         case .privacy: [.permissions]
-        case .devices: [.connect]
         default: []
         }
     }
@@ -186,7 +183,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case "storage": .privacy
         case "themes": .settings
         case "teams": .workspaces
-        case "sync": .devices
+        case "sync": .connect
         case "mobile": .connect
         case "relays", "relay", "remote-access": .access
         case "events", "schedules", "watchers": .automations
@@ -201,7 +198,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case .credits: "creditcard.fill"
         case .workspaces: "rectangle.3.group.fill"
         case .access: "person.badge.key.fill"
-        case .devices: "laptopcomputer.and.iphone"
         case .connect: "iphone.radiowaves.left.and.right"
         case .models: "cube.box.fill"
         case .providers: "cloud.fill"
@@ -249,7 +245,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case .credits: LCached("Wallet & Credits")
         case .workspaces: LCached("Workspaces")
         case .access: LCached("Access")
-        case .devices: LCached("Devices")
         case .connect: LCached("Mobile")
         case .models: LCached("Local Models")
         case .providers: LCached("Providers")

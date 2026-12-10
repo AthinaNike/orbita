@@ -679,95 +679,7 @@ public enum SettingsSearchIndex {
             keywords: ["dock", "menu bar", "menubar", "hide dock"]
         ),
 
-        // MARK: Devices (sidebar Sharing ▸ "Devices"; ManagementTab.devices)
-        .init(
-            id: "settings.sync.network",
-            tab: .devices,
-            section: "Settings",
-            title: "Sync Chats",
-            keywords: ["sync", "syncing", "other devices", "multiple macs", "second mac", "cross device", "iphone sync"],
-            disambiguation: "Devices ▸ Sync Chats sends and receives chats with this account's other devices, end-to-end encrypted. Off keeps chats on this Mac until it is turned back on. API, automation, channel, schedule and other headless chats never sync; they stay on this Mac. Not Knowledge git sync or workspace sharing."
-        ),
-        .init(
-            id: "settings.sync.networkMode",
-            tab: .devices,
-            section: "Settings",
-            title: "Find Devices",
-            keywords: ["same network", "anywhere", "anywhere (beta)", "relay", "relay servers", "osaurus servers", "discovery server", "different networks", "local network", "lan", "iphone can't reach mac", "iphone on cellular", "turn on anywhere"],
-            disambiguation: "Same Network finds devices on the local network only. Anywhere (Beta) also connects through Osaurus relay and discovery servers (a list Osaurus publishes, applied the next time sync starts) so devices on different networks sync, an iPhone on cellular included. Chats stay end-to-end encrypted. Not Sharing ▸ Access ▸ Remote Access, which gives an agent a public URL for other people."
-        ),
-        .init(
-            id: "settings.sync.hostAgents",
-            tab: .devices,
-            section: "Settings",
-            title: "Run Agents for My Other Devices",
-            keywords: ["host agents", "hosted runs", "run on this mac", "agents on my other mac", "use agents from another mac", "remote agent", "own devices", "on my mac", "iphone agents", "phone uses mac"],
-            disambiguation: "On (default): this Mac lists its agents to the account's other devices, and runs a chat there when one of them is picked under \"On <this Mac>\" in the chat sidebar. Runs use this Mac's models, tools and files; tool approvals are answered on the device the user is chatting on. The iPhone app needs this on to use this Mac's agents. Off: the list empties and new requests get a short reply saying so. Not workspace sharing, which shares agents with other people."
-        ),
-        .init(
-            id: "settings.sync.status",
-            tab: .devices,
-            section: "Connection",
-            title: "Status",
-            keywords: [
-                "sync status", "connected devices", "waiting to send", "pending messages", "earlier chats", "import progress",
-                "older messages", "history download", "relay", "connected directly", "your devices aren't connecting",
-            ]
-        ),
-        .init(
-            id: "settings.sync.devices",
-            tab: .devices,
-            section: "Devices",
-            title: "Devices",
-            keywords: [
-                "my devices", "device list", "remove device", "revoke device", "lost device", "stolen device",
-                "remove and change phrase", "remove only",
-            ]
-        ),
-        .init(
-            id: "settings.sync.addDevice",
-            tab: .devices,
-            section: "Devices",
-            title: "Add Device",
-            keywords: [
-                "pair", "pairing", "pairing code", "show code", "qr code", "link device", "new device",
-                "add iphone", "pair iphone", "iphone", "ios", "mobile", "osaurus connect", "iosaurus",
-                "add a device", "add iphone or ipad", "6-digit code",
-            ],
-            disambiguation: "Add iPhone or iPad asks what the app's Pairing Screen shows: a QR code to scan, or a 6-digit code for an iPhone app that doesn't offer Sync yet. Join Another Device takes another Mac's pairing link."
-        ),
-        .init(
-            id: "settings.sync.join",
-            tab: .devices,
-            section: "Devices",
-            title: "Join Another Device",
-            keywords: ["pairing link", "join account", "enter pairing code"]
-        ),
-        .init(
-            id: "settings.devices.iPhoneApp",
-            tab: .devices,
-            section: "Devices",
-            title: "Get iOS App",
-            keywords: ["osaurus for iphone", "iphone app", "testflight", "ios app", "download iphone", "mobile app", "iosaurus"]
-        ),
-        .init(
-            id: "settings.devices.keepAwake",
-            tab: .devices,
-            section: "Settings",
-            title: "Keep Mac Awake for iPhone",
-            keywords: ["sleep", "awake", "reachable", "phone", "remote", "idle sleep", "paired iphone"],
-            disambiguation: "Keeps this Mac from idle-sleeping while an iPhone is one of the account's devices, so the iPhone can use its agents. Not General ▸ Chat ▸ Keep Mac Awake While Agents Run, which only covers runs in progress."
-        ),
-        .init(
-            id: "settings.devices.continuePhoneChats",
-            tab: .devices,
-            section: "Settings",
-            title: "Continue iPhone Chats on This Mac",
-            keywords: [
-                "handoff", "continue", "resume", "iphone", "phone", "bring to front", "focus", "come back",
-                "return", "unlock", "continue phone chats",
-            ]
-        ),
+        // MARK: Mobile (sidebar Sharing ▸ "Mobile"; ManagementTab.connect)
         .init(
             id: "settings.connect.pairedDevice",
             tab: .connect,
@@ -790,60 +702,6 @@ public enum SettingsSearchIndex {
             title: "Keep Mac Awake for This iPhone",
             keywords: ["sleep", "awake", "reachable", "phone", "remote", "idle sleep"],
             disambiguation: "Only for the iPhone paired with the 6-digit code. Not Devices ▸ iPhone ▸ Keep Mac Awake for iPhone, which covers an iPhone added through Sync."
-        ),
-        .init(
-            id: "settings.sync.recoveryPhrase",
-            tab: .devices,
-            section: "Recovery",
-            title: "Recovery Phrase",
-            keywords: ["24 words", "backup phrase", "seed phrase", "recovery words"]
-        ),
-        .init(
-            id: "settings.sync.restorePhrase",
-            tab: .devices,
-            section: "Recovery",
-            title: "Restore From Phrase",
-            keywords: ["restore sync", "recover chats", "restored backup", "enter recovery phrase"]
-        ),
-        .init(
-            id: "settings.sync.useWalletPhrase",
-            tab: .devices,
-            section: "Recovery",
-            title: "Use My Osaurus Recovery Phrase",
-            keywords: [
-                "one recovery phrase", "wallet phrase", "link wallet", "osaurus id phrase", "two phrases",
-                "unlock chats", "unlock with my osaurus recovery phrase", "lost keychain",
-            ],
-            disambiguation:
-                "Makes the Osaurus ID recovery phrase (Osaurus ID ▸ Master Address) restore sync too, so there is one phrase. Shown when this Mac has an Osaurus ID that isn't linked yet. Not Restore From Phrase, which reads another sync account's chats."
-        ),
-        .init(
-            id: "settings.sync.storage",
-            tab: .devices,
-            section: "Storage",
-            title: "Synced Chats",
-            keywords: ["sync storage", "this mac only", "chat storage", "disk usage", "attachments size"]
-        ),
-        .init(
-            id: "settings.sync.supportReport",
-            tab: .devices,
-            section: "Support",
-            title: "Support Report",
-            keywords: ["sync logs", "sync diagnostics", "bug report", "sync problem"]
-        ),
-        .init(
-            id: "settings.sync.signOutKeep",
-            tab: .devices,
-            section: "Sign Out",
-            title: "Sign Out and Keep Chats",
-            keywords: ["sign out of sync", "stop syncing", "leave sync", "unpair"]
-        ),
-        .init(
-            id: "settings.sync.signOutRemove",
-            tab: .devices,
-            section: "Sign Out",
-            title: "Sign Out and Remove Chats",
-            keywords: ["reset sync", "delete synced chats", "remove sync data"]
         ),
 
         // MARK: Access (sidebar Sharing ▸ "Access"; ManagementTab.access)
@@ -4624,43 +4482,6 @@ public enum SettingsSearchIndex {
                 "Per-custom-agent card, on by default. On: the agent can post finished files, images, and reports as cards in the chat. Files it writes still land in the working folder either way. Declarative: capabilities.artifacts_enabled.",
             declarativeSection: "agents"
         ),
-        .init(
-            id: "agents.phoneCalls",
-            tab: .agents,
-            section: "Abilities → Overview",
-            title: "Phone Calls",
-            keywords: [
-                "phone call", "call me", "call my iphone", "ring my phone", "agent calls", "call_user",
-                "arrange_callback", "turn off calls", "stop calling",
-            ],
-            subTab: "abilities",
-            disambiguation:
-                "Per-custom-agent card, on by default. On: the agent can call your iPhone when you ask it to in a chat (\"call me when the build finishes\"); its call tools join a chat only once a call is needed. Off: the agent gets no call tools and its arranged calls are cancelled. Needs an iPhone set to ring in Sharing → Devices. Settings only, not osaurus_config."
-        ),
-        .init(
-            id: "agents.callYou",
-            tab: .agents,
-            section: "Abilities → Overview",
-            title: "Call You",
-            keywords: [
-                "call on its own", "agent calls me", "urgent call", "ring me when urgent", "call_user",
-            ],
-            subTab: "abilities",
-            disambiguation:
-                "Per-custom-agent card, off by default, shown while Phone Calls is on. On: the agent may ring your iPhone on its own when something can't wait, capped by Calls a Day. A call you ask for in a chat doesn't need this. Settings only, not osaurus_config."
-        ),
-        .init(
-            id: "agents.callsPerDay",
-            tab: .agents,
-            section: "Abilities → Overview",
-            title: "Calls a Day",
-            keywords: [
-                "call limit", "daily call cap", "how many calls", "too many calls", "calls per day",
-            ],
-            subTab: "abilities",
-            disambiguation:
-                "Per-custom-agent stepper, shown while Phone Calls is on: the most times the agent can call you in any 24 hours, calls you ask for included. Settings only, not osaurus_config."
-        ),
 
         // MARK: Search
         .init(
@@ -4964,17 +4785,6 @@ public enum SettingsSearchIndex {
             ],
             disambiguation:
                 "Inbox → Waiting on Others: your chats with someone else's shared agent that are paused while its owner decides whether to allow a tool. Open Chat goes to the conversation; the row clears when the owner answers or the chat stops."
-        ),
-        .init(
-            id: "approvals.arrangedCalls",
-            tab: .approvals,
-            title: "Arranged Calls",
-            keywords: [
-                "callback", "call me back", "arranged call", "agent call", "cancel call", "scheduled call",
-                "missed call", "was the call made", "arrange_callback",
-            ],
-            disambiguation:
-                "Inbox → Arranged Calls: each call you asked an agent to make to your iPhone (\"call me when the build finishes\"), while it waits and for a week after: whether it rang, you answered, missed or declined it, or the agent never called in time. Cancel Call calls off one that is no longer needed, ringing or not; your iPhone's Inbox lists the same calls. Whether an agent may call on its own is Call You in the agent's settings."
         ),
         .init(
             id: "approvals.liveNow",
