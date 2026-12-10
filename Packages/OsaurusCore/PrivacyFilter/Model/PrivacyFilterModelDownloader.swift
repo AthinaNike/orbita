@@ -15,7 +15,6 @@
 //
 
 import Foundation
-import OsaurusSync
 import os
 
 private let privacyDownloadLog = Logger(subsystem: "com.dinoki.osaurus", category: "PrivacyFilterDownload")
@@ -119,97 +118,6 @@ public final class PrivacyFilterModelDownloader: NSObject, ObservableObject {
         currentTask = Task { [weak self] in
             guard let self else { return }
             await self.runDownload()
-        }
-    }
-
-    /// Copies the bundle from a nearby Mac, then verifies and loads it as a
-    /// download would. When the Hub answers, the copy is refused unless every
-    /// file it gives a SHA-256 for matches; on any failure the bundle is
-    /// downloaded from the Hub instead.
-    func startDownload(fromNearby offer: NearbyOffer) {
-        currentTask?.cancel()
-        let host = offer.hostName
-        let paths = offer.model.files.map(\.path)
-        setActivity(
-            Dictionary(paths.map { ($0, .nearby(host: host)) }, uniquingKeysWith: { a, _ in a }),
-            fallbacks: []
-        )
-        currentTask = Task { [weak self] in
-            guard let self else { return }
-            let directory = PrivacyFilterModelBundle.directoryURL()
-            let files = offer.model.files
-            let total = files.reduce(Int64(0)) { $0 + Int64($1.size) }
-            var refusal: DownloadActivity.Reason?
-            do {
-                guard let node = ModelShareService.shared.node else { throw NearbyTransferError.notRunning }
-                self.state = .enumerating
-                if let hub = try? await HuggingFaceService.shared.fetchDownloadFiles(
-                    repoId: Self.repoId,
-                    patterns: Self.filePatterns
-                ) {
-                    for file in hub {
-                        guard case .sha256(let expected) = file.digest else { continue }
-                        let offered = files.first { $0.path == file.path }
-                        guard offered?.sha256.caseInsensitiveCompare(expected) == .orderedSame else {
-                            refusal = offered == nil ? .hostLacksFile(host: host) : .hostCopyDiffers(host: host)
-                            throw NearbyTransferError.contentMismatch(path: file.path)
-                        }
-                    }
-                }
-                self.state = .downloading(
-                    fileIndex: 1, fileCount: files.count, fileName: offer.model.name,
-                    bytesDownloaded: 0, bytesTotal: total
-                )
-                try await NearbyBundleTransfer.fetch(
-                    node: node,
-                    source: offer.source,
-                    files: files,
-                    into: directory,
-                    onFileState: { path, state in
-                        Task { @MainActor [weak self] in
-                            self?.updateActivity { tracker in
-                                if let state {
-                                    tracker.setFileStage(path, DownloadActivityTracker.FileStage(state, host: host))
-                                } else {
-                                    tracker.finishFile(path)
-                                }
-                            }
-                        }
-                    },
-                    onProgress: { received, total in
-                        Task { @MainActor [weak self] in
-                            guard let self, case .downloading = self.state else { return }
-                            self.state = .downloading(
-                                fileIndex: 1,
-                                fileCount: files.count,
-                                fileName: offer.model.name,
-                                bytesDownloaded: received,
-                                bytesTotal: total
-                            )
-                        }
-                    }
-                )
-            } catch {
-                if Task.isCancelled {
-                    self.state = .idle
-                    return
-                }
-                privacyDownloadLog.notice(
-                    "Nearby copy from \(host, privacy: .public) failed, downloading from Hugging Face: \(error.localizedDescription, privacy: .public)"
-                )
-                self.setActivity(
-                    [Self.activityPath: .internet],
-                    fallbacks: [
-                        .init(
-                            fileCount: paths.count,
-                            reason: refusal ?? SpeechModelManager.fallbackReason(error, host: host)
-                        )
-                    ]
-                )
-                await self.runDownload()
-                return
-            }
-            await self.verifyAndFinalize(at: directory)
         }
     }
 

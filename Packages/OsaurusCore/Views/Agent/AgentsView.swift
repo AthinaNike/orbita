@@ -1414,13 +1414,6 @@ struct AgentDetailView: View {
     @State private var workingFolderReadOnly: Bool = false
     @State private var showResponseMetrics: Bool = false
     @State private var speakEnabled: Bool = false
-    /// "Phone Calls": the agent may have the call tools (`AgentCallPolicy`).
-    @State private var phoneCallsEnabled: Bool = true
-    /// "Call You": the agent may ring the user's iPhone on its own (`AgentCallPolicy`, kept
-    /// outside the agent's settings).
-    @State private var callYouEnabled: Bool = false
-    /// "Calls a Day": the agent's limit on calls in any 24 hours, arranged ones included.
-    @State private var callsPerDay: Int = AgentCallPolicy.defaultDailyCap
     @State private var searchMemoryEnabled: Bool = false
     /// Native `web_search` gate — default ON (free providers need no setup).
     @State private var webSearchEnabled: Bool = true
@@ -3276,49 +3269,16 @@ struct AgentDetailView: View {
     /// Scroll anchor for the Tools master card in the Abilities overview.
     private static let toolsToggleScrollId = "abilities-tools-card"
 
-    /// `abilitySaveBinding` for tool-backed abilities: while Tools is off
-    /// the switch refuses to turn ON — the write is dropped so the toggle
-    /// snaps back, and the view scrolls to and pulses the Tools master
-    /// card instead. Turning OFF still lands, so a paused ability can be
-    /// unconfigured without re-enabling Tools first.
-    /// "Call You" is kept by `AgentCallPolicy`, not the agent's settings, so it saves there.
-    private var callYouBinding: Binding<Bool> {
-        Binding(
-            get: { callYouEnabled },
-            set: { newValue in
-                if newValue, !toolsEnabled {
-                    callYouEnabled = false
-                    flashToolsToggle()
-                    return
-                }
-                callYouEnabled = newValue
-                AgentCallPolicy.shared.setAllowed(newValue, agentId: agent.id)
-            }
-        )
-    }
-
-    /// "Phone Calls" is kept by `AgentCallPolicy` too.
-    private var phoneCallsBinding: Binding<Bool> {
-        Binding(
-            get: { phoneCallsEnabled },
-            set: { newValue in
-                if newValue, !toolsEnabled {
-                    phoneCallsEnabled = false
-                    flashToolsToggle()
-                    return
-                }
-                phoneCallsEnabled = newValue
-                AgentCallPolicy.shared.setCallsEnabled(
-                    newValue, agentId: agent.id, nowMs: SyncHostedRunContract.nowMs())
-            }
-        )
-    }
-
     /// Effective Code Mode for the editor, matching `Agent.codeModeOn`.
     private var codeModeOn: Bool {
         codeModeChoice ?? (currentAgent.teammate == .builder)
     }
 
+    /// `abilitySaveBinding` for tool-backed abilities: while Tools is off
+    /// the switch refuses to turn ON — the write is dropped so the toggle
+    /// snaps back, and the view scrolls to and pulses the Tools master
+    /// card instead. Turning OFF still lands, so a paused ability can be
+    /// unconfigured without re-enabling Tools first.
     private func toolBackedSaveBinding(_ source: Binding<Bool>) -> Binding<Bool> {
         Binding(
             get: { source.wrappedValue },
@@ -3418,41 +3378,6 @@ struct AgentDetailView: View {
                     pausedNote: toolsPausedNote,
                     onPausedNoteTap: flashToolsToggle
                 )
-                SettingsAbilityRow(
-                    title: "Phone Calls",
-                    description:
-                        "Let the agent call your iPhone when you ask it to. Its call tools load only when a call is needed. Turning this off cancels calls it has arranged.",
-                    icon: "phone.connection",
-                    isOn: phoneCallsBinding,
-                    pausedNote: toolsPausedNote,
-                    onPausedNoteTap: flashToolsToggle
-                )
-                .settingsLandingAnchor("agents.phoneCalls")
-                if phoneCallsEnabled {
-                    SettingsAbilityRow(
-                        title: "Call You",
-                        description:
-                            "Let the agent ring your iPhone on its own when something can't wait. A call you ask for in a chat doesn't need this: you approve that one when you ask.",
-                        icon: "phone",
-                        isOn: callYouBinding,
-                        pausedNote: toolsPausedNote,
-                        onPausedNoteTap: flashToolsToggle
-                    )
-                    .settingsLandingAnchor("agents.callYou")
-                    SettingsStepperRow(
-                        label: "Calls a Day",
-                        help: "The most times the agent can call you in any 24 hours, calls you ask for included.",
-                        value: Binding(
-                            get: { callsPerDay },
-                            set: { newValue in
-                                callsPerDay = newValue
-                                AgentCallPolicy.shared.setDailyCap(newValue, agentId: agent.id)
-                            }
-                        ),
-                        range: AgentCallPolicy.dailyCapRange
-                    )
-                    .settingsLandingAnchor("agents.callsPerDay")
-                }
                 SettingsAbilityRow(
                     title: "Share Artifacts",
                     description: "Let the agent post finished files, images, and reports as cards in the chat.",
@@ -5927,9 +5852,6 @@ struct AgentDetailView: View {
         workingFolderReadOnly = agent.settings.workingFolderReadOnly
         showResponseMetrics = agent.settings.showResponseMetrics
         speakEnabled = agent.settings.speakEnabled
-        phoneCallsEnabled = AgentCallPolicy.shared.callsEnabled(agent.id)
-        callYouEnabled = AgentCallPolicy.shared.isAllowed(agent.id)
-        callsPerDay = AgentCallPolicy.shared.dailyCap(for: agent.id)
         searchMemoryEnabled = agent.settings.searchMemoryEnabled
         webSearchEnabled = agent.settings.webSearchEnabled
         followUpEnabled = agent.settings.followUp.enabled

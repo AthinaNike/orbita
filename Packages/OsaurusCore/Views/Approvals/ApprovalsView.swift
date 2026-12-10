@@ -2,7 +2,7 @@
 //  ApprovalsView.swift
 //  osaurus
 //
-//  The Inbox (sidebar "Inbox", tab id `approvals`): four sections.
+//  The Inbox (sidebar "Inbox", tab id `approvals`): three sections.
 //
 //  - Needs You: every request waiting on the owner's answer (tool calls, a
 //    teammate's tool call on a shared agent, an agent's question, a
@@ -11,15 +11,13 @@
 //    notification make; the first answer wins.
 //  - Waiting on Others: your chats with someone else's agent that are paused
 //    while its owner decides (`WaitingOnOthers`).
-//  - Arranged Calls: the calls you asked an agent to make (`ArrangedCallsSection`).
-//  - Live Now: people using your agents right now, from a workspace, a guest
-//    link, or another of your devices.
+//  - Live Now: people using your agents right now, from a workspace or a
+//    guest link.
 //
 //  Messages and notices are not requests: they stay notifications and
 //  Insights rows. What was answered is in Insights → Interactions.
 //
 
-import OsaurusSync
 import SwiftUI
 
 struct ApprovalsView: View {
@@ -27,7 +25,6 @@ struct ApprovalsView: View {
     @ObservedObject private var center: AttentionCenter
     @ObservedObject private var waitingOnOthers = WaitingOnOthers.shared
     @ObservedObject private var inbound = InboundSharedRunBridge.shared
-    @ObservedObject private var hostRunner = SyncHostRunner.shared
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
 
@@ -39,11 +36,7 @@ struct ApprovalsView: View {
     private var waiting: [AttentionItem] { ApprovalPresentation.waiting(in: center) }
 
     private var liveRows: [InboxLiveRow] {
-        InboxLiveRow.rows(
-            inbound: inbound.liveRuns,
-            hosted: hostRunner.runningFor,
-            devices: SyncService.shared.devices
-        )
+        InboxLiveRow.rows(inbound: inbound.liveRuns)
     }
 
     var body: some View {
@@ -84,7 +77,6 @@ struct ApprovalsView: View {
                     }
                 }
             }
-            ArrangedCallsSection()
             SettingsSection(
                 title: "Live Now",
                 caption: liveRows.isEmpty ? nil : "\(liveRows.count)",
@@ -131,11 +123,9 @@ struct InboxLiveRow: Identifiable, Equatable {
 
     @MainActor
     static func rows(
-        inbound: [InboundSharedRunBridge.LiveRun],
-        hosted: [UUID: SyncHostRunner.HostedRequest],
-        devices: [Device]
+        inbound: [InboundSharedRunBridge.LiveRun]
     ) -> [InboxLiveRow] {
-        let people = inbound.map { run in
+        inbound.map { run in
             InboxLiveRow(
                 id: "run-\(run.runKey)",
                 who: ParticipantFormatter.short(run.caller),
@@ -146,21 +136,7 @@ struct InboxLiveRow: Identifiable, Equatable {
                 isOwnDevice: false
             )
         }
-        let own = hosted.map { sessionId, request in
-            let device = devices.first { $0.id == request.deviceKey }
-            let name = device?.name ?? L("Another device")
-            let who = device?.devicePlatform == .iPhone ? String(format: L("Your iPhone (%@)"), name) : name
-            return InboxLiveRow(
-                id: "sync-\(sessionId.uuidString)",
-                who: who,
-                avatarSeed: request.deviceKey,
-                agentId: request.agentId,
-                sessionId: sessionId,
-                startedAt: request.startedAt,
-                isOwnDevice: true
-            )
-        }
-        return (people + own).sorted { $0.startedAt < $1.startedAt }
+        .sorted { $0.startedAt < $1.startedAt }
     }
 }
 

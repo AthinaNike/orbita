@@ -8617,13 +8617,19 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         let ctx = NIOLoopBound(context, eventLoop: loop)
         let hop = Self.makeHop(channel: context.channel, loop: loop)
         runRequestTask(priority: .userInitiated) {
-            let filters = await MainActor.run { SyncManageFeed.historyFilters() }
-            func dto(_ filter: SyncDeviceFeedContract.HistoryFilter) -> ProjectDTO {
-                ProjectDTO(id: filter.id, name: filter.name)
+            let (projects, plugins, workspaces) = await MainActor.run {
+                (
+                    ProjectManager.shared.projects.map { ProjectDTO(id: $0.id.uuidString, name: $0.name) },
+                    PluginManager.shared.plugins
+                        .map { loaded in
+                            ProjectDTO(
+                                id: loaded.plugin.manifest.plugin_id,
+                                name: loaded.plugin.manifest.name ?? loaded.plugin.manifest.plugin_id)
+                        }
+                        .sorted { $0.name.caseInsensitiveCompare($1.name) == .orderedAscending },
+                    WorkspacesService.shared.workspaces.map { ProjectDTO(id: $0.id, name: $0.name) }
+                )
             }
-            let projects = filters.projects.map(dto)
-            let plugins = filters.plugins.map(dto)
-            let workspaces = filters.workspaces.map(dto)
             let json =
                 (try? JSONEncoder.osaurusCanonical().encode(ProjectsResponse(projects: projects, plugins: plugins, workspaces: workspaces)))
                 .map { String(decoding: $0, as: UTF8.self) } ?? #"{"projects":[]}"#

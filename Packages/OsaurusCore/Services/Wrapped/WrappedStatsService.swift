@@ -15,7 +15,6 @@
 import CryptoKit
 import Foundation
 import OsaurusSQLCipher
-import OsaurusSync
 import os
 
 /// One year of usage, already aggregated. Holds counts and model/tool
@@ -147,8 +146,6 @@ public enum WrappedStatsService {
 
     // MARK: - Chats
 
-    private static let pageSize: UInt32 = 500
-
     private static func addChatStats(
         into stats: inout WrappedStats,
         start: Date,
@@ -156,9 +153,11 @@ public enum WrappedStatsService {
         calendar: Calendar,
         cloudPrefixes: Set<String>
     ) {
-        guard let core = SyncService.shared.core, let conversations = try? core.conversations() else { return }
-        let startMs = UInt64(start.timeIntervalSince1970 * 1000)
-        let endMs = UInt64(end.timeIntervalSince1970 * 1000)
+        // ORBITA: chats come from the local archive (`LocalConversationStore`).
+        let store = ConversationStores.current
+        if !store.isOpenNonBlocking {
+            guard (try? store.open()) != nil else { return }
+        }
         let localModels = localModelKeys()
 
         var sources: [String: Int] = [:]
@@ -169,72 +168,68 @@ public enum WrappedStatsService {
         var speeds: [Double] = []
         var firstTokenTimes: [Double] = []
 
-        for conversation in conversations where conversation.kind == .conversation {
-            if SyncConversationMapper.isAppInternal(conversation) { continue }
-            let source = conversation.tags.first { $0.key == SyncConversationMapper.TagKey.source }?.value ?? "chat"
+        for meta in store.loadAllMetadata() where !meta.isRawInferenceRecord {
+            let source = meta.source.rawValue
             // Imported chats are history from other apps, not a year in Osaurus.
-            if source == SessionSource.imported.rawValue {
+            if meta.source == .imported {
                 stats.importedChatsSkipped += 1
                 continue
             }
             // Chats an agent opened for a subtask aren't the user's chats.
-            if source == SessionSource.delegation.rawValue {
+            if meta.source == .delegation {
                 stats.delegatedChatsSkipped += 1
                 continue
             }
+            guard let session = store.loadSession(id: meta.id) else { continue }
 
-            let session = sessionObject(of: conversation)
-            let model = (session?["selectedModel"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            let agentId = conversation.tags.first { $0.key == SyncConversationMapper.TagKey.agentId }?.value
+            let model = session.selectedModel.flatMap { $0.isEmpty ? nil : $0 }
+            let agentId = session.agentId?.uuidString.lowercased()
+            var toolNames: [String: String] = [:]
+            for turn in session.turns {
+                for call in turn.toolCalls ?? [] { toolNames[call.id] = call.function.name }
+            }
 
             var messagesInYear = 0
-            var cursor: PageCursor?
-            pages: repeat {
-                guard let page = try? core.messages(scope: conversation.scope, before: cursor, limit: pageSize) else {
+            for turn in session.turns {
+                guard let at = turn.createdAt ?? turn.requestedAt ?? turn.completedAt, at >= start, at < end
+                else { continue }
+                messagesInYear += 1
+
+                switch turn.role {
+                case .user:
+                    stats.messagesSent += 1
+                    stats.attachmentsShared += turn.attachments.count
+                    messagesPerDay[calendar.startOfDay(for: at), default: 0] += 1
+                    stats.messagesByHour[calendar.component(.hour, from: at)] += 1
+                    stats.messagesByWeekday[calendar.component(.weekday, from: at)] += 1
+                    stats.messagesByMonth[calendar.component(.month, from: at)] += 1
+                    if stats.firstMessageAt.map({ at < $0 }) ?? true { stats.firstMessageAt = at }
+                case .assistant:
+                    stats.assistantReplies += 1
+                    if let model {
+                        models[model, default: 0] += 1
+                        if isLocal(model, installed: localModels, cloudPrefixes: cloudPrefixes) {
+                            stats.localReplies += 1
+                        } else {
+                            stats.cloudReplies += 1
+                        }
+                    }
+                    if let turn = turnObject(of: turn) {
+                        addTurn(turn, into: &stats, speeds: &speeds, firstTokenTimes: &firstTokenTimes)
+                    }
+                case .tool:
+                    stats.toolCalls += 1
+                    if let name = turn.toolCallId.flatMap({ toolNames[$0] }), !name.isEmpty {
+                        tools[name, default: 0] += 1
+                    }
+                case .system:
                     break
                 }
-                // Pages run newest to oldest; each page is oldest first.
-                for message in page.messages {
-                    guard message.timestampMs >= startMs, message.timestampMs < endMs else { continue }
-                    messagesInYear += 1
-                    let at = Date(timeIntervalSince1970: Double(message.timestampMs) / 1000)
-
-                    switch message.role {
-                    case .user:
-                        stats.messagesSent += 1
-                        stats.attachmentsShared += message.blobs.count
-                        messagesPerDay[calendar.startOfDay(for: at), default: 0] += 1
-                        stats.messagesByHour[calendar.component(.hour, from: at)] += 1
-                        stats.messagesByWeekday[calendar.component(.weekday, from: at)] += 1
-                        stats.messagesByMonth[calendar.component(.month, from: at)] += 1
-                        if stats.firstMessageAt.map({ at < $0 }) ?? true { stats.firstMessageAt = at }
-                    case .assistant:
-                        stats.assistantReplies += 1
-                        if let model {
-                            models[model, default: 0] += 1
-                            if isLocal(model, installed: localModels, cloudPrefixes: cloudPrefixes) {
-                                stats.localReplies += 1
-                            } else {
-                                stats.cloudReplies += 1
-                            }
-                        }
-                        if let turn = turnObject(of: message) {
-                            addTurn(turn, into: &stats, speeds: &speeds, firstTokenTimes: &firstTokenTimes)
-                        }
-                    case .toolResult:
-                        stats.toolCalls += 1
-                        if let name = message.toolName, !name.isEmpty { tools[name, default: 0] += 1 }
-                    case .toolCall, .system:
-                        break
-                    }
-                }
-                cursor = page.nextCursor
-                if let oldest = page.messages.first, oldest.timestampMs < startMs { break pages }
-            } while cursor != nil
+            }
 
             guard messagesInYear > 0 else { continue }
             stats.activeChats += 1
-            if conversation.createdMs >= startMs, conversation.createdMs < endMs { stats.chatsStarted += 1 }
+            if session.createdAt >= start, session.createdAt < end { stats.chatsStarted += 1 }
             stats.longestChatMessages = max(stats.longestChatMessages, messagesInYear)
             sources[source, default: 0] += 1
             if let agentId { agents[agentId, default: 0] += 1 }
@@ -287,16 +282,13 @@ public enum WrappedStatsService {
         stats.longestTurnSeconds = max(stats.longestTurnSeconds, seconds)
     }
 
-    private static func sessionObject(of conversation: Conversation) -> [String: Any]? {
-        guard let entry = conversation.appData.first(where: { $0.namespace == SyncConversationMapper.sessionNamespace })
-        else { return nil }
-        return try? JSONSerialization.jsonObject(with: entry.bytes) as? [String: Any]
-    }
-
-    private static func turnObject(of message: SyncMessage) -> [String: Any]? {
-        guard let entry = message.appData.first(where: { $0.namespace == SyncConversationMapper.turnNamespace })
-        else { return nil }
-        return try? JSONSerialization.jsonObject(with: entry.bytes) as? [String: Any]
+    /// A turn as the field dictionary `addTurn` reads; dates as epoch
+    /// milliseconds, as the old sync store kept them.
+    private static func turnObject(of turn: ChatTurnData) -> [String: Any]? {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .millisecondsSince1970
+        guard let data = try? encoder.encode(turn) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
     // MARK: - Local models

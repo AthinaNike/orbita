@@ -82,31 +82,6 @@ public final class AIguardModelManager: ObservableObject {
         }
     }
 
-    /// Copies the bundle from a nearby Mac, then loads it as a download would.
-    /// Falls back to Hugging Face on any transfer or checksum failure.
-    func startDownload(fromNearby offer: NearbyOffer) {
-        if case .downloading = state { return }
-        downloadTask?.cancel()
-        state = .downloading(progress: 0)
-        downloadTask = Task { [weak self] in
-            guard let self else { return }
-            do {
-                try await self.copy(from: offer)
-                try await self.finishInstall()
-            } catch {
-                if Task.isCancelled {
-                    self.state = .idle
-                    self.downloadTask = nil
-                    return
-                }
-                print("[AIguard] Nearby copy failed, downloading from Hugging Face: \(error.localizedDescription)")
-                self.state = .downloading(progress: 0)
-                await self.downloadFromHub()
-            }
-            self.downloadTask = nil
-        }
-    }
-
     private func downloadFromHub() async {
         do {
             try await Self.downloadBundle(files: Self.requiredFiles, into: Self.directoryURL()) { [weak self] progress in
@@ -121,35 +96,6 @@ public final class AIguardModelManager: ObservableObject {
             state = .idle
         } catch {
             state = .failed(error.localizedDescription)
-        }
-    }
-
-    private func copy(from offer: NearbyOffer) async throws {
-        guard let node = ModelShareService.shared.node else { throw NearbyTransferError.notRunning }
-        let files = offer.model.files.filter { Self.requiredFiles.contains($0.path) }
-        guard Set(files.map(\.path)) == Set(Self.requiredFiles) else { throw AIguardModelError.bundleMissing }
-        if let hub = try? await HuggingFaceService.shared.fetchDownloadFiles(
-            repoId: Self.repoId,
-            patterns: Self.requiredFiles
-        ) {
-            for file in hub {
-                guard case .sha256(let expected) = file.digest else { continue }
-                let offered = files.first { $0.path == file.path }
-                guard offered?.sha256.caseInsensitiveCompare(expected) == .orderedSame else {
-                    throw NearbyTransferError.contentMismatch(path: file.path)
-                }
-            }
-        }
-        try await NearbyBundleTransfer.fetch(
-            node: node,
-            source: offer.source,
-            files: files,
-            into: Self.directoryURL()
-        ) { [weak self] received, total in
-            Task { @MainActor in
-                guard total > 0, case .downloading = self?.state else { return }
-                self?.state = .downloading(progress: Double(received) / Double(total))
-            }
         }
     }
 

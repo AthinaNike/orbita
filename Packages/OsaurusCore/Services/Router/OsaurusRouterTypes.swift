@@ -716,10 +716,8 @@ struct OsaurusRouterModelPrivacy: Decodable, Equatable, Sendable {
     let e2ee: E2EE?
 
     /// True when this build's cipher suite can talk to the advertised route.
-    var supportsEncryptedChat: Bool {
-        guard let e2ee else { return false }
-        return e2ee.version == TEEChatTransport.protocolVersion && e2ee.signingAlgo == "ecdsa" && !e2ee.upstreamModel.isEmpty
-    }
+    /// ORBITA: the encrypted (TEE) route was removed with OsaurusTEE, so never.
+    var supportsEncryptedChat: Bool { false }
 }
 
 struct OsaurusRouterUsageResponse: Decodable, Sendable {

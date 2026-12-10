@@ -18,7 +18,6 @@
 //
 
 import Foundation
-import OsaurusSync
 import os
 
 public actor StorageRecoveryService {
@@ -108,7 +107,9 @@ public actor StorageRecoveryService {
             case .fileHistory:
                 try FileHistoryDatabase.shared.open()
             case .sync:
-                try SyncService.shared.open()
+                // ORBITA: no sync store any more; chats live in
+                // `LocalConversationStore`.
+                break
             case .method:
                 try MethodDatabase.shared.open()
             case .tool:
@@ -187,23 +188,10 @@ public actor StorageRecoveryService {
         return destination
     }
 
-    /// Sync keeps a data directory and Keychain items, not one database file,
-    /// so its reset goes through `SyncService`.
+    /// ORBITA: the sync store is gone, so there is nothing to reset; any
+    /// issue recorded for it by an older build is cleared.
     private func resetSync() async -> URL? {
-        do {
-            let destination = try await SyncService.shared.resetLocalData()
-            PersistenceHealth.shared.clearStoreIssue(store: Store.sync.rawValue)
-            log.info("recovery: sync reset")
-            return destination
-        } catch {
-            PersistenceHealth.shared.recordStoreIssue(
-                store: Store.sync.rawValue,
-                kind: (error as? SyncError)?.storageIssueKind ?? StorageOpenIssueKind.classify(error),
-                message: error.syncUserMessage,
-                path: Store.sync.path
-            )
-            log.error("recovery: sync reset failed: \(error.syncLogDetail, privacy: .public)")
-            return nil
-        }
+        PersistenceHealth.shared.clearStoreIssue(store: Store.sync.rawValue)
+        return nil
     }
 }

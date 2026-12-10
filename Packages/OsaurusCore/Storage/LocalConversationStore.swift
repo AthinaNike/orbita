@@ -39,15 +39,15 @@ final class LocalConversationStore: ConversationStore, @unchecked Sendable {
     }
 
     private static let encoder: JSONEncoder = {
+        // Date nel formato nativo di Foundation (secondi dal 2001): il giro
+        // salva/rileggi è esatto, senza perdere i decimali dei secondi.
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .secondsSince1970
         encoder.outputFormatting = [.sortedKeys]
         return encoder
     }()
 
     private static let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .secondsSince1970
         return decoder
     }()
 
@@ -77,6 +77,28 @@ final class LocalConversationStore: ConversationStore, @unchecked Sendable {
     }
 
     var isOpenNonBlocking: Bool { lock.withLock { opened } }
+
+    #if DEBUG
+        /// Dimentica l'indice in memoria, così il prossimo `open()` rilegge la
+        /// cartella (i test cambiano `OsaurusPaths.overrideRoot`).
+        func _resetForTesting() {
+            queue.sync {
+                lock.withLock {
+                    metadata = [:]
+                    turnCountsById = [:]
+                    opened = false
+                }
+            }
+        }
+    #endif
+
+    /// Aspetta (fino a `timeout` secondi) che le scritture in coda finiscano.
+    /// Si usa all'uscita dell'app.
+    func drain(timeout: TimeInterval) {
+        let done = DispatchSemaphore(value: 0)
+        queue.async { done.signal() }
+        _ = done.wait(timeout: .now() + timeout)
+    }
 
     // MARK: - Scrittura
 

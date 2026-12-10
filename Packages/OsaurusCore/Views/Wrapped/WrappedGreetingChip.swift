@@ -49,7 +49,7 @@ final class WrappedAvailability: ObservableObject {
     /// Polls a lock-guarded flag, so the main thread never blocks.
     private static func waitForChatStore(timeout: TimeInterval = 60) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
-        while !SyncService.shared.isOpen {
+        while !ConversationStores.current.isOpenNonBlocking {
             guard Date() < deadline, !Task.isCancelled else { return false }
             try? await Task.sleep(nanoseconds: 500_000_000)
         }

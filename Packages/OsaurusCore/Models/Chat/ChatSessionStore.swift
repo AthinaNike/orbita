@@ -364,7 +364,7 @@ enum ChatSessionStore {
     }
 
     /// Re-attempt any saves that were deferred while the store was closed.
-    /// Call once it opens (`SyncService.didOpenNotification`). No-op when
+    /// Call once it opens (`ChatSessionStore.didOpenNotification`). No-op when
     /// nothing is pending or the store is still closed.
     static func flushPendingSaves() {
         guard !pendingSaves.isEmpty || !pendingDeletes.isEmpty else { return }
@@ -478,15 +478,30 @@ enum ChatSessionStore {
 
     private static var didOpen = false
 
-    /// Opens the sync core off the main thread so the first window's
+    /// Posted on the main queue once the conversation store has opened.
+    nonisolated static let didOpenNotification = Notification.Name("ORBITAConversationStoreDidOpen")
+
+    /// Opens the conversation store off the main thread so the first window's
     /// synchronous `loadAll()` finds it ready.
     nonisolated static func preloadInBackground() {
-        SyncService.shared.openInBackground()
+        DispatchQueue.global(qos: .userInitiated).async {
+            let store = ConversationStores.current
+            guard !store.isOpenNonBlocking else { return }
+            do {
+                try store.open()
+            } catch {
+                print("[ChatSessionStore] Failed to open conversation store: \(error)")
+                return
+            }
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: didOpenNotification, object: nil)
+            }
+        }
     }
 
-    /// Opens the store on first use. The sync core opens off the main thread
-    /// (Keychain and database work); `ChatSessionsManager` reloads on
-    /// `SyncService.didOpenNotification`. Tests open synchronously.
+    /// Opens the store on first use. Off the main thread it opens in the
+    /// background; `ChatSessionsManager` reloads on `didOpenNotification`.
+    /// Tests open synchronously.
     private static func ensureOpen() {
         guard !didOpen else { return }
         #if DEBUG
@@ -501,7 +516,7 @@ enum ChatSessionStore {
             return
         }
         if Thread.isMainThread, !RuntimeEnvironment.isUnderTests {
-            SyncService.shared.openInBackground()
+            preloadInBackground()
             return
         }
         do {
@@ -527,8 +542,7 @@ enum ChatSessionStore {
             pendingSaves.removeAll()
             pendingDeletes.removeAll()
             ChatHistoryDatabase.shared.close()
-            SyncConversationStore.shared._resetForTesting()
-            SyncService.shared._resetForTesting()
+            LocalConversationStore.shared._resetForTesting()
         }
 
         /// Mark the store as already open so save/load skip `ensureOpen()`.

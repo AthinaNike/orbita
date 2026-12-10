@@ -94,12 +94,10 @@ final class PairedDeviceChannel: NotificationChannel {
 
     func deliver(_ item: AttentionItem) {
         listed.insert(item.id)
-        SyncAttentionFeed.shared.schedulePublish()
     }
 
     func retract(_ item: AttentionItem) {
         listed.remove(item.id)
-        SyncAttentionFeed.shared.schedulePublish()
     }
 
     /// Pending items the iPhone should show, oldest first.

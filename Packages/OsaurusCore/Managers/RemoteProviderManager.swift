@@ -135,9 +135,7 @@ public final class RemoteProviderManager: ObservableObject {
     /// model id (e.g. "<upstream>/model-b"). Captured from `/models` on
     /// connect/refetch so the picker can show provider, pricing, and context
     /// without a second request. Empty until the router connects.
-    private var osaurusRouterModelCatalog: [String: OsaurusRouterModel] = [:] {
-        didSet { TEEChatTransport.noteCatalog(osaurusRouterModelCatalog) }
-    }
+    private var osaurusRouterModelCatalog: [String: OsaurusRouterModel] = [:]
 
     /// Billable image/video catalogs are intentionally separate from
     /// `RemoteProviderState.discoveredModels`, which is chat/spawn-only.

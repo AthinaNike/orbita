@@ -6927,10 +6927,6 @@ extension FloatingInputCard {
                 if !pickerItems.isEmpty || isModelPinned || isHarnessAgent || !pickerHarnessProviders.isEmpty {
                     modelSelectorChip
                 }
-                if let encrypted = selectedEncryptedItem {
-                    EncryptedComposerChip(upstreamModel: encrypted.encryptedUpstreamModel)
-                        .lessonAnchor("lessons.encryptedChip", radius: .infinity)
-                }
                 PrivacyComposerChip()
                 if isMediaComposerActive && !isHarnessAgent {
                     imageComposerChips

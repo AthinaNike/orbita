@@ -14,9 +14,6 @@
 //  - afterwards: "Alice's chat with Research Agent through your workspace.
 //    You can message them as yourself." (or "…through a guest link…").
 //
-//  On the user's other devices the chat names the Mac that served it, and
-//  owner messages written there wait for that Mac to deliver them.
-//
 //  Kept as its own view so only it re-renders on background-task ticks.
 //
 
@@ -30,17 +27,12 @@ struct HostedRunNotice: View {
     /// The owner's own chat from the paired iPhone, which runs through the
     /// shared-agent path: named as the iPhone's, not a teammate's.
     var isFromPairedPhone = false
-    /// The Mac that served the chat, when it isn't this one.
-    var servedBy: String?
-    /// Owner turns this chat has from the user's devices.
-    var ownerDeviceTurnIds: [UUID] = []
     var inspectionStep: String? = nil
     var inspectionStop: (() -> Void)? = nil
 
     @Environment(\.theme) private var environmentTheme
     private var theme: any ThemeProtocol { environmentTheme.catalogFamily(40) }
     @ObservedObject private var taskManager = BackgroundTaskManager.shared
-    @ObservedObject private var servedChats = SyncServedChats.shared
 
     /// The live inbound-run task hosting this conversation, if any.
     private var liveTask: BackgroundTaskState? {
@@ -58,30 +50,12 @@ struct HostedRunNotice: View {
     var body: some View {
         VStack(spacing: theme.space.s0) {
             statusRow
-            if let servedBy, let sessionId, isAwaitingDelivery(sessionId) {
-                ComposerNoticeRow(tone: theme.status.warning) {
-                    Image(systemName: "clock")
-                        .glyphSize(.caption, weight: .semibold)
-                        .foregroundColor(theme.status.warning.foreground)
-                    Text(String(format: L("Waiting for %@"), SyncHostedRunMonitor.shared.hostName(servedBy)))
-                        .componentInspectionText(40, role: .body, fallback: .caption, weight: 500, theme: theme)
-                        .foregroundColor(theme.text.primary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityIdentifier("served-chat-waiting")
-            }
             if !isFromPairedPhone, let sessionId,
                 InboundSharedRunBridge.shared.acceptsOwnerMessages(sessionId: sessionId)
             {
-                HostedOwnerComposer(sessionId: sessionId, callerName: caller, servedBy: servedBy)
+                HostedOwnerComposer(sessionId: sessionId, callerName: caller)
             }
         }
-    }
-
-    private func isAwaitingDelivery(_ sessionId: UUID) -> Bool {
-        let delivered = servedChats.delivered[sessionId] ?? []
-        return ownerDeviceTurnIds.contains { !delivered.contains($0.uuidString.lowercased()) }
     }
 
     @ViewBuilder
@@ -128,14 +102,6 @@ struct HostedRunNotice: View {
         if isFromPairedPhone {
             return L("This chat is from your iPhone. Continue it there.")
         }
-        if let servedBy {
-            return String(
-                format: L("This is %@'s conversation with %@, served by %@."),
-                caller,
-                agentName,
-                SyncHostedRunMonitor.shared.hostName(servedBy)
-            )
-        }
         let canMessage = sessionId.map { InboundSharedRunBridge.shared.acceptsOwnerMessages(sessionId: $0) } ?? false
         if isWorkspace {
             return String(
@@ -163,8 +129,6 @@ struct HostedRunNotice: View {
 struct HostedOwnerComposer: View {
     let sessionId: UUID
     let callerName: String
-    /// The Mac that served the chat, which delivers what is written here.
-    var servedBy: String?
 
     @Environment(\.theme) private var theme
     @State private var draft = ""
@@ -204,10 +168,7 @@ struct HostedOwnerComposer: View {
 
     private func send() {
         guard canSend else { return }
-        let sent =
-            servedBy != nil
-            ? SyncServedChats.shared.postOwnerMessage(sessionId: sessionId, text: draft) != nil
-            : InboundSharedRunBridge.shared.postOwnerMessage(sessionId: sessionId, text: draft) != nil
+        let sent = InboundSharedRunBridge.shared.postOwnerMessage(sessionId: sessionId, text: draft) != nil
         if sent { draft = "" }
     }
 }

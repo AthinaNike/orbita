@@ -105,16 +105,19 @@ public actor StorageExportService {
             summary.blobsDecrypted = decryptBlobsDir(blobsDir, key: key, into: destination)
         }
 
-        // 4. Conversations — one directory per chat, from the sync store.
-        if let core = SyncService.shared.core {
+        // 4. Conversations — the local archive is already plain JSON, one
+        //    file per chat (`LocalConversationStore`); copy it as is.
+        let conversations = LocalConversationStore.shared.directory
+        if fm.fileExists(atPath: conversations.path) {
             let root = destination.appendingPathComponent("conversations", isDirectory: true)
-            for conversation in (try? core.conversations()) ?? [] where conversation.kind == .conversation {
-                let path = root.appendingPathComponent(conversation.scope, isDirectory: true).path
+            try? fm.createDirectory(at: root, withIntermediateDirectories: true)
+            let files = (try? fm.contentsOfDirectory(at: conversations, includingPropertiesForKeys: nil)) ?? []
+            for file in files where file.pathExtension == "json" {
                 do {
-                    _ = try await core.exportConversation(scope: conversation.scope, path: path)
+                    try fm.copyItem(at: file, to: root.appendingPathComponent(file.lastPathComponent))
                     summary.conversationsExported += 1
                 } catch {
-                    log.error("export: skipped conversation: \(error.syncLogDetail, privacy: .public)")
+                    log.error("export: skipped conversation: \(error.localizedDescription, privacy: .public)")
                 }
             }
         }

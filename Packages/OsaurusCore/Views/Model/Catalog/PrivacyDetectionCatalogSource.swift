@@ -48,35 +48,11 @@ final class PrivacyDetectionCatalogSource: LocalModelCatalogSource {
                 self?.rebuild()
             }
             .store(in: &subscriptions)
-        observeNearby { [weak self] in self?.rebuild() }
         rebuild()
     }
 
     private func rebuild() {
-        let downloader = downloader
-        let rampart = rampart
-        let aiguard = aiguard
-        items = mergingNearby(
-            backends.map(item(for:)),
-            localIds: { item in
-                switch item.id {
-                case PrivacyAIBackend.openai.rawValue: [PrivacyFilterModelBundle.version]
-                case PrivacyAIBackend.aiguard.rawValue: [AIguardModelManager.version]
-                default: [RampartModelManager.version]
-                }
-            },
-            repoId: { _ in nil },
-            addsUnlisted: false,
-            download: { offer, _ in
-                if offer.localId == RampartModelManager.version {
-                    rampart.startDownload(fromNearby: offer)
-                } else if offer.localId == AIguardModelManager.version {
-                    aiguard.startDownload(fromNearby: offer)
-                } else {
-                    downloader.startDownload(fromNearby: offer)
-                }
-            }
-        )
+        items = backends.map(item(for:))
     }
 
     private func isInstalled(_ backend: PrivacyAIBackend) -> Bool {

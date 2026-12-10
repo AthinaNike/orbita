@@ -8,7 +8,6 @@
 
 import Foundation
 import OsaurusRepository
-import OsaurusSync
 import os
 
 private let downloadLog = Logger(subsystem: "com.dinoki.osaurus", category: "ModelDownload")
@@ -231,18 +230,6 @@ final class ModelDownloadService: ObservableObject {
     /// Live downloaders keyed by model id, then by remote file path — one
     /// per in-flight file, since several files transfer concurrently.
     private var activeDownloaders: [String: [String: DirectDownloader]] = [:]
-    /// The nearby Mac the user picked a model from. Its catalog stands in for
-    /// Hugging Face's file list when the Hub can't be reached.
-    private var nearbyPicks: [String: NearbySource] = [:]
-    /// Per model, the nearby Mac each remote file path is copied from. A file
-    /// whose nearby copy fails is dropped from the plan and fetched from the
-    /// Hub instead.
-    private var nearbyPlans: [String: [String: NearbySource]] = [:]
-    /// Models whose file list came from a nearby Mac because the Hub couldn't
-    /// be reached; their files have no other source.
-    private var nearbyOnlyModels: Set<String> = []
-    /// Live nearby copies keyed by model id, then remote file path.
-    private var activeNearbyTransfers: [String: [String: Task<Void, Error>]] = [:]
     private var downloadTokens: [String: UUID] = [:]
     private var progressSamples: [String: [(timestamp: TimeInterval, completed: Int64)]] = [:]
     private var lastKnownSpeed: [String: Double] = [:]
@@ -313,11 +300,8 @@ final class ModelDownloadService: ObservableObject {
 
     // MARK: - Download Methods
 
-    /// `nearby` names the Mac the user picked the model from; with nearby
-    /// Macs enabled, files any of them shares are copied from it either way.
-    func download(_ model: MLXModel, route: DownloadRoute = .direct, nearby: NearbySource? = nil) {
+    func download(_ model: MLXModel, route: DownloadRoute = .direct) {
         guard !isActiveDownload(model.id) else { return }
-        nearbyPicks[model.id] = nearby
         if FileManager.default.fileExists(
             atPath: model.localDirectory.appendingPathComponent(ModelManifest.pendingUpdateFilename).path
         ) {
@@ -495,31 +479,12 @@ final class ModelDownloadService: ObservableObject {
         }
 
         do {
-            // A model picked from a nearby Mac still comes from the Hub's file
-            // list when the Hub answers, so every file is checked against the
-            // Hub's digests. Only when it can't be reached does the host's own
-            // catalog stand in.
-            var nearbyOnlyOffer: NearbyOffer?
-            let files: [HuggingFaceService.MatchedFile]
-            do {
-                files = try await HuggingFaceService.shared.fetchDownloadFiles(
-                    repoId: model.id,
-                    patterns: Self.downloadFilePatterns,
-                    excludedFiles: Self.downloadExcludedFiles,
-                    revision: resuming?.revision
-                )
-            } catch {
-                guard !(error is CancellationError), !Task.isCancelled, let offer = nearbyManifestOffer(for: model)
-                else { throw error }
-                nearbyOnlyOffer = offer
-                files = Self.matchedFiles(from: offer.model)
-                guard !files.isEmpty else { throw error }
-            }
-            if nearbyOnlyOffer != nil {
-                nearbyOnlyModels.insert(model.id)
-            } else {
-                nearbyOnlyModels.remove(model.id)
-            }
+            let files = try await HuggingFaceService.shared.fetchDownloadFiles(
+                repoId: model.id,
+                patterns: Self.downloadFilePatterns,
+                excludedFiles: Self.downloadExcludedFiles,
+                revision: resuming?.revision
+            )
             downloadRevisions[model.id] = files.first?.revision
 
             // Inspect the same immutable revision as the weights, before transfer.
@@ -527,11 +492,8 @@ final class ModelDownloadService: ObservableObject {
                 guard manifestFile.size <= ModelManifest.maximumBytes else {
                     throw ModelManifest.invalid("The file exceeds 64 KiB.")
                 }
-                if let nearbyOnlyOffer {
-                    try await checkNearbyManifest(manifestFile, from: nearbyOnlyOffer)
-                }
             }
-            if nearbyOnlyOffer == nil, let manifestFile = files.first(where: { $0.path == ModelManifest.filename }) {
+            if let manifestFile = files.first(where: { $0.path == ModelManifest.filename }) {
                 let snapshot = try await HuggingFaceService.shared.fetchModelManifest(
                     repoId: model.id,
                     revision: manifestFile.revision
@@ -592,7 +554,7 @@ final class ModelDownloadService: ObservableObject {
                 repairMessages[model.id] = Self.repairScanMessage(
                     remaining: filesToDownload.count,
                     isResume: isResume,
-                    nearbyOnlyHost: nearbyOnlyOffer?.hostName
+                    nearbyOnlyHost: nil
                 )
             }
 
@@ -644,15 +606,12 @@ final class ModelDownloadService: ObservableObject {
                 try Data((files.first?.revision ?? "").utf8).write(to: pendingUpdate, options: .atomic)
             }
             let transferFiles = filesToDownload.filter { $0.path != ModelManifest.filename }
-            let plan = nearbyPlan(for: model, files: filesToDownload, nearbyOnly: nearbyOnlyOffer)
-            nearbyPlans[model.id] = plan.sources
+            let routes = Dictionary(
+                filesToDownload.map { ($0.path, DownloadActivityTracker.FileRoute.internet) },
+                uniquingKeysWith: { first, _ in first }
+            )
             updateActivity(model.id, token: token) { tracker in
-                tracker.plan(plan.routes(for: filesToDownload.map(\.path)), fallbacks: plan.fallbacks)
-            }
-            if !plan.fallbacks.isEmpty {
-                downloadLog.info(
-                    "\(model.id, privacy: .public): \(plan.fallbacks.count, privacy: .public) fallback reason(s); \(plan.sources.count, privacy: .public) of \(filesToDownload.count, privacy: .public) file(s) from nearby Macs"
-                )
+                tracker.plan(routes, fallbacks: [])
             }
 
             // Transfer up to three files at once. Per-connection
@@ -813,7 +772,6 @@ final class ModelDownloadService: ObservableObject {
                 if FileManager.default.fileExists(atPath: pendingUpdate.path) {
                     try FileManager.default.removeItem(at: pendingUpdate)
                 }
-                NearbyCopyMarker.record(in: directory, hostName: nearbyOnlyOffer?.hostName)
                 finalState = .completed
             } else if missing.count == 1 {
                 finalState = .failed(
@@ -849,10 +807,7 @@ final class ModelDownloadService: ObservableObject {
                     } else if isRepair {
                         self.repairMessages[model.id] =
                             filesToDownload.isEmpty
-                            ? (nearbyOnlyOffer.map {
-                                L("All model files match \($0.hostName)'s copy. No repair was needed.")
-                            }
-                                ?? L("All model files match Hugging Face. No repair was needed."))
+                            ? L("All model files match Hugging Face. No repair was needed.")
                             : L("Repair complete. Restored \(filesToDownload.count) file(s).")
                     }
                     if let compatibilityIssue {
@@ -951,23 +906,6 @@ final class ModelDownloadService: ObservableObject {
             return .completed
         }
 
-        if let source = nearbyPlans[model.id]?[file.path] {
-            let outcome = await transferFromNearby(file, source: source, to: destination, model: model, token: token)
-            guard case .failed(_, let error) = outcome,
-                !(error is CancellationError),
-                !nearbyOnlyModels.contains(model.id),
-                downloadTokens[model.id] == token
-            else { return outcome }
-            nearbyPlans[model.id]?[file.path] = nil
-            updateActivity(model.id, token: token) { tracker in
-                tracker.setRoute(file.path, .internet)
-                tracker.addFallback(.transferFailed(host: source.hostName, message: error.localizedDescription))
-            }
-            downloadLog.notice(
-                "Nearby copy of \(file.path, privacy: .public) from \(source.hostName, privacy: .public) failed, using Hugging Face: \(error.localizedDescription, privacy: .public)"
-            )
-        }
-
         let downloader = DirectDownloader()
         activeDownloaders[model.id, default: [:]][file.path] = downloader
         updateActivity(model.id, token: token) { $0.setFileStage(file.path, .transferring) }
@@ -1039,7 +977,6 @@ final class ModelDownloadService: ObservableObject {
                     proxyDisabledModels.insert(model.id)
                 }
             }
-            let nearbyPartURL = NearbyFileDownloader.partURL(for: destination)
             updateActivity(model.id, token: token) { $0.setFileStage(file.path, .transferring) }
             do {
                 try await downloader.download(
@@ -1048,16 +985,10 @@ final class ModelDownloadService: ObservableObject {
                     expectedSize: file.size,
                     expectedDigest: file.digest,
                     resumeData: resumeDataForAttempt,
-                    seed: nearbyPartURL,
                     onVerifying: onVerifying,
                     onProgress: onProgress
                 )
                 finishFileTransfer(modelId: model.id, token: token, path: file.path, size: file.size)
-                // Leftover nearby partial cleanup is filesystem I/O; keep it
-                // off MainActor so a busy disk can't hang the UI.
-                Task.detached(priority: .utility) {
-                    try? FileManager.default.removeItem(at: nearbyPartURL)
-                }
                 return .completed
             } catch let pauseInfo as DirectDownloader.PauseInfo {
                 notePausedFileBytes(
@@ -1139,211 +1070,6 @@ final class ModelDownloadService: ObservableObject {
         if downloadActivity[modelId] != nil { downloadActivity[modelId] = nil }
     }
 
-    // MARK: - Nearby Macs
-
-    /// The offer the user picked `model` from, if its host still shares it.
-    private func nearbyManifestOffer(for model: MLXModel) -> NearbyOffer? {
-        guard let pick = nearbyPicks[model.id] else { return nil }
-        let offers = ModelShareService.shared.offers(repoId: model.id, format: ModelShareKind.language.format)
-            .filter { $0.hostId == pick.hostId }
-        return offers.first { $0.model.id == pick.itemId } ?? offers.first
-    }
-
-    /// A host's file list in the shape of the Hub's, limited to what a Hub
-    /// download would fetch. Each digest is the host's SHA-256.
-    nonisolated static func matchedFiles(from model: NearbyModel) -> [HuggingFaceService.MatchedFile] {
-        model.files.compactMap { file in
-            let name = (file.path as NSString).lastPathComponent
-            guard HuggingFaceService.normalizedRemoteFilePath(file.path) != nil,
-                !downloadExcludedFiles.contains(name),
-                downloadFilePatterns.contains(where: { fnmatch($0, name, 0) == 0 })
-            else { return nil }
-            return HuggingFaceService.MatchedFile(
-                path: file.path,
-                size: Int64(file.size),
-                digest: .sha256(file.sha256),
-                revision: model.revision
-            )
-        }
-    }
-
-    private func nearbyPlan(
-        for model: MLXModel,
-        files: [HuggingFaceService.MatchedFile],
-        nearbyOnly: NearbyOffer?
-    ) -> NearbyPlan {
-        Self.nearbyPlan(
-            files: files,
-            nearbyOnly: nearbyOnly,
-            pick: nearbyPicks[model.id],
-            offers: { ModelShareService.shared.offers(repoId: model.id, format: ModelShareKind.language.format) }
-        )
-    }
-
-    /// The plan for a download whose user may have picked a nearby Mac:
-    /// a nearby-only file list comes entirely from its host, and a pick that
-    /// can't be honored at all says why.
-    static func nearbyPlan(
-        files: [HuggingFaceService.MatchedFile],
-        nearbyOnly: NearbyOffer?,
-        pick: NearbySource?,
-        offers: () -> [NearbyOffer]
-    ) -> NearbyPlan {
-        let service = ModelShareService.shared
-        let paths = files.map(\.path)
-        guard service.configuration.useNearbyMacs, service.node != nil else {
-            return pick == nil ? NearbyPlan() : .allFromHub(paths, reason: .nearbyOff)
-        }
-        if let nearbyOnly {
-            return NearbyPlan(
-                sources: Dictionary(files.map { ($0.path, nearbyOnly.source) }, uniquingKeysWith: { first, _ in first })
-            )
-        }
-        let available = offers()
-        if available.isEmpty, let pick {
-            return .allFromHub(paths, reason: .hostGone(host: pick.hostName))
-        }
-        return nearbyPlan(files: files, offers: available, preferredHostId: pick?.hostId)
-    }
-
-    /// Which nearby Mac each file comes from. A file qualifies only when a
-    /// host lists it at the same path and size and, for files the Hub gives a
-    /// SHA-256, with that digest; other files come from the Hub, each with
-    /// the reason the preferred (or first) host couldn't supply it. The
-    /// picked host goes first, then files spread across hosts.
-    nonisolated static func nearbyPlan(
-        files: [HuggingFaceService.MatchedFile],
-        offers: [NearbyOffer],
-        preferredHostId: String?
-    ) -> NearbyPlan {
-        var plan = NearbyPlan()
-        guard !offers.isEmpty else { return plan }
-        let blamed = offers.first { $0.hostId == preferredHostId } ?? offers[0]
-        var load: [String: Int] = [:]
-        func fallBack(_ reason: DownloadActivity.Reason) {
-            if let index = plan.fallbacks.firstIndex(where: { $0.reason == reason }) {
-                plan.fallbacks[index].fileCount += 1
-            } else {
-                plan.fallbacks.append(.init(fileCount: 1, reason: reason))
-            }
-        }
-        for file in files {
-            guard let digest = file.digest else {
-                fallBack(.noChecksum)
-                continue
-            }
-            let candidates = offers.filter { offer in
-                offer.model.files.contains { offered in
-                    guard offered.path == file.path, Int64(offered.size) == file.size else { return false }
-                    if case .sha256(let expected) = digest {
-                        return offered.sha256.caseInsensitiveCompare(expected) == .orderedSame
-                    }
-                    return true
-                }
-            }
-            let pick = candidates.min { a, b in
-                let (pa, pb) = (a.hostId == preferredHostId, b.hostId == preferredHostId)
-                if pa != pb { return pa }
-                return load[a.hostId, default: 0] < load[b.hostId, default: 0]
-            }
-            guard let pick else {
-                let listed = blamed.model.files.contains { $0.path == file.path }
-                fallBack(listed ? .hostCopyDiffers(host: blamed.hostName) : .hostLacksFile(host: blamed.hostName))
-                continue
-            }
-            plan.sources[file.path] = pick.source
-            load[pick.hostId, default: 0] += 1
-        }
-        return plan
-    }
-
-    /// Reads a nearby-only model's `osaurus.json` from the host before any
-    /// weights move, as the Hub path does.
-    private func checkNearbyManifest(_ file: HuggingFaceService.MatchedFile, from offer: NearbyOffer) async throws {
-        guard let node = ModelShareService.shared.node else { throw NearbyTransferError.notRunning }
-        guard let digest = file.digest else { throw ModelManifest.invalid("The nearby Mac listed no checksum.") }
-        let probe = FileManager.default.temporaryDirectory
-            .appendingPathComponent("osaurus-nearby-\(UUID().uuidString)", isDirectory: true)
-            .appendingPathComponent(ModelManifest.filename)
-        defer { try? FileManager.default.removeItem(at: probe.deletingLastPathComponent()) }
-        try await NearbyFileDownloader.download(
-            node: node,
-            source: offer.source,
-            path: file.path,
-            size: file.size,
-            digest: digest,
-            to: probe
-        ) { _ in }
-        let manifest = try ModelManifest.decode(Data(contentsOf: probe))
-        if let failure = manifest.compatibilityFailure(hostVersion: ModelManifest.hostVersion) { throw failure }
-    }
-
-    /// Copies one file from a nearby Mac. Pause stops the copy and keeps its
-    /// partial file for the next attempt.
-    private func transferFromNearby(
-        _ file: HuggingFaceService.MatchedFile,
-        source: NearbySource,
-        to destination: URL,
-        model: MLXModel,
-        token: UUID
-    ) async -> FileTransferOutcome {
-        guard let node = ModelShareService.shared.node, let digest = file.digest else {
-            return .failed(path: file.path, error: NearbyTransferError.notRunning)
-        }
-        if pauseRequestedModels.contains(model.id) { return .paused(path: file.path, resumeData: nil) }
-        let modelId = model.id
-        let path = file.path
-        let size = file.size
-        let hostName = source.hostName
-        let task = Task.detached {
-            try await NearbyFileDownloader.download(
-                node: node,
-                source: source,
-                path: path,
-                size: size,
-                digest: digest,
-                to: destination,
-                onState: { [weak self] state in
-                    Task { @MainActor [weak self] in
-                        self?.updateActivity(modelId, token: token) {
-                            $0.setFileStage(path, DownloadActivityTracker.FileStage(state, host: hostName))
-                        }
-                    }
-                },
-                onProgress: { [weak self] bytes in
-                    Task { @MainActor [weak self] in
-                        self?.recordFileProgress(modelId: modelId, token: token, path: path, bytes: bytes)
-                    }
-                }
-            )
-        }
-        activeNearbyTransfers[modelId, default: [:]][path] = task
-        defer {
-            if downloadTokens[modelId] == token { activeNearbyTransfers[modelId]?[path] = nil }
-        }
-        do {
-            try await withTaskCancellationHandler {
-                try await task.value
-            } onCancel: {
-                task.cancel()
-            }
-            finishFileTransfer(modelId: modelId, token: token, path: path, size: size)
-            updateActivity(modelId, token: token) { $0.finishFile(path) }
-            return .completed
-        } catch {
-            if pauseRequestedModels.contains(modelId) {
-                notePausedFileBytes(
-                    modelId: modelId,
-                    token: token,
-                    path: path,
-                    bytes: NearbyFileDownloader.resumableBytes(for: destination)
-                )
-                return .paused(path: path, resumeData: nil)
-            }
-            return .failed(path: path, error: error)
-        }
-    }
-
     /// Record live byte progress for one in-flight file and republish the
     /// model's aggregate progress.
     private func recordFileProgress(modelId: String, token: UUID, path: String, bytes: Int64) {
@@ -1384,8 +1110,6 @@ final class ModelDownloadService: ObservableObject {
     private func invalidateDownloaders(for modelId: String) {
         activeDownloaders[modelId]?.values.forEach { $0.invalidate() }
         activeDownloaders[modelId] = nil
-        activeNearbyTransfers[modelId]?.values.forEach { $0.cancel() }
-        activeNearbyTransfers[modelId] = nil
     }
 
     /// Token-guarded transition from `.downloading` → `.paused`. Freezes
@@ -1439,8 +1163,7 @@ final class ModelDownloadService: ObservableObject {
         guard case .downloading(let progress) = downloadStates[modelId] else { return }
 
         let downloaders = activeDownloaders[modelId] ?? [:]
-        let nearby = activeNearbyTransfers[modelId] ?? [:]
-        if !downloaders.isEmpty || !nearby.isEmpty {
+        if !downloaders.isEmpty {
             // Flag first: transfers waiting in a retry backoff have no live
             // URLSession task for `pause()` to cancel, and pick the flag up
             // at their next loop iteration instead.
@@ -1448,8 +1171,6 @@ final class ModelDownloadService: ObservableObject {
             for downloader in downloaders.values {
                 downloader.pause()
             }
-            // A nearby copy keeps its partial file; resume continues it.
-            nearby.values.forEach { $0.cancel() }
             return
         }
 
@@ -1480,7 +1201,6 @@ final class ModelDownloadService: ObservableObject {
 
     func cancel(_ modelId: String) {
         downloadRevisions[modelId] = nil
-        nearbyPicks[modelId] = nil
         releaseOrchestrationResources(for: modelId)
         pausedDownloads[modelId] = nil
         clearDownloadTracking(for: modelId)
@@ -1742,9 +1462,6 @@ final class ModelDownloadService: ObservableObject {
         clearDownloadTracking(for: modelId)
         pausedDownloads[modelId] = nil
         invalidateDownloaders(for: modelId)
-        nearbyPlans[modelId] = nil
-        nearbyOnlyModels.remove(modelId)
-        if finalState == .completed { nearbyPicks[modelId] = nil }
         if case .failed(let error) = finalState {
             if resumingModels.contains(modelId) {
                 repairMessages[modelId] = L("Download failed: \(error)")

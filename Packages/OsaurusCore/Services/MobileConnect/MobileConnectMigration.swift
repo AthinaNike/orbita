@@ -92,16 +92,11 @@ enum MobileConnectMigration {
     /// Watches the account's iPhones for as long as the app runs: the first to join retires the old pairing, and
     /// since the 6-digit pairing stays open, a later one joining while a phone is paired with it (that phone moving
     /// to Sync) undoes that pairing too.
+    ///
+    /// ORBITA: there is no Sync for an iPhone to join, so the 6-digit pairing
+    /// stays and nothing is watched.
     @MainActor
-    static func start() {
-        guard phoneWatch == nil else { return }
-        phoneWatch = SyncPhoneDevices.shared.$phoneKeys
-            .removeDuplicates()
-            .receive(on: DispatchQueue.main)
-            .sink { keys in
-                MainActor.assumeIsolated { _ = phonesChanged(keys) }
-            }
-    }
+    static func start() {}
 
     /// `keys`: the account's iPhones now. Returns what was undone, if anything.
     @MainActor
@@ -185,9 +180,6 @@ enum MobileConnectMigration {
         for key in env.accessKeys() where legacyKeyLabels.contains(key.label) && !key.revoked {
             env.revokeKey(key.id)
             outcome.keysRevoked.append(key.id)
-        }
-        if let keepAwake = defaults.object(forKey: keepAwakeKey) as? Bool {
-            defaults.set(keepAwake, forKey: SyncPhoneDevices.keepAwakeDefaultsKey)
         }
         for key in legacyDefaultsKeys { defaults.removeObject(forKey: key) }
         env.endPairing()

@@ -237,16 +237,10 @@ public final class DialogCoordinator: ObservableObject {
 @MainActor
 enum WorkflowDialogNotifier {
     static var onPresented: (PendingDialog) -> Void = { dialog in
+        // ORBITA: no synced iPhone reads the feed, so only background
+        // callers notify.
         if dialog.caller.background {
             NotificationService.shared.postWorkflowNeedsInput(dialog)
-        } else if reachesPhone(
-            dialog.caller, hasReader: SyncPhoneDevices.shared.hasFeedReader,
-            hostedForPhone: (dialog.caller.sessionID.flatMap(UUID.init(uuidString:))
-                .map { SyncHostRunner.shared.isHosting(sessionId: $0) } ?? false)
-                // A try the phone's builder started (`tryWorkflowDraft`).
-                || SyncWorkflowDrafts.phoneTries.contains(dialog.caller.rootRunID ?? dialog.runID))
-        {
-            NotificationService.shared.postWorkflowNeedsInput(dialog, phoneOnly: true)
         }
     }
 

@@ -1337,8 +1337,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         let endpointURL: URL?
         if isOsaurus {
             endpointURL = remote.osaurusEndpointURL(runAsRemoteAgent: runAsRemoteAgent)
-        } else if let model, TEEChatTransport.wouldEncrypt(provider: provider, model: model) {
-            endpointURL = TEEChatTransport.teeURL(provider: provider, path: "/chat/completions")
         } else if provider.providerType == .osaurusRouter {
             endpointURL = provider.url(for: provider.providerType.chatEndpoint)
         } else {

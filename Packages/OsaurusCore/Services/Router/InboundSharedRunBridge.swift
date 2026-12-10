@@ -173,9 +173,6 @@ final class InboundSharedRunBridge: ObservableObject {
         SubagentInterruptCenter.shared.register(token, for: runKey)
         let handle = Handle(runKey: runKey, taskId: taskId, agentId: agentId, token: token)
         live[runKey] = Live(handle: handle, context: context, stop: stop)
-        // Looks the chat's scope up now, off main: the first delta decides whether the run streams,
-        // and a miss then would leave the whole reply unstreamed.
-        _ = SyncTurnStreamer.canStream(session)
         runsByTask[taskId, default: []].insert(runKey)
         let caller = Participant.caller(from: context)
         if caller.kind != .owner, caller.kind != .ownerDevice {
@@ -384,9 +381,6 @@ final class InboundSharedRunBridge: ObservableObject {
     }
 
     private var streamingTurns: [String: UUID] = [:]
-    /// Per live run: the reply streaming to the user's other devices. Its
-    /// checkpoint saves wait for the stream to commit it.
-    private var syncStreamers: [String: SyncTurnStreamer] = [:]
     private var lastStreamSave: [String: Date] = [:]
     private var lastStreamRender: [String: Date] = [:]
     /// Runs with a trailing redraw scheduled (see `renderStreamed`).
@@ -402,11 +396,6 @@ final class InboundSharedRunBridge: ObservableObject {
             let turn = ChatTurnData(role: .assistant, content: "", createdAt: Date())
             streamingTurns[handle.runKey] = turn.id
             session.appendHostedTurns([turn])
-            if SyncTurnStreamer.canStream(session), let streamed = session.turns.first(where: { $0.id == turn.id }) {
-                let streamer = SyncTurnStreamer()
-                streamer.runStarted(session, streaming: streamed)
-                syncStreamers[handle.runKey] = streamer
-            }
             let shown = session.sessionId.flatMap { ChatWindowManager.shared.session(forSessionId: $0) }
             MobileConnectLog.hostedRun(
                 "first delta of run \(handle.runKey) into session \(session.sessionId?.uuidString ?? "nil") "
@@ -421,19 +410,10 @@ final class InboundSharedRunBridge: ObservableObject {
         turn.notifyContentChanged()
         session.markHostedTranscriptChanged()
         renderStreamed(handle, session)
-        if syncStreamers[handle.runKey] == nil,
-            Date().timeIntervalSince(lastStreamSave[handle.runKey] ?? .distantPast) >= 0.25
-        {
+        if Date().timeIntervalSince(lastStreamSave[handle.runKey] ?? .distantPast) >= 0.25 {
             session.save()
             lastStreamSave[handle.runKey] = Date()
         }
-    }
-
-    /// Commits the streamed reply to the user's other devices, ahead of the
-    /// save that writes the rest of the step.
-    private func endSyncStream(_ runKey: String) {
-        guard let streamer = syncStreamers.removeValue(forKey: runKey) else { return }
-        streamer.runEnded()
     }
 
     /// Redraws the window's blocks for streamed text. Blocks hold a copy of
@@ -504,7 +484,6 @@ final class InboundSharedRunBridge: ObservableObject {
                 Self.mergeCompletedTurn(completed, into: streamed)
             }
             streamed.notifyContentChanged()
-            endSyncStream(handle.runKey)
             streamingTurns.removeValue(forKey: handle.runKey)
             lastStreamSave.removeValue(forKey: handle.runKey)
             lastStreamRender.removeValue(forKey: handle.runKey)
@@ -563,7 +542,6 @@ final class InboundSharedRunBridge: ObservableObject {
                 + "(session turns=\(manager.taskState(for: handle.taskId)?.chatSession?.turns.count ?? -1))"
         )
         let session = manager.taskState(for: handle.taskId)?.chatSession
-        endSyncStream(handle.runKey)
         session?.save()
         // A long phone run may end after the user left the Mac.
         if let sessionId = session?.sessionId, RemoteSessionContinuation.isFromPairedPhone(ended.context) {

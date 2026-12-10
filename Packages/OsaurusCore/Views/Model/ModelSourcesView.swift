@@ -43,14 +43,6 @@ struct ModelSourcesView: View {
             ) {
                 ExternalModelsSettingsView()
             }
-
-            SettingsSection(
-                title: "Nearby Macs",
-                subtitle:
-                    "Copy models between Osaurus Macs on the same network instead of downloading them again. Only models you choose are shared, and files are checked before use."
-            ) {
-                NearbyMacsSettingsView()
-            }
         }
     }
 }

@@ -63,8 +63,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
     public func applicationWillFinishLaunching(_ notification: Notification) {
         // First, so the launch itself lands in tmp/osaurus.log (debug only).
         ConsoleLogFile.start()
-        // The sync core's own records (sessions, admission), into the same log.
-        SyncCoreLog.start()
         #if DEBUG
             // Per-token label trace for the OpenAI privacy model, into the same
             // log: shows whether the model predicts nothing or the decoder drops
@@ -273,7 +271,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // the first time one joins, the migration undoes the old pairing's
         // tunnels and key. Keep-awake holds while an iPhone syncs.
         _ = MobilePairingService.shared
-        SyncPhoneDevices.shared.start()
         MobileConnectMigration.start()
         // Phone chats from before they were titled by content, once. Waits for
         // the off-main store open so the list it scans is the real one and
@@ -366,8 +363,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         Task.detached(priority: .background) {
             await StorageMaintenance.shared.start()
         }
-
-        ModelShareService.shared.start()
 
         // DSV4 cache topology is owned by vmlx-swift. Leave
         // `DSV4_KV_MODE` unset here so the library default uses its
@@ -1963,11 +1958,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             { WorkflowRunStore.flushPendingWrites(timeout: 2.5) },
             { HostContinuationInbox.Store.flushSync(timeout: 2.5) },
             { Keychain.flushPendingWrites(timeout: 2.5) },
-            {
-                try? SyncConversationStore.shared.performWrite { SyncAgentDirectory.writePresence(.quitting, core: $0) }
-                SyncConversationStore.shared.drain(timeout: 1.5)
-                SyncService.shared.close()
-            },
+            { LocalConversationStore.shared.drain(timeout: 1.5) },
         ]
         if let telemetryFlush = TelemetryService.shared.prepareQuitFlush() {
             flushes.append(telemetryFlush)

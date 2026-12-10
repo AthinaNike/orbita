@@ -823,11 +823,11 @@ private final class EncryptedReplyLockView: NSImageView, NSViewToolTipOwner {
     }
 
     override func accessibilityLabel() -> String? {
-        NativeAssistantActionsView.encryptionSummary(TEEVerificationCenter.shared.state(for: requestId))
+        NativeAssistantActionsView.encryptionSummary()
     }
 
     func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
-        NativeAssistantActionsView.encryptionSummary(TEEVerificationCenter.shared.state(for: requestId))
+        NativeAssistantActionsView.encryptionSummary()
     }
 }
 
@@ -1209,18 +1209,10 @@ final class NativeAssistantActionsView: NSView {
         encryptedLock.contentTintColor = NSColor(theme.status.success.foreground)
     }
 
-    static func encryptionSummary(_ state: TEEMessageVerification?) -> String {
-        switch state {
-        case .verified(let tcbStatus, _):
-            let base = L("End-to-end encrypted · Verified by the model enclave")
-            return tcbStatus == "UpToDate" ? base : base + " · TCB \(tcbStatus)"
-        case .verifying:
-            return L("End-to-end encrypted · Verifying receipt…")
-        case .failed:
-            return L("End-to-end encrypted · Receipt not verified")
-        case nil:
-            return L("End-to-end encrypted")
-        }
+    /// ORBITA: the enclave receipt check is gone with the TEE code, so only
+    /// the route is named.
+    static func encryptionSummary() -> String {
+        L("End-to-end encrypted")
     }
 
     /// Drops a ChatGPT-style overflow menu under the "…" button: a disabled
@@ -1236,10 +1228,8 @@ final class NativeAssistantActionsView: NSView {
         )
         header.isEnabled = false
         menu.addItem(header)
-        if let encryptedRequestId {
-            // Read at open time: the receipt check finishes after the stream.
-            let state = TEEVerificationCenter.shared.state(for: encryptedRequestId)
-            let privacy = NSMenuItem(title: Self.encryptionSummary(state), action: nil, keyEquivalent: "")
+        if encryptedRequestId != nil {
+            let privacy = NSMenuItem(title: Self.encryptionSummary(), action: nil, keyEquivalent: "")
             privacy.isEnabled = false
             if let theme = currentTheme {
                 let cfg = NSImage.SymbolConfiguration(pointSize: theme.pointSize(.caption), weight: .regular)

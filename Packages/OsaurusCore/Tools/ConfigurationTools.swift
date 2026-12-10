@@ -18,7 +18,6 @@
 //
 
 import Foundation
-import OsaurusSync
 import OsaurusRepository
 
 // MARK: - Provider read visibility (eval isolation)
@@ -879,7 +878,7 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                 default:
                     filtered = ModelManager.shared.installedModels()
                 }
-                var items = filtered.map { model -> [String: Any] in
+                let items = filtered.map { model -> [String: Any] in
                     var dict: [String: Any] = [
                         "id": model.id,
                         "name": model.name,
@@ -887,18 +886,6 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                     ]
                     if let bytes = model.totalSizeEstimateBytes { dict["size_bytes"] = bytes }
                     return dict
-                }
-                if filter == "nearby" {
-                    let installed = Set(ModelManager.shared.installedModels().map { $0.id.lowercased() })
-                    items = ModelShareService.shared.offers(kind: .language).compactMap { offer in
-                        guard let repoId = offer.model.repoId, !installed.contains(repoId.lowercased()) else {
-                            return nil
-                        }
-                        return [
-                            "id": repoId, "name": offer.model.name, "installed": false,
-                            "size_bytes": offer.totalBytes, "nearby_mac": offer.hostName,
-                        ]
-                    }
                 }
                 let mediaItems = ["", "installed", "all"].contains(filter)
                     ? mediaModels.filter { filter == "all" || $0.ready }.map(Self.mediaModelPayload) : []

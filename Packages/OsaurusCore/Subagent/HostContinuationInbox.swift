@@ -9,9 +9,8 @@
 //  The result is kept here, on disk so a relaunch still delivers it, and
 //  the saved chat is continued with it, run headless.
 //
-//  A chat another of the user's devices sees goes through `SyncHostRunner`,
-//  so the reply goes out as the agent and approvals reach those devices.
-//  Every other chat continues through `BackgroundTaskManager.dispatchChat`.
+//  Every chat continues through `BackgroundTaskManager.dispatchChat`
+//  (ORBITA: no device sync, so no hosted runs).
 //
 
 import Foundation
@@ -71,7 +70,7 @@ final class HostContinuationInbox {
         prune()
         observers.append(
             NotificationCenter.default.addObserver(
-                forName: SyncService.didOpenNotification, object: nil, queue: .main
+                forName: ChatSessionStore.didOpenNotification, object: nil, queue: .main
             ) { _ in
                 MainActor.assumeIsolated { HostContinuationInbox.shared.drain() }
             })
@@ -236,22 +235,9 @@ final class HostContinuationInbox {
         return await continueStored(entry, text: "")
     }
 
-    /// Continues the saved chat: as a hosted run when other devices see it,
-    /// else as any local chat. `text` empty continues from a tool row.
+    /// Continues the saved chat as a local chat. `text` empty continues
+    /// from a tool row.
     private func continueStored(_ entry: Entry, text: String) async -> Bool {
-        switch await SyncHostRunner.shared.continueWithHostText(text, sessionId: entry.sessionId) {
-        case .started:
-            Self.log.info("continued the synced chat \(entry.sessionId, privacy: .public)")
-            return true
-        case .busy:
-            return false
-        case .refused:
-            // Its agent is gone from this Mac: nothing will ever take it.
-            Self.log.notice("dropped a result for \(entry.sessionId, privacy: .public): its chat can't continue here")
-            return true
-        case .notSynced:
-            break
-        }
         let request = DispatchRequest(
             prompt: text,
             agentId: entry.agentId,

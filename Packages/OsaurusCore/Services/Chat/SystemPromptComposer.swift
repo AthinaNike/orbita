@@ -2838,14 +2838,6 @@ public struct SystemPromptComposer: Sendable {
             add(ToolRegistry.shared.specs(forTools: [AgentChannelPublishTool.toolName]))
         }
 
-        // Agent calls: loaded on demand. Only an agent the user let call on its
-        // own ("Call You") holds `call_user` from the start: nobody asks it to.
-        let offersCalls = AgentCallPolicy.shared.offersTools(to: snapshot.agentId)
-        let callsOnItsOwn = offersCalls && AgentCallPolicy.shared.isAllowed(snapshot.agentId)
-        if callsOnItsOwn {
-            add(ToolRegistry.shared.specs(forTools: [CallUserTool.toolName]).map(compactBaselineSpec))
-        }
-
         // Per-agent built-in tool gates. These tools are registered as
         // built-ins (so direct execution + ChatView interception still
         // work) but stripped from the auto-mode schema unless the agent
@@ -2926,12 +2918,6 @@ public struct SystemPromptComposer: Sendable {
         // `ask_owner` belongs to a shared-agent run whose caller isn't the
         // owner; the agent-run endpoint adds it there. Never a baseline tool.
         byName.removeValue(forKey: AskOwnerTool.toolName)
-
-        // Phone calls off, or no device rings: no load or manual pick brings
-        // the call tools back.
-        if !offersCalls {
-            for name in SyncAgentCalls.toolNames { byName.removeValue(forKey: name) }
-        }
 
         // Built-in Apple apps: authoritative per-agent gate. Every tool of an
         // app the agent has NOT enabled is stripped in BOTH auto and manual
@@ -3271,7 +3257,6 @@ public struct SystemPromptComposer: Sendable {
                 allowed.formUnion(["web_search", "search_and_extract"])
             }
             if snapshot.selfSchedulingEnabled { allowed.formUnion(schedulerToolNames) }
-            if callsOnItsOwn { allowed.insert(CallUserTool.toolName) }
             if snapshot.knowledgeEnabled { allowed.formUnion(knowledgeToolNames) }
             if snapshot.knowledgeCuratorEnabled {
                 allowed.formUnion(knowledgeCuratorToolNames)

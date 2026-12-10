@@ -558,9 +558,6 @@ private struct ChatTabItemView: View {
     /// locally, so the local agent would misrepresent it).
     @ObservedObject private var rosterStore = WorkspaceRosterStore.shared
     @ObservedObject private var remoteAgentManager = RemoteAgentManager.shared
-    /// A hosted tab's agent lives on another Mac; its name and avatar come
-    /// from that Mac's agent directory.
-    @ObservedObject private var agentDirectory = SyncAgentDirectory.shared
 
     private static let avatarDiameter: CGFloat = 16
     private static let closeButtonSize: CGFloat = 15
@@ -637,25 +634,13 @@ private struct ChatTabItemView: View {
         return SharedAgentIdentity.resolve(address: context.agentAddress)
     }
 
-    private var isHosted: Bool { session.hostDeviceElsewhere != nil && session.agentId != nil }
-
-    /// Nil when the host no longer lists the agent; the tab then shows the
-    /// same "Agent" fallback as the thread.
-    private var hostedAgent: SyncHostedRunContract.DirectoryEntry? {
-        guard let host = session.hostDeviceElsewhere, let agentId = session.agentId else { return nil }
-        return agentDirectory.entry(device: host, agentId: agentId)
-    }
-
     private var avatarMascotId: String? {
-        if isHosted { return hostedAgent?.avatar }
-        return sharedAgent.map(\.avatar) ?? agent.avatar
+        sharedAgent.map(\.avatar) ?? agent.avatar
     }
     private var avatarName: String {
-        if isHosted { return hostedAgent?.name ?? L("Agent") }
-        return sharedAgent?.name ?? agent.displayName
+        sharedAgent?.name ?? agent.displayName
     }
     private var avatarCustomImageURL: URL? {
-        if isHosted { return nil }
         if let sharedAgent { return sharedAgent.customAvatarURL }
         return agent.customAvatarURL
     }

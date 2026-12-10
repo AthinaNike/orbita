@@ -253,17 +253,12 @@ final class ChatSession: ObservableObject {
                 outputComplete = false
                 ChatPerfTrace.shared.begin("stream-\(Int(Date().timeIntervalSince1970))")
                 beginRunProgressMonitor()
-                syncStreamer.runStarted(self)
             } else {
                 ChatPerfTrace.shared.end()
                 endRunProgressMonitor()
-                syncStreamer.runEnded()
             }
         }
     }
-
-    /// Streams this chat's replies to the user's other devices.
-    private let syncStreamer = SyncTurnStreamer()
 
     // MARK: - Run progress (slow / stalled surfacing)
 
@@ -516,15 +511,8 @@ final class ChatSession: ObservableObject {
             // One harness process per open chat: the chat this session
             // showed before is resumed on its next send.
             if let oldValue, oldValue != sessionId { closeHarnessSession(for: oldValue) }
-            if watchedSyncSessionId != sessionId {
-                if let watchedSyncSessionId { SyncInboundApplier.shared.unwatch(watchedSyncSessionId) }
-                if let sessionId { SyncInboundApplier.shared.watch(sessionId) }
-                watchedSyncSessionId = sessionId
-            }
         }
     }
-    /// The session this chat follows for other devices' changes.
-    private var watchedSyncSessionId: UUID?
     @Published var title: String = "New Chat"
     /// One-shot latch for the AI-generated title. Set when a generation is
     /// kicked off for the current session so later runs in the same chat
@@ -618,19 +606,6 @@ final class ChatSession: ObservableObject {
     /// Mirrors `ChatSessionData.servedBy`: the Mac that served this chat for
     /// a teammate, an invite-link caller or the paired iPhone.
     @Published var servedBy: String?
-    /// The stream carrying a reply to the user's other devices. Saves leave
-    /// that reply out until the stream commits it, or it would be written twice.
-    weak var syncStream: SyncTurnStreamer?
-    /// The host's `ai.osaurus.host-run/1` for this chat, from
-    /// `SyncHostedRunMonitor`.
-    @Published var hostRunState: SyncHostedRunContract.HostRun?
-    /// Tool calls the host is waiting on the user to approve here.
-    @Published var hostApprovals: [SyncHostedRunContract.PendingApproval] = []
-    /// Secrets the host's run is asking this device for.
-    @Published var hostPrompts: [SyncHostedRunContract.PendingPrompt] = []
-    /// When Stop was pressed for a hosted turn; the composer unlocks once
-    /// the host confirms, or after `hostStopGrace` if it never does.
-    @Published var hostStopRequest: HostStopRequest?
 
     /// Tracks if session has unsaved content changes
     var isDirty: Bool = false
@@ -1601,9 +1576,6 @@ final class ChatSession: ObservableObject {
 
     deinit {
         print("[ChatSession] deinit")
-        if let watched = watchedSyncSessionId {
-            Task { @MainActor in SyncInboundApplier.shared.unwatch(watched) }
-        }
         if let clarifyId = clarifyAttentionId {
             // Nothing can answer the question once its chat is gone.
             Task { @MainActor in AttentionCenter.shared.retract(id: clarifyId) }
@@ -3127,15 +3099,6 @@ final class ChatSession: ObservableObject {
             enqueueSend(input, attachments: pendingAttachments)
             return
         }
-        // Another Mac answers: nothing runs here, so no compaction or local
-        // model check. The draft stays when the host can't take it yet.
-        if let host = hostDeviceElsewhere {
-            if sendToHost(input, attachments: pendingAttachments, host: host) {
-                input = ""
-                pendingAttachments = []
-            }
-            return
-        }
         // One local generation at a time across all windows: the shared
         // inference context can't run two, and loading a second would evict and
         // cancel the active one. Surface the alert and keep the draft intact.
@@ -3746,11 +3709,7 @@ final class ChatSession: ObservableObject {
         projectId = nil
         // Kept: a fresh chat inside a team-agent or hosted tab stays with
         // that agent (`ChatWindowState.adoptWorkspaceAgent` / `adoptAgent`
-        // own the change). The host's run state belonged to the old chat.
-        hostRunState = nil
-        hostApprovals = []
-        hostPrompts = []
-        hostStopRequest = nil
+        // own the change).
         isDirty = false
         // A new chat starts folder-less; the outgoing session's folder stays
         // persisted on its own row and does not leak into the fresh one.
@@ -4350,9 +4309,7 @@ final class ChatSession: ObservableObject {
             title = ChatSessionData.generateTitle(from: turnData, source: runtimeSource)
         }
 
-        syncStream?.commitIfSuperseded()
-        var data = toSessionData()
-        if let streaming = syncStream?.streamingTurnId { data.turns.removeAll { $0.id == streaming } }
+        let data = toSessionData()
         // Persist off the main actor: serializing a long conversation and
         // running the DB transaction synchronously here (this runs on the main
         // actor, and `completeRunCleanup`/`stop` call it during run teardown)
@@ -4427,10 +4384,6 @@ final class ChatSession: ObservableObject {
         hostDevice = data.hostDevice
         servedBy = data.servedBy
         delegationWorkspaceMode = data.source == .delegation ? data.delegationWorkspaceMode : nil
-        hostRunState = nil
-        hostApprovals = []
-        hostPrompts = []
-        hostStopRequest = nil
 
         // Restore THIS session's persisted folder (fire-and-forget: the
         // bookmark resolve + context build happen off the main actor and
@@ -7583,16 +7536,6 @@ final class ChatSession: ObservableObject {
         if taskIntent != .hostContinuation, let sessionId {
             HostContinuationInbox.shared.noteTurn(sessionId: sessionId)
         }
-        // Another Mac runs this chat's agent: the turn goes to it. It can't
-        // regenerate a turn it already answered.
-        if let host = hostDeviceElsewhere {
-            if hasContent {
-                sendToHost(trimmed, attachments: attachments, host: host)
-            } else {
-                restoreTurnsRollbackAfterAbortedRegeneration()
-            }
-            return
-        }
         // `isStreaming` does not flip until the pre-send handshake finishes.
         // Treat the retained handshake as an active send so a second Send
         // cannot queue another captured turn into the same lifecycle gap.
@@ -8317,17 +8260,7 @@ final class ChatSession: ObservableObject {
                             // every custom agent schema-less.
                             toolsDisabled: requestToolsDisabled,
                             additionalToolNames: (cachedSession?.loadedToolNames ?? [])
-                                .union(skillReferencedTools)
-                                .union(
-                                    isRemoteAgentTarget
-                                        ? []
-                                        : AgentCallPolicy.shared.neededToolNames(
-                                            sessionId: sessionId,
-                                            agentId: effectiveAgentId,
-                                            userTexts: priorUserMessages.compactMap(\.content),
-                                            nowMs: SyncHostedRunContract.nowMs()
-                                        )
-                                ),
+                                .union(skillReferencedTools),
                             frozenAlwaysLoadedNames: cachedSession?.initialAlwaysLoadedNames,
                             frozenToolSpecs: cachedSession?.initialToolSpecs,
                             frozenManifest: cachedSession?.frozenManifest,
@@ -10911,7 +10844,6 @@ struct ChatView: View {
             return session.pickerItems.first(where: { $0.id == session.selectedModel })?.displayName ?? locked
         }
         guard isRemoteAgentChrome else { return nil }
-        if let host = observedSession.hostDeviceElsewhere { return hostedRunMonitor.hostName(host) }
         if let providerId = windowState.selectedRemoteAgentProviderId,
             let effective = windowState.pinnedRemoteAgentEffectiveModel, !effective.isEmpty
         {
@@ -11032,7 +10964,6 @@ struct ChatView: View {
         _ = workspaceConnectService.connectFailures
         _ = observedSession.workspaceContext
         _ = observedSession.hostDevice
-        _ = hostedRunMonitor.connectedDevices
         return windowState.composerLock
     }
 
@@ -11076,11 +11007,7 @@ struct ChatView: View {
                     agentName: agentName,
                     isWorkspace: isWorkspace,
                     isFromPairedPhone: observedSession.workspaceContext
-                        .map(RemoteSessionContinuation.isFromPairedPhone) ?? false,
-                    servedBy: observedSession.servedElsewhere,
-                    ownerDeviceTurnIds: observedSession.servedElsewhere == nil
-                        ? []
-                        : observedSession.turns.filter { $0.role == .user && $0.author?.kind == .ownerDevice }.map(\.id)
+                        .map(RemoteSessionContinuation.isFromPairedPhone) ?? false
                 )
             } else {
                 sharedAgentStatusNotice(status, identity: identity)
@@ -11295,20 +11222,7 @@ struct ChatView: View {
     /// messages written here haven't reached the user's other devices yet.
     @ViewBuilder
     private var syncNotice: some View {
-        if let host = observedSession.hostDeviceElsewhere {
-            if composerLock == nil { hostedRunNotice(hostName: hostedRunMonitor.hostName(host)) }
-        } else if let sessionId = observedSession.sessionId, let request = hostRunner.runningFor[sessionId] {
-            remoteAgentNoticeRow(tone: theme.status.info) {
-                Image(systemName: SyncPhoneDevices.isPhone(deviceKey: request.deviceKey) ? "iphone" : "desktopcomputer")
-                    .glyphSize(.caption, weight: .semibold)
-                    .foregroundColor(theme.status.info.foreground)
-                Text(String(format: L("Answering for %@…"), Self.requesterName(request.deviceKey)))
-                    .textStyle(.caption, weight: 500)
-                    .foregroundColor(theme.text.primary)
-                    .lineLimit(1)
-            }
-            .help(L("This Mac is running this chat for another of your devices. Its approvals and questions go to that device."))
-        } else if let reply = observedSession.remoteReply {
+        if let reply = observedSession.remoteReply {
             remoteAgentNoticeRow(tone: theme.status.info) {
                 SettingsSpinner()
                 Text(String(format: L("Replying on %@…"), reply.deviceName))
@@ -11333,78 +11247,6 @@ struct ChatView: View {
         }
     }
 
-    /// A chat another Mac runs: its approval cards first, then whether it's
-    /// on a turn, else where the agent runs.
-    @ViewBuilder
-    private func hostedRunNotice(hostName: String) -> some View {
-        if let approval = observedSession.hostApprovals.first {
-            HostedApprovalCard(approval: approval, hostName: hostName) { answer in
-                observedSession.answerHostApproval(id: approval.id, answer)
-            }
-        } else if let prompt = observedSession.hostPrompts.first {
-            HostedSecretCard(prompt: prompt, hostName: hostName) { value in
-                observedSession.answerHostPrompt(prompt, value: value)
-            }
-            .id(prompt.id)
-        } else if observedSession.isWaitingOnHost {
-            remoteAgentNoticeRow(tone: theme.status.info) {
-                SettingsSpinner()
-                Text(
-                    String(
-                        format: observedSession.hostStopRequest == nil ? L("Running on %@…") : L("Stopping on %@…"),
-                        hostName
-                    )
-                )
-                .textStyle(.caption, weight: 500)
-                .foregroundColor(theme.text.primary)
-                .lineLimit(1)
-            }
-        } else if observedSession.hostStopUnconfirmed {
-            remoteAgentNoticeRow(tone: theme.status.warning) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .glyphSize(.caption, weight: .semibold)
-                    .foregroundColor(theme.status.warning.foreground)
-                Text(
-                    String(
-                        format: L("Stop not confirmed. %@ may be asleep and could still finish this reply."),
-                        hostName
-                    )
-                )
-                .textStyle(.caption, weight: 500)
-                .foregroundColor(theme.text.primary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        } else {
-            HStack(spacing: theme.space.s6) {
-                Image(systemName: "desktopcomputer")
-                    .glyphSize(.footnote, weight: .medium)
-                Text(String(format: L("Runs on %@"), hostName))
-                    .textStyle(.micro)
-            }
-            .foregroundStyle(theme.text.secondary)
-            .padding(.bottom, theme.space.s6)
-            .help(String(format: L("The agent, its tools and its files are on %@."), hostName))
-        }
-    }
-
-    /// Keeps the host's connection state and run state fresh while a chat it
-    /// runs is on screen.
-    private var hostedWatchKey: String {
-        "\(observedSession.sessionId?.uuidString ?? "")|\(observedSession.hostDeviceElsewhere ?? "")"
-    }
-
-    private func watchHostedRun() async {
-        guard observedSession.hostDeviceElsewhere != nil else { return }
-        let monitor = SyncHostedRunMonitor.shared
-        monitor.beginWatching()
-        monitor.refresh(observedSession)
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(3600))
-        }
-        monitor.endWatching()
-    }
-
     /// Connection-failure chip: the error message plus a Retry that re-runs the
     /// connect + model-pin flow.
     private func connectionFailedNotice(_ message: String) -> some View {
@@ -11418,11 +11260,6 @@ struct ChatView: View {
     /// warning on failure) so the two phases differ only in their content
     /// and color, not their shape.
     @ViewBuilder
-    private static func requesterName(_ deviceKey: String) -> String {
-        if SyncPhoneDevices.isPhone(deviceKey: deviceKey) { return L("your iPhone") }
-        return SyncService.shared.deviceName(forKey: deviceKey) ?? L("your other device")
-    }
-
     private func remoteAgentNoticeRow<Content: View>(
         tone: ThemeStatusSet<Color>,
         @ViewBuilder _ content: @escaping () -> Content
@@ -11474,9 +11311,6 @@ struct ChatView: View {
     @ObservedObject private var rosterStore = WorkspaceRosterStore.shared
     @ObservedObject private var remoteAgentManager = RemoteAgentManager.shared
     @ObservedObject private var workspaceConnectService = WorkspaceAgentConnectService.shared
-    @ObservedObject private var hostedRunMonitor = SyncHostedRunMonitor.shared
-    @ObservedObject private var hostRunner = SyncHostRunner.shared
-    @ObservedObject private var agentDirectory = SyncAgentDirectory.shared
     /// Per-agent pool-billing preference for the composer chip on local
     /// tabs; publishes when the "Bill the workspace pool" switch changes or
     /// the roster-driven default binds an agent.
@@ -12187,9 +12021,6 @@ struct ChatView: View {
                             syncNotice
                                 .readableColumnRow()
                                 .animation(theme.motion.springAnimation, value: observedSession.remoteReply == nil)
-                                .animation(theme.motion.springAnimation, value: observedSession.hostApprovals)
-                                .animation(theme.motion.springAnimation, value: observedSession.hostPrompts)
-                                .task(id: hostedWatchKey) { await watchHostedRun() }
 
                             // Follow-up suggestions render as a thread row
                             // beneath the assistant message (see
@@ -12224,8 +12055,7 @@ struct ChatView: View {
                                         set: { observedSession.updateModelControls($0) }
                                     ),
                                     turnOverrides: $observedSession.nextTurnOverrides,
-                                    isStreaming: observedSession.isSendActiveForComposer
-                                        || observedSession.isWaitingOnHost,
+                                    isStreaming: observedSession.isSendActiveForComposer,
                                     // Hide Stop ONLY while the redaction review
                                     // sheet is actually on screen (the sheet owns
                                     // its own Cancel and the streaming Task is
@@ -12265,13 +12095,7 @@ struct ChatView: View {
                                             observedSession.sendCurrent(directUserSend: true)
                                         }
                                     },
-                                    onStop: {
-                                        if observedSession.isWaitingOnHost {
-                                            observedSession.stopHostedRun()
-                                        } else {
-                                            observedSession.stop()
-                                        }
-                                    },
+                                    onStop: { observedSession.stop() },
                                     focusTrigger: focusTrigger,
                                     agentId: windowState.agentId,
                                     windowId: windowState.windowId,
@@ -13197,16 +13021,8 @@ struct ChatView: View {
         return nil
     }
 
-    private var hostedAgentHero: HostedAgentHero? {
-        guard let host = observedSession.hostDeviceElsewhere else { return nil }
-        let entry = observedSession.agentId.flatMap { agentDirectory.entry(device: host, agentId: $0) }
-        return HostedAgentHero(
-            name: entry?.name ?? L("Agent"),
-            avatar: entry?.avatar,
-            description: entry?.description,
-            hostName: hostedRunMonitor.hostName(host)
-        )
-    }
+    /// ORBITA: no agent runs on another Mac.
+    private var hostedAgentHero: HostedAgentHero? { nil }
 
     @ViewBuilder
     private var emptyStateView: some View {

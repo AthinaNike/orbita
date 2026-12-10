@@ -42,7 +42,6 @@ final class ComputerUseCatalogSource: LocalModelCatalogSource {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.scanInstalled() }
             .store(in: &subscriptions)
-        observeNearby { [weak self] in self?.rebuild() }
         scanInstalled()
     }
 
@@ -74,28 +73,7 @@ final class ComputerUseCatalogSource: LocalModelCatalogSource {
                 mem: mem
             )
         }
-        let manager = ModelManager.shared
-        let downloadService = downloads
-        items = mergingNearby(
-            rows,
-            localIds: { [$0.id] },
-            addsUnlisted: false,
-            download: { offer, row in
-                guard let model = row?.model else { return }
-                manager.downloadModel(model, fromNearbyHost: offer.source)
-            },
-            decorate: { row, offer in
-                let id = offer.model.repoId ?? offer.localId
-                guard let status = LocalModelCatalogItem.Status.nearbyProgress(downloadService.downloadStates[id])
-                else { return }
-                row.status = status
-                if status.isActive {
-                    row.activity = downloadService.downloadActivity[id]
-                    row.primaryAction = nil
-                    row.onCancel = { manager.cancelDownload(id) }
-                }
-            }
-        )
+        items = rows
     }
 
     private func item(

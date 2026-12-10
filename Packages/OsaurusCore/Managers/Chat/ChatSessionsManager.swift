@@ -43,8 +43,8 @@ final class ChatSessionsManager: ObservableObject {
     /// main thread on Keychain/SQLite/SyncCore locks (APPLE-MACOS-3RT).
     static func prewarmShared() async {
         guard !isInstantiated else { return }
-        if !SyncService.shared.isOpen {
-            await Task.detached(priority: .userInitiated) { _ = try? SyncService.shared.open() }.value
+        if !ConversationStores.current.isOpenNonBlocking {
+            await Task.detached(priority: .userInitiated) { try? ConversationStores.current.open() }.value
         }
         let preloaded = await ChatSessionStore.loadAllAsync()
         if !isInstantiated {
@@ -89,9 +89,9 @@ final class ChatSessionsManager: ObservableObject {
                 }
                 .store(in: &cancellables)
 
-            // The initial load can also be deferred because the sync core
+            // The initial load can also be deferred because the store
             // was still opening off the main thread. Reload once it's open.
-            NotificationCenter.default.publisher(for: SyncService.didOpenNotification)
+            NotificationCenter.default.publisher(for: ChatSessionStore.didOpenNotification)
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] _ in
                     ChatSessionStore.flushPendingSaves()
@@ -99,28 +99,7 @@ final class ChatSessionsManager: ObservableObject {
                 }
                 .store(in: &cancellables)
 
-            SyncInboundApplier.shared.start()
-            SyncLegacyImporter.shared.startIfNeeded()
-            SyncStatusModel.shared.start()
-            SyncWalletLink.start()
-            SyncAgentDirectory.shared.start()
-            SyncHostRunner.shared.start()
             HostContinuationInbox.shared.start()
-            SyncAttentionFeed.shared.start()
-            SyncManageFeed.shared.start()
-            SyncManageDetail.shared.start()
-            SyncWorkflowDrafts.shared.start()
-            SyncServedChats.shared.start()
-            SyncHostedRunMonitor.shared.start()
-            SyncReachabilityPrompt.shared.start()
-
-            // Pairing, recovery, rotation or sign-out replaced what's stored.
-            NotificationCenter.default.publisher(for: SyncService.didReplaceIdentityNotification)
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] _ in
-                    self?.refreshInBackground()
-                }
-                .store(in: &cancellables)
 
             // Rows written by the HTTP / plugin / workspace-served paths
             // bypass `save()`; pull the single row into the in-memory list
@@ -205,7 +184,7 @@ final class ChatSessionsManager: ObservableObject {
         // served FOR a teammate (`source == .workspace`) stay under the
         // local shared agent, tagged with the caller.
         // Chats another Mac hosts or served list under that Mac's agent instead.
-        let me = SyncService.shared.core?.deviceKey()
+        let me: String? = nil
         let local = sessions.filter {
             !$0.isWorkspaceAgentChat && ($0.hostDevice == nil || $0.hostDevice == me) && $0.servedElsewhere(me: me) == nil
         }

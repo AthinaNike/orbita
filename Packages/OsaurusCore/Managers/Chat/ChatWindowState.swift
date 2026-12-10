@@ -1162,10 +1162,6 @@ final class ChatWindowState: ObservableObject {
     @discardableResult
     func stopActiveRun() -> Bool {
         guard !showsPageSurface else { return false }
-        if session.isWaitingOnHost {
-            session.stopHostedRun()
-            return true
-        }
         guard session.isSendActiveForComposer else { return false }
         session.stop()
         return true
@@ -1730,15 +1726,6 @@ final class ChatWindowState: ObservableObject {
     func switchToWorkspaceAgent(address rawAddress: String, workspaceId requestedWorkspaceId: String? = nil) {
         showConversation()
         let address = rawAddress.lowercased()
-        // The user's own agent on one of their sync devices: chat through
-        // sync. The relay route (owner redeem) stays for Macs not in sync.
-        if let hosted = SyncAgentDirectory.shared.hostedAgent(
-            address: address,
-            connected: SyncHostedRunMonitor.shared.connectedDevices
-        ) {
-            switchToHostedAgent(device: hosted.device, agentId: hosted.agentId)
-            return
-        }
         TTSService.shared.stop()
         let matches = WorkspaceRosterStore.shared.workspacesSharing(agentAddress: address)
         let workspaceId = requestedWorkspaceId ?? (matches.count == 1 ? matches.first?.id : nil) ?? ""
@@ -2018,10 +2005,6 @@ final class ChatWindowState: ObservableObject {
     /// can send. Evaluated by the view on every relevant publisher change
     /// (roster presence, pairing, connection phase, session swap).
     var composerLock: ComposerLock? {
-        if let device = session.hostDeviceElsewhere {
-            let monitor = SyncHostedRunMonitor.shared
-            return monitor.isConnected(device) ? nil : .hostOffline(hostName: monitor.hostName(device))
-        }
         guard let context = session.workspaceContext, let status = sharedAgentStatus else { return nil }
         let identity = sharedAgentIdentity ?? SharedAgentIdentity.resolve(address: context.agentAddress)
         let agentName = identity.name
@@ -2047,9 +2030,6 @@ final class ChatWindowState: ObservableObject {
                 identity.localAgent?.displayName
                 ?? resolvedName
                 ?? session.agentId.flatMap { AgentManager.shared.agent(for: $0)?.displayName }
-                ?? session.servedElsewhere.flatMap { device in
-                    session.agentId.flatMap { SyncAgentDirectory.shared.entry(device: device, agentId: $0)?.name }
-                }
                 ?? agentName
             return .teammateConversation(
                 callerName: callerName,
@@ -2384,7 +2364,7 @@ final class ChatWindowState: ObservableObject {
         if !session.turns.isEmpty { session.save() }
         flushCurrentSession()
 
-        let me = SyncService.shared.core?.deviceKey()
+        let me: String? = nil  // ORBITA: no device sync, no device key
         let targetAgentId = Self.windowAgentId(
             agentId: resolvedData.agentId,
             elsewhere: resolvedData.hostDevice.map { !$0.isEmpty && $0 != me } == true
@@ -3673,15 +3653,6 @@ final class ChatWindowState: ObservableObject {
     /// Drives message-bubble headers so a remote conversation isn't mislabeled
     /// "Osaurus" with the local avatar.
     var effectiveChatIdentity: ChatThreadIdentity {
-        if let host = session.hostDeviceElsewhere, let hostedAgentId = session.agentId {
-            let entry = SyncAgentDirectory.shared.entry(device: host, agentId: hostedAgentId)
-            return ChatThreadIdentity(
-                name: entry?.name ?? L("Agent"),
-                mascotId: entry?.avatar,
-                customAvatarPath: nil,
-                isRemote: true
-            )
-        }
         if selectedRemoteAgentProviderId != nil {
             let remoteName = selectedRelayAgent?.name ?? L("Remote Agent")
             return ChatThreadIdentity(

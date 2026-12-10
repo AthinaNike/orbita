@@ -14,7 +14,6 @@
 
 import Foundation
 import OSLog
-import OsaurusSync
 
 private let imageDownloadLog = Logger(subsystem: "com.dinoki.osaurus", category: "ImageModelDownload")
 
@@ -114,8 +113,6 @@ final class ImageModelDownloadService: ObservableObject {
     private var liveBytes: [String: [String: Int64]] = [:]
     /// Trailing throughput samples per bundle for a stable speed/ETA readout.
     private var speedSamples: [String: [(t: TimeInterval, bytes: Int64)]] = [:]
-    /// The nearby Mac the user picked a bundle from, keyed by bundle id.
-    private var nearbyPicks: [String: NearbySource] = [:]
 
     /// True when a bundle directory for `id` already exists on disk.
     func isInstalled(_ id: String) -> Bool {
@@ -293,25 +290,16 @@ final class ImageModelDownloadService: ObservableObject {
         return entries.filter { seen.insert($0.id).inserted }
     }
 
-    /// Copies a bundle a nearby Mac shares. Files still come from the Hub's
-    /// list, checked against its digests, when the bundle names a repo the
-    /// Hub can answer for.
-    /// `repoId` is the catalog row's repo, for bundles the host can't name.
-    func download(nearby offer: NearbyOffer, repoId: String? = nil) {
-        start(repoId: offer.model.repoId ?? repoId ?? "", dirName: offer.localId, nearby: offer.source)
-    }
-
     /// Start downloading any HuggingFace mflux repo into the image models root.
     func download(repoId: String, displayName: String) {
         let trimmed = repoId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        start(repoId: trimmed, dirName: ImageModelDownload.directoryName(forRepoId: trimmed), nearby: nil)
+        start(repoId: trimmed, dirName: ImageModelDownload.directoryName(forRepoId: trimmed))
     }
 
-    private func start(repoId trimmed: String, dirName: String, nearby: NearbySource?) {
+    private func start(repoId trimmed: String, dirName: String) {
         guard HuggingFaceService.normalizedRemoteFilePath(dirName) == dirName, !dirName.contains("/") else { return }
         if case .downloading = states[dirName, default: .notStarted] { return }
-        nearbyPicks[dirName] = nearby
         states[dirName] = .downloading(progress: 0)
         metrics[dirName] = nil
         liveBytes[dirName] = [:]
@@ -326,7 +314,6 @@ final class ImageModelDownloadService: ObservableObject {
     }
 
     func cancel(_ id: String) {
-        nearbyPicks[id] = nil
         tasks[id]?.cancel()
         tasks[id] = nil
         downloaders[id]?.forEach { $0.pause() }
@@ -363,9 +350,7 @@ final class ImageModelDownloadService: ObservableObject {
                 patterns: Self.patterns,
                 excludedFiles: Self.excluded
             )
-        // The picked Mac's own list stands in only when the Hub can't answer.
-        let nearbyOnly = listed?.isEmpty == false ? nil : nearbyOffer(for: dirName)
-        let files = listed?.isEmpty == false ? listed! : nearbyOnly.map(Self.matchedFiles(from:)) ?? []
+        let files = listed ?? []
         guard !files.isEmpty else {
             states[dirName] = .failed(error: "Could not list files for \(repoId.isEmpty ? dirName : repoId)")
             tasks[dirName] = nil
@@ -377,10 +362,11 @@ final class ImageModelDownloadService: ObservableObject {
         liveBytes[dirName] = [:]
         downloaders[dirName] = []
         if !repoId.isEmpty { writeSourceMarker(repoId: repoId, root: root) }
-        let nearby = nearbyPlan(dirName: dirName, repoId: repoId, files: files, nearbyOnly: nearbyOnly)
-        let plan = nearby.sources
-        updateActivity(dirName) { $0.plan(nearby.routes(for: files.map(\.path)), fallbacks: nearby.fallbacks) }
-        let node = ModelShareService.shared.node
+        let routes = Dictionary(
+            files.map { ($0.path, DownloadActivityTracker.FileRoute.internet) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        updateActivity(dirName) { $0.plan(routes, fallbacks: []) }
 
         do {
             // Fetch up to `maxConcurrentFiles` at once, refilling a lane as each
@@ -389,16 +375,13 @@ final class ImageModelDownloadService: ObservableObject {
                 var iterator = files.makeIterator()
                 func addNext() -> Bool {
                     guard let file = iterator.next() else { return false }
-                    let nearby = plan[file.path].flatMap { source in node.map { (source, $0) } }
                     group.addTask { [weak self] in
                         try await self?.downloadFile(
                             file,
                             repoId: repoId,
                             root: root,
                             dirName: dirName,
-                            total: totalBytes,
-                            nearby: nearby,
-                            nearbyOnly: nearbyOnly != nil
+                            total: totalBytes
                         )
                     }
                     return true
@@ -408,7 +391,6 @@ final class ImageModelDownloadService: ObservableObject {
             }
             states[dirName] = .completed
             metrics[dirName] = nil
-            nearbyPicks[dirName] = nil
             clearActivity(dirName)
             // Refresh the picker catalog + any listeners so the freshly staged
             // bundle becomes selectable without a relaunch.
@@ -441,9 +423,7 @@ final class ImageModelDownloadService: ObservableObject {
         repoId: String,
         root: URL,
         dirName: String,
-        total: Int64,
-        nearby: (source: NearbySource, node: ModelShareNode)? = nil,
-        nearbyOnly: Bool = false
+        total: Int64
     ) async throws {
         try Task.checkCancellation()
         // Containment validation stats every existing path component (plus
@@ -493,49 +473,6 @@ final class ImageModelDownloadService: ObservableObject {
             return
         }
 
-        if let nearby, let digest = file.digest {
-            let hostName = nearby.source.hostName
-            do {
-                try await NearbyFileDownloader.download(
-                    node: nearby.node,
-                    source: nearby.source,
-                    path: file.path,
-                    size: file.size,
-                    digest: digest,
-                    to: destination,
-                    onState: { [weak self] state in
-                        Task { @MainActor [weak self] in
-                            self?.updateActivity(dirName) {
-                                $0.setFileStage(file.path, DownloadActivityTracker.FileStage(state, host: hostName))
-                            }
-                        }
-                    },
-                    onProgress: { [weak self] received in
-                        Task { @MainActor [weak self] in
-                            guard let self else { return }
-                            self.liveBytes[dirName, default: [:]][file.path] = received
-                            self.updateProgress(dirName, total: total)
-                        }
-                    }
-                )
-                liveBytes[dirName, default: [:]][file.path] = file.size
-                updateProgress(dirName, total: total)
-                updateActivity(dirName) { $0.finishFile(file.path) }
-                return
-            } catch {
-                if nearbyOnly || error is CancellationError || Task.isCancelled { throw error }
-                updateActivity(dirName) { tracker in
-                    tracker.setRoute(file.path, .internet)
-                    tracker.addFallback(.transferFailed(host: hostName, message: error.localizedDescription))
-                }
-                imageDownloadLog.notice(
-                    "Nearby copy of \(file.path, privacy: .public) from \(hostName, privacy: .public) failed, using Hugging Face: \(error.localizedDescription, privacy: .public)"
-                )
-            }
-        } else if nearbyOnly {
-            throw NearbyTransferError.notRunning
-        }
-
         guard
             let url = ModelDownloadService.resolveURL(
                 repoId: repoId,
@@ -568,42 +505,6 @@ final class ImageModelDownloadService: ObservableObject {
         liveBytes[dirName, default: [:]][file.path] = file.size
         updateProgress(dirName, total: total)
         updateActivity(dirName) { $0.finishFile(file.path) }
-    }
-
-    // MARK: - Nearby Macs
-
-    private func nearbyOffer(for dirName: String) -> NearbyOffer? {
-        guard let pick = nearbyPicks[dirName] else { return nil }
-        return ModelShareService.shared.offers(kind: .image)
-            .first { $0.hostId == pick.hostId && $0.model.id == pick.itemId }
-    }
-
-    nonisolated static func matchedFiles(from offer: NearbyOffer) -> [HuggingFaceService.MatchedFile] {
-        offer.model.files.compactMap { file in
-            guard HuggingFaceService.normalizedRemoteFilePath(file.path) != nil else { return nil }
-            return HuggingFaceService.MatchedFile(
-                path: file.path,
-                size: Int64(file.size),
-                digest: .sha256(file.sha256),
-                revision: offer.model.revision
-            )
-        }
-    }
-
-    private func nearbyPlan(
-        dirName: String,
-        repoId: String,
-        files: [HuggingFaceService.MatchedFile],
-        nearbyOnly: NearbyOffer?
-    ) -> NearbyPlan {
-        ModelDownloadService.nearbyPlan(
-            files: files,
-            nearbyOnly: nearbyOnly,
-            pick: nearbyPicks[dirName],
-            offers: {
-                ModelShareService.shared.offers(kind: .image, localId: dirName, repoId: repoId.isEmpty ? nil : repoId)
-            }
-        )
     }
 
     /// Repair the old language-model download route without re-downloading

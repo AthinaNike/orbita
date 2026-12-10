@@ -107,8 +107,6 @@ struct ChatSessionSidebar: View {
     @Environment(\.theme) private var theme
     @Environment(\.themedAlertScope) private var alertScope
     @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var agentDirectory = SyncAgentDirectory.shared
-    @ObservedObject private var hostedRunMonitor = SyncHostedRunMonitor.shared
     @ObservedObject private var projectManager = ProjectManager.shared
     /// Live "session id → working / waiting for input" map. Drives the
     /// animated avatar ring, the status metadata line, the per-row Stop
@@ -178,9 +176,6 @@ struct ChatSessionSidebar: View {
                     }
                     ForEach(filteredProjects) { project in
                         VStack(spacing: theme.space.s2) { projectSection(project) }
-                    }
-                    ForEach(visibleHostedAgents) { host in
-                        hostedAgentsSection(host)
                     }
                     workspaceSections
                     if !directlySharedAgents.isEmpty { sharedAgentsSection(directlySharedAgents) }
@@ -1007,8 +1002,7 @@ struct ChatSessionSidebar: View {
             total + roster.agents.filter { localAgent(sharedAs: $0.agentAddress.lowercased()) == nil }.count
         }
         let orphaned = orphanedWorkspacePairings.values.reduce(0) { $0 + $1.count }
-        let hosted = visibleHostedAgents.reduce(0) { $0 + $1.agents.count }
-        return local + teammates + orphaned + directlySharedAgents.count + hosted
+        return local + teammates + orphaned + directlySharedAgents.count
     }
 
     /// Row 3: search, same field and insets as the History pane's.
@@ -1037,7 +1031,7 @@ struct ChatSessionSidebar: View {
 
     /// Whether any row in any section survives the current query.
     private var hasAgentMatches: Bool {
-        if !filteredLocalAgents.isEmpty || !directlySharedAgents.isEmpty || !visibleHostedAgents.isEmpty
+        if !filteredLocalAgents.isEmpty || !directlySharedAgents.isEmpty
             || !filteredProjects.isEmpty
         {
             return true
@@ -1050,49 +1044,6 @@ struct ChatSessionSidebar: View {
     /// Local agents after the query (drag order is only live unfiltered).
     private var filteredLocalAgents: [Agent] {
         displayedAgents.filter { $0.id != Agent.defaultId && $0.id != Agent.architectId && navigatorShows($0) }
-    }
-
-    // MARK: On My Other Macs
-
-    /// Each other Mac's agents after the query; Macs left with none drop out.
-    private var visibleHostedAgents: [SyncAgentDirectory.Host] {
-        guard onSelectHostedAgent != nil else { return [] }
-        return agentDirectory.hosts.compactMap { host in
-            let agents = Self.filterByName(host.agents, query: navigatorQuery, name: \.name)
-            guard !agents.isEmpty else { return nil }
-            return SyncAgentDirectory.Host(device: host.device, name: host.name, agents: agents)
-        }
-    }
-
-    @ViewBuilder
-    private func hostedAgentsSection(_ host: SyncAgentDirectory.Host) -> some View {
-        let key = "host:\(host.device)"
-        let collapsed = isSharedGroupCollapsed(key)
-        VStack(alignment: .leading, spacing: theme.space.s2) {
-            NavigatorGroupHeader(
-                title: String(format: L("On %@"), host.name),
-                isCollapsed: collapsed,
-                isToggleEnabled: !isFilteringNavigator,
-                help: String(format: L("Your agents on %@. They run there, with its tools and files."), host.name),
-                onToggle: { withAnimation(theme.motion.quick) { toggleSharedGroupCollapsed(key) } }
-            )
-            .padding(.top, theme.space.s14)
-
-            if !collapsed { ForEach(host.agents, id: \.id) { entry in
-                let agentId = UUID(uuidString: entry.id)
-                HostedAgentSidebarRow(
-                    entry: entry,
-                    hostName: host.name,
-                    isOnline: hostedRunMonitor.isConnected(host.device),
-                    isSelected: !isShowingAllChats
-                        && (activeHostedAgent.map { $0.device == host.device && $0.agentId == agentId } ?? false),
-                    onSelect: {
-                        guard let agentId else { return }
-                        onSelectHostedAgent?(host.device, agentId)
-                    }
-                )
-            } }
-        }
     }
 
     // MARK: Directly shared agents
@@ -3021,78 +2972,6 @@ private struct RemoteAgentSidebarRow: View {
     }
 }
 
-/// Row for one of the user's agents on another of their Macs, under
-/// "On <Mac>". Same shape as `RemoteAgentSidebarRow`, with the Mac's
-/// presence as the subtitle when it's offline.
-private struct HostedAgentSidebarRow: View {
-    let entry: SyncHostedRunContract.DirectoryEntry
-    let hostName: String
-    let isOnline: Bool
-    let isSelected: Bool
-    let onSelect: () -> Void
-
-    @Environment(\.theme) private var environmentTheme
-    @Environment(\.isEnabled) private var componentEnabled
-    private var theme: any ThemeProtocol { environmentTheme.catalogFamily(41, enabled: componentEnabled) }
-    @State private var isHovered = false
-
-    var body: some View {
-        HStack(spacing: theme.catalogLayoutMetric("component.library.41.elements.layout.discoveredAgentSidebarRow.body.horizontalGap", inheriting: NativeComponentInspectionStyle.metric(41, "gap", theme.space.s10, theme))) {
-            AgentAvatarView(
-                mascotId: entry.avatar,
-                name: entry.name,
-                tint: theme.dataInk(seed: entry.name),
-                diameter: 26,
-                customImageURL: nil,
-                monogramFontSize: 12,
-                borderWidth: 0
-            )
-            .opacity(isOnline ? 1 : 0.6)
-
-            VStack(alignment: .leading, spacing: theme.catalogLayoutMetric("component.library.41.elements.layout.discoveredAgentSidebarRow.body.verticalGap", inheriting: NativeComponentInspectionStyle.metric(41, "gap", theme.space.s2, theme))) {
-                Text(entry.name)
-                    .componentInspectionText(41, role: .label, fallback: .caption, weight: 500, theme: theme)
-                    .foregroundColor(theme.text.primary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let subtitle {
-                    Text(verbatim: subtitle)
-                        .componentInspectionText(41, role: .caption, fallback: .micro, theme: theme)
-                        .foregroundColor(theme.text.secondary)
-                        .lineLimit(1)
-                }
-            }.catalogLayoutTarget("component.library.41.elements.layout.discoveredAgentSidebarRow.body.verticalGap")
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }.catalogLayoutTarget("component.library.41.elements.layout.discoveredAgentSidebarRow.body.horizontalGap")
-        .padding(.horizontal, theme.catalogLayoutMetric("component.library.41.elements.layout.discoveredAgentSidebarRow.body.paddingX", inheriting: NativeComponentInspectionStyle.metric(41, "padding", theme.space.s10, theme))).catalogLayoutTarget("component.library.41.elements.layout.discoveredAgentSidebarRow.body.paddingX")
-        .padding(.vertical, theme.catalogLayoutMetric("component.library.41.elements.layout.discoveredAgentSidebarRow.body.paddingY", inheriting: NativeComponentInspectionStyle.metric(41, "padding", theme.space.s8, theme))).catalogLayoutTarget("component.library.41.elements.layout.discoveredAgentSidebarRow.body.paddingY")
-        .frame(minHeight: NativeComponentInspectionStyle.metric(41, "height", 0, theme))
-            .sidebarRowChrome(isSelected: isSelected, isHovered: isHovered)
-        .contentShape(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
-        .onTapGesture(perform: onSelect)
-        .assignedContextMenu {
-            Button(action: onSelect) { Label(L("Chat"), systemImage: "bubble.left") }
-        }
-        .onHover { hovering in
-            withAnimation(theme.motion.springAnimation(responseMultiplier: 0.8)) {
-                isHovered = hovering
-            }
-        }
-        .animation(theme.motion.springAnimation(responseMultiplier: 0.8), value: isSelected)
-        .help(entry.description.map { "\(entry.name)\n\($0)" } ?? entry.name)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: "\(entry.name), \(String(format: L("On %@"), hostName))"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { onSelect() }
-    }
-
-    private var subtitle: String? {
-        if !isOnline { return L("Offline") }
-        guard let description = entry.description, !description.isEmpty else { return nil }
-        return description
-    }
-}
-
 // MARK: - Footer Row
 
 /// A row-shaped button (icon in the avatar column, 12pt label, the rows'
@@ -3824,9 +3703,6 @@ private struct SessionRow: View {
             let trimmed = key.count > 14 ? "\(key.prefix(12))…" : key
             parts.append("·\u{00A0}\(trimmed)")
         }
-        if !session.source.syncsAcrossDevices {
-            parts.append(L("This Mac only"))
-        }
         return parts.joined(separator: " · ")
     }
 
@@ -4505,8 +4381,6 @@ struct InspectorSidebarRemainingVerification: View {
         WorkspaceAgentSidebarRow(identity: SharedAgentIdentity(address: "0x1111111111111111111111111111111111111111", name: "Local workspace menu", avatar: nil, customAvatarURL: nil, model: nil, ownerName: "Local sample", workspaceId: "local-menu", workspaceName: "Local sample", description: nil, isOwnedByMe: hostedHere, isHostedHere: hostedHere, localAgent: nil, paired: nil, rosterAgent: nil), workspaceId: "local-menu", status: hostedHere ? .notConnected(reason: nil, hasAttempted: true) : .ready, isSelected: false, onSelect: { action("Workspace select") }, onOpenSettings: { action("Workspace settings") }, onOpenInNewWindow: { action("Workspace window") }, onOpenWorkspace: { action("Workspace open") }, onUnshare: { action("Workspace unshare callback only") }, onTurnOnRelay: { action("Relay callback only") })
     case 2:
         RemoteAgentSidebarRow(agent: RemoteAgent(agentAddress: "0x2222222222222222222222222222222222222222", name: "Local paired menu", description: "Display only", relayBaseURL: "https://example.invalid", providerId: UUID()), isSelected: false, onSelect: { action("Paired select") }, onRemove: { action("Paired remove callback only") })
-    case 3:
-        HostedAgentSidebarRow(entry: SyncHostedRunContract.DirectoryEntry(id: "local-menu", address: "0x3333333333333333333333333333333333333333", name: "Local other-Mac menu", description: "Display only"), hostName: "Local sample Mac", isOnline: !hostedHere, isSelected: false, onSelect: { action("Hosted select") })
     default:
         NavigatorGroupHeader(title: "Local project menu", isCollapsed: false, help: "Collapse chats", onToggle: { action("Project toggle") }) { _ in
             SettingsIconButton("plus", help: "New Chat", size: .extraSmall, role: .tertiary) { action("Project new chat callback only") }

@@ -60,11 +60,6 @@ enum WorkflowDialogAttention {
         for field in fields {
             if phoneTypes.contains(field.type) {
                 if let value = values[field.key] { out[field.key] = value }
-            } else if pathTypes.contains(field.type), case .string(let path)? = values[field.key],
-                SyncMacFolders.wasListed(path, device: device)
-            {
-                // A path this Mac listed to this phone (`mac_paths`), so it picked it, not typed it.
-                out[field.key] = .string(path)
             } else if let kept = prefill[field.key] ?? field.defaultValue {
                 out[field.key] = kept
             }
