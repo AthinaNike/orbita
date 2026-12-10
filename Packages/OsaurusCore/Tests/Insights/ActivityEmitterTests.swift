@@ -80,24 +80,6 @@ struct ActivityEmitterTests {
 
     // MARK: - URL extract
 
-    @Test func hostedExtractEgressListsURLsAndFailures() {
-        let outcome = HostedContentsOutcome(
-            pages: [
-                .init(url: "https://a.example", title: "A", text: "hello world", succeeded: true, error: nil),
-                .init(url: "https://b.example", title: nil, text: nil, succeeded: false, error: "403"),
-            ],
-            billing: nil, replayed: false)
-        let egress = SearchActivityLogger.hostedExtractEgress(
-            urls: ["https://a.example", "https://b.example"], outcome: outcome, failureReason: nil)
-        #expect(egress.destinationHost == SearchActivityLogger.hostedHost)
-        #expect(egress.dataClasses == ["urls"])
-        #expect(egress.details["mode"] == "hosted")
-        #expect(egress.details["url_count"] == "2")
-        #expect(egress.details["succeeded"] == "1")
-        #expect(egress.details["failures"] == "https://b.example: 403")
-        #expect(egress.bytesReceived == "hello world".utf8.count)
-    }
-
     @Test func directExtractEgressUsesPageHost() {
         let extraction = SearchReadability.Extraction(
             markdown: "x", wordCount: 120, title: "Doc", byline: nil, lang: nil,

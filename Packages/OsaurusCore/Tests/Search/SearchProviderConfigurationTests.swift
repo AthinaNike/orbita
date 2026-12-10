@@ -34,15 +34,15 @@ struct SearchProviderConfigurationTests {
     @Test func rankingWithoutOverrideUsesProviderOrder() {
         var config = SearchProviderConfiguration.makeDefault()
         config.providers.insert(SearchProvider(definitionId: "tavily"), at: 0)
-        #expect(config.ranking(for: "web") == ["tavily", "brave_html", "bing_html", "ddg"])
+        #expect(config.ranking(for: "web") == ["tavily", "ddg", "brave_html", "bing_html"])
         #expect(config.ranking(for: "news") == config.ranking(for: "web"))
     }
 
-    @Test func defaultFreeOrderDemotesDDGToLast() {
-        // DDG serves decoy results to flagged clients; it must rank after the
-        // trusted scrapers and carry the lastResort flag.
-        #expect(SearchProviderCatalog.freeProviderIds == ["brave_html", "bing_html", "ddg"])
-        #expect(SearchProviderCatalog.definition(id: "ddg")?.lastResort == true)
+    @Test func defaultFreeOrderPutsDDGFirst() {
+        // ORBITA: DuckDuckGo is the default engine, Brave and Bing back it up;
+        // none of the built-in scrapers is a last resort.
+        #expect(SearchProviderCatalog.freeProviderIds == ["ddg", "brave_html", "bing_html"])
+        #expect(SearchProviderCatalog.definition(id: "ddg")?.lastResort == false)
         #expect(SearchProviderCatalog.definition(id: "brave_html")?.lastResort == false)
         #expect(SearchProviderCatalog.definition(id: "bing_html")?.lastResort == false)
     }

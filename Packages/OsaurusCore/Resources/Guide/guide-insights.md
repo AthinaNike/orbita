@@ -12,7 +12,7 @@ Insights is the audit dashboard. Every interaction Osaurus performs is recorded 
 
 - **Inference** — every model request from Chat, agents, automations, channels and plugins, whether it ran on a local model or went to a cloud provider / workspace agent. Includes model, tokens, speed, finish reason, tool calls, the prompt, the request/response payloads, and whether the Privacy Filter redacted anything before sending. Hidden one-shots (chat titles, follow-up suggestions, memory distillation, transcription cleanup) appear here with an `/internal/…` path and a plain-language label.
 - **Compaction** — hidden conversation-summary generations, with the same detail as inference.
-- **Web search** — the query, which providers were tried and which one answered, the result count, and the destination host (DuckDuckGo, Brave, Tavily, Osaurus Router hosted search…).
+- **Web search** — the query, which providers were tried and which one answered, the result count, and the destination host (DuckDuckGo, Brave, Tavily…).
 - **URL fetch** — pages fetched for `search_and_extract` / readability, either directly from this Mac or through the Osaurus Router.
 - **MCP tool** — tool calls forwarded to an MCP server (arguments, result preview, transport). Local stdio servers are **Local**; HTTP servers are **Cloud**.
 - **Channel** — messages delivered to Slack, Discord, Telegram, WhatsApp, iMessage, n8n or a custom webhook — both proactive posts (`PUBLISH`) and automatic replies to incoming messages (`REPLY`). Metadata only (destination, room, size, outcome, attachments sent) — the message text is not copied into the log.

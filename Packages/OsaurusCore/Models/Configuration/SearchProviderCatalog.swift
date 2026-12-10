@@ -12,9 +12,10 @@ import Foundation
 
 public enum SearchProviderCatalog {
     /// Definition ids of the keyless native scrapers seeded by default.
-    /// DDG is deliberately last: its anti-bot layer serves decoy results
-    /// (`lastResort` on its definition demotes it inside the race too).
-    public static let freeProviderIds: [String] = ["brave_html", "bing_html", "ddg"]
+    /// ORBITA: DuckDuckGo is the default engine; Brave and Bing follow as
+    /// backups. (Upstream ranks DDG last as a `lastResort` because its
+    /// anti-bot layer can serve decoy results to flagged clients.)
+    public static let freeProviderIds: [String] = ["ddg", "brave_html", "bing_html"]
 
     /// Canonical time-range codes accepted by the tools layer.
     static let canonicalTimeRanges: Set<String> = ["d", "w", "m", "y"]
@@ -521,11 +522,8 @@ public enum SearchProviderCatalog {
             id: "ddg",
             name: "DuckDuckGo",
             runtime: .native,
-            summary: L("Web, news, and image search. No key needed; used only when other sources fail."),
+            summary: L("Web, news, and image search. No key needed."),
             homepage: "https://duckduckgo.com",
-            // DDG's anti-bot layer serves plausible-looking decoy results to
-            // flagged clients, so its hits are only trusted as a last resort.
-            lastResort: true,
             categories: [SearchCategory.web, SearchCategory.news, SearchCategory.images]
         ),
     ]

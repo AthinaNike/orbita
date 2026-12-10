@@ -83,10 +83,7 @@ enum SearchActivityLogger {
         }
     }
 
-    static var hostedHost: String { OsaurusRouter.defaultBaseURL.host ?? "router.osaurus.ai" }
-
     static func providerLabel(_ providerId: String, host: String?) -> String {
-        if providerId == OsaurusRouterSearchBackend.providerId { return L("Osaurus Router") }
         if let host, let known = InsightsService.knownHostLabels.first(where: { host.hasSuffix($0.key) }) {
             return known.value
         }
@@ -136,51 +133,6 @@ enum SearchActivityLogger {
     }
 
     // MARK: - URL extraction
-
-    /// Hosted (Router) contents batch: all URLs in one request to the Router.
-    static func hostedExtractEgress(urls: [String], outcome: HostedContentsOutcome?, failureReason: String?) -> EgressInfo {
-        var details: [String: String] = [
-            "mode": "hosted",
-            "urls": urls.joined(separator: "\n"),
-            "url_count": String(urls.count),
-        ]
-        if let outcome {
-            details["succeeded"] = String(outcome.pages.filter(\.succeeded).count)
-            details["replayed"] = outcome.replayed ? "true" : "false"
-            let failed = outcome.pages.filter { !$0.succeeded }
-            if !failed.isEmpty {
-                details["failures"] = failed.map { "\($0.url): \($0.error ?? "failed")" }.joined(separator: " | ")
-            }
-        }
-        if let failureReason { details["error"] = failureReason }
-        return EgressInfo(
-            destinationLabel: L("Osaurus Router"),
-            destinationHost: hostedHost,
-            bytesSent: urls.reduce(0) { $0 + $1.utf8.count },
-            bytesReceived: outcome?.pages.reduce(0) { $0 + ($1.text?.utf8.count ?? 0) },
-            dataClasses: ["urls"],
-            details: details
-        )
-    }
-
-    static func logHostedExtract(
-        urls: [String],
-        outcome: HostedContentsOutcome?,
-        failureReason: String?,
-        durationMs: Double,
-        attribution: InsightsService.ActivityAttribution
-    ) {
-        InsightsService.logEgress(
-            category: .urlExtract,
-            method: "EXTRACT",
-            path: "/contents",
-            statusCode: failureReason == nil ? 200 : 502,
-            durationMs: durationMs,
-            egress: hostedExtractEgress(urls: urls, outcome: outcome, failureReason: failureReason),
-            errorMessage: failureReason,
-            attribution: attribution
-        )
-    }
 
     /// Direct page fetch from this Mac (Readability path). The destination
     /// is the page's own host — that site sees our request.

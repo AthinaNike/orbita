@@ -149,7 +149,7 @@ Tools & MCP: the page is **Services** (connected MCP services, **Add Service**, 
 
 ## Web Search page
 
-Web Search: **Status** (whether search works, the categories it covers, connected providers and built-in sources), **Premium Search**, **Test Search** (runs the same search agents get), **Search Providers**, **Built-in Sources** (each with a test button and a switch), **Category Preferences** (which provider a category tries first) and **Custom Providers** (**Add Custom Provider** takes a JSON definition of any REST search API).
+Web Search: **Status** (whether search works, the categories it covers, connected providers and built-in sources), **Test Search** (runs the same search agents get), **Search Providers**, **Built-in Sources** (DuckDuckGo first, then Brave and Bing; each with a test button and a switch), **Category Preferences** (which provider a category tries first) and **Custom Providers** (**Add Custom Provider** takes a JSON definition of any REST search API).
 
 ## Images & Video page
 
@@ -175,7 +175,7 @@ Insights (Main window → Insights, the chart icon in the navigation rail just a
 
 ## Osaurus ID page
 
-Osaurus ID: a row for **Wallet & Credits** at the top (**Osaurus Router** → **Use Osaurus Router** first, then balance, top-ups, search credits and auto-pay (**Use Osaurus Balance When Search Credits Run Out**); the **Use Premium Search** switch itself is only on Web Search → **Premium Search**, which Wallet links to with **Manage in Web Search** and which links back with **Open Wallet & Credits**). **Public Profile** (your Osaurus ID; when the router is off it offers **Open Wallet & Credits** to turn it on), then **Sign In with Osaurus** (what websites such as store.osaurus.ai receive when you sign in to them with your identity, the **Recent Sign-ins** list, and **Clear history**; each sign-in asks first and needs Touch ID or your password), **Master Address** and **Agent Addresses**, a **Devices** link to Sharing → Devices (this Mac's device record lives there), and **Danger Zone** (**Switch to a Previous Identity**, which opens **Previous Identities**; **Restore From Recovery Phrase**; **Reset Identity**). UI-only.
+Osaurus ID: a row for **Wallet & Credits** at the top (**Osaurus Router** → **Use Osaurus Router** first, then balance and top-ups; ORBITA has no premium search, so web search never goes through the Router). **Public Profile** (your Osaurus ID; when the router is off it offers **Open Wallet & Credits** to turn it on), then **Sign In with Osaurus** (what websites such as store.osaurus.ai receive when you sign in to them with your identity, the **Recent Sign-ins** list, and **Clear history**; each sign-in asks first and needs Touch ID or your password), **Master Address** and **Agent Addresses** and **Danger Zone** (**Switch to a Previous Identity**, which opens **Previous Identities**; **Restore From Recovery Phrase**; **Reset Identity**). UI-only.
 
 ## Workflows window
 

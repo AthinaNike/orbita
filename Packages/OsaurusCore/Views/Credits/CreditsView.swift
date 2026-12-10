@@ -79,7 +79,6 @@ struct CreditsView: View {
                 }
                 balanceCard
                 CreditsRedeemCodeCard(isEnabled: canAddCredits)
-                webSearchCard
                 activityCard
             }
         }
@@ -275,100 +274,6 @@ struct CreditsView: View {
                     .catalogTypography(.caption, theme: theme, fallback: SettingsFont.caption)
                     .foregroundColor(theme.status.error.foreground)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    // MARK: - Web search
-
-    /// Premium web search billing: search credit balances, the auto-pay
-    /// switch, and the graceful fallback state when credits ran out. The
-    /// Premium Search on/off switch itself lives only on Web Search.
-    private var webSearchCard: some View {
-        SettingsSection(
-            title: "Web Search",
-            subtitle:
-                "Premium search runs the `web_search` tool through Osaurus - better results with zero setup. Search credits cover requests first; after that, requests bill this wallet. If credits run out, search continues on the built-in sources automatically."
-        ) {
-            if accountService.webSearchNeedsTopUp {
-                StatusChip(L("Using built-in sources"), tone: .warning, icon: "exclamationmark.circle.fill")
-            } else if searchManager.hostedSearchEnabled {
-                StatusChip(L("Premium"), tone: .accent, icon: "magnifyingglass.circle.fill")
-            }
-        } content: {
-            SettingsLinkRow(
-                title: "Premium Search",
-                description: searchManager.hostedSearchEnabled
-                    ? "On. Searches go through Osaurus first."
-                    : "Off. Searches use your own providers and the built-in sources.",
-                icon: "arrow.right",
-                actionTitle: "Manage in Web Search"
-            ) {
-                SettingsHighlightCoordinator.shared.request("search.premium")
-                ManagementStateManager.shared.selectedTab = .search
-            }
-
-            if searchManager.hostedSearchEnabled {
-                if accountService.webSearchNeedsTopUp {
-                    Label {
-                        Text(
-                            "Premium search ran out of credits and is quietly using the built-in sources. Add credits to resume - nothing else to reset.",
-                            bundle: .module
-                        )
-                        .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
-                        .foregroundColor(theme.text.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .glyphSize(.micro)
-                            .foregroundColor(theme.status.warning.foreground)
-                    }
-                }
-
-                if let grants = accountService.webSettings?.grants {
-                    HStack(spacing: theme.space.s8) {
-                        if let search = grants.search, search.includedTotal > 0 {
-                            grantMeter(
-                                title: L("Search credits"),
-                                allowance: search,
-                                icon: "magnifyingglass"
-                            )
-                        }
-                        if let contents = grants.contents, contents.includedTotal > 0 {
-                            grantMeter(
-                                title: L("Extract credits"),
-                                allowance: contents,
-                                icon: "doc.text.magnifyingglass"
-                            )
-                        }
-                        if (grants.search?.includedTotal ?? 0) == 0
-                            && (grants.contents?.includedTotal ?? 0) == 0
-                        {
-                            Text(
-                                "Searches bill your balance at cost.",
-                                bundle: .module
-                            )
-                            .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
-                            .foregroundColor(theme.text.tertiary)
-                        }
-                        Spacer()
-                    }
-                }
-
-                if let settings = accountService.webSettings {
-                    SettingsToggle(
-                        title: "Use Osaurus Balance When Search Credits Run Out",
-                        description:
-                            "Off means premium search stops at your remaining credits; everything else uses the built-in sources.",
-                        isOn: Binding(
-                            get: { settings.autoPayEnabled },
-                            set: { newValue in
-                                Task { await accountService.setWebAutoPay(newValue) }
-                            }
-                        )
-                    )
-                    .disabled(accountService.isUpdatingWebSettings)
-                }
             }
         }
     }

@@ -45,18 +45,12 @@ public final class SearchProviderManager: ObservableObject {
     @Published public private(set) var lastOutcome: LastSearchOutcome?
 
     private let engine: SearchEngine
-    private let hostedBackend: OsaurusRouterSearchBackend
 
-    init(
-        engine: SearchEngine = .shared,
-        hostedBackend: OsaurusRouterSearchBackend = OsaurusRouterSearchBackend()
-    ) {
+    init(engine: SearchEngine = .shared) {
         self.engine = engine
-        self.hostedBackend = hostedBackend
         self.configuration = SearchProviderConfigurationStore.load()
         self.customDefinitions = SearchProviderDefinitionStore.loadCustom()
         migratePluginKeysIfNeeded()
-        resolveHostedSearchDefaultIfNeeded()
         refreshConfiguredProviderIds()
     }
 
@@ -251,18 +245,11 @@ public final class SearchProviderManager: ObservableObject {
         }
     }
 
-    // MARK: - Hosted (premium) search preference
+    // MARK: - Hosted (premium) search
 
-    /// User preference for premium (Router-hosted) search. Resolved once at
-    /// init when unset; see `resolveHostedSearchDefault`.
-    public var hostedSearchEnabled: Bool {
-        configuration.hostedSearchEnabled ?? true
-    }
-
-    public func setHostedSearchEnabled(_ enabled: Bool) {
-        configuration.hostedSearchEnabled = enabled
-        persist()
-    }
+    /// ORBITA: the Osaurus Router's premium (cloud) search is removed;
+    /// every search runs the local provider cascade.
+    public var hostedSearchEnabled: Bool { false }
 
     /// True when the user runs their own search stack: any enabled custom
     /// definition, or any enabled API-key provider with its secrets present.
@@ -292,54 +279,6 @@ public final class SearchProviderManager: ObservableObject {
             if customIds.contains(def.id) { return true }
             return !def.isKeyless && hasSecrets(def)
         }
-    }
-
-    /// One-time default resolution for the premium-search preference:
-    /// free-only setups get premium on (billed searches ride the free grant
-    /// and then the balance, falling back to free scrapers gracefully);
-    /// users who already configured their own API/custom providers keep
-    /// their stack and premium defaults off. Never overrides an explicit
-    /// user choice — those persist as non-nil.
-    private func resolveHostedSearchDefaultIfNeeded() {
-        guard configuration.hostedSearchEnabled == nil else { return }
-        let resolved = !hasActiveUserProviderSetup
-        configuration.hostedSearchEnabled = resolved
-        // Persist only when a config file already exists; a fresh default
-        // config stays lazy (the same value re-resolves deterministically on
-        // every launch and lands on disk with the first user mutation).
-        let configFileExists = FileManager.default.fileExists(
-            atPath: OsaurusPaths.searchProviderConfigFile().path)
-        if configFileExists {
-            SearchProviderConfigurationStore.save(configuration)
-        }
-    }
-
-    /// Gate for a hosted try-first attempt (spec: identity + router switch +
-    /// premium preference + supported category + availability backoff).
-    func shouldTryHostedSearch(category: String) -> Bool {
-        Self.shouldTryHostedSearch(
-            category: category,
-            hostedSearchEnabled: hostedSearchEnabled,
-            routerEnabled: OsaurusRouter.isEnabled,
-            identityExists: OsaurusIdentity.existsCached(),
-            hostedAvailable: RouterWebSearchAvailability.shared.isAvailable
-        )
-    }
-
-    /// Pure gate predicate, injectable for tests. Note the top-up state is
-    /// deliberately absent: `INSUFFICIENT_FUNDS` falls back per request and
-    /// premium stays enabled, so a later top-up recovers without a reset.
-    nonisolated static func shouldTryHostedSearch(
-        category: String,
-        hostedSearchEnabled: Bool,
-        routerEnabled: Bool,
-        identityExists: Bool,
-        hostedAvailable: Bool
-    ) -> Bool {
-        guard hostedSearchEnabled, routerEnabled, identityExists, hostedAvailable else {
-            return false
-        }
-        return category != SearchCategory.images && category != "videos" && category != "video"
     }
 
     // MARK: - Search entry points
@@ -376,17 +315,12 @@ public final class SearchProviderManager: ObservableObject {
 
     /// Where a search for `providerId` is sent, for the activity log.
     func destinationHost(forProviderId providerId: String, category: String) -> String? {
-        if providerId == OsaurusRouterSearchBackend.providerId {
-            return SearchActivityLogger.hostedHost
-        }
         guard let definition = definition(id: providerId) else { return nil }
         return SearchActivityLogger.host(for: definition, category: category)
     }
 
-    /// Premium-first search for the tools: try the hosted Router backend when
-    /// gated on, then fall through to the unchanged provider cascade for any
-    /// failure, empty result, or replay. Billing metadata reaches the Credits
-    /// UI in every case — fallback hides search failures, not billing state.
+    /// Search for the tools: the provider cascade, logged once. (The name is
+    /// upstream's; ORBITA has no hosted "premium" attempt in front of it.)
     public func runHostedFirstSearch(
         _ request: SearchRequest,
         idempotencyKey: String,
@@ -410,131 +344,21 @@ public final class SearchProviderManager: ObservableObject {
         return result
     }
 
+    /// ORBITA: no hosted attempt; this is the local cascade with the
+    /// result shape the tools expect.
     private func runHostedFirstSearchUnlogged(
         _ request: SearchRequest,
         idempotencyKey: String,
         extractTextMaxCharacters: Int?
     ) async -> HostedFirstSearchResult {
-        var hostedAttempt: SearchAttempt?
-        var billing: RouterWebBillingSummary?
-        var fallbackReason: String?
-
-        if shouldTryHostedSearch(category: request.category) {
-            let started = Date()
-            let result = await hostedBackend.search(
-                request,
-                extractTextMaxCharacters: extractTextMaxCharacters,
-                idempotencyKey: idempotencyKey
-            )
-            switch result {
-            case .success(let hosted):
-                billing = hosted.billing
-                if let summary = hosted.billing {
-                    OsaurusRouterAccountService.shared.noteWebBilling(summary)
-                }
-                if !hosted.hits.isEmpty {
-                    let outcome = SearchEngineOutcome(
-                        hits: hosted.hits,
-                        provider: OsaurusRouterSearchBackend.providerId,
-                        attempts: [
-                            SearchAttempt(
-                                provider: OsaurusRouterSearchBackend.providerId,
-                                ok: true,
-                                count: hosted.hits.count
-                            )
-                        ],
-                        elapsed: Date().timeIntervalSince(started)
-                    )
-                    lastOutcome = LastSearchOutcome(
-                        date: Date(),
-                        ok: true,
-                        providerId: OsaurusRouterSearchBackend.providerId,
-                        hitCount: hosted.hits.count
-                    )
-                    return HostedFirstSearchResult(
-                        outcome: outcome,
-                        source: .premium,
-                        billing: billing,
-                        hostedTextByURL: hosted.textByURL,
-                        hostedFallbackReason: nil
-                    )
-                }
-                // Empty or replayed: billed as returned, content must come
-                // from the local cascade.
-                fallbackReason = hosted.replayed ? "replayed" : "empty"
-                hostedAttempt = SearchAttempt(
-                    provider: OsaurusRouterSearchBackend.providerId, ok: true, count: 0)
-            case .failure(let failure):
-                fallbackReason = failure.reason
-                hostedAttempt = SearchAttempt(
-                    provider: OsaurusRouterSearchBackend.providerId,
-                    ok: false,
-                    kind: failure.attemptKind,
-                    error: failure.reason
-                )
-                noteHostedFailure(failure)
-            }
-        }
-
-        var outcome = await runCascade(request)
-        if let hostedAttempt {
-            outcome.attempts.insert(hostedAttempt, at: 0)
-        }
+        let outcome = await runCascade(request)
         return HostedFirstSearchResult(
             outcome: outcome,
             source: classifySource(providerId: outcome.provider),
-            billing: billing,
+            billing: nil,
             hostedTextByURL: [:],
-            hostedFallbackReason: fallbackReason
+            hostedFallbackReason: nil
         )
-    }
-
-    /// Hosted URL extraction for `search_and_extract` URL mode. Returns nil
-    /// when hosted search is not gated on (caller extracts everything
-    /// locally); on success, pages that failed upstream carry
-    /// `succeeded == false` and only those need the local fallback.
-    func hostedExtract(
-        urls: [String],
-        idempotencyKey: String
-    ) async -> HostedContentsOutcome? {
-        guard shouldTryHostedSearch(category: SearchCategory.web) else { return nil }
-        let attribution = InsightsService.ActivityAttribution.current()
-        let started = Date()
-        let result = await hostedBackend.contents(urls: urls, idempotencyKey: idempotencyKey)
-        let durationMs = Date().timeIntervalSince(started) * 1000
-        switch result {
-        case .success(let outcome):
-            if let summary = outcome.billing {
-                OsaurusRouterAccountService.shared.noteWebBilling(summary)
-            }
-            SearchActivityLogger.logHostedExtract(
-                urls: urls, outcome: outcome, failureReason: nil,
-                durationMs: durationMs, attribution: attribution)
-            return outcome
-        case .failure(let failure):
-            noteHostedFailure(failure)
-            SearchActivityLogger.logHostedExtract(
-                urls: urls, outcome: nil, failureReason: failure.reason,
-                durationMs: durationMs, attribution: attribution)
-            return nil
-        }
-    }
-
-    /// Billing/auth outcomes must reach the UI even when the fallback
-    /// succeeds (spec section 5). The preference itself never flips here:
-    /// premium recovers automatically after a top-up or setting change.
-    private func noteHostedFailure(_ failure: HostedSearchFailure) {
-        switch failure {
-        case .insufficientFunds:
-            OsaurusRouterAccountService.shared.noteWebInsufficientFunds()
-        case .paidWebDisabled:
-            OsaurusRouterAccountService.shared.noteWebPaidDisabled()
-        case .accountFrozen:
-            Task { await OsaurusRouterAccountService.shared.refreshBalance() }
-        case .featureUnavailable, .rateLimited, .idempotencyConflict, .invalidRequest,
-            .unauthorized, .providerError, .transport:
-            break
-        }
     }
 
     /// Classify a cascade winner for the UI's source states: keyless bundled
@@ -554,7 +378,6 @@ public final class SearchProviderManager: ObservableObject {
         definitionFor: (String) -> SearchProviderDefinition?
     ) -> WebSearchSource {
         guard let id = providerId else { return .free }
-        if id == OsaurusRouterSearchBackend.providerId { return .premium }
         if customDefinitionIds.contains(id) { return .custom }
         guard let def = definitionFor(id) else { return .free }
         return def.isKeyless ? .free : .custom

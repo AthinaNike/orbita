@@ -401,8 +401,6 @@ public enum SettingsSearchIndex {
         "imageGeneration.tab",
         "imageGeneration.download",
         "search.providers",
-        "search.premium",
-        "credits.webSearch",
         "privacy.tab",
         "tools.services",
         "server.connection",
@@ -4494,15 +4492,6 @@ public enum SettingsSearchIndex {
             ]
         ),
         .init(
-            id: "search.premium",
-            tab: .search,
-            title: "Premium Search",
-            keywords: [
-                "premium search", "hosted search", "osaurus search", "router search",
-                "paid search", "web search credits",
-            ]
-        ),
-        .init(
             id: "credits.router",
             tab: .credits,
             section: "Osaurus Router",
@@ -4513,16 +4502,6 @@ public enum SettingsSearchIndex {
             ],
             disambiguation:
                 "Master switch for Osaurus-routed services. Off hides cloud models routed through Osaurus and every wallet card. Osaurus ID needs it on."
-        ),
-        .init(
-            id: "credits.webSearch",
-            tab: .credits,
-            section: "Web Search",
-            title: "Search Credits",
-            keywords: [
-                "web search", "premium search", "free searches", "search credits",
-                "auto pay", "search billing", "page extract", "grant",
-            ]
         ),
         .init(
             id: "search.tryIt",

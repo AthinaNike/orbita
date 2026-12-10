@@ -448,25 +448,9 @@ final class SearchAndExtractTool: OsaurusTool, @unchecked Sendable {
         }()
 
         if !directURLs.isEmpty {
-            // Hosted extraction first when premium search is on. Raw
-            // CSV/TSV/JSON endpoints stay local: the structured-data pipeline
-            // (data_refs, render_chart handoff) needs the untouched payload,
-            // which hosted extraction does not preserve.
-            var hostedTexts: [String: (title: String?, text: String)] = [:]
-            if !directURLs.contains(where: Self.looksLikeStructuredData) {
-                let idempotencyKey = UUID().uuidString
-                if let hosted = await SearchProviderManager.shared.hostedExtract(
-                    urls: directURLs, idempotencyKey: idempotencyKey)
-                {
-                    // Only pages that actually returned content were billed;
-                    // failed URLs fall back to local Readability per URL.
-                    for page in hosted.pages where page.succeeded {
-                        if let text = page.text, !text.isEmpty {
-                            hostedTexts[page.url.lowercased()] = (page.title, text)
-                        }
-                    }
-                }
-            }
+            // ORBITA: pages are always fetched from this Mac (no hosted
+            // extraction through the Osaurus Router).
+            let hostedTexts: [String: (title: String?, text: String)] = [:]
             let hits = directURLs.map {
                 SearchHit(title: $0, url: $0, snippet: "", engine: "direct_url")
             }

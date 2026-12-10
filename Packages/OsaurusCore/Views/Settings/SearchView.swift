@@ -43,7 +43,6 @@ struct SearchView: View {
             headerView
         } content: {
             hubPanel
-            premiumSearchSection
             tryItCard
             if apiProviderRows.isEmpty {
                 presetGallery
@@ -146,47 +145,7 @@ struct SearchView: View {
 
     private func providerDisplayName(_ id: String?) -> String {
         guard let id, !id.isEmpty else { return L("built-in sources") }
-        if id == OsaurusRouterSearchBackend.providerId { return L("Osaurus Premium") }
         return manager.definition(id: id)?.name ?? id
-    }
-
-    // MARK: - Premium search
-
-    /// The only Premium Search switch, next to the providers it front-runs;
-    /// grants, auto-pay, and usage live on Wallet & Credits, which this links to.
-    @ViewBuilder
-    private var premiumSearchSection: some View {
-        if OsaurusRouter.isEnabled {
-            SettingsSection(title: "Premium Search", anchorId: "search.premium") {
-                SettingsToggle(
-                    title: "Use Premium Search",
-                    description: premiumSearchDescription,
-                    isOn: Binding(
-                        get: { manager.hostedSearchEnabled },
-                        set: { manager.setHostedSearchEnabled($0) }
-                    )
-                )
-                SettingsLinkRow(
-                    title: "Search Credits",
-                    description: "Manage search credits and billing.",
-                    icon: "creditcard",
-                    actionTitle: "Open Wallet & Credits"
-                ) {
-                    ManagementStateManager.shared.selectedTab = .credits
-                }
-            }
-        }
-    }
-
-    private var premiumSearchDescription: String {
-        if !manager.hostedSearchEnabled {
-            if manager.hasActiveUserProviderSetup {
-                return "Off — your own providers below handle every search."
-            }
-            return "Off — searches use the providers and built-in sources below."
-        }
-        return
-            "Searches go through Osaurus first — search credits, then your wallet — and fall back to the sources below."
     }
 
     private func relativeTime(_ date: Date) -> String {
@@ -343,9 +302,8 @@ struct SearchView: View {
         trySearching = true
         tryOutcome = nil
         Task {
-            // Same premium-first path the tools run, so the health panel and
-            // "via …" label reflect what agents actually get (including a
-            // billed hosted request when premium is on).
+            // Same path the tools run, so the health panel and "via …" label
+            // reflect what agents actually get.
             let run = await manager.runHostedFirstSearch(
                 SearchRequest(query: query, maxResults: 5),
                 idempotencyKey: UUID().uuidString
