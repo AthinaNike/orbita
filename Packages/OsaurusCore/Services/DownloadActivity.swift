@@ -102,14 +102,6 @@ struct DownloadActivityTracker: Equatable, Sendable {
         case waiting(host: String)
         case transferring
         case verifying
-
-        init(_ state: NearbyFileState, host: String) {
-            switch state {
-            case .waitingForSlot, .hostBusy: self = .waiting(host: host)
-            case .receiving: self = .transferring
-            case .verifying: self = .verifying
-            }
-        }
     }
 
     private(set) var stage: Stage
