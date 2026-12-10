@@ -3,7 +3,7 @@
 //  osaurus
 //
 //  The storage contract behind `ChatSessionStore` and the headless writers.
-//  `SyncConversationStore` implements it. The pre-sync `ChatHistoryDatabase`
+//  `LocalConversationStore` implements it (ORBITA: archivio locale aperto). The pre-sync `ChatHistoryDatabase`
 //  is a read-only import source and doesn't.
 //
 
@@ -61,7 +61,7 @@ protocol ConversationStore: AnyObject, Sendable {
 /// The process's conversation store. Readable from any thread.
 enum ConversationStores {
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var _current: ConversationStore = SyncConversationStore.shared
+    nonisolated(unsafe) private static var _current: ConversationStore = LocalConversationStore.shared
 
     static var current: ConversationStore {
         lock.withLock { _current }
