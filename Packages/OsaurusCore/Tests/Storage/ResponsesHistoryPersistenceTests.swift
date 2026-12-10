@@ -94,11 +94,10 @@ enum ResponsesHistoryFixture {
         return dateDifferences + (try differingFields(actual, represented))
     }
 
-    /// The Sync store keeps every date as whole Unix milliseconds. Compare
-    /// against `expected` in that representation; every other field stays exact.
+    /// The local archive (`LocalConversationStore`) keeps dates in
+    /// Foundation's own JSON form, so a stored turn must match exactly.
     static func syncRoundTripDifferences(_ actual: ChatTurnData, _ expected: ChatTurnData) throws -> [String] {
-        let represented = try SyncConversationMapper.makeDecoder().decode(
-            ChatTurnData.self, from: SyncConversationMapper.makeEncoder().encode(expected))
+        let represented = try JSONDecoder().decode(ChatTurnData.self, from: JSONEncoder().encode(expected))
         return try differingFields(actual, represented)
     }
 }
@@ -149,8 +148,8 @@ struct ResponsesHistoryPersistenceTests {
     @Test(arguments: ["sync", "async"])
     func nativeStateSurvivesSyncStoreSaveAndReload(writePath: String) async throws {
         try await ChatHistoryTestStorage.run {
-            _ = try SyncService.shared.open()
-            let store = SyncConversationStore.shared
+            try LocalConversationStore.shared.open()
+            let store = LocalConversationStore.shared
             try store.open()
             let native = try ResponsesHistoryFixture.turn()
             var signed = ChatTurnData(
@@ -168,7 +167,6 @@ struct ResponsesHistoryPersistenceTests {
             } else {
                 try store.saveSession(session)
             }
-            store.invalidate(sessionId: session.id)
             let loaded = try #require(store.loadSession(id: session.id))
             #expect(loaded.turns.map(\.id) == session.turns.map(\.id))
             for (actual, expected) in zip(loaded.turns, session.turns) {

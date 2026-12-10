@@ -296,9 +296,8 @@ struct RuntimePolicySourceTests {
         let initBody = String(manager[initStart.lowerBound ..< initEnd.upperBound])
         #expect(!initBody.contains("prewarmCurrentKeyOffCooperativeExecutor()"))
 
-        // Chats live in the sync store, which holds its own keys. Its
-        // Keychain reads must stay off the main thread (Sentry
-        // APPLE-MACOS-40/41/42 showed Keychain reads hanging there).
+        // Chats live in the local archive (`LocalConversationStore`); its
+        // first open reads every file, so it must stay off the main thread.
         let store = try Self.source("Models/Chat/ChatSessionStore.swift")
         #expect(!store.contains("StorageKeyManager"))
         #expect(!store.contains("prewarmCurrentKey()"))
@@ -308,7 +307,7 @@ struct RuntimePolicySourceTests {
             store.range(of: "if Thread.isMainThread, !RuntimeEnvironment.isUnderTests {", range: rest)
         )
         let background = try #require(
-            store.range(of: "SyncService.shared.openInBackground()", range: mainThread.upperBound ..< store.endIndex)
+            store.range(of: "preloadInBackground()", range: mainThread.upperBound ..< store.endIndex)
         )
         let synchronous = try #require(store.range(of: "try store.open()", range: rest))
         #expect(background.lowerBound < synchronous.lowerBound)

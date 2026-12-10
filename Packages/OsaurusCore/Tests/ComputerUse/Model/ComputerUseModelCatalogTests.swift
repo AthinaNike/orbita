@@ -37,9 +37,4 @@ struct ComputerUseModelCatalogTests {
         let listed = Set(ComputerUseModelCatalog.models.map(\.id))
         #expect(ComputerUseModelCatalog.installedModels().allSatisfy { listed.contains($0.id) })
     }
-
-    @Test("the Computer Use tab shares its bundles as language models")
-    func sharesAsLanguageModels() {
-        #expect(ModelShareKind(LocalModelKind.computerUse) == .language)
-    }
 }

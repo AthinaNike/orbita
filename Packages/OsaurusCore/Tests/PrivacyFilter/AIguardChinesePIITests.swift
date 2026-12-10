@@ -128,24 +128,6 @@ struct AIguardChinesePIITests {
         )
     }
 
-    @Test func aiguardShareProviderRequiresCompleteBundle() throws {
-        let tmp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("aiguard-share-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: tmp) }
-
-        for file in AIguardModelManager.requiredFiles.dropLast() {
-            try Data("x".utf8).write(to: tmp.appendingPathComponent(file))
-        }
-        #expect(AIguardShareProvider.shareableModels(in: tmp).isEmpty)
-
-        try Data("x".utf8).write(to: tmp.appendingPathComponent(AIguardModelManager.requiredFiles.last!))
-        let models = AIguardShareProvider.shareableModels(in: tmp)
-        #expect(models.count == 1)
-        #expect(models[0].localId == AIguardModelManager.version)
-        #expect(models[0].repoId == AIguardModelManager.repoId)
-    }
-
     // MARK: - Live MLX model verification (opt-in via OSAURUS_PRIVACY_LIVE_DIR)
 
     @Test func liveChinesePIISuite_provesZeroOverRedactionAndFullRoundTrip() async throws {

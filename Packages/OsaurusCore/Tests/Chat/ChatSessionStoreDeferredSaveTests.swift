@@ -4,7 +4,7 @@
 //
 //  Regression coverage for #1737: turn writes that were deferred while the
 //  conversation store was closed must be re-flushed, not dropped. Runs
-//  against the real `SyncConversationStore`.
+//  against the real `LocalConversationStore`.
 //
 
 import Foundation
@@ -17,7 +17,7 @@ import Testing
 struct ChatSessionStoreDeferredSaveTests {
     private func withOpenStores(_ body: @MainActor @Sendable () throws -> Void) async throws {
         try await ChatHistoryTestStorage.run {
-            try SyncConversationStore.shared.open()
+            try LocalConversationStore.shared.open()
             ChatSessionStore._markStorageOpenForTesting()
             defer { ChatSessionStore._resetForTesting() }
             try body()
@@ -40,7 +40,7 @@ struct ChatSessionStoreDeferredSaveTests {
             ChatSessionStore.flushPendingSaves()
 
             #expect(ChatSessionStore._pendingSaveCountForTesting == 0)
-            let loaded = SyncConversationStore.shared.loadSession(id: session.id)
+            let loaded = LocalConversationStore.shared.loadSession(id: session.id)
             #expect(loaded?.turns.map(\.content) == ["queued question", "queued answer"])
         }
     }
@@ -72,7 +72,7 @@ struct ChatSessionStoreDeferredSaveTests {
 
             // Read the database directly, not the pending in-memory overlay.
             // Its serial queue drains both writes before this read executes.
-            let stored = try #require(SyncConversationStore.shared.loadSession(id: initial.id))
+            let stored = try #require(LocalConversationStore.shared.loadSession(id: initial.id))
             #expect(stored.turns.map(\.id) == completed.turns.map(\.id))
             #expect(stored.turns.map(\.role) == completed.turns.map(\.role))
             #expect(stored.turns.map(\.content) == completed.turns.map(\.content))
@@ -95,7 +95,7 @@ struct ChatSessionStoreDeferredSaveTests {
             ChatSessionStore.flushPendingSaves()
 
             #expect(ChatSessionStore._pendingSaveCountForTesting == 0)
-            #expect(SyncConversationStore.shared.loadSession(id: session.id) == nil)
+            #expect(LocalConversationStore.shared.loadSession(id: session.id) == nil)
         }
     }
 
@@ -106,14 +106,14 @@ struct ChatSessionStoreDeferredSaveTests {
                 title: "Persisted before deferred delete",
                 turns: [ChatTurnData(role: .user, content: "remove me later")]
             )
-            try SyncConversationStore.shared.saveSession(session)
+            try LocalConversationStore.shared.saveSession(session)
             ChatSessionStore._enqueuePendingDeleteForTesting(session.id)
             #expect(ChatSessionStore._pendingDeleteCountForTesting == 1)
 
             ChatSessionStore.flushPendingSaves()
 
             #expect(ChatSessionStore._pendingDeleteCountForTesting == 0)
-            #expect(SyncConversationStore.shared.loadSession(id: session.id) == nil)
+            #expect(LocalConversationStore.shared.loadSession(id: session.id) == nil)
         }
     }
 
@@ -131,7 +131,7 @@ struct ChatSessionStoreDeferredSaveTests {
 
             #expect(ChatSessionStore._pendingSaveCountForTesting == 0)
             #expect(ChatSessionStore._pendingDeleteCountForTesting == 0)
-            #expect(SyncConversationStore.shared.loadSession(id: session.id) == nil)
+            #expect(LocalConversationStore.shared.loadSession(id: session.id) == nil)
         }
     }
 
@@ -144,7 +144,7 @@ struct ChatSessionStoreDeferredSaveTests {
                 title: "Deleted before the store opened",
                 turns: [ChatTurnData(role: .user, content: "gone")]
             )
-            try SyncConversationStore.shared.saveSession(session)
+            try LocalConversationStore.shared.saveSession(session)
             ChatSessionStore._enqueuePendingDeleteForTesting(session.id)
 
             #expect(ChatSessionStore.PendingDeletesFile.load() == [session.id])
@@ -153,7 +153,7 @@ struct ChatSessionStoreDeferredSaveTests {
             ChatSessionStore.flushPendingSaves()
 
             #expect(ChatSessionStore.PendingDeletesFile.load().isEmpty)
-            #expect(SyncConversationStore.shared.loadSession(id: session.id) == nil)
+            #expect(LocalConversationStore.shared.loadSession(id: session.id) == nil)
         }
     }
 
@@ -257,14 +257,14 @@ struct ChatSessionStoreDeferredSaveTests {
             #expect(ChatSessionStore._hasPendingSaveForTesting(session.id))
             #expect(ChatPersistenceStatus.shared.unsaved.contains(session.id))
             #expect(
-                SyncConversationStore.shared.loadSession(id: session.id) == nil,
+                LocalConversationStore.shared.loadSession(id: session.id) == nil,
                 "failed open must not leave a half-written row"
             )
 
             ChatSessionStore.retryUnsaved()
 
             #expect(ChatSessionStore._didOpenForTesting == true)
-            let stored = try #require(SyncConversationStore.shared.loadSession(id: session.id))
+            let stored = try #require(LocalConversationStore.shared.loadSession(id: session.id))
             #expect(stored.turns.map(\.content) == ["keep me", "and me"])
         }
     }

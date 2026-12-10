@@ -107,7 +107,7 @@ struct SubagentRunLogTests {
                 dispatchTaskId: nil
             )
             ChatSessionStore.save(session)
-            let loaded = try #require(SyncConversationStore.shared.loadSession(id: session.id))
+            let loaded = try #require(LocalConversationStore.shared.loadSession(id: session.id))
             #expect(loaded.turns.last?.toolCallLogs == ["call_cu": log])
             #expect(loaded.turns.first?.toolCallLogs.isEmpty == true)
         }

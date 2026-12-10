@@ -175,12 +175,9 @@ struct ChatModelControlsTests {
                 turns: [ChatTurnData(id: UUID(), role: .user, content: "preserved history")], modelControls: values)
             let roundTrip = try JSONDecoder().decode(ChatSessionData.self, from: JSONEncoder().encode(data))
             #expect(roundTrip.modelControls == values)
-            let sync = SyncService.shared
-            let store = SyncConversationStore.shared
-            _ = try sync.open()
+            let store = LocalConversationStore.shared
+            try store.open()
             try store.saveSession(data)
-            sync.close()
-            _ = try sync.open()
             let loaded = try #require(store.loadSession(id: data.id))
             #expect(loaded.modelControls == values)
             #expect(loaded.turns.first?.content == "preserved history")

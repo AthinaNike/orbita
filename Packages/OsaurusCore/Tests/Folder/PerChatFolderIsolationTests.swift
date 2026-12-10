@@ -221,7 +221,7 @@ struct PerChatFolderIsolationTests {
     @MainActor
     @Test func storeRoundTripsFolderFields() async throws {
         try await ChatHistoryTestStorage.run {
-            let store = SyncConversationStore.shared
+            let store = LocalConversationStore.shared
             let bookmark = Data([0x01, 0x02, 0x03, 0x04, 0x05])
             var withFolder = ChatSessionData(
                 title: "folder chat", turns: [ChatTurnData(role: .user, content: "work here")])

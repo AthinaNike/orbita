@@ -30,10 +30,6 @@ struct AttentionWorkflowRunTests {
         #expect(PairedDeviceChannel.wire(item)["run_id"] == nil)
     }
 
-    @Test func theFeatureIsListed() {
-        #expect(SyncDeviceFeedContract.features.contains("workflow_run_approvals"))
-    }
-
     // MARK: Sub-workflows
 
     @Test func aSubRunNamesTheRunAPersonStarted() {

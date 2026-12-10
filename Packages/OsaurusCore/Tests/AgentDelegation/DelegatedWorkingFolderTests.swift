@@ -482,11 +482,6 @@ struct DelegatedWorkingFolderTests {
         #expect(data.sameListRow(as: data))
         #expect(!data.sameListRow(as: modeless))
 
-        #expect(SyncConversationMapper.sessionOwnedKeys.contains("delegationWorkspaceMode"))
-        let appData = try SyncConversationMapper.sessionAppData(for: data)
-        let object = try #require(try JSONSerialization.jsonObject(with: appData) as? [String: Any])
-        #expect(object["delegationWorkspaceMode"] as? String == "code")
-
         var unknown = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(data)) as? [String: Any])
         unknown["delegationWorkspaceMode"] = "docs"
         let tolerant = try JSONDecoder().decode(

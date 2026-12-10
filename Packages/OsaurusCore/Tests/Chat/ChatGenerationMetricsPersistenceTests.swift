@@ -36,7 +36,7 @@ struct ChatGenerationMetricsPersistenceTests {
     @Test @MainActor
     func eachLateMetricIsSavedAndCanBeCleared() async throws {
         try await ChatHistoryTestStorage.run {
-            let store = SyncConversationStore.shared
+            let store = LocalConversationStore.shared
             var session = ChatSessionData(
                 title: "metrics", turns: [ChatTurnData(role: .assistant, content: "answer")])
             ChatSessionStore.save(session)

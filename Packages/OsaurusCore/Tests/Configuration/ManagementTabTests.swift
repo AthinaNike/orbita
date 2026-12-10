@@ -100,7 +100,7 @@ struct ManagementTabTests {
 
     @Test func groupedCategories() {
         #expect(ManagementSection.general.tabs == [.settings, .chat, .keys, .identity, .privacy])
-        #expect(ManagementSection.sharing.tabs == [.workspaces, .access, .devices])
+        #expect(ManagementSection.sharing.tabs == [.workspaces, .access, .connect])
         #expect(ManagementSection.sharing.title == "Sharing")
         #expect(ManagementSection.models.tabs == [.models, .providers, .modelDefaults])
         #expect(ManagementTab.identity.children == [.credits])
@@ -110,7 +110,6 @@ struct ManagementTabTests {
         #expect(ManagementSection.capabilities.tabs.prefix(2) == [.browser, .computerUse])
         #expect(ManagementTab.browser.parent == nil)
         #expect(ManagementTab.computerUse.children.isEmpty)
-        #expect(ManagementTab.devices.children == [.connect])
         #expect(ManagementTab.connect.section == .sharing)
         #expect(ManagementTab.connect.label == "Mobile")
         #expect(ManagementTab.chat.children == [.commands])
@@ -140,7 +139,7 @@ struct ManagementTabTests {
         #expect(ManagementTab.resolved(from: "model-defaults") == .modelDefaults)
         // Sync merged into Devices and Mobile is its child page (kept for one
         // release); Server's Relays moved to Access.
-        #expect(ManagementTab.resolved(from: "sync") == .devices)
+        #expect(ManagementTab.resolved(from: "sync") == .connect)
         #expect(ManagementTab.resolved(from: "connect") == .connect)
         #expect(ManagementTab.resolved(from: "mobile") == .connect)
         #expect(ManagementTab.resolved(from: "relays") == .access)

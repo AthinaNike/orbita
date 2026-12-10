@@ -61,15 +61,6 @@ struct ToolApprovalAuditMarkerTests {
     }
 
     @Test
-    func syncAppDataCarriesTheMap() throws {
-        let turn = ChatTurnData(role: .assistant, content: "", toolCallApprovalSkips: ["call_1": .agentNeverAsk])
-        let encoded = try SyncConversationMapper.encode(turn: turn, toolName: nil)
-        let object = try #require(SyncConversationMapper.parseObject(encoded.appData))
-        #expect(object["toolCallApprovalSkips"] as? [String: String] == ["call_1": "agent_never_ask"])
-        #expect(SyncConversationMapper.turnOwnedKeys.contains("toolCallApprovalSkips"))
-    }
-
-    @Test
     func toolRowItemCarriesTheReason() {
         let call = ToolCall(id: "call_1", type: "function", function: ToolCallFunction(name: "probe", arguments: "{}"))
         let plain = ToolCallItem(call: call, result: "ok")

@@ -93,11 +93,6 @@ struct SessionStateTests {
         let encoded = try JSONEncoder().encode(data)
         let decoded = try JSONDecoder().decode(ChatSessionData.self, from: encoded)
         #expect(decoded.sessionState == state)
-        #expect(SyncConversationMapper.sessionOwnedKeys.contains("sessionState"))
-        let appData = try SyncConversationMapper.sessionAppData(for: data)
-        let object = try #require(try JSONSerialization.jsonObject(with: appData) as? [String: Any])
-        let synced = try #require(object["sessionState"] as? [String: Any])
-        #expect(synced["goal"] as? String == "g")
     }
 
     /// The block rides the latest user message, after its frozen prefix and

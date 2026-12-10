@@ -143,7 +143,7 @@ struct ChatSessionDataWorkspaceCodingTests {
 
     @Test @MainActor func store_persistsWorkspaceContext() async throws {
         try await ChatHistoryTestStorage.run {
-            let store = SyncConversationStore.shared
+            let store = LocalConversationStore.shared
             let context = WorkspaceSessionContext(workspaceId: "ws-1", agentAddress: Self.address)
             var session = makeSession(workspace: context)
             session.turns = [ChatTurnData(role: .user, content: "hi teammate agent")]

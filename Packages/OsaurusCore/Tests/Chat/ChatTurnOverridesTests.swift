@@ -151,8 +151,8 @@ struct ChatTurnOverridesTests {
     @MainActor
     @Test func storeRoundTripAndUpdateRetainControlsWithoutChangingOldTurns() async throws {
         try await ChatHistoryTestStorage.run {
-            _ = try SyncService.shared.open()
-            let store = SyncConversationStore.shared
+            try LocalConversationStore.shared.open()
+            let store = LocalConversationStore.shared
             try store.open()
             let id = UUID()
             var data = ChatTurnData(role: .user, content: "extract")
@@ -162,14 +162,12 @@ struct ChatTurnOverridesTests {
             data.generationControls = controls
             var session = ChatSessionData(id: id, turns: [data, .init(role: .assistant, content: "old")])
             try store.saveSession(session)
-            store.invalidate(sessionId: id)
             var restored = try #require(store.loadSession(id: id))
             #expect(restored.turns[0].generationControls == controls)
             #expect(restored.turns[1].generationControls == nil)
             controls.overrides.templateKwargs = ["template": .object(["b": .null])]
             session.turns[0].generationControls = controls
             try store.saveSession(session)
-            store.invalidate(sessionId: id)
             restored = try #require(store.loadSession(id: id))
             #expect(restored.turns[0].generationControls == controls)
             let legacyBytes = try JSONEncoder().encode(ChatTurnData(role: .user, content: "legacy"))
