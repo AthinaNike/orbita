@@ -8,8 +8,8 @@
   "steps": [
     {
       "id": "allow",
-      "title": "Let Osaurus use Mail",
-      "body": "Osaurus asks macOS before it works with the Mail app. Click **Allow** in this window, then choose “OK” when macOS asks.",
+      "title": "Let ORBITA use Mail",
+      "body": "ORBITA asks macOS before it works with the Mail app. Click **Allow** in this window, then choose “OK” when macOS asks.",
       "control": { "permission": "automation_mail" },
       "completeWhen": { "permission": "automation_mail" }
     },

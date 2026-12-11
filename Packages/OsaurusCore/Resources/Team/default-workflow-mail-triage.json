@@ -7,7 +7,7 @@
   "changelog": "Home shows the unread count, what needs a reply, and how much is for information or can wait.",
   "name": "Mail Triage",
   "summary": "Your unread mail in three groups: needs a reply, for information, and can wait.",
-  "author": {"name": "Osaurus"},
+  "author": {"name": "ORBITA"},
   "created_at": "2026-11-04T00:00:00Z",
   "available_to_orchestrator": true,
   "workflow": {

@@ -1,12 +1,12 @@
 ---
 title: MCP (Model Context Protocol)
-summary: Connect remote MCP tool servers (Linear, Notion, GitHub, …) and expose Osaurus as an MCP server.
+summary: Connect remote MCP tool servers (Linear, Notion, GitHub, …) and expose ORBITA as an MCP server.
 order: 80
 ---
 
 # MCP (Model Context Protocol)
 
-MCP connects Osaurus to external tool servers — issue trackers, docs, code hosts — so agents can call their tools like local ones. Osaurus is also an MCP server itself, so other AI apps can use Osaurus tools.
+MCP connects ORBITA to external tool servers — issue trackers, docs, code hosts — so agents can call their tools like local ones. ORBITA is also an MCP server itself, so other AI apps can use ORBITA tools.
 
 ## Connecting an MCP provider
 
@@ -28,12 +28,12 @@ MCP connects Osaurus to external tool servers — issue trackers, docs, code hos
 - A service can ask you something mid-task. A form card ("needs more information") lets you Submit, Decline, or Cancel; never type passwords, API keys or card numbers into it. A browser card ("finish in your browser") shows the site and opens it only when you click Open; it closes when the service reports it's done, or when you click Done. Background and API runs automatically cancel these requests.
 - Start a new chat after adding providers so the session's capability manifest refreshes.
 
-## Osaurus as an MCP server
+## ORBITA as an MCP server
 
-- `osaurus mcp install --client cursor` (or `claude-code`, `claude-desktop`, `codex`) adds Osaurus to that app's MCP config and asks Osaurus to approve the command, so the app needs no access key. It writes the full path of the `osaurus` command, keeps every other server in the file, saves the old file next to it as `.osaurus-backup`, and leaves an existing different `osaurus` entry alone unless you pass `--force`. Claude Code is added with `claude mcp add --scope user` (or the command is printed when `claude` isn't installed); Codex gets a marked `[mcp_servers.osaurus]` block in `~/.codex/config.toml` with a longer tool timeout. `--print` shows what would be written; `osaurus mcp uninstall --client …` removes it. Restart the app afterwards.
+- `osaurus mcp install --client cursor` (or `claude-code`, `claude-desktop`, `codex`) adds ORBITA to that app's MCP config and asks ORBITA to approve the command, so the app needs no access key. It writes the full path of the `osaurus` command, keeps every other server in the file, saves the old file next to it as `.osaurus-backup`, and leaves an existing different `osaurus` entry alone unless you pass `--force`. Claude Code is added with `claude mcp add --scope user` (or the command is printed when `claude` isn't installed); Codex gets a marked `[mcp_servers.osaurus]` block in `~/.codex/config.toml` with a longer tool timeout. `--print` shows what would be written; `osaurus mcp uninstall --client …` removes it. Restart the app afterwards.
 - Or launch it yourself: `command` = the full path of `osaurus` (apps opened from the Dock don't see your shell's PATH), `args: ["mcp"]`.
 - `--tools "osaurus_*,…"` limits the tools it serves (comma-separated names, `*` matches a prefix); without it every tool is served, which is well over a hundred definitions.
-- `--workflows` serves your installed workflows as tools named `workflow_<name>` with each workflow's inputs, plus `workflow_run_status`. Alone it serves every workflow; `--workflows "daily_brief,invoice*"` picks some. With `--workflows` and no `--tools`, only workflow tools are served. A call runs the workflow and returns its output; if the run stops for a form, the tool returns `awaiting_user` with a `run_id`, the form waits in Osaurus, and `workflow_run_status` (with `wait: true`) collects the result once you've answered it. Starting a workflow needs the command approved even when Osaurus isn't exposed to the network.
+- `--workflows` serves your installed workflows as tools named `workflow_<name>` with each workflow's inputs, plus `workflow_run_status`. Alone it serves every workflow; `--workflows "daily_brief,invoice*"` picks some. With `--workflows` and no `--tools`, only workflow tools are served. A call runs the workflow and returns its output; if the run stops for a form, the tool returns `awaiting_user` with a `run_id`, the form waits in ORBITA, and `workflow_run_status` (with `wait: true`) collects the result once you've answered it. Starting a workflow needs the command approved even when ORBITA isn't exposed to the network.
 - Over HTTP: `GET /mcp/tools` and `POST /mcp/call` on `http://127.0.0.1:1338`. If server network exposure is on, authenticate with an access key from Settings → Server.
 - With **Expose to Network** or **Require Access Key for Local Admin Routes** on, `osaurus mcp` needs approval once: run `osaurus mcp install` (or any `osaurus` command) in Terminal and click **Allow** in Osaurus. The MCP host's own launch has no terminal, so it never prompts; until approved, its calls fail with that hint. A host can pass `--access-key KEY` or `OSAURUS_MCP_ACCESS_KEY` instead.
 - Debug connections and tool calls in Insights (main window rail): each call is an **MCP tool** row with the server, tool, arguments, result preview and transport (stdio servers are Local; HTTP servers are Cloud).

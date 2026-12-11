@@ -54,7 +54,7 @@
     {
       "id": "model",
       "title": "Choose the model",
-      "body": "A model is the AI that writes the answers. Bigger models usually give better answers but take longer, and on this Mac they need more memory. Smaller ones are quick and fine for simple questions. If you're not sure, start with the one Osaurus picked and change it later.",
+      "body": "A model is the AI that writes the answers. Bigger models usually give better answers but take longer, and on this Mac they need more memory. Smaller ones are quick and fine for simple questions. If you're not sure, start with the one ORBITA picked and change it later.",
       "go": "chat",
       "highlight": "lessons.modelPicker.model",
       "reveal": "modelPicker",

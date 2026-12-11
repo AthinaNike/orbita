@@ -40,7 +40,7 @@
     {
       "id": "why",
       "title": "Why no one else can read it",
-      "body": "Your message is locked on this Mac before it leaves. Only a sealed computer running the model can unlock it, so neither Osaurus nor the company hosting it can read your chat. After each reply, Osaurus checks proof that the answer came from that sealed computer.",
+      "body": "Your message is locked on this Mac before it leaves. Only a sealed computer running the model can unlock it, so neither ORBITA nor the company hosting it can read your chat. After each reply, ORBITA checks proof that the answer came from that sealed computer.",
       "learnMore": {
         "title": "How the sealed computers work",
         "url": "https://docs.near.ai/cloud/private-inference"

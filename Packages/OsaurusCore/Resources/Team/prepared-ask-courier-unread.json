@@ -7,7 +7,7 @@
   "changelog": "Built-in ask",
   "name": "What is still unread",
   "summary": "Unread mail from the last two weeks.",
-  "author": { "name": "Osaurus" },
+  "author": { "name": "ORBITA" },
   "created_at": "2026-11-04T00:00:00Z",
   "workflow": {
     "input_schema": { "type": "object", "properties": {} },

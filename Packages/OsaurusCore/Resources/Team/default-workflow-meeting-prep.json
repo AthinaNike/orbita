@@ -7,7 +7,7 @@
   "changelog": "Home shows the next event with up to three points to raise.",
   "name": "Meeting Prep",
   "summary": "For your next event: who, when, where, related notes, and recent mail with those people.",
-  "author": {"name": "Osaurus"},
+  "author": {"name": "ORBITA"},
   "created_at": "2026-11-04T00:00:00Z",
   "available_to_orchestrator": true,
   "workflow": {

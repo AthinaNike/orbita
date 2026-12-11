@@ -17,7 +17,7 @@
     {
       "id": "tools",
       "title": "Connect another app",
-      "body": "Osaurus can also work with other apps and services, like your notes or a database. In **Tools**, click **Add Service** to connect one, or click **Skip** for now.",
+      "body": "ORBITA can also work with other apps and services, like your notes or a database. In **Tools**, click **Add Service** to connect one, or click **Skip** for now.",
       "go": "tools",
       "highlight": "tools.addService",
       "completeWhen": { "increased": "toolServers" }

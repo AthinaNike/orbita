@@ -1,30 +1,30 @@
 ---
-title: How Osaurus Helps
-summary: What happens when you ask Osaurus for something — answers, setting changes, your workflows and agents, the built-in helpers, and small workflows built and run on the spot that you can keep.
+title: How ORBITA Helps
+summary: What happens when you ask ORBITA for something — answers, setting changes, your workflows and agents, the built-in helpers, and small workflows built and run on the spot that you can keep.
 order: 46
 ---
 
-# How Osaurus Helps
+# How ORBITA Helps
 
-Ask in your own words. Osaurus decides how to handle each request. You do not have to name a tool, an agent, or a workflow, but you can, and a name you give wins.
+Ask in your own words. ORBITA decides how to handle each request. You do not have to name a tool, an agent, or a workflow, but you can, and a name you give wins.
 
 ## Answers
 
 A question it can answer from what it knows, or from what is already in the conversation, gets a direct answer. Nothing runs.
 
-## Changing Osaurus
+## Changing ORBITA
 
-Requests about Osaurus itself, such as "switch my default model", "turn off sending on Telegram", or "where is the memory setting?", are handled in the same chat. A question about where something lives gets the exact path in Settings. A change shows an approval card with what will change, and nothing changes until you confirm it.
+Requests about ORBITA itself, such as "switch my default model", "turn off sending on Telegram", or "where is the memory setting?", are handled in the same chat. A question about where something lives gets the exact path in Settings. A change shows an approval card with what will change, and nothing changes until you confirm it.
 
 ## Your workflows and agents
 
-When a request clearly matches one of your installed workflows, Osaurus starts it and fills its inputs from your message. The workflow's card in the chat shows each step as it runs. If two workflows fit about equally well, it asks which one you meant. If a workflow needs something your message did not say, it asks for that.
+When a request clearly matches one of your installed workflows, ORBITA starts it and fills its inputs from your message. The workflow's card in the chat shows each step as it runs. If two workflows fit about equally well, it asks which one you meant. If a workflow needs something your message did not say, it asks for that.
 
 Your own agents are offered the same way. A request that fits one of them runs on that agent, with its model, tools, and folder, and its answer comes back into the chat.
 
 ## Built-in helpers
 
-Helpers come with Osaurus for the jobs none of your agents covers. Each does one kind of hands-on work and starts fresh with only the task, not the conversation, so it stays quick on a local model and the chat stays small:
+Helpers come with ORBITA for the jobs none of your agents covers. Each does one kind of hands-on work and starts fresh with only the task, not the conversation, so it stays quick on a local model and the chat stays small:
 
 - **Research** searches the web and reads pages to answer with sources.
 - **Files** reads, searches, writes, and edits files in this chat's working folder. Pick a folder with the Folder chip first. Reading your Downloads folder or Notes is Keeper's job, not this helper's.
@@ -42,9 +42,9 @@ Turn on **Confirm Before Delegating** (search Settings for it) to see each hand-
 
 ## Something new that takes several steps
 
-When a request needs several steps together and nothing you have does it ("pull the action items from these notes, then draft the follow-up email"), Osaurus sketches a small workflow of up to five steps and runs it right away. The card reads **Running a workflow** and shows each step.
+When a request needs several steps together and nothing you have does it ("pull the action items from these notes, then draft the follow-up email"), ORBITA sketches a small workflow of up to five steps and runs it right away. The card reads **Running a workflow** and shows each step.
 
-While the sketch is written, the card shows **Planning**. Writing it gets at least 20 seconds, more on a slower model, and its first step then has ten seconds to start. If either runs out, Osaurus stops waiting for it:
+While the sketch is written, the card shows **Planning**. Writing it gets at least 20 seconds, more on a slower model, and its first step then has ten seconds to start. If either runs out, ORBITA stops waiting for it:
 
 - When one of the helpers clearly fits, that helper does the request instead.
 - When two options are close, it asks you which one should handle it.
@@ -54,7 +54,7 @@ A sketch that fails tells you which step failed and why. When the fix is yours t
 
 ## Keeping what worked
 
-After a sketch runs successfully, Osaurus offers to keep it as a workflow. Say yes, and the usual **Save** card appears with its name and a summary. Nothing is saved until you click **Save**. The saved workflow then shows in Workflows like any other, and the run from the chat counts as its first test (**Run from chat**).
+After a sketch runs successfully, ORBITA offers to keep it as a workflow. Say yes, and the usual **Save** card appears with its name and a summary. Nothing is saved until you click **Save**. The saved workflow then shows in Workflows like any other, and the run from the chat counts as its first test (**Run from chat**).
 
 You can also say nothing about the offer. A sketch you do not keep never shows up in Workflows and is discarded after a day.
 
@@ -62,4 +62,4 @@ To design something bigger, such as many steps, forms, branches, schedules, or a
 
 ## Keeping track
 
-Osaurus keeps a short note of what is still open in the conversation, such as an offer it made or a question it is waiting on. That way "yes" or "the second one" refers to the right thing a few messages later. Long conversations stay quick because older exchanges are not all sent along with every message.
+ORBITA keeps a short note of what is still open in the conversation, such as an offer it made or a question it is waiting on. That way "yes" or "the second one" refers to the right thing a few messages later. Long conversations stay quick because older exchanges are not all sent along with every message.

@@ -8,8 +8,8 @@
   "steps": [
     {
       "id": "allow",
-      "title": "Let Osaurus see your calendar",
-      "body": "Osaurus asks macOS before it looks at your calendar. Click **Allow** in this window, then choose “Allow Full Access” when macOS asks.",
+      "title": "Let ORBITA see your calendar",
+      "body": "ORBITA asks macOS before it looks at your calendar. Click **Allow** in this window, then choose “Allow Full Access” when macOS asks.",
       "control": { "permission": "calendar" },
       "completeWhen": { "permission": "calendar" }
     },

@@ -2,7 +2,7 @@
   "questions": [
     {
       "id": "goal",
-      "title": "What would you like Osaurus to help with?",
+      "title": "What would you like ORBITA to help with?",
       "detail": "Choose as many as you like.",
       "multiple": true,
       "options": [
@@ -81,7 +81,7 @@
     {
       "id": "team",
       "title": "Would separate helpers for different jobs be useful?",
-      "detail": "Osaurus calls these agents. For example, one plans your week and another sorts your email.",
+      "detail": "ORBITA calls these agents. For example, one plans your week and another sorts your email.",
       "multiple": false,
       "options": [
         {

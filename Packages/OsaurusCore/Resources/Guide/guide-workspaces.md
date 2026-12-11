@@ -8,7 +8,7 @@ order: 176
 
 A workspace is a group of people (Settings… (⌘,) → Sharing → Workspaces) with shared **workspace credits** and a roster of **shared agents**: agents members chose to make reachable to the others. A shared agent keeps running on its owner's Mac; teammates talk to it over the agent's Remote Access. Nothing about the agent is copied, and the owner's working folder stays on their machine; the only files that travel back are small ones the agent hands over with `share_artifact` (see "What comes back" below).
 
-Workspaces need an Osaurus identity (see the Identity topic) and Osaurus Router turned on; the same identity on two of your own devices sees the same workspaces.
+Workspaces need an ORBITA identity (see the Identity topic) and Osaurus Router turned on; the same identity on two of your own devices sees the same workspaces.
 
 ## Sharing and the roster
 
@@ -22,7 +22,7 @@ Workspaces need an Osaurus identity (see the Identity topic) and Osaurus Router 
 
 Pick the agent from the roster (**Chat**) or from the workspace's group in the chat sidebar: click the agent to see your chats with it, or use its **+** (or the group's **+**) for a new one. The chat streams from the teammate's Mac; presence tells you whether it is reachable right now. Your own agents on another of your devices appear as "Yours · other device" and work the same way.
 
-On the hosting side, a run a teammate asked for opens as a tab on the shared agent's chat and is listed in Settings → Agents → Orchestrator → Delegations → **Received** (caller, agent, duration, status, Open Chat). The tab is titled with the caller's handle and short Osaurus ID (`@alice · 0x9C3e…11aa → Research Agent`); a teammate's agent calling yours shows its name, address and owner (`Scout · 0x77d0…19be · @bob's agent`). A guest shows the handle they claimed for their Osaurus ID when they have one, looked up from Osaurus Router and remembered for a while; otherwise their short Osaurus ID.
+On the hosting side, a run a teammate asked for opens as a tab on the shared agent's chat and is listed in Settings → Agents → Orchestrator → Delegations → **Received** (caller, agent, duration, status, Open Chat). The tab is titled with the caller's handle and short ORBITA ID (`@alice · 0x9C3e…11aa → Research Agent`); a teammate's agent calling yours shows its name, address and owner (`Scout · 0x77d0…19be · @bob's agent`). A guest shows the handle they claimed for their ORBITA ID when they have one, looked up from Osaurus Router and remembered for a while; otherwise their short ORBITA ID.
 
 ## Approving a teammate's tool calls
 
@@ -34,7 +34,7 @@ A teammate cannot answer your approval cards, so by default a tool that needs ap
 - Nobody answers within **Decline Unanswered Requests After** (below the switch, available once it is on; 10 minutes by default): the call is declined and the agent continues without it.
 - **Allow for This Conversation** covers that tool for that caller in that conversation only, and lasts until the conversation is deleted (also across restarts). Tools that write or edit files ask on every call. There is no "Always Allow" for teammates.
 - With the switch on, the agent can also ask you a question during a teammate's run (`ask_owner`). It reaches you the same way, with **Reply**; your answer goes back to the agent.
-- Everything waiting on you is also in **Inbox** → **Needs You** in the Osaurus window's sidebar (what you answered is in Insights → Interactions), and the chat waiting on you shows **Needs your input** under its agent in the workspace's sidebar group (a folded group shows it on its header).
+- Everything waiting on you is also in **Inbox** → **Needs You** in the ORBITA window's sidebar (what you answered is in Insights → Interactions), and the chat waiting on you shows **Needs your input** under its agent in the workspace's sidebar group (a folded group shows it on its header).
 - Tools you set to **Deny**, and tools never allowed for remote callers (such as shell and git), stay blocked; approval can't unlock them.
 
 Where approval requests reach you is Settings → General → Notifications → **Approvals**. Each request and answer is recorded in Insights → **Interactions** and the workspace audit log.
@@ -44,7 +44,7 @@ Where approval requests reach you is Settings → General → Notifications → 
 A teammate's conversation with your agent can become a three-way one. Open its tab on your Mac and type in the line under the transcript (**Message *caller* and your agent as yourself…**):
 
 - What you write joins the transcript as yours, labelled with your handle. A run in progress reads it at its next step; otherwise the agent sees it on the teammate's next message.
-- The teammate sees it in their chat as a message from you (`@you`): live while a run is going, otherwise when their Osaurus next checks the conversation (within seconds while it is active, at most every two minutes while it is open and quiet). Their Mac also raises it as an inbound message. Older Osaurus versions show it on the teammate's next message.
+- The teammate sees it in their chat as a message from you (`@you`): live while a run is going, otherwise when their ORBITA next checks the conversation (within seconds while it is active, at most every two minutes while it is open and quiet). Their Mac also raises it as an inbound message. Older ORBITA versions show it on the teammate's next message.
 - A message is limited to 16,384 characters.
 - The agent treats your words as the owner's. A teammate's words, and another agent's, are labelled with who said them and treated as untrusted, the way channel messages are.
 - Lines such as "@alice · 0x9c3e…11aa started a conversation with Research Agent" and "You allowed web_fetch for @alice · 0x9c3e…11aa · iPhone" sit between the turns; they are for you and never sent to the model. **View in Insights** on one opens its record.
@@ -61,7 +61,7 @@ Teammates' shared agents are delegation targets like your own agents:
 - **Naming.** Shared agents are addressed as `Name@Workspace` (workspace display name or id); the Orchestrator hands them work by that name through `run_workflow`. A bare name works while it is unique; when it collides with another agent the tool reports the exact forms to use. Ask "who can I delegate to?" and the Configurator lists them (with `osaurus_inspect` scope `shared_agents`: name, owner, workspace, presence, whether the agent is in Allowed subagents, and the exact `target` string; scope `workspaces` lists your workspaces). The Configurator edits the list with `osaurus_config` `delegation.spawnable_workspace_agents` using the same spelling.
 - **Permission.** Shared agents have their own control, **Permission for shared (workspace) agents**, default **Ask**: the run leaves your Mac and spends that workspace's credits on the teammate's side. Each hand-off to a shared agent asks on its own card (local agents on Always Allow are not asked), and the card names the agent, owner, and workspace. Always Allow on that card persists only the workspace kind.
 - **What the agent sees.** Only the task text. A shared agent runs on its owner's Mac and cannot see your working folder or chat, so the Orchestrator puts everything the agent needs into the task.
-- **What comes back.** The agent's final answer as a digest, plus any **small files** it shared with `share_artifact` (at most 16 files and 4 MB in total; your Osaurus refuses anything past that whatever the host sends), which appear as artifact cards on your chat exactly like a local worker's. Larger files and anything it wrote to disk stay on the teammate's Mac; the agent is told to say so and summarize instead.
+- **What comes back.** The agent's final answer as a digest, plus any **small files** it shared with `share_artifact` (at most 16 files and 4 MB in total; your ORBITA refuses anything past that whatever the host sends), which appear as artifact cards on your chat exactly like a local worker's. Larger files and anything it wrote to disk stay on the teammate's Mac; the agent is told to say so and summarize instead.
 - **Follow-ups.** A custom agent that delegates with `run_workflow` passes `continue: <session_id>` in the input to reattach to the same remote session, so "one more thing" keeps the teammate agent's context. A worker that ends with `NEEDS INPUT:` is answered the same way.
 - **Offline.** If the agent's host is not reachable (its Remote Access is off or disconnected), the delegation is refused before anything runs with the reason (and when it was last seen); the Orchestrator picks another agent or tells you. Presence never changes the Orchestrator's prompt, so a teammate going offline does not invalidate cached context.
 

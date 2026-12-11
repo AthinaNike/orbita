@@ -10,13 +10,13 @@ Skills are reusable packages of instructions (plus optional reference files) tha
 
 ## Built-in skills
 
-Osaurus ships nine: Web Researcher, Content Summarizer, Mac Automator, Personal Organizer, Document Builder, Workspace Assistant, Data Keeper, Autonomous Scheduler, Data Visualizer.
+ORBITA ships nine: Web Researcher, Content Summarizer, Mac Automator, Personal Organizer, Document Builder, Workspace Assistant, Data Keeper, Autonomous Scheduler, Data Visualizer.
 
 ## Using skills
 
 - Skills load on demand automatically during chat — no toggles. Installing a skill puts it in the library for every custom agent; a custom agent can narrow that with **Limit to selected skills** (Agents → the agent → Abilities → Tools → **Tool Settings**).
 - Type `/skill-name` in chat to force-load one for a single message.
-- Exception: the built-in Osaurus configuration agent does not use skills (it answers questions from its built-in guide instead).
+- Exception: the built-in ORBITA configuration agent does not use skills (it answers questions from its built-in guide instead).
 
 ## Managing skills
 
@@ -28,7 +28,7 @@ Osaurus ships nine: Web Researcher, Content Summarizer, Mac Automator, Personal 
 
 - From GitHub: **Add Skill** → **Import Claude plugin from GitHub** → enter `owner/repo` → pick skills → **Import N Skills** (discovers via the repo's Claude plugin marketplace manifest). Unauthenticated GitHub rate limit is 60 requests/hour.
 - From file: **Add Skill** → **Import Skill** — a `.md`/`SKILL.md` file or a `.zip` (with `SKILL.md` plus optional `references/` and `assets/`).
-- From chat: paste a `SKILL.md` link, a GitHub link, or the skill's text and ask Osaurus to set it up. A review card lists what was found before anything installs; see the Importing from Chat topic. In a New Agent chat, the skill installs when you click Create Agent.
+- From chat: paste a `SKILL.md` link, a GitHub link, or the skill's text and ask ORBITA to set it up. A review card lists what was found before anything installs; see the Importing from Chat topic. In a New Agent chat, the skill installs when you click Create Agent.
 
 ## On disk and caveats
 

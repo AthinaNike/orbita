@@ -8,7 +8,7 @@
   "name": "Sub Agent",
   "summary": "Small, fast worker the orchestrator can hand narrow tasks to. Tools on, memory off, no subagents of its own.",
   "author": {
-    "name": "Osaurus"
+    "name": "ORBITA"
   },
   "created_at": "2026-09-16T00:00:00Z",
   "available_to_orchestrator": true,

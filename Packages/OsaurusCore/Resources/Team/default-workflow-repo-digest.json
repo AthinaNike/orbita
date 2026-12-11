@@ -7,7 +7,7 @@
   "changelog": "Home shows the week's commits and how many files are uncommitted.",
   "name": "Repo Digest",
   "summary": "What changed in your project this week, and what is still uncommitted.",
-  "author": {"name": "Osaurus"},
+  "author": {"name": "ORBITA"},
   "created_at": "2026-11-04T00:00:00Z",
   "available_to_orchestrator": true,
   "workflow": {

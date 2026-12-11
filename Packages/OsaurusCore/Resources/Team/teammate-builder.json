@@ -8,7 +8,7 @@
   "name": "Builder",
   "summary": "Reads, explains, changes, and runs the code in a project folder you pick. Has no web search; it asks Scout for documentation.",
   "author": {
-    "name": "Osaurus"
+    "name": "ORBITA"
   },
   "created_at": "2026-11-04T00:00:00Z",
   "available_to_orchestrator": true,

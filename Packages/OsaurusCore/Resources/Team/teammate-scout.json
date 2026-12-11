@@ -8,7 +8,7 @@
   "name": "Scout",
   "summary": "Researches a topic on the open web and answers with a source for every claim. Has no access to your files, mail, or notes.",
   "author": {
-    "name": "Osaurus"
+    "name": "ORBITA"
   },
   "created_at": "2026-11-04T00:00:00Z",
   "available_to_orchestrator": true,

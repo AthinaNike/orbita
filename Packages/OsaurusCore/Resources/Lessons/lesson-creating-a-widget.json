@@ -9,7 +9,7 @@
     {
       "id": "ask",
       "title": "Ask for a widget",
-      "body": "Any workflow can show its latest result as a widget. We've typed an example into the message box. Click the send arrow (or press Return) and Osaurus plans a workflow for it.",
+      "body": "Any workflow can show its latest result as a widget. We've typed an example into the message box. Click the send arrow (or press Return) and ORBITA plans a workflow for it.",
       "go": "newWorkflow",
       "highlight": "lessons.composer",
       "actions": [
@@ -24,7 +24,7 @@
         {
           "when": { "model": "none" },
           "tone": "warning",
-          "text": "Osaurus needs a model to plan your workflow, and none is picked yet.",
+          "text": "ORBITA needs a model to plan your workflow, and none is picked yet.",
           "offer": "osaurusCloud"
         },
         {

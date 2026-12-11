@@ -8,7 +8,7 @@
   "name": "Planner",
   "summary": "Reads your calendar and reminders on this Mac and tells you what is next. Creates events and reminders when you ask, after you approve.",
   "author": {
-    "name": "Osaurus"
+    "name": "ORBITA"
   },
   "created_at": "2026-11-04T00:00:00Z",
   "available_to_orchestrator": true,

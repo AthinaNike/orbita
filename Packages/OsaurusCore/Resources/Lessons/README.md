@@ -11,7 +11,7 @@ rules. `OnboardingEvalHarness.lessonsWording` and `LessonCopyTests` check them.
 - Talk to the person: "you" and "your". Short sentences.
 - One action per step. Say what they'll get from it, not how it works inside.
 - Explain each new idea in everyday words the first time it comes up ("A
-  workflow is a list of steps Osaurus can follow again and again, like a
+  workflow is a list of steps ORBITA can follow again and again, like a
   recipe.").
 - No exclamation marks, no emoji, no "click here".
 
@@ -20,7 +20,7 @@ rules. `OnboardingEvalHarness.lessonsWording` and `LessonCopyTests` check them.
 - Put the exact on-screen label in bold: `**Add Automation**`,
   `**Edit Widgets**`. A bold label must match the app's own text, so the
   person can find it. macOS's own dialog buttons go in quotes instead
-  (“Allow Full Access”), since Osaurus doesn't draw them.
+  (“Allow Full Access”), since ORBITA doesn't draw them.
 - Point with landmarks, never "below", "above" or "under the": "the message
   box", "the sidebar on the left", "in **Models**", "in this window".
 - Sending is always "click the send arrow (or press Return)".
@@ -32,7 +32,7 @@ rules. `OnboardingEvalHarness.lessonsWording` and `LessonCopyTests` check them.
 These are names from inside the app that people never see. The tests fail
 on them:
 
-- Architect, designer, Workflow Designer (say "Osaurus plans the steps")
+- Architect, designer, Workflow Designer (say "ORBITA plans the steps")
 - tool server (say "other apps and services")
 - working folder in running text (the setting is **Working Folder**; in a
   sentence say "a folder")

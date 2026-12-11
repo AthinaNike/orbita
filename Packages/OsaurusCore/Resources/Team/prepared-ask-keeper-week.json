@@ -7,7 +7,7 @@
   "changelog": "Built-in ask",
   "name": "What did I download this week",
   "summary": "Files that landed in Downloads in the last seven days.",
-  "author": { "name": "Osaurus" },
+  "author": { "name": "ORBITA" },
   "created_at": "2026-11-04T00:00:00Z",
   "workflow": {
     "input_schema": { "type": "object", "properties": {} },

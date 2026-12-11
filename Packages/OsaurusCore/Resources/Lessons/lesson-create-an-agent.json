@@ -9,7 +9,7 @@
     {
       "id": "describe",
       "title": "Describe your agent",
-      "body": "An agent is a helper you set up for one kind of job. Describe what it should do, and Osaurus drafts it on a card beside the chat. We've typed an idea into the message box. Click the send arrow (or press Return) to start.",
+      "body": "An agent is a helper you set up for one kind of job. Describe what it should do, and ORBITA drafts it on a card beside the chat. We've typed an idea into the message box. Click the send arrow (or press Return) to start.",
       "go": "newAgent",
       "highlight": "lessons.composer",
       "actions": [
@@ -24,7 +24,7 @@
         {
           "when": { "model": "none" },
           "tone": "warning",
-          "text": "Osaurus needs a model to build your agent, and none is picked yet.",
+          "text": "ORBITA needs a model to build your agent, and none is picked yet.",
           "offer": "osaurusCloud"
         },
         {
@@ -55,7 +55,7 @@
     {
       "id": "create",
       "title": "Check the card, then create it",
-      "body": "The card fills in as Osaurus drafts. Ask for changes in plain words, or click any part to change it yourself. Nothing is saved until you click **Create Agent** on the card, and you don't have to wait for Osaurus to finish writing first.",
+      "body": "The card fills in as ORBITA drafts. Ask for changes in plain words, or click any part to change it yourself. Nothing is saved until you click **Create Agent** on the card, and you don't have to wait for ORBITA to finish writing first.",
       "highlight": "lessons.agentCreate",
       "completeWhen": { "increased": "customAgents" }
     },

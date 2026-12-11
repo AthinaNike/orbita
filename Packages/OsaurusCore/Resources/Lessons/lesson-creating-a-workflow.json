@@ -1,7 +1,7 @@
 {
   "id": "creating-a-workflow",
   "title": "Creating a Workflow",
-  "summary": "Turn a task you repeat into steps Osaurus runs for you.",
+  "summary": "Turn a task you repeat into steps ORBITA runs for you.",
   "icon": "point.3.connected.trianglepath.dotted",
   "minutes": 5,
   "accomplishment": "You built a workflow that runs whenever you need it.",
@@ -9,7 +9,7 @@
     {
       "id": "describe",
       "title": "Describe what to automate",
-      "body": "A workflow is a list of steps Osaurus can follow again and again, like a recipe. We've typed an example into the message box. Click the send arrow (or press Return) and watch Osaurus plan the steps.",
+      "body": "A workflow is a list of steps ORBITA can follow again and again, like a recipe. We've typed an example into the message box. Click the send arrow (or press Return) and watch ORBITA plan the steps.",
       "go": "newWorkflow",
       "highlight": "lessons.composer",
       "actions": [
@@ -24,7 +24,7 @@
         {
           "when": { "model": "none" },
           "tone": "warning",
-          "text": "Osaurus needs a model to plan your workflow, and none is picked yet.",
+          "text": "ORBITA needs a model to plan your workflow, and none is picked yet.",
           "offer": "osaurusCloud"
         },
         {
@@ -50,7 +50,7 @@
     {
       "id": "review",
       "title": "Check the steps",
-      "body": "Osaurus lists each step under **How it works** as it plans. Ask for changes in plain words, like “Make the summary shorter.” Answer any questions it asks too.",
+      "body": "ORBITA lists each step under **How it works** as it plans. Ask for changes in plain words, like “Make the summary shorter.” Answer any questions it asks too.",
       "highlight": "workflows.architectSteps"
     },
     {

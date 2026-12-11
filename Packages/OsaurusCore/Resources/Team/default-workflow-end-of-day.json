@@ -7,7 +7,7 @@
   "changelog": "Home shows how many events you had, what carries over, and what tomorrow starts with.",
   "name": "End of Day",
   "summary": "What happened today, what is still due, and tomorrow's first event.",
-  "author": {"name": "Osaurus"},
+  "author": {"name": "ORBITA"},
   "created_at": "2026-11-04T00:00:00Z",
   "available_to_orchestrator": true,
   "workflow": {

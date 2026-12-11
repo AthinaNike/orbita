@@ -7,7 +7,7 @@
   "changelog": "Built-in ask",
   "name": "What needs a reply",
   "summary": "Recent mail that is waiting on an answer.",
-  "author": { "name": "Osaurus" },
+  "author": { "name": "ORBITA" },
   "created_at": "2026-11-04T00:00:00Z",
   "workflow": {
     "input_schema": { "type": "object", "properties": {} },

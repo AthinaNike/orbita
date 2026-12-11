@@ -7,7 +7,7 @@
   "changelog": "Built-in ask",
   "name": "What is due this week",
   "summary": "Reminders due by the end of the week.",
-  "author": { "name": "Osaurus" },
+  "author": { "name": "ORBITA" },
   "created_at": "2026-11-04T00:00:00Z",
   "workflow": {
     "input_schema": { "type": "object", "properties": {} },

@@ -6,7 +6,7 @@ order: 62
 
 # Importing from Chat
 
-Paste what you found online into chat and ask Osaurus to set it up, for example "Read https://example.com/SKILL.md and set it up". Nothing installs until you approve it on a review card.
+Paste what you found online into chat and ask ORBITA to set it up, for example "Read https://example.com/SKILL.md and set it up". Nothing installs until you approve it on a review card.
 
 ## What you can paste
 
@@ -18,8 +18,8 @@ Paste what you found online into chat and ask Osaurus to set it up, for example 
 ## How it works
 
 1. The assistant hands the request to the Configurator, which downloads the link (https only, public GitHub only). A server URL written in pasted config JSON or an `mcp add` command is installed as written and isn't opened beforehand.
-2. Standard formats (skill folders, plugin marketplaces, MCP configs, agent frontmatter) are read by Osaurus directly. Anything else is read by a separate model call that can only report what it found and can't change anything.
-3. Osaurus checks every value against the source: a URL, command, or setting that doesn't appear in what you shared is dropped. Agent abilities come from a fixed list, and a model is kept only if it's installed on this Mac.
+2. Standard formats (skill folders, plugin marketplaces, MCP configs, agent frontmatter) are read by ORBITA directly. Anything else is read by a separate model call that can only report what it found and can't change anything.
+3. ORBITA checks every value against the source: a URL, command, or setting that doesn't appear in what you shared is dropped. Agent abilities come from a fixed list, and a model is kept only if it's installed on this Mac.
 4. If nothing could be read, the page is offered as a skill.
 
 ## The review card
@@ -28,7 +28,7 @@ Paste what you found online into chat and ask Osaurus to set it up, for example 
 - Instructions can install as a **Skill** or an **Agent**; pick one on the row.
 - **Already installed** rows start unchecked. **Update** rows replace the earlier import. When a name is taken by something else, choose **Replace** or **Keep both** (keep both adds a number to the name).
 - Risks and warnings show on each row. API keys and tokens are never copied from a page: the row says **Needs setup**, and you add the secret in Settings afterwards.
-- **Manual steps** from the page are listed for you to do yourself. Osaurus never runs them.
+- **Manual steps** from the page are listed for you to do yourself. ORBITA never runs them.
 - Install is all or nothing: if one item fails, everything installed in that step is removed again, and the result says what happened to each item.
 
 ## Sandbox
@@ -50,8 +50,8 @@ A Claude plugin marketplace repository installs its plugins' skills, commands, a
 ## What can't be imported
 
 - SSH git remotes (share the https link instead), Azure DevOps repositories, and private or missing GitHub repositories.
-- A2A agent cards: Osaurus doesn't connect to remote A2A agents.
-- Osaurus template links that don't come from the template store; store links open the template review instead.
+- A2A agent cards: ORBITA doesn't connect to remote A2A agents.
+- ORBITA template links that don't come from the template store; store links open the template review instead.
 - Plain http links and downloads that are too large.
 
-Osaurus records where each import came from in `~/.osaurus/chat-imports.json`, so importing the same source again shows what's already installed or has an update.
+ORBITA records where each import came from in `~/.osaurus/chat-imports.json`, so importing the same source again shows what's already installed or has an update.

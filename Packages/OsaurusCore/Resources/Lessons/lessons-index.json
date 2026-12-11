@@ -25,7 +25,7 @@
     {
       "id": "workflow",
       "title": "Set Up a Workflow",
-      "detail": "Turn a task you repeat into steps Osaurus runs for you.",
+      "detail": "Turn a task you repeat into steps ORBITA runs for you.",
       "icon": "point.3.connected.trianglepath.dotted",
       "lesson": "creating-a-workflow",
       "existing": {

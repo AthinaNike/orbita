@@ -1,19 +1,19 @@
 ---
 title: The Orchestrator
-summary: The built-in agent you talk to. It answers what needs no tools and routes everything else — Osaurus questions and changes to the Configurator, installed workflows, your agents, and the built-in helpers to run_workflow, and new multi-step work to a small workflow it builds and runs.
+summary: The built-in agent you talk to. It answers what needs no tools and routes everything else — ORBITA questions and changes to the Configurator, installed workflows, your agents, and the built-in helpers to run_workflow, and new multi-step work to a small workflow it builds and runs.
 order: 45
 ---
 
 # The Orchestrator
 
-The built-in Osaurus agent is the default Orchestrator. New chat windows (⌘N, Siri / Shortcuts "Ask Osaurus") open on it unless you set another agent as the **new-chat agent** (`new_chat_agent` in the declarative document, or "make X my default agent"). Switching the agent inside a chat, or opening a chat from an agent's page, never changes that default — it only changes that conversation.
+The built-in ORBITA agent is the default Orchestrator. New chat windows (⌘N, Siri / Shortcuts "Ask ORBITA") open on it unless you set another agent as the **new-chat agent** (`new_chat_agent` in the declarative document, or "make X my default agent"). Switching the agent inside a chat, or opening a chat from an agent's page, never changes that default — it only changes that conversation.
 
 It is the one assistant you talk to. When a request needs no tool, it answers itself. When a request needs any tool, it routes it and presents what comes back — never both in one turn:
 
-- **Anything about Osaurus itself** — how a feature works, where a setting is, what is configured, or a change to models (including downloading one, from Hugging Face or a Mac on this network), agents, providers, tools, automations, or settings — goes to the **Configurator** (`configurator_handoff`). The Configurator runs behind the chat in the same turn with your exact words; it answers, or it makes the change through the declarative `osaurus_config` tool (see the Declarative Configuration topic), which shows an approval card with the exact plan and applies only after you confirm. The Orchestrator never changes a setting itself.
-- **A task an installed workflow does** goes to `run_workflow` with the workflow's name and input. Only workflows marked **Osaurus can run this for you** (Main window → Workflows → the workflow → **Who Can Start It**) are offered.
+- **Anything about ORBITA itself** — how a feature works, where a setting is, what is configured, or a change to models (including downloading one, from Hugging Face or a Mac on this network), agents, providers, tools, automations, or settings — goes to the **Configurator** (`configurator_handoff`). The Configurator runs behind the chat in the same turn with your exact words; it answers, or it makes the change through the declarative `osaurus_config` tool (see the Declarative Configuration topic), which shows an approval card with the exact plan and applies only after you confirm. The Orchestrator never changes a setting itself.
+- **A task an installed workflow does** goes to `run_workflow` with the workflow's name and input. Only workflows marked **ORBITA can run this for you** (Main window → Workflows → the workflow → **Who Can Start It**) are offered.
 - **Other tool work** (web research, files, a website, code, or a task for one of your agents) goes to `run_workflow` with that agent's or built-in helper's name and your message as the task (see Delegating below).
-- **A request that needs several steps or tools together**, with no workflow for it (fetch, then summarize, then email; an intake; a recurring report), goes to `architect_handoff`, which builds a small workflow and runs it in the chat right away. After a successful run it offers to keep it. See the How Osaurus Helps topic.
+- **A request that needs several steps or tools together**, with no workflow for it (fetch, then summarize, then email; an intake; a recurring report), goes to `architect_handoff`, which builds a small workflow and runs it in the chat right away. After a successful run it offers to keep it. See the How ORBITA Helps topic.
 - **What is running, waiting, or loaded right now** comes from `status` (loaded model, workflow runs running or waiting on you, pending approvals, and the workflows `run_workflow` can run).
 
 At most once per turn it asks one clarifying question (`clarify`), and only when the route is unclear.
@@ -24,11 +24,11 @@ It does no hands-on work itself: no web search, no shell, no sandbox, no file re
 
 The Orchestrator works from a bounded context: its instructions, the chat's **session state**, the last three exchanges, and the current one — at most 8,000 tokens or a quarter of the model's context window, whichever is smaller. Older exchanges drop out rather than being summarized, so long chats stay fast and the Orchestrator chat does not auto-compact.
 
-What must survive lives in the session state: the goal, decisions, facts, open items, and the workflow runs in flight. Osaurus keeps it, not the Orchestrator: after each turn that ends with an answer, Osaurus asks the same model once more, without tools, to write the state from the previous one and the turn, and running workflows are tracked for it. If that fails, or you stopped the turn, the previous state is kept and marked as possibly out of date. A turn that ends on a question to you records nothing yet. The state rides with the latest message, is saved with the chat, and survives a relaunch and Sync to your other devices.
+What must survive lives in the session state: the goal, decisions, facts, open items, and the workflow runs in flight. ORBITA keeps it, not the Orchestrator: after each turn that ends with an answer, ORBITA asks the same model once more, without tools, to write the state from the previous one and the turn, and running workflows are tracked for it. If that fails, or you stopped the turn, the previous state is kept and marked as possibly out of date. A turn that ends on a question to you records nothing yet. The state rides with the latest message, is saved with the chat, and survives a relaunch and Sync to your other devices.
 
 ## After setup
 
-On a fresh install, Osaurus opens on Home after the welcome window, where **Start here** and the **Lessons** card offer the first steps (see the Getting Started topic); the **Start a Chat** lesson opens a new Orchestrator chat. Each teammate reads in the Orchestrator's roster as its domain and what it is for, so a request about your day, mail, files, notes, or code goes to the right one; Keeper reads Downloads and Notes, and a worker with the working folder writes files.
+On a fresh install, ORBITA opens on Home after the welcome window, where **Start here** and the **Lessons** card offer the first steps (see the Getting Started topic); the **Start a Chat** lesson opens a new Orchestrator chat. Each teammate reads in the Orchestrator's roster as its domain and what it is for, so a request about your day, mail, files, notes, or code goes to the right one; Keeper reads Downloads and Notes, and a worker with the working folder writes files.
 
 ## Working folder
 
@@ -38,7 +38,7 @@ The folder is what delegated agents inherit: an agent with no working folder of 
 
 ## Delegating
 
-The Orchestrator hands tool work to your agents and the built-in helpers (Research, Files, Browser, Code, and Computer when you turn it on) through `run_workflow`: each agent on **Allowed subagents**, and each helper that is on, runs as a one-step workflow that takes your message as its task. Agents and helpers are one list in its instructions and all take the same input, `{"task": "..."}`. Whether a worker starts on the lean coding setup is the agent's own **Code Mode** (Agents → Abilities), not something the Orchestrator passes; the older `mode` input was removed and is ignored if a model still sends it. Its card shows in the chat and its answer comes back into the conversation. See the How Osaurus Helps topic.
+The Orchestrator hands tool work to your agents and the built-in helpers (Research, Files, Browser, Code, and Computer when you turn it on) through `run_workflow`: each agent on **Allowed subagents**, and each helper that is on, runs as a one-step workflow that takes your message as its task. Agents and helpers are one list in its instructions and all take the same input, `{"task": "..."}`. Whether a worker starts on the lean coding setup is the agent's own **Code Mode** (Agents → Abilities), not something the Orchestrator passes; the older `mode` input was removed and is ignored if a model still sends it. Its card shows in the chat and its answer comes back into the conversation. See the How ORBITA Helps topic.
 
 With **Confirm Before Delegating** on (Settings → Agents → Orchestrator → **Review**), each `run_workflow` hand-off from a chat open on this Mac first shows a **Confirm** card: **Run** it as proposed, pick another agent or helper or change the task and then run it, or **Don't Run**. Nothing runs until you choose. An edit runs what you chose and tells the Orchestrator what you changed; **Don't Run** ends the turn so your next message says what you want instead. Background tasks, automations, channels, the API, and the paired iPhone are never held for the card. With **Save My Decisions** on, each answer is kept on this Mac for training a model later (see Settings below).
 
@@ -76,13 +76,13 @@ Settings… (⌘,) → Agents pins **Orchestrator**, **Architect**, and **Config
 
 **Settings → Agents → Orchestrator:**
 
-- **Identity** — **Orchestrator Name** (defaults to "Osaurus"), **Orchestrator Avatar** (upload your own image or pick a dino), and **System Prompt** (persona).
+- **Identity** — **Orchestrator Name** (defaults to "ORBITA"), **Orchestrator Avatar** (upload your own image or pick a dino), and **System Prompt** (persona).
 - **Model & Generation** — the **Model Readiness** row shows the current chat model, its context window and whether tools are OK or limited, with a recommended-model hint when the window is small; then **Temperature** and **Max Output Tokens**. The model itself is picked from the chat model selector.
 - **Working Folder** — the folder described above.
 - **Built-in Helpers** — one switch per helper (**Research**, **Files**, **Browser**, **Code**, **Computer**), with its status: **On**, **Off**, **Covered by** an agent of yours that does the same job (the agent is offered instead), **Hidden by agent** when one of your agents has the helper's name, or **Needs setup** for Computer without Accessibility or a Computer Use model. Computer is off by default. Declarative: `delegation.helpers`.
 - **Review** — **Confirm Before Delegating** (off by default; `delegation.confirm_before_delegating`) and, while it is on, **Save My Decisions** (on by default; `delegation.save_decisions`). **Saved Decisions** shows how many answers are kept, **Show in Finder**, and **Delete All**.
 - **Subagents** — one row, **Allowed Subagents and Limits**, which opens Agents → **Delegation**.
-- **Delegations** — every delegated run with its status, duration, tokens, tok/s, artifacts and an **Open Chat** button. **Sent** lists the runs this Osaurus delegated; **Received** lists runs a teammate's Orchestrator asked one of *your* shared agents to do.
+- **Delegations** — every delegated run with its status, duration, tokens, tok/s, artifacts and an **Open Chat** button. **Sent** lists the runs this ORBITA delegated; **Received** lists runs a teammate's Orchestrator asked one of *your* shared agents to do.
 - **Danger Zone** → **Restore Defaults** puts back the identity settings (and the green dino).
 
 **Settings → Agents → Delegation:**
@@ -107,7 +107,7 @@ default_agent:
   name: Jarvis
 ```
 
-`name: null` restores "Osaurus". The name is cosmetic — the agent's identity, tools, and behavior are unchanged.
+`name: null` restores "ORBITA". The name is cosmetic — the agent's identity, tools, and behavior are unchanged.
 
 ## Typical asks
 
@@ -115,12 +115,12 @@ default_agent:
 - "Create a research agent with web search." — new agents default to the Orchestrator's current model; `template: researcher` fills the prompt and description; a custom `description` is optional and is generated from the system prompt when omitted.
 - "Have Coder add tests to this project and tell me what changed." — delegated into the working folder; the summary names the files.
 - "Ask Research@Acme for a market summary." — a teammate's shared agent, on their Mac.
-- "Make Coder my default agent." — sets `new_chat_agent`; "back to Osaurus" restores the Orchestrator.
+- "Make Coder my default agent." — sets `new_chat_agent`; "back to ORBITA" restores the Orchestrator.
 - "Export my setup as a template."
 - "Run Daily Digest every weekday at 8." — an `automations:` entry that runs the installed workflow on a schedule.
 - "Build me a workflow that triages new GitHub issues when the webhook fires." — hands off to the Architect; the save card offers the webhook automation.
 - "Every morning, send me a motivational quote." — an automation with instructions only, no agent.
-- "Run Meeting Recap on these notes." — `run_workflow`, for a workflow marked **Osaurus can run this for you**.
+- "Run Meeting Recap on these notes." — `run_workflow`, for a workflow marked **ORBITA can run this for you**.
 - "What's running right now?" — `status`.
 
 ## Where its settings are stored
