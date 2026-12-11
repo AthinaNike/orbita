@@ -21,6 +21,8 @@ import SwiftUI
     /// chip and the chat snow. Debug builds are always in season so it
     /// can be tested any time.
     public nonisolated static var isInSeason: Bool {
+        // ORBITA: no seasonal Wrapped or snow (they carry Osaurus's dinos).
+        return false
         #if DEBUG
             return true
         #else

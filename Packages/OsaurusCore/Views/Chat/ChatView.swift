@@ -11899,6 +11899,13 @@ struct ChatView: View {
                         WrappedChatSnowfall(isActive: showsSeasonalSnow, isColorful: !theme.isDark)
                             .padding(.top, topInset)
                     }
+                    // ORBITA: deep space behind the new-chat greeting.
+                    if isSnowyGreeting && theme.isDark {
+                        OrbitaSpaceBackdrop(pulled: false, pointer: nil)
+                            .opacity(0.85)
+                            .padding(.top, topInset)
+                            .transition(.opacity)
+                    }
 
                     // Paper's creation split reuses the same live thread and
                     // composer, with the existing draft editor to its right.
