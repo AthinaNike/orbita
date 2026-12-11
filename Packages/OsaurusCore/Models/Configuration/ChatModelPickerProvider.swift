@@ -169,7 +169,10 @@ struct ChatModelPickerProvider: Identifiable, Equatable {
         connected: [ChatModelPickerProvider],
         harnesses: [ChatModelPickerProvider]
     ) -> [ChatModelPickerProvider] {
-        let builtIns = [local, cloud]
+        // ORBITA has no Osaurus Cloud: its column shows only if Cloud models
+        // somehow arrive, never as an empty, greyed-out entry.
+        let showsCloud = OsaurusRouter.isAvailable || !cloud.availableModels.isEmpty
+        let builtIns = showsCloud ? [local, cloud] : [local]
         return builtIns.filter(\.isActive) + connected + harnesses + builtIns.filter { !$0.isActive }
     }
 
