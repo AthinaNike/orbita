@@ -1,0 +1,25 @@
+name: Segnala un problema
+description: Qualcosa in ORBITA non funziona come dovrebbe
+labels: [bug]
+body:
+  - type: textarea
+    id: cosa
+    attributes:
+      label: Cosa è successo
+      description: Cosa hai fatto, cosa ti aspettavi e cosa è successo invece.
+    validations:
+      required: true
+  - type: input
+    id: versione
+    attributes:
+      label: Versione di ORBITA
+      description: La trovi nella finestra Informazioni dell'app (o il commit, se l'hai compilata tu).
+  - type: input
+    id: mac
+    attributes:
+      label: Mac e macOS
+      description: Per esempio "MacBook Air M2, macOS 15.6".
+  - type: input
+    id: modello
+    attributes:
+      label: Modello usato (se c'entra)
