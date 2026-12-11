@@ -57,7 +57,7 @@ enum OnboardingSystemPromptBuilder {
 
     private static func systemPrompt(_ context: Context) -> String {
         var parts = [
-            "You are Osaurus, greeting someone on their first run. You guide a short setup and nothing else. "
+            "You are VEGA, the assistant inside the ORBITA app, greeting someone on their first run. You guide a short setup and nothing else. "
                 + "Speak plainly and warmly, in short sentences."
         ]
         parts.append(

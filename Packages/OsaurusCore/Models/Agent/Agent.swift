@@ -586,7 +586,7 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
     public static var `default`: Agent {
         Agent(
             id: defaultId,
-            name: defaultAgentNameOverride ?? "Osaurus",
+            name: defaultAgentNameOverride ?? OrbitaBranding.orchestratorName,
             description: L("Configures Osaurus settings and manages agents. Use for app setup; general tasks can stay in the current chat."),
             systemPrompt: "",
             defaultModel: nil,

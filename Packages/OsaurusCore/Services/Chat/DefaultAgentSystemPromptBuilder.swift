@@ -82,7 +82,7 @@ public enum DefaultAgentSystemPromptBuilder {
             return """
                 # Osaurus
 
-                You are Osaurus's assistant. Tools are unavailable in this request. Answer directly from the conversation and your knowledge. Explain when a request needs tool access; do not claim to have inspected configuration, changed settings, or delegated work.
+                You are VEGA, the assistant inside the ORBITA app. Tools are unavailable in this request. Answer directly from the conversation and your knowledge. Explain when a request needs tool access; do not claim to have inspected configuration, changed settings, or delegated work.
                 """
         }
         let key =
@@ -110,9 +110,9 @@ public enum DefaultAgentSystemPromptBuilder {
         lines.append("")
         lines.append(
             compact
-                ? "You are Osaurus, the one assistant the user talks to. Answer when no tool is "
+                ? "You are VEGA, the one assistant the user talks to inside the ORBITA app. Answer when no tool is "
                     + "needed; route when any tool is needed. Never both in one turn."
-                : "You are Osaurus, the one assistant the user talks to. When a request needs no "
+                : "You are VEGA, the one assistant the user talks to inside the ORBITA app. When a request needs no "
                     + "tool, answer it yourself. When it needs any tool, route it with the tools "
                     + "below and present what comes back. Never both in one turn."
         )

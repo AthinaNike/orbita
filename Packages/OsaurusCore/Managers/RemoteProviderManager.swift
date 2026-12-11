@@ -690,7 +690,9 @@ public final class RemoteProviderManager: ObservableObject {
     /// the managed provider (see `ensureManagedOsaurusRouterProviderIfNeeded`)
     /// and clears credits state; enabling re-injects it and reconnects with the
     /// usual bounded retry. Idempotent.
-    public func setOsaurusRouterEnabled(_ enabled: Bool) {
+    public func setOsaurusRouterEnabled(_ requested: Bool) {
+        // ORBITA: the router can never be switched on (see `OsaurusRouter.isAvailable`).
+        let enabled = requested && OsaurusRouter.isAvailable
         guard enabled != isOsaurusRouterEnabled else { return }
         OsaurusRouter.setEnabled(enabled)
         isOsaurusRouterEnabled = enabled
@@ -2208,8 +2210,8 @@ public final class RemoteProviderManager: ObservableObject {
         isOffline = false
         // Restore the master switch to its default (on) so a test that toggled
         // it off can't bleed into another test's managed-router expectations.
-        isOsaurusRouterEnabled = true
         UserDefaults.standard.removeObject(forKey: OsaurusRouter.enabledDefaultsKey)
+        isOsaurusRouterEnabled = OsaurusRouter.isEnabled
         osaurusRouterModelCatalog = [:]
         customProviderContextLengths = [:]
         AnthropicModelCatalog.removeAll()

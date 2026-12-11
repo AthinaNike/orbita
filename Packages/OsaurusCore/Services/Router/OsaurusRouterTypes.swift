@@ -34,8 +34,15 @@ enum OsaurusRouter {
     /// When `false`, the managed router provider is dropped from the model
     /// picker and every router/credits server request is suppressed.
     static var isEnabled: Bool {
-        UserDefaults.standard.object(forKey: enabledDefaultsKey) as? Bool ?? true
+        guard isAvailable else { return false }
+        return UserDefaults.standard.object(forKey: enabledDefaultsKey) as? Bool ?? true
     }
+
+    /// ORBITA: the Osaurus Router is a paid cloud service and ORBITA runs
+    /// only on local models (LM Studio, Ollama, MLX on this Mac). The router
+    /// stays off whatever the stored switch says, so no chat, picker entry,
+    /// or credit request can reach router.osaurus.ai.
+    static let isAvailable = false
 
     /// Persist the user's master on/off choice for the Osaurus Router.
     static func setEnabled(_ enabled: Bool) {

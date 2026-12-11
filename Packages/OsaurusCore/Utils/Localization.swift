@@ -5,7 +5,7 @@ import Foundation
 /// instead of the main app bundle. This is required because OsaurusCore ships
 /// its Localizable.xcstrings as a SwiftPM resource via `.process("Resources")`.
 public func L(_ key: String.LocalizationValue, comment: StaticString? = nil) -> String {
-    String(localized: key, bundle: .module, comment: comment)
+    OrbitaBranding.apply(String(localized: key, bundle: .module, comment: comment))
 }
 
 /// Memoized `L` for a plain, non-interpolated string key.
