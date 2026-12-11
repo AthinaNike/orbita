@@ -164,7 +164,7 @@ public final class AgentSetupPromptCoordinator {
         guard readable else {
             ToastManager.shared.infoLocalized(
                 "Folder access",
-                message: "macOS did not allow it. Turn it on for Osaurus in System Settings, under Privacy & Security, Files & Folders."
+                message: "macOS did not allow it. Turn it on for ORBITA in System Settings, under Privacy & Security, Files & Folders."
             )
             return
         }

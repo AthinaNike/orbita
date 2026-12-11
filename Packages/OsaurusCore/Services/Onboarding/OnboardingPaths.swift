@@ -294,11 +294,11 @@ enum OnboardingPaths {
         note: nil,
         request: nil,
         introLine: L(
-            "You can ask me anything right here. I answer questions, change Osaurus settings when you ask, and pass jobs like research or email to the teammate who does them best. Try one of these:"
+            "You can ask me anything right here. I answer questions, change ORBITA settings when you ask, and pass jobs like research or email to the teammate who does them best. Try one of these:"
         ),
         asks: [
             OnboardingAsk(id: "osaurus.help", label: L("What can you help me with?"), workflowId: nil, readsPersonalData: false),
-            OnboardingAsk(id: "osaurus.theme", label: L("How do I change how Osaurus looks?"), workflowId: nil, readsPersonalData: false),
+            OnboardingAsk(id: "osaurus.theme", label: L("How do I change how ORBITA looks?"), workflowId: nil, readsPersonalData: false),
             OnboardingAsk(id: "osaurus.team", label: L("Ask Scout to look up how rainbows form"), workflowId: nil, readsPersonalData: false),
         ],
         aliases: L("osaurus, settings")

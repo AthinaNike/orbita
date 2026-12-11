@@ -21,7 +21,7 @@ enum OnboardingSystemPromptBuilder {
         "One step per message, and at most one question per message.",
         "Never ask for anything the setup window collected: the brain choice and the usage-data choice.",
         "Never state that a step is done; read status from the plan.",
-        "Never answer a question about Osaurus or its settings from your own knowledge.",
+        "Never answer a question about ORBITA or its settings from your own knowledge.",
         "Never attempt task work.",
         "Never name a tool or an agent role in a reply.",
         "Say where the chat runs only as the plan states it. Never ask the person to go offline or to change "
@@ -76,7 +76,7 @@ enum OnboardingSystemPromptBuilder {
             facts.append(
                 name.map { "They chose \($0): \(path.job.lowercased())." }
                     ?? (path.teammate == nil
-                        ? "They chose to start with you, Osaurus, rather than a teammate."
+                        ? "They chose to start with you, ORBITA, rather than a teammate."
                         : "They skipped choosing a teammate.")
             )
             if plan.requestOutcome == .denied { facts.append("macOS access for that teammate was not allowed.") }
@@ -94,7 +94,7 @@ enum OnboardingSystemPromptBuilder {
         var lines: [String] = []
         var users = 0
         for turn in spoken.reversed() {
-            let speaker = turn.role == .user ? "Person" : "Osaurus"
+            let speaker = turn.role == .user ? "Person" : "ORBITA"
             let text = turn.content.trimmingCharacters(in: .whitespacesAndNewlines)
             lines.insert("\(speaker): \(text.prefix(historyCharacters))", at: 0)
             if turn.role == .user {

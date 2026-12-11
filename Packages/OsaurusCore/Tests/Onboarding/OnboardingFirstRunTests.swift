@@ -86,7 +86,7 @@ struct OnboardingOpeningTests {
     func theOpening_greets_saysWhereItRuns_andAsksOneQuestion() {
         let text = OnboardingOpening.text(profile: profile, brain: .local(comfortable: true))
         #expect(
-            text == "Hi, I am Osaurus, your personal AI agent. I am running right here, on this Mac.\n\n"
+            text == "Hi, I am VEGA, your personal AI agent in ORBITA. I am running right here, on this Mac.\n\n"
                 + "Ask me a question or give me a job. I can change Osaurus settings when you ask, and when a job "
                 + "needs your calendar, email, or files, I pass it to a teammate who knows that one thing well. "
                 + "Who do you want to start with?")
@@ -144,7 +144,7 @@ struct OnboardingOpeningTests {
     func theOpening_neverGreetsByName() {
         for brain: OnboardingBrainState in [.local(comfortable: true), .bridged, .provider("Anthropic"), .none] {
             #expect(
-                OnboardingOpening.text(profile: profile, brain: brain).hasPrefix("Hi, I am Osaurus, your personal AI agent. "),
+                OnboardingOpening.text(profile: profile, brain: brain).hasPrefix("Hi, I am VEGA, your personal AI agent in ORBITA. "),
                 "\(brain)")
         }
     }

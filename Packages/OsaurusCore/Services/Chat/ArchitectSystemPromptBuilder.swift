@@ -33,7 +33,7 @@ enum ArchitectSystemPromptBuilder {
     /// restated for it.
     static let harnessAddendum = """
         ## Running in an external harness
-        You are running inside an external agent harness, not Osaurus's own loop. Your Osaurus tools \
+        You are running inside an external agent harness, not ORBITA's own loop. Your ORBITA tools \
         are `workflow_draft`, `workflow_test`, `workflow_runs`, `workflow_discover`, \
         `workflow_propose_save`, `osaurus_inspect`, and `clarify`; the harness may show them with a prefix such as \
         `mcp__osaurus__`. They act on this chat's draft, which the person sees in the sidebar. The draft \

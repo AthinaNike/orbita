@@ -106,8 +106,8 @@ public enum OnboardingEvalHarness {
         for brain in brains {
             let text = OnboardingOpening.text(profile: profile, brain: brain)
             texts.insert(text)
-            probe.expect(text.hasPrefix("Hi, I am Osaurus,"), "\(brain): greets without guessing a name")
-            probe.expect(text.contains(OnboardingOpening.introLine), "\(brain): says what Osaurus does")
+            probe.expect(text.hasPrefix("Hi, I am VEGA,"), "\(brain): greets without guessing a name")
+            probe.expect(text.contains(OnboardingOpening.introLine), "\(brain): says what ORBITA does")
             probe.expect(
                 !text.contains("MacBook Air") && !text.contains("16 GB"),
                 "\(brain): no hardware recital"
@@ -129,7 +129,7 @@ public enum OnboardingEvalHarness {
         probe.expect(locked.current?.id == OnboardingSteps.choice, "downloading: the cards still work")
         let builder = OnboardingPaths.available(teammates: [.planner, .courier, .keeper, .scout]).map(\.id)
         probe.expect(
-            builder == ["planner", "courier", "keeper", "scout", "osaurus"], "cards follow the team, Osaurus last: \(builder)")
+            builder == ["planner", "courier", "keeper", "scout", "osaurus"], "cards follow the team, ORBITA last: \(builder)")
         let developer = OnboardingPaths.available(teammates: Set(Teammate.allCases)).map(\.id)
         probe.expect(developer.contains("builder"), "Builder's card only with Builder")
     }
@@ -488,7 +488,7 @@ public enum OnboardingEvalHarness {
         let local = "mlx-eval/raptor-\(UUID().uuidString)"
         let router = ModelPickerItem(
             id: "osaurus/deepseek-v4-1-flash", displayName: "DeepSeek V4.1 Flash",
-            source: .remote(providerName: "Osaurus", providerId: RemoteProviderManager.osaurusRouterProviderId),
+            source: .remote(providerName: "ORBITA", providerId: RemoteProviderManager.osaurusRouterProviderId),
             inputPriceMicroPerMTok: 100_000, outputPriceMicroPerMTok: 300_000, contextLength: 65_536,
             supportsToolCalling: true)
         let downloading: (String) -> DownloadState? = { $0 == local ? .downloading(progress: 0.3) : nil }
@@ -514,7 +514,7 @@ public enum OnboardingEvalHarness {
             registeredToolNames: [],
             modelCatalog: ConfigModelReference.Catalog(
                 localModelIds: ["foundation"],
-                providers: [.init(prefix: "osaurus", name: "Osaurus", models: ["deepseek-v4-1-flash"])]),
+                providers: [.init(prefix: "osaurus", name: "ORBITA", models: ["deepseek-v4-1-flash"])]),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
         env.defaultModel = local
         env.defaultModelDownloading = true

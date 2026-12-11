@@ -170,7 +170,7 @@ struct OnboardingDinoHelp: View {
             .pointingHandCursor()
             .position(x: stage.dinoX, y: feetY - height / 2)
             .accessibilityElement()
-            .accessibilityLabel(Text("Ask the dino for help", bundle: .module))
+            .accessibilityLabel(Text(verbatim: "Chiedi aiuto a VEGA"))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { stage.toggleHelp(pages()) }
     }

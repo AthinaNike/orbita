@@ -61,7 +61,7 @@ struct OnboardingPanel: Equatable, Sendable {
 
     /// Osaurus itself, as the sidebar shows it: the last row of the team.
     struct Orchestrator: Equatable, Sendable {
-        var name = L("Osaurus")
+        var name = OrbitaBranding.orchestratorName
         var mascotId: String? = Agent.defaultAgentStockAvatar
         var imageURL: URL? = nil
     }
@@ -188,7 +188,7 @@ struct OnboardingPanel: Equatable, Sendable {
             asks = asks.filter { !$0.dependsOnRequest }
             notes.append(
                 path.request == .downloadsFolder
-                    ? L("macOS did not allow it. Turn on Downloads for Osaurus in System Settings, under Privacy & Security, Files & Folders, then try again.")
+                    ? L("macOS did not allow it. Turn on Downloads for ORBITA in System Settings, under Privacy & Security, Files & Folders, then try again.")
                     : L("macOS did not allow it. You can turn it on in System Settings."))
         }
         if !brain.canAnswer {

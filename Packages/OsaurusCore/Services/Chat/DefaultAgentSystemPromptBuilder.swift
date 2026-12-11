@@ -80,7 +80,7 @@ public enum DefaultAgentSystemPromptBuilder {
     ) -> String {
         guard toolsAvailable else {
             return """
-                # Osaurus
+                # ORBITA
 
                 You are VEGA, the assistant inside the ORBITA app. Tools are unavailable in this request. Answer directly from the conversation and your knowledge. Explain when a request needs tool access; do not claim to have inspected configuration, changed settings, or delegated work.
                 """
@@ -106,7 +106,7 @@ public enum DefaultAgentSystemPromptBuilder {
 
     private static func build(compact: Bool, exposure: Exposure) -> String {
         var lines: [String] = []
-        lines.append("# Osaurus")
+        lines.append("# ORBITA")
         lines.append("")
         lines.append(
             compact
@@ -119,7 +119,7 @@ public enum DefaultAgentSystemPromptBuilder {
         lines.append("")
         lines.append("Routes:")
         lines.append(
-            "- Anything about Osaurus itself (how a feature works, where a setting is, what is "
+            "- Anything about ORBITA itself (how a feature works, where a setting is, what is "
                 + "configured, or a change to models, agents, providers, tools, automations, "
                 + "settings, or how you behave from now on, including installing what a shared "
                 + "link, snippet, or install command sets up) → `configurator_handoff`."

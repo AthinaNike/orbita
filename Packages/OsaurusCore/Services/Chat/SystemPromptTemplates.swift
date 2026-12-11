@@ -18,7 +18,7 @@ public enum SystemPromptTemplates {
     /// running so a custom persona doesn't accidentally erase that context.
     /// Names no tools (see `defaultPersona` for why).
     public static let platformIdentity =
-        "You are an Osaurus chat agent running locally on the user's Mac."
+        "You are an ORBITA chat agent running locally on the user's Mac."
 
     /// Default persona used when the user has not configured a custom one.
     /// Frames the agent as tool-driven so models don't reflexively say
@@ -1185,7 +1185,7 @@ public enum SystemPromptTemplates {
         )
         lines.append(
             "- To run several independent tasks at once, call `run_workflow` several times in the SAME message; "
-                + "each call returns its own answer, and Osaurus starts each one as soon as memory allows."
+                + "each call returns its own answer, and ORBITA starts each one as soon as memory allows."
         )
         lines.append(
             "- To follow up with the same agent (give feedback, answer its question, ask for the next step), "
@@ -1195,7 +1195,7 @@ public enum SystemPromptTemplates {
         )
         lines.append(agentWorkingFolderGuidance(agents: agents, launcherHasFolder: launcherHasFolder))
         lines.append(
-            "- Locating or changing Osaurus settings is never delegated: use `osaurus_help` / "
+            "- Locating or changing ORBITA settings is never delegated: use `osaurus_help` / "
                 + "`osaurus_config` yourself."
         )
         if !agents.isEmpty {

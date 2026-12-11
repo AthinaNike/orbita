@@ -20,7 +20,7 @@ enum OnboardingOpening {
     /// Who Osaurus is, where it runs, and what it does, then the step's
     /// question: two short paragraphs, the way a person would say it.
     static func text(profile: MacProfile, brain: OnboardingBrainState) -> String {
-        let hello = [L("Hi, I am Osaurus, your personal AI agent."), whereLine(brain)].joined(separator: " ")
+        let hello = [L("Hi, I am VEGA, your personal AI agent in ORBITA."), whereLine(brain)].joined(separator: " ")
         var next = [introLine]
         switch brain {
         case .none: next.append(OnboardingSteps.BrainStep().fallbackLine)
@@ -32,7 +32,7 @@ enum OnboardingOpening {
 
     /// What Osaurus does, in words anyone can follow.
     static var introLine: String {
-        L("Ask me a question or give me a job. I can change Osaurus settings when you ask, and when a job needs your calendar, email, or files, I pass it to a teammate who knows that one thing well.")
+        L("Ask me a question or give me a job. I can change ORBITA settings when you ask, and when a job needs your calendar, email, or files, I pass it to a teammate who knows that one thing well.")
     }
 
     static func whereLine(_ brain: OnboardingBrainState) -> String {
