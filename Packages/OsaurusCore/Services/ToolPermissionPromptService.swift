@@ -839,6 +839,14 @@ enum ToolPermissionPromptService {
         }
         let commitApproval = pendingRequest(id: id)?.commitApproval
         let commitResolution = pendingRequest(id: id)?.commitResolution
+        if let answered = pendingRequest(id: id), continuations[id] != nil {
+            OrbitaAccessLog.shared.record(
+                requester: answered.agentChoice?.agentName,
+                subject: answered.toolName,
+                outcome: Self.orbitaOutcomeLabel(outcome),
+                granted: outcome != .denied && outcome != .neverAskForAgent
+            )
+        }
         queue.removeAll { $0.id == id }
         if let current = slot, current.id == id {
             tearDown(current)
@@ -856,6 +864,18 @@ enum ToolPermissionPromptService {
             continuation.resume(returning: outcome)
         }
         pump()
+    }
+
+    /// The answer as ORBITA's access log words it.
+    static func orbitaOutcomeLabel(_ outcome: PromptResolution) -> String {
+        switch outcome {
+        case .denied: return "negato"
+        case .allowOnce: return "consentito una volta"
+        case .allowForRun: return "consentito per questo compito"
+        case .alwaysAllow: return "consentito sempre"
+        case .alwaysAllowForAgent: return "consentito sempre a questo agente"
+        case .neverAskForAgent: return "non chiedere più a questo agente"
+        }
     }
 
     /// Publish the caller-owned grant while this resolution still owns the
@@ -985,7 +1005,8 @@ enum ToolPermissionPromptService {
         // measurement leaves transparent slack around the card whose edge
         // shows as a scribbled outline. Track the rendered size instead and
         // keep the window glued to it.
-        let sizedView = view.onGeometryChange(for: CGSize.self, of: \.size) { size in
+        // ORBITA: every request card wears the amber access-request frame.
+        let sizedView = OrbitaAccessRequestFrame { view }.onGeometryChange(for: CGSize.self, of: \.size) { size in
             // The first report arrives during the sizing layout pass, before
             // the panel is registered; stash it so presentation can apply it.
             lastRenderedCardSize = size

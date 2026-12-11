@@ -172,6 +172,12 @@ enum SystemPermissionPanelService {
 
     private static func finish(_ permission: SystemPermission, _ answer: Answer) {
         guard let entry = pending.removeValue(forKey: permission) else { return }
+        OrbitaAccessLog.shared.record(
+            requester: entry.request.requesterName,
+            subject: OrbitaAccessPanel.name(permission),
+            outcome: answer == .granted ? "consentito" : answer == .timedOut ? "nessuna risposta" : "non ora",
+            granted: answer == .granted
+        )
         entry.timeoutTask?.cancel()
         if let observer = entry.activationObserver { NotificationCenter.default.removeObserver(observer) }
         if let id = entry.cardID { ToolPermissionPromptService.dismissAheadCard(id: id) }

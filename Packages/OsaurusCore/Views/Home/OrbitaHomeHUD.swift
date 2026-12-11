@@ -601,6 +601,7 @@ private struct OrbitaAgentTile: View {
 struct OrbitaAccessPanel: View {
     let windowState: ChatWindowState
     @ObservedObject private var permissions = SystemPermissionService.shared
+    @ObservedObject private var log = OrbitaAccessLog.shared
 
     static let shown: [SystemPermission] = [
         .calendar, .reminders, .contacts, .automationMail, .disk, .microphone, .screenRecording,
@@ -631,8 +632,33 @@ struct OrbitaAccessPanel: View {
                                 .foregroundStyle(granted ? OrbitaHUDColor.ok : OrbitaHUDColor.idle)
                         }
                     }
+                    if !log.entries.isEmpty {
+                        Rectangle().fill(OrbitaPalette.line).frame(height: 1).padding(.vertical, 4)
+                        Text(verbatim: "ULTIME RICHIESTE")
+                            .font(OrbitaHUDFont.monoSmall)
+                            .tracking(1.2)
+                            .foregroundStyle(OrbitaPalette.textMuted)
+                        ForEach(log.entries.prefix(5)) { entry in
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(verbatim: "\(Self.time(entry.date)) \(entry.requester) › \(entry.subject)")
+                                    .font(OrbitaHUDFont.monoSmall)
+                                    .foregroundStyle(OrbitaPalette.text)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Text(verbatim: entry.outcome)
+                                    .font(OrbitaHUDFont.monoSmall)
+                                    .foregroundStyle(entry.granted ? OrbitaHUDColor.ok : OrbitaHUDColor.busy)
+                            }
+                        }
+                    }
                 }
             })
+    }
+
+    static func time(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.dateFormat = Calendar.current.isDateInToday(date) ? "HH:mm" : "dd.MM HH:mm"
+        return f.string(from: date)
     }
 
     static func name(_ permission: SystemPermission) -> String {
