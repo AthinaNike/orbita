@@ -3619,6 +3619,39 @@ public enum SettingsSearchIndex {
                 "Folder new chats in the project open in, in place of the agent's own Working Folder. The Orchestrator and each agent have their own."
         ),
         .init(
+            id: "projects.agentInstructions",
+            tab: .projects,
+            title: "Istruzioni degli agenti in questo progetto",
+            keywords: [
+                "agent instructions", "per agent instructions", "project agent prompt", "istruzioni agente",
+                "istruzioni particolari", "local instructions",
+            ],
+            disambiguation:
+                "One box per agent (VEGA and each of your agents): what that agent does in this project, added after its general instructions and the project's shared Instructions. Not the agent's own instructions in Agents."
+        ),
+        .init(
+            id: "projects.archive",
+            tab: .projects,
+            title: "Archivio del progetto",
+            keywords: ["project archive", "archivio", "project folder path", "documents"],
+            disambiguation: "Shows the project's folder path, with Apri nel Finder and the document drop area."
+        ),
+        .init(
+            id: "projects.showInFinder",
+            tab: .projects,
+            title: "Apri nel Finder",
+            keywords: ["show in finder", "open project folder", "reveal folder"],
+            disambiguation: "Reveals the project's folder in Finder."
+        ),
+        .init(
+            id: "projects.addDocument",
+            tab: .projects,
+            title: "Aggiungi un documento a questo progetto",
+            keywords: ["add document", "drop file", "import file", "file document", "aggiungi documento"],
+            disambiguation:
+                "Drop files (or click to pick them) to copy them into the project folder, each into a subfolder by kind: Documenti, Fogli di calcolo, Presentazioni, Immagini, Audio, Video, Archivi, CAD e modelli 3D, Codice e dati, Altro. Never overwrites; a repeated name gets a number."
+        ),
+        .init(
             id: "projects.sharedMemory",
             tab: .projects,
             title: "Shared Memory",

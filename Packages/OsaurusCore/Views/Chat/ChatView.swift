@@ -8315,6 +8315,11 @@ final class ChatSession: ObservableObject {
                         if !instructions.isEmpty {
                             sys += "\n\n## Project: \(project.name)\n\n\(instructions)"
                         }
+                        // ORBITA: this agent's own instructions for this
+                        // project, on top of its general ones.
+                        if let own = project.instructions(forAgent: turnAgentId) {
+                            sys += "\n\n## Your instructions in this project\n\n\(own)"
+                        }
                     }
 
                     // Inject the one-off skill the user selected via slash

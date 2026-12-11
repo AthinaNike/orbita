@@ -33,6 +33,11 @@ public struct Project: Codable, Identifiable, Sendable, Equatable {
     /// bookmark has gone stale (folder moved/deleted), mirroring
     /// `ChatSessionData`.
     public var folderPath: String?
+    /// ORBITA: instructions for one agent inside this project, by agent id
+    /// (`uuidString`). They add to the agent's general instructions and to
+    /// the project's shared `instructions`, and apply only to that agent's
+    /// chats in this project.
+    public var agentInstructions: [String: String]
     public let createdAt: Date
     public var updatedAt: Date
 
@@ -44,6 +49,7 @@ public struct Project: Codable, Identifiable, Sendable, Equatable {
         defaultAgentId: UUID? = nil,
         folderBookmark: Data? = nil,
         folderPath: String? = nil,
+        agentInstructions: [String: String] = [:],
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -54,6 +60,7 @@ public struct Project: Codable, Identifiable, Sendable, Equatable {
         self.defaultAgentId = defaultAgentId
         self.folderBookmark = folderBookmark
         self.folderPath = folderPath
+        self.agentInstructions = agentInstructions
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
@@ -68,13 +75,20 @@ public struct Project: Codable, Identifiable, Sendable, Equatable {
         defaultAgentId = try c.decodeIfPresent(UUID.self, forKey: .defaultAgentId)
         folderBookmark = try c.decodeIfPresent(Data.self, forKey: .folderBookmark)
         folderPath = try c.decodeIfPresent(String.self, forKey: .folderPath)
+        agentInstructions = try c.decodeIfPresent([String: String].self, forKey: .agentInstructions) ?? [:]
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date()
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, instructions, knowledgeCollectionIds, defaultAgentId
-        case folderBookmark, folderPath
+        case folderBookmark, folderPath, agentInstructions
         case createdAt, updatedAt
+    }
+
+    /// The trimmed instructions for `agentId` in this project, or nil.
+    public func instructions(forAgent agentId: UUID) -> String? {
+        let text = agentInstructions[agentId.uuidString]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return text.isEmpty ? nil : text
     }
 }

@@ -153,6 +153,7 @@ private struct ProjectDetailPage: View {
     static let anchorIds: Set<String> = [
         "projects.name", "projects.defaultAgent", "projects.instructions", "projects.knowledge",
         "projects.workingFolder", "projects.sharedMemory", "projects.delete",
+        "projects.agentInstructions", "projects.archive", "projects.showInFinder", "projects.addDocument",
     ]
 
     let projectId: UUID
@@ -179,8 +180,10 @@ private struct ProjectDetailPage: View {
             } content: {
                 generalSection(project)
                 instructionsSection
+                ProjectAgentInstructionsSection(projectId: projectId)
                 knowledgeSection(project)
                 folderSection(project)
+                ProjectArchiveSection(projectId: projectId)
                 memorySection
                 SettingsDestructiveZone {
                     SettingsDestructiveRow(
