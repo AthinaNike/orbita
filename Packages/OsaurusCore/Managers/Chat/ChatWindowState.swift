@@ -9,6 +9,7 @@
 import AppKit
 import Combine
 import Foundation
+import OsaurusRepository
 import SwiftUI
 
 /// Lifecycle of a Mode 2 remote-agent connection, surfaced in chat so the user
@@ -650,7 +651,7 @@ final class ChatWindowState: ObservableObject {
         /// `osaurus://workflows[/<tab>[/<workspace id>]]`,
         /// `osaurus://workflows/workflow/<id>`, or `osaurus://workflows/activity`.
         init?(url: URL) {
-            guard url.scheme == "osaurus", url.host == "workflows" else { return nil }
+            guard OrbitaIdentity.isAppScheme(url.scheme), url.host == "workflows" else { return nil }
             let path = url.pathComponents.filter { $0 != "/" }
             self.init(subTab: (["workflows"] + path).joined(separator: "."))
         }

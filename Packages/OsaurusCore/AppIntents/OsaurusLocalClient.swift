@@ -41,7 +41,7 @@ public final class OsaurusLocalClient: Sendable {
     public static let shared = OsaurusLocalClient()
 
     /// Fallback when neither the live nor persisted configuration yields a port.
-    private static let defaultPort = 1337
+    private static let defaultPort = 1338
 
     private init() {}
 

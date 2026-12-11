@@ -27,7 +27,7 @@ public struct ConfigPlanAction: Equatable, Sendable {
     /// Human identifier of the target ("server", agent name, repo id, ...).
     public var target: String
     public var kind: Kind
-    /// Field-level change lines, e.g. `port: 1337 -> 8080`. Values are
+    /// Field-level change lines, e.g. `port: 1338 -> 8080`. Values are
     /// truncated for display; secrets never appear (the schema has none).
     public var changes: [String]
     /// High-risk markers. A non-empty list forces an explicit user

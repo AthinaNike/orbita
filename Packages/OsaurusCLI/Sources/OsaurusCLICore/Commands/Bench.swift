@@ -512,7 +512,7 @@ public struct BenchCommand: Command {
     // MARK: - Argument parsing
 
     static func parseOptions(_ args: [String]) -> Options? {
-        var options = Options(port: Configuration.resolveConfiguredPort() ?? 1337)
+        var options = Options(port: Configuration.resolveConfiguredPort() ?? 1338)
         var index = 0
         while index < args.count {
             let arg = args[index]

@@ -8,17 +8,21 @@ import Testing
 
 @Suite("Per-Instance Keychain entries")
 struct InstanceKeychainScopeTests {
-    @Test("Default keeps bare service names; other Instances get a suffix")
+    @Test("Default keeps ORBITA service names; other Instances get a suffix")
     func serviceNames() {
         let id = InstanceRegistry.newInstanceId()
         #expect(InstanceKeychainScope.service("com.osaurus.account", instanceId: InstanceRegistry.defaultInstanceId)
-            == "com.osaurus.account")
-        #expect(InstanceKeychainScope.service("com.osaurus.account", instanceId: id) == "com.osaurus.account.space.\(id)")
+            == "it.orbita.account")
+        #expect(InstanceKeychainScope.service("com.osaurus.account", instanceId: id) == "it.orbita.account.space.\(id)")
+        #expect(InstanceKeychainScope.service("ai.osaurus.remote", instanceId: InstanceRegistry.defaultInstanceId)
+            == "it.orbita.remote")
+        #expect(InstanceKeychainScope.service("com.dinoki.osaurus.github", instanceId: InstanceRegistry.defaultInstanceId)
+            == "it.orbita.github")
     }
 
-    @Test("Test processes always run in Default, so wrapper names are unchanged")
+    @Test("Test processes always run in Default, so wrapper names are only namespaced")
     func testProcessUsesDefault() {
-        #expect(InstanceKeychainScope.service(OsaurusKeychainServices.storage) == OsaurusKeychainServices.storage)
+        #expect(InstanceKeychainScope.service(OsaurusKeychainServices.storage) == "it.orbita.storage")
         #expect(InstanceKeychainScope.allowsSharedAndSyncedItems)
     }
 

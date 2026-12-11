@@ -35,7 +35,7 @@ public struct StatusCommand: Command {
             fputs("osaurus status: unknown argument `\(unknown)`\n\n\(usage)\n", stderr)
             exit(EXIT_FAILURE)
         }
-        let port = Configuration.resolveConfiguredPort() ?? 1337
+        let port = Configuration.resolveConfiguredPort() ?? 1338
         let state = await ServerControl.probe(port: port)
         print(describe(state, port: port))
         exit(state == .healthy ? EXIT_SUCCESS : EXIT_FAILURE)

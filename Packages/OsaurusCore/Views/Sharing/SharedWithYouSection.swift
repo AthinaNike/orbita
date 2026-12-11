@@ -42,7 +42,7 @@ struct SharedWithYouSection: View {
         ) {
             if isAdding {
                 HStack(spacing: theme.space.s8) {
-                    SettingsTextField(placeholder: "osaurus://…", text: $link, monospaced: true, onSubmit: add)
+                    SettingsTextField(placeholder: "orbita://…", text: $link, monospaced: true, onSubmit: add)
                     SettingsButton(.primary, "Add", action: add)
                         .disabled(link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }

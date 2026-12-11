@@ -11,6 +11,7 @@
 //
 
 import Foundation
+import OsaurusRepository
 
 enum ChatImportSourceResolver {
     static let maxLinks = 6
@@ -66,7 +67,7 @@ enum ChatImportSourceResolver {
                 bundle.documents.append(
                     counter.next(origin: link.raw, path: index == 0 ? "link payload" : "link payload \(index + 1)", text: payload))
             }
-            if let templateURL = URL(string: link.raw), templateURL.scheme?.lowercased() == "osaurus",
+            if let templateURL = URL(string: link.raw), OrbitaIdentity.isAppScheme(templateURL.scheme),
                 templateURL.host?.lowercased() == TemplateImportRouter.deepLinkHost
             {
                 if TemplateImportRouter.remoteURL(from: templateURL) == nil {
@@ -439,7 +440,7 @@ enum ChatImportLinkScanner {
         let ignored: Set<String> = ["mailto", "tel", "data", "javascript", "file", "about", "localhost", "std"]
         guard !ignored.contains(String(scheme)), lower.contains("?") || lower.contains("/") else { return nil }
         // Custom schemes only matter when they carry a payload to decode.
-        guard !ChatImportDecoding.payloads(in: raw).isEmpty || scheme == "osaurus" else { return nil }
+        guard !ChatImportDecoding.payloads(in: raw).isEmpty || OrbitaIdentity.isAppScheme(String(scheme)) else { return nil }
         return .deepLink
     }
 

@@ -39,18 +39,18 @@ struct InstanceRegistryTests {
         #expect(pending?["spaceId"] as? String == instanceA && pending?["instanceId"] == nil)
     }
 
-    @Test("A Mac with ~/.osaurus-spaces keeps it; others use ~/.osaurus-instances")
+    @Test("ORBITA always uses ~/.orbita-instances, never Osaurus's folders")
     func directoryKeepsLegacyFolder() throws {
         let home = FileManager.default.temporaryDirectory
             .appendingPathComponent("osaurus-home-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: home) }
-        #expect(InstanceRegistry.directory(home: home).lastPathComponent == ".osaurus-instances")
+        #expect(InstanceRegistry.directory(home: home).lastPathComponent == ".orbita-instances")
         try FileManager.default.createDirectory(
             at: home.appendingPathComponent(".osaurus-spaces"),
             withIntermediateDirectories: true
         )
-        #expect(InstanceRegistry.directory(home: home).lastPathComponent == ".osaurus-spaces")
+        #expect(InstanceRegistry.directory(home: home).lastPathComponent == ".orbita-instances")
     }
 
     @Test("Children read the new environment key, then the one older builds set")

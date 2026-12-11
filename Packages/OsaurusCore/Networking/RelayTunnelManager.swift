@@ -222,7 +222,7 @@ public final class RelayTunnelManager: ObservableObject {
     private var reconnectTask: Task<Void, Never>?
     private var receiveTask: Task<Void, Never>?
     private var shouldReconnect = false
-    private var localPort: Int = 1337
+    private var localPort: Int = 1338
     private var authenticatedAgents: Set<String> = []
     /// O(1) lookup from lowercased agent address to agent UUID, built at auth time.
     private var addressToAgentId: [String: UUID] = [:]

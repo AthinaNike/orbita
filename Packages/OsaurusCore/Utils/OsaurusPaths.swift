@@ -19,20 +19,10 @@ public enum OsaurusPaths {
 
     // MARK: - Root Directory
 
-    private static let defaultRoot: URL = {
-        let fm = FileManager.default
-        let newRoot = fm.homeDirectoryForCurrentUser.appendingPathComponent(".osaurus", isDirectory: true)
-        let supportDir = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let oldRoot = supportDir.appendingPathComponent("com.dinoki.osaurus", isDirectory: true)
-
-        _ = migrateLegacyApplicationSupportRootIfNeeded(
-            fileManager: fm,
-            legacyRoot: oldRoot,
-            activeRoot: newRoot
-        )
-
-        return newRoot
-    }()
+    /// ORBITA: `~/.orbita`. Nothing is migrated from Osaurus's `~/.osaurus`
+    /// or its old Application Support folder, so ORBITA never reads or
+    /// copies an installed Osaurus's data.
+    private static let defaultRoot: URL = OrbitaIdentity.defaultDataRoot()
 
     /// Marker written after the legacy Application Support root has been
     /// copied/merged into `~/.osaurus`. The legacy root is intentionally never
@@ -65,7 +55,7 @@ public enum OsaurusPaths {
 
     /// The Default Instance's root (`~/.osaurus`), whichever Instance is active.
     public static func defaultInstanceRoot() -> URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".osaurus", isDirectory: true)
+        OrbitaIdentity.defaultDataRoot()
     }
 
     /// Returns the marker path for a resolved root without triggering another

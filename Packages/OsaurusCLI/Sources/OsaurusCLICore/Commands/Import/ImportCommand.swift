@@ -133,7 +133,7 @@ public struct ImportEnvironment: Sendable {
                 }
                 return ImportCommand.keychainItemExists(ref)
             },
-            port: { Configuration.resolveConfiguredPort() ?? 1337 },
+            port: { Configuration.resolveConfiguredPort() ?? 1338 },
             isAppRunning: { port in
                 // A busy app gets time to answer rather than having the
                 // import queued behind its back.

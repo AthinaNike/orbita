@@ -36,13 +36,14 @@ private final class FakeKeychainBackend: KeychainBackend, @unchecked Sendable {
     func value(service: String, account: String) -> Data? {
         lock.lock()
         defer { lock.unlock() }
-        return store["\(service)\u{0}\(account)"]
+        // ORBITA namespaces every service (`InstanceKeychainScope`).
+        return store["\(InstanceKeychainScope.orbitaService(service))\u{0}\(account)"]
     }
 
     func seed(service: String, account: String, data: Data) {
         lock.lock()
         defer { lock.unlock() }
-        store["\(service)\u{0}\(account)"] = data
+        store["\(InstanceKeychainScope.orbitaService(service))\u{0}\(account)"] = data
     }
 
     func copyMatching(_ query: [String: Any]) -> (status: OSStatus, result: AnyObject?) {

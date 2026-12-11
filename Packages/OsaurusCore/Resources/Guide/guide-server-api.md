@@ -10,10 +10,10 @@ Osaurus runs a local HTTP server so other apps, scripts, and SDKs can use your m
 
 ## Basics
 
-- Default base URL: `http://127.0.0.1:1337`. The port and network exposure are changed only in the Server tab of the Settings UI (the chat assistant cannot change them); changing port/exposure restarts the server.
+- Default base URL: `http://127.0.0.1:1338`. The port and network exposure are changed only in the Server tab of the Settings UI (the chat assistant cannot change them); changing port/exposure restarts the server.
 - List models: `GET /v1/models` — the models exposed in Server → Exposed Models: downloaded local models, connected remote provider models, and `foundation` (Apple's on-device model) when available.
 - Chat: `POST /v1/chat/completions` (SSE streaming with `stream: true`). Also `POST /v1/responses` (Open Responses), Anthropic's `POST /v1/messages`, and Ollama's `/api/chat`.
-- OpenAI SDK: set `base_url="http://127.0.0.1:1337/v1"` and any placeholder key (e.g. `"osaurus"`) on loopback; use a real access key from the Server tab if network exposure is on.
+- OpenAI SDK: set `base_url="http://127.0.0.1:1338/v1"` and any placeholder key (e.g. `"osaurus"`) on loopback; use a real access key from the Server tab if network exposure is on.
 
 ## Requiring a key from this Mac
 

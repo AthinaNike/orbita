@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import OsaurusRepository
 
 @MainActor
 public enum PairingDeepLinkRouter {
@@ -17,7 +18,7 @@ public enum PairingDeepLinkRouter {
     /// can take over.
     @discardableResult
     public static func handle(_ url: URL) -> Bool {
-        guard url.scheme?.lowercased() == "osaurus" else { return false }
+        guard OrbitaIdentity.isAppScheme(url.scheme) else { return false }
 
         do {
             let invite = try AgentInvite.decode(from: url)

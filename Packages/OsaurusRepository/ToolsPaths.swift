@@ -32,8 +32,7 @@ public enum ToolsPaths {
         if let instanceRoot = InstanceRegistry.activeDataRoot() {
             return instanceRoot
         }
-        let fm = FileManager.default
-        return fm.homeDirectoryForCurrentUser.appendingPathComponent(".osaurus", isDirectory: true)
+        return OrbitaIdentity.defaultDataRoot()
     }
 
     /// Tools directory (plugins)

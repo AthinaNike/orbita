@@ -214,7 +214,7 @@ public enum InstallationDiagnostics {
         includeComprehensiveAppSearch: Bool = true
     ) async -> InstallationDiagnosticReport {
         let configuredPort = Configuration.resolveConfiguredPort()
-        let port = requestedPort ?? configuredPort ?? 1337
+        let port = requestedPort ?? configuredPort ?? 1338
         let runningPath = AppControl.runningAppBundlePath()
         let cliPath = URL(fileURLWithPath: CommandLine.arguments.first ?? "")
             .resolvingSymlinksInPath().path

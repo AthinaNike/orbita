@@ -630,7 +630,7 @@ struct PluginConfigView: View {
         let url = OsaurusPaths.serverConfigFile()
         guard let data = try? Data(contentsOf: url),
             let config = try? JSONDecoder().decode(ServerConfiguration.self, from: data)
-        else { return 1337 }
+        else { return 1338 }
         return config.port
     }
 }

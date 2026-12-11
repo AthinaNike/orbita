@@ -18,7 +18,8 @@ public struct Configuration {
     private static func legacyRoot() -> URL {
         let fm = FileManager.default
         let supportDir = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return supportDir.appendingPathComponent("com.dinoki.osaurus", isDirectory: true)
+        // ORBITA: never Osaurus's old folder.
+        return supportDir.appendingPathComponent(OrbitaIdentity.bundleIdentifier, isDirectory: true)
     }
 
     public static func resolveConfiguredPort() -> Int? {
@@ -92,7 +93,7 @@ public struct Configuration {
     static func resolveModelsDirectoryWithSource(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         appDefaults: UserDefaults? = UserDefaults(suiteName: AppIdentity.bundleIdentifier),
-        sharedDefaults: UserDefaults? = UserDefaults(suiteName: "group.com.osaurus.shared"),
+        sharedDefaults: UserDefaults? = UserDefaults(suiteName: OrbitaIdentity.sharedDefaultsSuite),
         home: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> ModelsDirectoryResolution {
         if let raw = environment["OSU_MODELS_DIR"]?

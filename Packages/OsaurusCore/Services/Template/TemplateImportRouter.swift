@@ -20,6 +20,7 @@
 
 import AppKit
 import Foundation
+import OsaurusRepository
 
 /// The registry workflow a template link came from.
 public struct RegistryImportSource: Equatable, Sendable {
@@ -94,7 +95,7 @@ public enum TemplateImportRouter {
     /// The registry template file a `templates-import` link points at, or
     /// nil when the link names anything else.
     static func remoteURL(from link: URL, registry: URL = WorkflowsRegistryAPIClient.defaultBaseURL) -> URL? {
-        guard link.scheme?.lowercased() == "osaurus", link.host?.lowercased() == deepLinkHost,
+        guard OrbitaIdentity.isAppScheme(link.scheme), link.host?.lowercased() == deepLinkHost,
             let raw = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?
                 .first(where: { $0.name.lowercased() == "url" })?.value,
             let url = URL(string: raw),

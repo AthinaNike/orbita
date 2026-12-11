@@ -20,6 +20,7 @@
 //
 
 import Foundation
+import OsaurusRepository
 
 @MainActor
 enum WorkspacesDeepLinkRouter {
@@ -33,7 +34,7 @@ enum WorkspacesDeepLinkRouter {
 
     /// True when `url` is an `osaurus://` link on the current or legacy host.
     nonisolated static func claims(_ url: URL) -> Bool {
-        url.scheme?.lowercased() == "osaurus"
+        OrbitaIdentity.isAppScheme(url.scheme)
             && hosts.contains(url.host?.lowercased() ?? "")
     }
 

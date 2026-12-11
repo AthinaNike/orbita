@@ -9,9 +9,7 @@
 	<key>SentryDSN</key>
 	<string>$(SENTRY_DSN)</string>
 	<key>SUEnableAutomaticChecks</key>
-	<true/>
-	<key>SUFeedURL</key>
-	<string>https://osaurus-ai.github.io/osaurus/appcast-next.xml</string>
+	<false/>
 	<key>SUPublicEDKey</key>
 	<string>HBRBQ8QQOhmvMKnSxQxqb3upTjyirdx0xkHSSRqn7aI=</string>
 	<key>NSAppleEventsUsageDescription</key>
@@ -81,20 +79,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>HuggingFaceDeepLink</string>
+			<string>OrbitaDeepLink</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>huggingface</string>
-			</array>
-		</dict>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLName</key>
-			<string>OsaurusDeepLink</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>osaurus</string>
+				<string>orbita</string>
 			</array>
 		</dict>
 	</array>

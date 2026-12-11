@@ -105,7 +105,7 @@ public struct ServeCommand: Command {
         return info
     }
 
-    static let serveNotification = "com.dinoki.osaurus.control.serve"
+    static let serveNotification = "it.orbita.control.serve"
 
     public static func execute(args: [String]) async {
         let options: Options
@@ -140,7 +140,7 @@ public struct ServeCommand: Command {
         }
 
         let info = serveUserInfo(options)
-        let port = options.port ?? (Configuration.resolveConfiguredPort() ?? 1337)
+        let port = options.port ?? (Configuration.resolveConfiguredPort() ?? 1338)
 
         // Supervise mode: keep the server alive indefinitely. Intended to run
         // under a launchd KeepAlive LaunchAgent so the server (and its in-app

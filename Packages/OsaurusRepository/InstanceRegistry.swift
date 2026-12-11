@@ -130,7 +130,7 @@ public struct OsaurusInstanceRegistryDocument: Codable, Equatable, Sendable {
 
 public enum InstanceRegistry {
     public static let defaultInstanceId = "default"
-    public static let fallbackBundleId = "com.dinoki.osaurus"
+    public static let fallbackBundleId = OrbitaIdentity.bundleIdentifier
     /// Inherited by child processes (plugins, harnesses, the bundled CLI) so
     /// they resolve the same root as the app that spawned them.
     public static let activeInstanceEnvironmentKey = "OSAURUS_INSTANCE_ID"
@@ -154,12 +154,10 @@ public enum InstanceRegistry {
         return directory(home: FileManager.default.homeDirectoryForCurrentUser)
     }
 
-    /// A Mac that made Instances while they were called Spaces keeps using
-    /// `~/.osaurus-spaces/`; nothing is moved.
+    /// ORBITA keeps its Instances in `~/.orbita-instances/` and never reads
+    /// Osaurus's `~/.osaurus-instances/` or `~/.osaurus-spaces/`.
     public static func directory(home: URL, fileManager: FileManager = .default) -> URL {
-        let legacy = home.appendingPathComponent(".osaurus-spaces", isDirectory: true)
-        if fileManager.fileExists(atPath: legacy.path) { return legacy }
-        return home.appendingPathComponent(".osaurus-instances", isDirectory: true)
+        home.appendingPathComponent(OrbitaIdentity.instancesFolderName, isDirectory: true)
     }
 
     public static func registryFile() -> URL {

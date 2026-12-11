@@ -56,7 +56,7 @@ extension CommandLineToolSection {
 
         if tryInstall(cliURL: cliURL, into: usrLocalBin) {
             installSucceeded = true
-            installMessage = "Installed to \(usrLocalBin.appendingPathComponent("osaurus").path)"
+            installMessage = "Installed to \(usrLocalBin.appendingPathComponent(Self.linkName).path)"
             return
         }
 
@@ -70,7 +70,7 @@ extension CommandLineToolSection {
         }
 
         if tryInstall(cliURL: cliURL, into: userLocalBin) {
-            let linkPath = userLocalBin.appendingPathComponent("osaurus").path
+            let linkPath = userLocalBin.appendingPathComponent(Self.linkName).path
             let inPath = isDirInPATH(userLocalBin.path)
             installSucceeded = true
             installMessage =
@@ -144,6 +144,9 @@ extension CommandLineToolSection {
         return nil
     }
 
+    /// ORBITA installs its CLI as `orbita`, never over an Osaurus `osaurus` link.
+    static let linkName = "orbita"
+
     private func tryInstall(cliURL: URL, into dir: URL) -> Bool {
         let fm = FileManager.default
         var isDir: ObjCBool = false
@@ -151,7 +154,7 @@ extension CommandLineToolSection {
             return false
         }
 
-        let linkURL = dir.appendingPathComponent("osaurus")
+        let linkURL = dir.appendingPathComponent(Self.linkName)
 
         // Replace an existing entry only if it is a symlink. `fileExists`
         // follows links, so a link to a moved or deleted app reads as absent;

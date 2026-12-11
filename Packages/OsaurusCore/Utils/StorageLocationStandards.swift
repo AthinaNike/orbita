@@ -186,7 +186,9 @@ public enum StorageLocationStandards {
     // MARK: - Live probe (read-only)
 
     /// Name of the legacy pre-`~/.osaurus` root under Application Support.
-    public static let legacyApplicationSupportFolderName = "com.dinoki.osaurus"
+    /// ORBITA never had one; the name only keeps the read-only probe away
+    /// from Osaurus's folder.
+    public static let legacyApplicationSupportFolderName = OrbitaIdentity.bundleIdentifier
 
     /// Proposed Apple-spec folder name under Application Support. Reported
     /// as a candidate only; nothing is created or moved.

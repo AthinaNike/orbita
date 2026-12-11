@@ -25,12 +25,12 @@ public struct StopCommand: Command {
             fputs("osaurus stop: unknown argument `\(unknown)`\n\n\(usage)\n", stderr)
             exit(EXIT_FAILURE)
         }
-        let port = Configuration.resolveConfiguredPort() ?? 1337
+        let port = Configuration.resolveConfiguredPort() ?? 1338
         if await ServerControl.probe(port: port) == .appNotRunning {
             print("stopped")
             exit(EXIT_SUCCESS)
         }
-        AppControl.postDistributedNotification(name: "com.dinoki.osaurus.control.stop", userInfo: [:])
+        AppControl.postDistributedNotification(name: "it.orbita.control.stop", userInfo: [:])
         let deadline = Date().addingTimeInterval(5.0)
         while Date() < deadline {
             if !(await ServerControl.checkHealth(port: port, timeout: 1.0)) {

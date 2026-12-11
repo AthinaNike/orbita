@@ -25,11 +25,11 @@ struct ConnectionSection: View {
         ) {
             SettingsStepperRow(
                 label: "Listening Port",
-                help: "Most clients default to 1337 (Osaurus) or 11434 (Ollama-compatible).",
+                help: "ORBITA defaults to 1338 (Osaurus uses 1337); Ollama-compatible clients use 11434.",
                 text: $portText,
                 range: 1 ... 65535,
                 step: 1,
-                defaultValue: 1337
+                defaultValue: 1338
             )
             .onChange(of: portText) { _, _ in commitPort() }
 
@@ -72,7 +72,7 @@ struct ConnectionSection: View {
     }
 
     private func syncPortFromDraft() {
-        let desired = draft.network.port.map(String.init) ?? "1337"
+        let desired = draft.network.port.map(String.init) ?? "1338"
         if portText != desired { portText = desired }
     }
 

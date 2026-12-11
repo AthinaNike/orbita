@@ -9,6 +9,7 @@
 //
 
 import Foundation
+import OsaurusRepository
 
 // MARK: - Errors
 
@@ -127,7 +128,7 @@ public struct AgentInvite: Codable, Sendable, Equatable {
         let token = json.base64urlEncoded
 
         var components = URLComponents()
-        components.scheme = "osaurus"
+        components.scheme = OrbitaIdentity.urlScheme
         components.host = addr.lowercased()
         components.queryItems = [URLQueryItem(name: "pair", value: token)]
         guard let url = components.url else {
@@ -138,7 +139,7 @@ public struct AgentInvite: Codable, Sendable, Equatable {
 
     /// Decode an invite from an `osaurus://` deeplink.
     public static func decode(from url: URL) throws -> AgentInvite {
-        guard url.scheme?.lowercased() == "osaurus",
+        guard OrbitaIdentity.isAppScheme(url.scheme),
             let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
             let token = comps.queryItems?.first(where: { $0.name == "pair" })?.value,
             let data = Data(base64urlEncoded: token)

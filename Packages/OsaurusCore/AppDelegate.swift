@@ -2487,19 +2487,19 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
 // MARK: - Distributed Control (Local Only)
 extension AppDelegate {
     fileprivate static let controlToolsReloadNotification = Notification.Name(
-        "com.dinoki.osaurus.control.toolsReload"
+        "it.orbita.control.toolsReload"
     )
     static let controlModelsReloadNotification = Notification.Name(
-        "com.dinoki.osaurus.control.modelsReload"
+        "it.orbita.control.modelsReload"
     )
     fileprivate static let controlServeNotification = Notification.Name(
-        "com.dinoki.osaurus.control.serve"
+        "it.orbita.control.serve"
     )
     fileprivate static let controlStopNotification = Notification.Name(
-        "com.dinoki.osaurus.control.stop"
+        "it.orbita.control.stop"
     )
     fileprivate static let controlShowUINotification = Notification.Name(
-        "com.dinoki.osaurus.control.ui"
+        "it.orbita.control.ui"
     )
 
     private func setupControlNotifications() {
@@ -2703,7 +2703,9 @@ extension AppDelegate {
     fileprivate func handleDeepLink(_ url: URL) {
         let scheme = url.scheme?.lowercased() ?? ""
         switch scheme {
-        case "osaurus":
+        case "orbita", "osaurus":
+            // Only `orbita://` is registered with the system; an `osaurus://`
+            // link reaches ORBITA only when opened from inside it.
             handleOsaurusDeepLink(url)
         case "huggingface":
             handleHuggingFaceDeepLink(url)

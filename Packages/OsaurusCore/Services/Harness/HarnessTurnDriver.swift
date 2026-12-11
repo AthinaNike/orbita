@@ -34,7 +34,7 @@ enum HarnessTurnDriver {
 
         let manager = AgentManager.shared
         let systemPrompt = harnessSystemPrompt(for: agentId)
-        let port = apiPortOverride ?? ServerConfigurationStore.load()?.port ?? 1337
+        let port = apiPortOverride ?? ServerConfigurationStore.load()?.port ?? 1338
         let reachable = await Task.detached { HarnessServerProbe.isListening(port: port) }.value
         let features: ClaudeCodeCLIFeatures =
             runtime.kind == .claudeCode ? await ClaudeCodeCLIFeatures.detect(runtime) : .none

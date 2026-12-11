@@ -19,7 +19,18 @@ enum InstanceKeychainScope {
     }
 
     static func service(_ base: String, instanceId: String) -> String {
-        instanceId == InstanceRegistry.defaultInstanceId ? base : "\(base).space.\(instanceId)"
+        let named = orbitaService(base)
+        return instanceId == InstanceRegistry.defaultInstanceId ? named : "\(named).space.\(instanceId)"
+    }
+
+    /// ORBITA keeps its Keychain items apart from an installed Osaurus:
+    /// `com.osaurus.account` becomes `it.orbita.account`, and so on, so the
+    /// two apps never read, overwrite or sync each other's secrets.
+    static func orbitaService(_ base: String) -> String {
+        for prefix in ["com.dinoki.osaurus.", "com.osaurus.", "ai.osaurus."] where base.hasPrefix(prefix) {
+            return "it.orbita." + base.dropFirst(prefix.count)
+        }
+        return base.hasPrefix("it.orbita.") ? base : "it.orbita." + base
     }
 
     /// Only Default may write synchronizable or shared-group items: a test

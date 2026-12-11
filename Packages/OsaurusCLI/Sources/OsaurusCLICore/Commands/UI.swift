@@ -16,7 +16,7 @@ public struct UICommand: Command {
         Opens the Osaurus menu bar window, launching the app if it is not running.
         """
 
-    static let uiNotification = "com.dinoki.osaurus.control.ui"
+    static let uiNotification = "it.orbita.control.ui"
 
     public static func execute(args: [String]) async {
         if args.contains("--help") || args.contains("-h") {
@@ -27,7 +27,7 @@ public struct UICommand: Command {
             fputs("osaurus ui: unknown argument `\(unknown)`\n\n\(usage)\n", stderr)
             exit(EXIT_FAILURE)
         }
-        let port = Configuration.resolveConfiguredPort() ?? 1337
+        let port = Configuration.resolveConfiguredPort() ?? 1338
         let state = await AppControl.launchAppIfNeeded(port: port)
         if state != .appNotRunning {
             // Already running: the observers are registered, one post is enough.

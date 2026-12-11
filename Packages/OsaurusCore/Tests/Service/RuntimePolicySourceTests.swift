@@ -3018,7 +3018,7 @@ struct RuntimePolicySourceTests {
         #expect(standards.contains("\"legacy_application_support_root_present\""))
         #expect(standards.contains("\"migration_decision_pending\""))
         #expect(standards.contains("\"spec_compliant\""))
-        #expect(standards.contains("legacyApplicationSupportFolderName = \"com.dinoki.osaurus\""))
+        #expect(standards.contains("legacyApplicationSupportFolderName = OrbitaIdentity.bundleIdentifier"))
         #expect(!standards.contains("copyItem"))
         #expect(!standards.contains("moveItem"))
         #expect(!standards.contains("removeItem"))

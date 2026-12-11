@@ -8,9 +8,10 @@
 //
 
 import Foundation
+import OsaurusRepository
 
 public enum AppIdentity {
-    public static let defaultBundleIdentifier = "com.dinoki.osaurus"
+    public static let defaultBundleIdentifier = OrbitaIdentity.bundleIdentifier
 
     /// Bundle id of the companion app, from its `Info.plist`.
     /// `OSAURUS_APP_BUNDLE_ID` overrides it for proof builds.

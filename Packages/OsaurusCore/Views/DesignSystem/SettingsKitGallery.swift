@@ -288,7 +288,7 @@ SettingsStatusHero(
                     title: "Status Hero",
                     icon: "antenna.radiowaves.left.and.right",
                     valueLabel: "Value",
-                    value: "http://192.168.1.10:1337"
+                    value: "http://192.168.1.10:1338"
                 ) {
                     #if OSAURUS_DESIGN_INSPECTOR
                     StatusChip(indicatorPhase.title, tone: indicatorPhase.tone, showsDot: true)
@@ -929,7 +929,7 @@ HStack(spacing: theme.space.s8) {
                 SettingsPickerRow(title: "Menu picker", style: .menu, selection: $picker, options: Self.pickerOptions)
                 SettingsValueRow(
                     title: "Value",
-                    value: "127.0.0.1:1337",
+                    value: "127.0.0.1:1338",
                     monospaced: true,
                     dot: theme.status.success.foreground,
                     copyable: true,
@@ -1600,7 +1600,7 @@ HStack(spacing: theme.space.s8) {
                     title: "Status Hero",
                     icon: "antenna.radiowaves.left.and.right",
                     valueLabel: "Value",
-                    value: "http://192.168.1.10:1337"
+                    value: "http://192.168.1.10:1338"
                 ) {
                     #if OSAURUS_DESIGN_INSPECTOR
                     StatusChip(indicatorPhase.title, tone: indicatorPhase.tone, showsDot: true)

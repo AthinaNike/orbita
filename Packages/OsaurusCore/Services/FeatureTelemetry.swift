@@ -20,6 +20,7 @@
 
 import Aptabase
 import Foundation
+import OsaurusRepository
 
 /// Stable, privacy-reviewed dimensions for a single `message_sent` event.
 ///
@@ -471,7 +472,7 @@ enum FeatureTelemetry {
         let fm = FileManager.default
         var candidates: [URL] = [OsaurusPaths.root()]
         if let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-            candidates.append(support.appendingPathComponent("com.dinoki.osaurus", isDirectory: true))
+            candidates.append(support.appendingPathComponent(OrbitaIdentity.bundleIdentifier, isDirectory: true))
         }
         return candidates.compactMap { url in
             try? url.resourceValues(forKeys: [.creationDateKey]).creationDate

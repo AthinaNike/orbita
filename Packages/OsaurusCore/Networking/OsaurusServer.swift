@@ -46,7 +46,7 @@ public actor OsaurusServer: Sendable {
         public var agentKeyPath: AgentKeyPath?
         public var trustLoopback: Bool
         public init(
-            host: String = "127.0.0.1", port: Int = 1337, agentKeyPath: AgentKeyPath? = nil,
+            host: String = "127.0.0.1", port: Int = 1338, agentKeyPath: AgentKeyPath? = nil,
             trustLoopback: Bool = true
         ) {
             self.host = host
@@ -70,7 +70,7 @@ public actor OsaurusServer: Sendable {
     /// The port the server is actually bound to, or nil when stopped.
     /// Meaningful for callers that bind port 0 (ephemeral) — the eval
     /// harness does this so an in-process contract suite can never
-    /// collide with a user's running Osaurus on 1337.
+    /// collide with a running Osaurus (1337) or ORBITA (1338).
     public func boundPort() -> Int? {
         channel?.localAddress?.port
     }

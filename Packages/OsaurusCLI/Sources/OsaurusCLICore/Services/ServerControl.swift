@@ -68,7 +68,7 @@ public struct ServerControl {
     /// Exits the process with failure when the server does not come up.
     @MainActor
     public static func ensureServerReadyOrExit() async -> Int {
-        let port = Configuration.resolveConfiguredPort() ?? 1337
+        let port = Configuration.resolveConfiguredPort() ?? 1338
         let state = await AppControl.launchAppIfNeeded(port: port)
         switch state {
         case .healthy:

@@ -77,9 +77,15 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
     @Published var updateAvailable: Bool = false
     @Published var availableVersion: String? = nil
 
+    /// ORBITA: no automatic updates. Sparkle is never started, so nothing
+    /// asks osaurus.ai (or its feeds) for an Osaurus build to install over
+    /// this app.
+    static let isDisabled = true
+
     @Published var channel: UpdateChannel {
         didSet {
             guard channel != oldValue else { return }
+            guard !Self.isDisabled else { return }
             channel.store(in: .standard)
             updaterController.updater.resetUpdateCycle()
             NSLog("Sparkle: update channel changed to %@", channel.rawValue)
@@ -99,6 +105,7 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
     /// checks. wait briefly for the in-flight session to settle so the
     /// click reliably surfaces the Sparkle dialog on the first try
     func checkForUpdates() {
+        guard !Self.isDisabled else { return }
         let updater = updaterController.updater
         if updater.canCheckForUpdates {
             updaterController.checkForUpdates(nil)
@@ -119,6 +126,7 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
 
     /// Silently checks for updates in the background without showing UI
     func checkForUpdatesInBackground() {
+        guard !Self.isDisabled else { return }
         updaterController.updater.checkForUpdatesInBackground()
     }
 

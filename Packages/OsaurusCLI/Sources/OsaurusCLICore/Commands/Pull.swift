@@ -179,7 +179,7 @@ public struct PullCommand: Command {
                 (attributes[.size] as? NSNumber)?.int64Value == file.size
             else { return false }
         }
-        postNotification("com.dinoki.osaurus.control.modelsReload", [:])
+        postNotification("it.orbita.control.modelsReload", [:])
         return true
     }
 
@@ -191,7 +191,7 @@ public struct PullCommand: Command {
         for modelId: String,
         environment: [String: String] = ProcessInfo.processInfo.environment,
         appDefaults: UserDefaults? = UserDefaults(suiteName: AppIdentity.bundleIdentifier),
-        sharedDefaults: UserDefaults? = UserDefaults(suiteName: "group.com.osaurus.shared"),
+        sharedDefaults: UserDefaults? = UserDefaults(suiteName: OrbitaIdentity.sharedDefaultsSuite),
         home: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> URL? {
         let base = Configuration.resolveModelsDirectoryWithSource(

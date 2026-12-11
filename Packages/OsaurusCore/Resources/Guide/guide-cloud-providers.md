@@ -25,7 +25,7 @@ Osaurus can use cloud or peer inference providers alongside local models. Your c
 - The chat model picker groups each provider's discovered models under the provider name.
 - Anthropic models list the thinking efforts, context window, and lifecycle that Anthropic's Models API reports for each model. Deprecated models are labelled "Deprecated". When thinking is available, Osaurus requests summarized thinking, so the reasoning panel shows a summary. Picking an effort sends that level; picking Off turns thinking off on models that allow it. Whether a model offers Off comes from what Anthropic's Models API reports for it, so a model that can't turn thinking off has no Off option.
 - OpenAI reasoning models (API key and ChatGPT sign-in) always request reasoning summaries, so the reasoning panel fills even at the model's default effort.
-- Local apps pointed at Osaurus's API (`http://127.0.0.1:1337/v1/chat/completions`) can use remote models through the same endpoint — Osaurus routes by model id (e.g. `anthropic/claude-...`).
+- Local apps pointed at Osaurus's API (`http://127.0.0.1:1338/v1/chat/completions`) can use remote models through the same endpoint — Osaurus routes by model id (e.g. `anthropic/claude-...`).
 
 ## Local servers as providers
 

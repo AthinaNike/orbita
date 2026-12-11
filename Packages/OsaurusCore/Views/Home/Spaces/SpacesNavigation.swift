@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import OsaurusRepository
 
 enum SpacesNavigation {
     /// `board`, or Home when it names a Space that is gone.
@@ -18,7 +19,7 @@ enum SpacesNavigation {
 
     /// The board a link opens; nil when it is not a Spaces link.
     static func board(from url: URL) -> SpaceBoard? {
-        guard url.scheme?.lowercased() == "osaurus" else { return nil }
+        guard OrbitaIdentity.isAppScheme(url.scheme) else { return nil }
         switch url.host?.lowercased() {
         case "home":
             return .home
@@ -32,8 +33,8 @@ enum SpacesNavigation {
 
     static func url(for board: SpaceBoard) -> URL {
         switch board {
-        case .home: URL(string: "osaurus://home")!
-        case .space(let id): URL(string: "osaurus://spaces/\(id.uuidString.lowercased())")!
+        case .home: URL(string: "orbita://home")!
+        case .space(let id): URL(string: "orbita://spaces/\(id.uuidString.lowercased())")!
         }
     }
 }

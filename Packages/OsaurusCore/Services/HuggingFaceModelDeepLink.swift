@@ -24,6 +24,7 @@
 //
 
 import Foundation
+import OsaurusRepository
 
 public struct HuggingFaceModelDeepLink: Equatable, Sendable {
     /// Scheme of the original Osaurus link (`huggingface://?model=…`).
@@ -63,6 +64,6 @@ public struct HuggingFaceModelDeepLink: Equatable, Sendable {
     public static func matches(_ url: URL) -> Bool {
         let scheme = url.scheme?.lowercased()
         if scheme == legacyScheme { return true }
-        return scheme == "osaurus" && url.host?.lowercased() == osaurusHost
+        return OrbitaIdentity.isAppScheme(scheme) && url.host?.lowercased() == osaurusHost
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import OsaurusRepository
 
 enum OsaurusRouter {
     static let productionBaseURL = URL(string: "https://router.osaurus.ai")!
@@ -449,7 +450,7 @@ struct OsaurusRouterAnnouncement: Codable, Identifiable, Equatable, Sendable {
         var resolvedURL: URL? {
             guard let url = URL(string: url), let scheme = url.scheme?.lowercased() else { return nil }
             if isExternalURL { return scheme == "https" ? url : nil }
-            if isDeepLink { return scheme == "osaurus" ? url : nil }
+            if isDeepLink { return OrbitaIdentity.isAppScheme(scheme) ? url : nil }
             return nil
         }
     }

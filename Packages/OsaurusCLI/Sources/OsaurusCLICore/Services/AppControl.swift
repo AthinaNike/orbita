@@ -26,7 +26,7 @@ public struct AppControl {
     @MainActor
     @discardableResult
     public static func launchAppIfNeeded(
-        port: Int = Configuration.resolveConfiguredPort() ?? 1337
+        port: Int = Configuration.resolveConfiguredPort() ?? 1338
     ) async -> ServerState {
         let state = await ServerControl.probe(port: port)
         guard state == .appNotRunning else { return state }

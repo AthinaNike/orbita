@@ -275,7 +275,7 @@ public struct ServerConfiguration: Codable, Equatable, Sendable {
     /// Default configuration
     public static var `default`: ServerConfiguration {
         ServerConfiguration(
-            port: 1337,
+            port: 1338,
             exposeToNetwork: false,
             startAtLogin: false,
             hideDockIcon: false,

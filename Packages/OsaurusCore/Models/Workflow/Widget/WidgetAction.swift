@@ -10,6 +10,7 @@
 //
 
 import Foundation
+import OsaurusRepository
 
 public enum WidgetAction: Equatable, Sendable {
     case openURL(URL)
@@ -55,7 +56,7 @@ public enum WidgetAction: Equatable, Sendable {
         let target = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !target.isEmpty else { return nil }
         if let url = httpsURL(target) { return .openURL(url) }
-        if let url = URL(string: target), url.scheme?.lowercased() == "osaurus" {
+        if let url = URL(string: target), OrbitaIdentity.isAppScheme(url.scheme) {
             guard let host = url.host?.lowercased(), routeHosts.contains(host) else { return nil }
             return .openRoute(url)
         }

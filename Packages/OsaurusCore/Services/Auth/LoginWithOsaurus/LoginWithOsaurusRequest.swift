@@ -15,6 +15,7 @@
 //
 
 import Foundation
+import OsaurusRepository
 
 // MARK: - Errors
 
@@ -177,7 +178,7 @@ public struct LoginWithOsaurusRequest: Equatable, Sendable {
     /// True for `osaurus://auth/authorize`, whether or not it is well formed,
     /// so a malformed login link never falls through to another router.
     public static func claims(_ url: URL) -> Bool {
-        url.scheme?.lowercased() == "osaurus" && url.host?.lowercased() == deepLinkHost
+        OrbitaIdentity.isAppScheme(url.scheme) && url.host?.lowercased() == deepLinkHost
     }
 
     public static func parse(

@@ -188,7 +188,9 @@ public final class OnboardingService: ObservableObject {
         let root = OsaurusPaths.root()
         let fm = FileManager.default
         let supportDir = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let legacyRoot = supportDir.appendingPathComponent("com.dinoki.osaurus", isDirectory: true)
+        // ORBITA: never Osaurus's `com.dinoki.osaurus` folder, so a reset
+        // here can't delete an installed Osaurus's data.
+        let legacyRoot = supportDir.appendingPathComponent(OrbitaIdentity.bundleIdentifier, isDirectory: true)
         let inDefaultInstance = InstanceRegistry.isDefaultActive
 
         let wipeFailures = await Task.detached(priority: .userInitiated) { () -> [WipeFailure] in

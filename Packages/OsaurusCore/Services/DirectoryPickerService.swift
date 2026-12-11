@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OsaurusRepository
 import SwiftUI
 
 /// Service for managing user-selected directory access with security-scoped bookmarks
@@ -133,7 +134,7 @@ public final class DirectoryPickerService: ObservableObject {
     private convenience init() {
         self.init(
             defaults: .standard,
-            sharedDefaults: UserDefaults(suiteName: "group.com.osaurus.shared"),
+            sharedDefaults: UserDefaults(suiteName: OrbitaIdentity.sharedDefaultsSuite),
             publishBookmarkCache: { url in
                 if let url { Self.updateCache(with: url) } else { Self.invalidateCache() }
             },
