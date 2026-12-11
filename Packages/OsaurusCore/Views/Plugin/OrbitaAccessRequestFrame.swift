@@ -10,6 +10,8 @@
 import SwiftUI
 
 struct OrbitaAccessRequestFrame<Content: View>: View {
+    /// Nome dell'agente che chiede l'accesso (VEGA se chiede l'orchestratore).
+    var agentName: String = "VEGA"
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
@@ -25,7 +27,7 @@ struct OrbitaAccessRequestFrame<Content: View>: View {
                     .font(.system(size: 12, weight: .bold, design: .monospaced))
                     .tracking(1.8)
                 Spacer(minLength: 8)
-                Text(verbatim: "ORBITA · VEGA")
+                Text(verbatim: "ORBITA · \(agentName.uppercased())")
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .opacity(0.75)
             }
