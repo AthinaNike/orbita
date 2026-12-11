@@ -95,7 +95,7 @@ final class ClassicUpgradeState: ObservableObject {
         }
         diskWarning = nil
         RaptorUpgrade.markPending()
-        ModelManager.shared.downloadModel(raptor, route: .onboardingProxy)
+        ModelManager.shared.downloadModel(raptor)
         startedRaptorDownload = true
         return true
     }

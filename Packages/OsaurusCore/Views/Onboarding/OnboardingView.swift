@@ -41,9 +41,11 @@ final class OnboardingPointer: ObservableObject {
 // MARK: - Onboarding View
 
 public struct OnboardingView: View {
-    @Environment(\.theme) private var inheritedTheme
     @Environment(\.isEnabled) private var inspectionEnabled
-    private var theme: any ThemeProtocol { inheritedTheme.catalogFamily(55, enabled: inspectionEnabled) }
+    /// ORBITA: the first-run window is always the dark space look,
+    /// whatever the app's light or dark setting.
+    private static let spaceTheme: any ThemeProtocol = CustomizableTheme(config: .darkDefault)
+    private var theme: any ThemeProtocol { Self.spaceTheme.catalogFamily(55, enabled: inspectionEnabled) }
     let onComplete: () -> Void
 
     @State private var currentStep: OnboardingStep
@@ -210,6 +212,7 @@ public struct OnboardingView: View {
         }
 
         }.environment(\.theme, theme)
+        .preferredColorScheme(.dark)
 }
 
     // MARK: - Step content dispatch
@@ -233,9 +236,6 @@ public struct OnboardingView: View {
                     // it unchecked keeps telemetry undecided — still buffering,
                     // still nothing sent — and `finishOnboarding` records the
                     // decline at the end.
-                    if welcomeState.shareUsageData {
-                        TelemetryService.shared.setEnabled(true)
-                    }
                     continueToBrainSetup()
                 }
             )
@@ -267,7 +267,7 @@ public struct OnboardingView: View {
         case .welcome: return .welcome
         case .configureAI:
             switch configureAIState.screen {
-            case .home: return .paths
+            case .home, .localApps: return .paths
             case .local: return .localModel
             case .keys, .byok, .claudeCode: return .ownAccount
             }
@@ -356,7 +356,6 @@ public struct OnboardingView: View {
             if !OsaurusIdentity.exists() {
                 _ = try? await OsaurusIdentity.setup()
             }
-            await RemoteProviderManager.shared.connectOsaurusRouterIfPossible()
         }
     }
 
@@ -439,8 +438,9 @@ public struct OnboardingView: View {
 
     /// Leaving now with no brain chosen starts on Osaurus Cloud, the same
     /// as its card. A re-run that already has a model keeps it.
+    /// ORBITA has no Osaurus Cloud: skipping never picks it.
     private var skipStartsOnCloud: Bool {
-        configureAIState.selectedBrainSource == nil
+        false && configureAIState.selectedBrainSource == nil
             && (OnboardingService.shared.isFreshInstall
                 || AgentManager.shared.effectiveModel(for: Agent.defaultId) == nil)
     }

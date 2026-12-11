@@ -41,8 +41,8 @@ final class OnboardingStage: ObservableObject {
         self.scene = scene
         greetingLines =
             classicUpgrade
-            ? [L("Welcome back."), L("Meet Osaurus 1.0.")]
-            : [scene.greeting, L("Meet Osaurus.")]
+            ? [L("Welcome back."), L("Meet ORBITA.")]
+            : [scene.greeting, L("Meet ORBITA.")]
     }
 
     var greetingText: String { greetingLines.joined(separator: " ") }

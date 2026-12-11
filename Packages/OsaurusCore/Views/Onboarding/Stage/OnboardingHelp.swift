@@ -43,17 +43,16 @@ enum OnboardingHelp {
         switch topic {
         case .welcome:
             return [
-                L("Hi. Click me any time you want to know more. Osaurus is an AI assistant for your Mac: ask it anything, or have it handle jobs like your schedule and email."),
+                L("Hi. Click me any time you want to know more. ORBITA is an AI assistant for your Mac: ask it anything, or have it handle jobs like your schedule and email."),
                 L("Your chats, files, and keys can stay right here on this Mac. There's no account to make."),
-                L("The usage data switch is up to you. It sends anonymous counts, like which setup steps people finish. Never your chats, prompts, files, or keys."),
-                L("Press Get started and I'll help you choose how Osaurus thinks."),
+                L("Press Get started and I'll help you choose how ORBITA thinks."),
             ] + skip
         case .paths:
             return [
-                L("To think, Osaurus needs a model: the AI brain that reads your messages and writes the replies."),
+                L("To think, ORBITA needs a model: the AI brain that reads your messages and writes the replies."),
                 L("A model can run right here on your Mac, or on a computer in the cloud. You chat the same way either way."),
                 localLine(pick),
-                L("In the cloud you can start right away with nothing to download. Osaurus Cloud comes with free credit, or you can use an AI account you already pay for."),
+                L("Already using LM Studio or Ollama? ORBITA can use the models you have there. Or connect an AI account you already pay for."),
                 notSureLine(pick),
             ] + skip
         case .localModel:
@@ -72,7 +71,7 @@ enum OnboardingHelp {
             return pages
         case .ownAccount:
             return [
-                L("Already pay for an AI service like ChatGPT, Claude, Gemini, or Grok? Osaurus can use it instead of downloading a model."),
+                L("Already pay for an AI service like ChatGPT, Claude, Gemini, or Grok? ORBITA can use it instead of downloading a model."),
                 L("Some let you sign in with your account. Others need an API key: a long secret code you copy from the provider's website."),
                 L("Your key is stored in this Mac's Keychain, and your messages go to the provider you connect."),
             ]

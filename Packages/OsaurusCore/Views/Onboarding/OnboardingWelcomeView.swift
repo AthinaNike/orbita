@@ -25,7 +25,8 @@ final class WelcomeState: ObservableObject {
     /// `TelemetryService.setEnabled(true)` to flush the buffered funnel and
     /// send everything that follows live; switching it off leaves telemetry
     /// undecided so `finishOnboarding` finalizes a decline.
-    @Published var shareUsageData: Bool = true
+    /// ORBITA sends no usage data; there is no switch for it.
+    @Published var shareUsageData: Bool = false
 }
 
 // MARK: - Chapter view
@@ -46,7 +47,7 @@ struct HelloChapterView: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: theme.space.s0) {
             Text(
-                "Osaurus is an AI assistant for your Mac. Ask it anything, or have it handle jobs like your schedule and email. Your chats and files can stay private on this Mac, with no account needed.",
+                "ORBITA is your AI assistant on this Mac. Ask it anything, or have it handle jobs like your schedule and email. Your chats and files stay on this Mac, with no account and no data sent anywhere.",
                 bundle: .module
             )
             .font(OnboardingTypography.subtitle)
@@ -63,19 +64,6 @@ struct HelloChapterView: View {
                 action: onGetStarted
             )
 
-            Spacer().frame(height: theme.space.s12)
-
-            legalNotice
-
-            Divider()
-                .overlay(OnboardingPalette.fill10)
-                .padding(.vertical, theme.space.s16)
-
-            OnboardingSwitchRow(
-                isOn: $state.shareUsageData,
-                title: "Share anonymous usage data",
-                caption: "Optional. Helps improve Osaurus. Never includes your chats, prompts, files, or keys."
-            )
         }
         .padding(theme.space.s24)
         .frame(width: OnboardingLayout.helloCardWidth, alignment: .leading)

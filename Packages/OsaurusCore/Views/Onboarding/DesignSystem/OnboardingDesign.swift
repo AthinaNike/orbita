@@ -20,18 +20,18 @@ enum OnboardingPalette {
     private static var theme: any ThemeProtocol { ThemeManager.shared.currentTheme }
 
     /// The theme's primary ink at `strength`, for fills and rules on glass.
+    /// ORBITA: the first-run window is always dark space, so inks are light.
     private static func ink(_ strength: Double) -> Color {
-        let primary = theme.text.primary
-        return primary.opacity(strength)
+        OrbitaPalette.text.opacity(strength)
     }
 
-    static var windowBackground: Color { theme.surface.canvas }
+    static var windowBackground: Color { OrbitaPalette.space }
 
     // Labels
-    static var labelPrimary: Color { theme.text.primary }
-    static var labelSecondary: Color { theme.text.secondary }
+    static var labelPrimary: Color { OrbitaPalette.text }
+    static var labelSecondary: Color { OrbitaPalette.textMuted }
     /// Hero titles and model names.
-    static var labelWhite: Color { theme.text.primary }
+    static var labelWhite: Color { OrbitaPalette.text }
 
     // Translucent fills
     static var fill10: Color { ink(0.10) }
@@ -42,16 +42,16 @@ enum OnboardingPalette {
 
     // Accents
     /// Links and the checkbox.
-    static var accentBlue: Color { theme.text.link }
+    static var accentBlue: Color { OrbitaPalette.cyanSoft }
     /// The "Recommended" model badge.
-    static var accentCyan: Color { theme.status.info.foreground }
+    static var accentCyan: Color { OrbitaPalette.cyan }
 
     // Primary button
-    static var vibrantFill: Color { theme.action.primary.default.background }
-    static var vibrantLabel: Color { theme.action.primary.default.foreground }
+    static var vibrantFill: Color { OrbitaPalette.cyan }
+    static var vibrantLabel: Color { OrbitaPalette.space }
 
     /// Dialog surface for the connect / model dialogs.
-    static var dialogSurface: Color { theme.surface.overlay }
+    static var dialogSurface: Color { OrbitaPalette.panel }
 
     /// The dim behind dialogs.
     static func scrim(_ strength: Double) -> Color {
@@ -67,15 +67,13 @@ enum OnboardingPalette {
     // Brand constants
 
     /// Selection green `#68d735` (specialty card border, verified check).
-    static let dinoGreen = BrandPalette.dinoGreen
+    static let dinoGreen = OrbitaPalette.cyan
     /// Dino green for text. `#68d735` is 1.2–1.7:1 on light glass, so light
     /// mode sets copy in a deep green `#24650f` (4.5:1 or better on the
     /// green washes and the dialog surface).
-    static var dinoGreenText: Color {
-        theme.isDark ? dinoGreen : BrandPalette.dinoGreenDeep
-    }
+    static var dinoGreenText: Color { OrbitaPalette.cyan }
     /// The local-model card's gradient tint, fading to clear.
-    static let createGradientGreen = BrandPalette.dinoGreenGlow
+    static let createGradientGreen = OrbitaPalette.cyan.opacity(0.22)
     /// Glyphs on the link-colored checkbox.
     static let onAccent = FixedPalette.onMedia
     static let bubbleFill = BrandPalette.bubblePaper

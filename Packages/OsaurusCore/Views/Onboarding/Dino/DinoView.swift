@@ -24,23 +24,9 @@ struct DinoView: View {
     static let renderScale: CGFloat = 4
 
     var body: some View {
-        ZStack {
-            switch director.phase {
-            case .ready:
-                RiveUIViewRepresentable(rive: director.rive)
-                    .paused(director.isPaused || !isOnScreen)
-                    .frameRate(frameRate)
-                    .frame(width: size * Self.renderScale, height: size * Self.renderScale)
-                    .transition(.opacity)
-            case .failed:
-                Image("osaurus-brain", bundle: .module)
-                    .resizable()
-                    .scaledToFit()
-                    .scaleEffect(x: director.facingLeft ? -1 : 1)
-            case .loading:
-                Color.clear
-            }
-        }
+        // ORBITA: the orbit mark stands where Osaurus drew its dinosaur.
+        // The director still runs, so the stage's beats keep their timing.
+        OrbitaOrbView(size: size * 0.8)
         .frame(width: size, height: size)
         .background(DinoWindowVisibility { isOnScreen = $0 })
         .allowsHitTesting(false)

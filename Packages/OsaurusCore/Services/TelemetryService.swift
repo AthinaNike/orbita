@@ -147,6 +147,9 @@ public final class TelemetryService {
     /// first and passes them in, so the ordering is explicit at the call
     /// site instead of hidden behind a default read here.
     public func configure(launchProps: [String: Value] = [:]) {
+        // ORBITA sends no usage analytics: the SDK is never started, so
+        // every `track` call is a no-op and no consent prompt appears.
+        return
         guard !started else { return }
         guard let appKey = Self.resolveAppKey() else { return }
 

@@ -14,7 +14,8 @@ struct OnboardingBackdropHost: View {
     @ObservedObject var pointer: OnboardingPointer
 
     var body: some View {
-        OnboardingBackdrop(scene: stage.scene, focus: stage.focus, pointer: pointer.location)
+        // ORBITA: deep space in place of Osaurus's landscapes.
+        OrbitaSpaceBackdrop(pulled: stage.focus == .pulled, pointer: pointer.location)
     }
 }
 

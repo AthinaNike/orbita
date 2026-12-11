@@ -36,6 +36,8 @@ import SwiftUI
 enum ConfigureScreen: Hashable {
     case home
     case local
+    /// ORBITA: a model already running in LM Studio or Ollama on this Mac.
+    case localApps
     case keys
     case byok
     case claudeCode
@@ -489,7 +491,7 @@ final class ConfigureAIState: ObservableObject {
         // has no HF token yet, and anonymous throttling here is a measured
         // onboarding drop-off driver. Any proxy failure silently falls back
         // to the plain anonymous HF path.
-        ModelManager.shared.downloadModel(model, route: .onboardingProxy)
+        ModelManager.shared.downloadModel(model)
     }
 
     /// Drops a pending `downloadAlert` that belongs to the current selection.
@@ -509,6 +511,22 @@ final class ConfigureAIState: ObservableObject {
     func showLocal() {
         substateDirection = .forward
         screen = .local
+    }
+
+    /// Home → LM Studio / Ollama (forward slide).
+    func showLocalApps() {
+        substateDirection = .forward
+        screen = .localApps
+    }
+
+    /// LM Studio's local server: the custom OpenAI-compatible form, already
+    /// filled in with LM Studio's default address (no key needed).
+    func enterLMStudio() {
+        clearAPICredentials()
+        customEndpointURL = "http://localhost:1234/v1"
+        customForm.name = "LM Studio"
+        apiSubstate = .customForm
+        connectDialog = .apiKey
     }
 
     /// Home → the provider chips (forward slide).
@@ -841,6 +859,7 @@ struct ConfigureAIStepView: View {
         switch state.screen {
         case .home: return "home"
         case .local: return "local"
+        case .localApps: return "local-apps"
         case .keys: return "keys"
         case .byok: return "provider-\(state.currentAPIProvider?.rawValue ?? "none")"
         case .claudeCode: return "claude-code"
@@ -863,6 +882,8 @@ struct ConfigureAIStepView: View {
             ConfigureAIPathsPanel(state: state, onComplete: onComplete)
         case .local:
             ConfigureAILocalPanel(state: state, onComplete: onComplete)
+        case .localApps:
+            ConfigureAILocalAppsPanel(state: state)
         case .keys:
             ConfigureAIKeysPanel(state: state)
         case .byok:
@@ -930,6 +951,7 @@ private struct ConfigureAILeftColumn: View {
         switch state.screen {
         case .home: return "What matters most to you?"
         case .local: return "A private model that runs on your Mac"
+        case .localApps: return "Use LM Studio or Ollama"
         case .keys, .byok: return "Use an AI account you already have"
         case .claudeCode: return "Use your Claude Code account"
         }
@@ -940,11 +962,13 @@ private struct ConfigureAILeftColumn: View {
         case .home:
             return L("Pick one to get started. You can change it any time in Settings.")
         case .local:
-            return L("Picked to run smoothly on your Mac, so Osaurus can work privately, even offline.")
+            return L("Picked to run smoothly on your Mac, so ORBITA can work privately, even offline.")
+        case .localApps:
+            return L("Open LM Studio or Ollama, load a model and start its local server. ORBITA connects to it on this Mac, and you pick the model from there.")
         case .keys, .byok:
             return L("Connect the AI provider you already use. Your key is stored on this Mac.")
         case .claudeCode:
-            return L("Osaurus delegates sign-in and requests to Anthropic's Claude Code CLI. Credentials stay with the CLI; model requests run in the cloud.")
+            return L("ORBITA delegates sign-in and requests to Anthropic's Claude Code CLI. Credentials stay with the CLI; model requests run in the cloud.")
         }
     }
 
@@ -956,7 +980,7 @@ private struct ConfigureAILeftColumn: View {
     private var cta: some View {
         if state.isAPISuccess {
             OnboardingPillButton(
-                title: "Continue to Osaurus",
+                title: "Continue to ORBITA",
                 style: .primary,
                 size: .large,
                 trailingSymbol: "arrow.right",
@@ -965,7 +989,7 @@ private struct ConfigureAILeftColumn: View {
             )
         } else if state.continuesDuringDownload {
             OnboardingPillButton(
-                title: "Continue to Osaurus",
+                title: "Continue to ORBITA",
                 style: .primary,
                 size: .large,
                 trailingSymbol: "arrow.right",
@@ -1001,12 +1025,12 @@ private struct ConfigureAIPathsPanel: View {
             .onboardingEntrance(2)
 
             OnboardingPathCard(
-                symbol: "bolt.fill",
-                title: "Start chatting right away",
-                caption: "Osaurus Cloud. Nothing to download, with free credit to start.",
+                symbol: "server.rack",
+                title: "Use LM Studio or Ollama",
+                caption: "Already have models there? Start its server and pick the model from LM Studio or Ollama. Free and offline.",
                 status: nil
             ) {
-                state.chooseOsaurusAndContinue(onComplete: onComplete)
+                state.showLocalApps()
             }
             .onboardingEntrance(3)
 
@@ -1322,6 +1346,74 @@ private struct ConfigureAIKeysPanel: View {
                 .transition(.scale(scale: 0.85).combined(with: .opacity))
                 .onboardingEntrance(3 + Self.featuredPresets.count)
             }
+        }
+    }
+}
+
+// MARK: - LM Studio / Ollama panel
+
+/// ORBITA: connect a model already served by LM Studio or Ollama on this Mac.
+private struct ConfigureAILocalAppsPanel: View {
+    @Environment(\.theme) private var theme
+    @ObservedObject var state: ConfigureAIState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: theme.space.s0) {
+            ConfigureAIBackRow { state.popToHome() }
+
+            Spacer().frame(height: theme.space.s16)
+
+            Text("How it works", bundle: .module)
+                .font(OnboardingTypography.chapter)
+                .foregroundColor(OnboardingPalette.labelPrimary)
+
+            Spacer().frame(height: theme.space.s8)
+
+            VStack(alignment: .leading, spacing: theme.space.s8) {
+                step(1, "Open LM Studio or Ollama and download a model there.")
+                step(2, "Start the local server: in LM Studio, Developer → Start Server; Ollama runs it on its own.")
+                step(3, "Choose the app below. ORBITA connects to it and lists its models.")
+            }
+
+            Spacer().frame(height: theme.space.s16)
+
+            ChipFlowLayout(spacing: theme.space.s8, lineSpacing: theme.space.s8) {
+                OnboardingProviderChip(
+                    logo: {
+                        Image(systemName: "cube.transparent")
+                            .glyphSize(.footnote, weight: .semibold)
+                            .foregroundColor(OnboardingPalette.labelPrimary)
+                    },
+                    label: "LM Studio"
+                ) {
+                    state.enterLMStudio()
+                }
+                .onboardingEntrance(1)
+
+                OnboardingProviderChip(
+                    logo: { OnboardingProviderLogo(preset: .ollama, size: 16) },
+                    label: "Ollama"
+                ) {
+                    state.enterProvider(.ollama)
+                }
+                .onboardingEntrance(2)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(theme.space.s24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: theme.space.s8) {
+            Text(verbatim: "\(number)")
+                .font(OnboardingTypography.chapter)
+                .foregroundColor(OnboardingPalette.accentCyan)
+            Text(text, bundle: .module)
+                .font(OnboardingTypography.subtitle)
+                .foregroundColor(OnboardingPalette.labelSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

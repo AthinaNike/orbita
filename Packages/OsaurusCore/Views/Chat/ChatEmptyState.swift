@@ -641,7 +641,7 @@ private func restartDownload(forModelId modelId: String) {
         ModelManager.shared.availableModels.first { $0.id == modelId }
         ?? ModelManager.shared.suggestedModels.first { $0.id == modelId }
     guard let model else { return }
-    ModelManager.shared.downloadModel(model, route: .onboardingProxy)
+    ModelManager.shared.downloadModel(model)
 }
 
 /// Default agent avatar for setup/no-models states, where there is no active
