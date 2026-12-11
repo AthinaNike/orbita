@@ -248,6 +248,12 @@
             "state" : "translated",
             "value" : "Couldn't reach the ORBITA store. Try again."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere lo store. Riprova."
+          }
         }
       }
     },
@@ -810,6 +816,12 @@
             "state" : "translated",
             "value" : "No model is set up yet, so ORBITA can't draft with you."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è ancora configurato nessun modello, quindi ORBITA non può scrivere con te."
+          }
         }
       }
     },
@@ -855,6 +867,18 @@
             "value" : "Osaurus-Speicher"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA Memory"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memoria di ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -878,12 +902,6 @@
             "state" : "translated",
             "value" : "ORBITA 記憶"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA Memory"
-          }
         }
       }
     },
@@ -894,6 +912,12 @@
             "state" : "translated",
             "value" : "ORBITA adds these as you talk, or add them yourself."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA li aggiunge mentre parli, oppure aggiungili tu."
+          }
         }
       }
     },
@@ -903,6 +927,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA is still naming it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA le sta ancora dando un nome."
           }
         }
       }
@@ -1038,6 +1068,12 @@
             "state" : "translated",
             "value" : "Say what the agent should do in your own words. ORBITA asks only what it needs and fills in the agent's card beside the chat: its name, instructions, tools and model."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di' con parole tue cosa deve fare l'agente. ORBITA chiede solo ciò che serve e compila la scheda dell'agente accanto alla chat: nome, istruzioni, strumenti e modello."
+          }
         }
       }
     },
@@ -1050,6 +1086,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Set up your ORBITA ID on your Mac to publish."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura la tua identità sul Mac per pubblicare."
           }
         }
       }
@@ -1106,7 +1148,12 @@
     },
     "This workflow's file changed outside Osaurus. Review it in setup on your Mac first." : {
       "localizations" : {
-
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file di questo workflow è stato modificato fuori da ORBITA. Rivedilo prima nella configurazione sul tuo Mac."
+          }
+        }
       }
     },
     "Transparent backgrounds always save as PNG." : {
@@ -1174,6 +1221,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your Mac couldn't use your ORBITA ID. Open ORBITA on your Mac and try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo Mac non ha potuto usare la tua identità. Apri ORBITA sul Mac e riprova."
           }
         }
       }
@@ -1465,6 +1518,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign-in badges show what ORBITA has actually observed, never guessed from cookies."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I badge di accesso mostrano ciò che ORBITA ha effettivamente osservato, mai dedotto dai cookie."
           }
         }
       }
@@ -2644,6 +2703,18 @@
             "value" : "Erlaube ORBITA unter Systemeinstellungen → Datenschutz & Sicherheit → Automation, Mail zu steuern."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow ORBITA to control Mail in System Settings → Privacy & Security → Automation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti a ORBITA di controllare Mail in Impostazioni di Sistema → Privacy e sicurezza → Automazione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -2661,12 +2732,6 @@
             "state" : "needs_review",
             "value" : "在“系统设置”→“隐私与安全性”→“自动化”中允许 ORBITA 控制“邮件”。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow ORBITA to control Mail in System Settings → Privacy & Security → Automation."
-          }
         }
       }
     },
@@ -2676,6 +2741,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Erlaube ORBITA unter „Verbinden“ bei den macOS-Berechtigungen, Nachrichten zu steuern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow ORBITA to control Messages under macOS permissions in Connect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti a ORBITA di controllare Messaggi nei permessi di macOS in Collega."
           }
         },
         "ko" : {
@@ -2694,12 +2771,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在“连接”的 macOS 权限中允许 ORBITA 控制“信息”。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow ORBITA to control Messages under macOS permissions in Connect."
           }
         }
       }
@@ -2740,6 +2811,18 @@
             "value" : "Eine andere App empfängt bereits die Nachrichten dieses Bots, daher kann ORBITA es nicht. Trenne die andere App und klicke dann auf „Verbindung testen“."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another app is already receiving this bot's messages, so ORBITA can't. Disconnect the other app, then press Test Connection."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un'altra app sta già ricevendo i messaggi di questo bot, quindi ORBITA non può. Scollega l'altra app, poi premi Prova connessione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -2756,12 +2839,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "另一个应用已在接收此机器人的消息，因此 ORBITA 无法接收。请断开该应用，然后点按“测试连接”。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Another app is already receiving this bot's messages, so ORBITA can't. Disconnect the other app, then press Test Connection."
           }
         }
       }
@@ -3152,6 +3229,18 @@
             "value" : "Kanäle funktionieren, solange ORBITA geöffnet ist"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Channels work while ORBITA is open"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I canali funzionano finché ORBITA è aperta"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -3168,12 +3257,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "频道仅在 ORBITA 打开时工作"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Channels work while ORBITA is open"
           }
         }
       }
@@ -4176,6 +4259,18 @@
             "value" : "Gib ORBITA unter „Verbinden“ bei den macOS-Berechtigungen Festplattenvollzugriff."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give ORBITA Full Disk Access under macOS permissions in Connect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai a ORBITA l'accesso completo al disco nei permessi di macOS in Collega."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -4192,12 +4287,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在“连接”的 macOS 权限中授予 ORBITA 完全磁盘访问权限。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Give ORBITA Full Disk Access under macOS permissions in Connect."
           }
         }
       }
@@ -5261,6 +5350,18 @@
             "value" : "Nachrichten werden nur empfangen, solange ORBITA läuft und dieser Mac wach ist. Aktiviere „Bei Anmeldung starten“, damit Kanäle nach einem Neustart wieder laufen."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages are received only while ORBITA is running and this Mac is awake. Turn on Start at Login so channels come back after a restart."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I messaggi vengono ricevuti solo mentre ORBITA è in esecuzione e il Mac è attivo. Attiva Avvia al login così i canali tornano dopo un riavvio."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -5277,12 +5378,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "只有在 ORBITA 运行且此 Mac 处于唤醒状态时才会接收消息。打开“登录时启动”，重启后频道会自动恢复。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Messages are received only while ORBITA is running and this Mac is awake. Turn on Start at Login so channels come back after a restart."
           }
         }
       }
@@ -5692,6 +5787,18 @@
             "value" : "Öffne die Mail-App; ORBITA prüft E-Mails nur, während sie geöffnet ist."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Mail app; ORBITA checks mail only while it is open."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri l'app Mail: ORBITA controlla la posta solo mentre è aperta."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -5709,12 +5816,6 @@
             "state" : "needs_review",
             "value" : "请打开“邮件”应用；ORBITA 仅在其打开时检查邮件。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the Mail app; ORBITA checks mail only while it is open."
-          }
         }
       }
     },
@@ -5724,6 +5825,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ORBITA kann den Workspace %@ nicht verwenden. Installiere die App in diesem Workspace erneut und klicke dann auf „Verbindung testen“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA can't use the workspace %@. Install the app in that workspace again, then press Test Connection."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non può usare lo spazio di lavoro %@. Installa di nuovo l'app in quello spazio di lavoro, poi premi Prova connessione."
           }
         },
         "ko" : {
@@ -5743,12 +5856,6 @@
             "state" : "needs_review",
             "value" : "ORBITA 无法使用工作区 %@。请在该工作区重新安装应用，然后点按“测试连接”。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA can't use the workspace %@. Install the app in that workspace again, then press Test Connection."
-          }
         }
       }
     },
@@ -5758,6 +5865,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA braucht ein Modell, um Antworten zu schreiben. Wähle eines aus, um loszulegen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA needs a model to write its answers. Choose one to get started."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ha bisogno di un modello per scrivere le risposte. Scegline uno per iniziare."
           }
         },
         "ko" : {
@@ -5782,12 +5901,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 需要一個模型來寫回答。選一個即可開始。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA needs a model to write its answers. Choose one to get started."
           }
         }
       }
@@ -5840,6 +5953,18 @@
             "value" : "ORBITA empfängt nicht mehr. Prüfe die Details unter „Verbinden“ und klicke dann auf „Verbindung testen“."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA stopped listening. Check the details in Connect, then press Test Connection."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ha smesso di ascoltare. Controlla i dettagli in Collega, poi premi Prova connessione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -5856,12 +5981,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ORBITA 已停止接收。请在“连接”中查看详情，然后点按“测试连接”。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA stopped listening. Check the details in Connect, then press Test Connection."
           }
         }
       }
@@ -5970,6 +6089,18 @@
             "value" : "Füge unter „Verbinden“ das App-Level-Token ein, damit ORBITA Nachrichten empfangen kann."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the App-Level Token in Connect so ORBITA can receive messages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla il token a livello di app in Collega così ORBITA può ricevere i messaggi."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -5986,12 +6117,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在“连接”中粘贴 App-Level Token，以便 ORBITA 接收消息。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paste the App-Level Token in Connect so ORBITA can receive messages."
           }
         }
       }
@@ -6162,6 +6287,12 @@
             "value" : "Wähle deinen Dino"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli la tua mascotte"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -6236,6 +6367,18 @@
             "value" : "Klicke auf „Verbindung testen“, damit ORBITA prüfen kann, ob der Bot empfangen kann."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press Test Connection so ORBITA can check that the bot is free to receive."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premi Prova connessione così ORBITA può verificare che il bot sia libero di ricevere."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -6253,12 +6396,6 @@
             "state" : "needs_review",
             "value" : "点按“测试连接”，让 ORBITA 检查机器人能否接收消息。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Press Test Connection so ORBITA can check that the bot is free to receive."
-          }
         }
       }
     },
@@ -6268,6 +6405,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Klicke auf „Verbindung testen“, damit ORBITA deinen Workspace finden kann."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press Test Connection so ORBITA can find your workspace."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premi Prova connessione così ORBITA può trovare il tuo spazio di lavoro."
           }
         },
         "ko" : {
@@ -6286,12 +6435,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "点按“测试连接”，让 ORBITA 找到你的工作区。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Press Test Connection so ORBITA can find your workspace."
           }
         }
       }
@@ -7295,6 +7438,18 @@
             "value" : "Das waren alle Lektionen. Jetzt kennst du dich in ORBITA aus."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's every lesson. You know your way around ORBITA now."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono finite le lezioni. Ora sai come muoverti in ORBITA."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7317,12 +7472,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有課程都學完了。現在你已經熟悉 ORBITA 了。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That's every lesson. You know your way around ORBITA now."
           }
         }
       }
@@ -7447,6 +7596,18 @@
             "value" : "Die Antwort blieb in ORBITA, weil „Antworten“ der Regel nicht auf „Automatisch“ steht. Ändere es unter „Routing“, um Antworten zurückzusenden."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reply stayed in ORBITA because the rule's Replies is not set to Automatically. Change it in Routing to post replies back."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta è rimasta in ORBITA perché Risposte della regola non è impostato su Automaticamente. Cambialo in Instradamento per rispondere sul canale."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -7463,12 +7624,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "回复留在了 ORBITA 中，因为规则的“回复”未设为“自动”。在“路由”中更改后即可把回复发回去。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The reply stayed in ORBITA because the rule's Replies is not set to Automatically. Change it in Routing to post replies back."
           }
         }
       }
@@ -8788,6 +8943,18 @@
             "value" : "Deine Nachrichten werden auf diesem Mac verschlossen und lassen sich nur in einem versiegelten Computer öffnen, auf dem dieses Modell läuft. Weder ORBITA noch der Cloud-Anbieter können sie lesen. Nach jeder Antwort prüft ORBITA den Nachweis, dass sie von diesem versiegelten Computer stammt."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your messages are encrypted on this Mac and processed securely by this model. Neither ORBITA nor the model provider can read them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi messaggi sono cifrati su questo Mac ed elaborati in modo sicuro da questo modello. Né ORBITA né il fornitore del modello possono leggerli."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -8810,12 +8977,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "你的訊息會在這台 Mac 上加密鎖定，只有執行此模型的密封電腦內部才能開啟。ORBITA 和雲端服務供應商都無法讀取。每次回覆後，ORBITA 都會核驗它確實來自那台密封電腦。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your messages are encrypted on this Mac and processed securely by this model. Neither ORBITA nor the model provider can read them."
           }
         }
       }
@@ -9344,6 +9505,18 @@
             "value" : "Mein Jahr mit ORBITA"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My year in ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mio anno in ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9366,12 +9539,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我的 ORBITA 年度回顧"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "My year in ORBITA"
           }
         }
       }
@@ -9520,6 +9687,18 @@
             "value" : "ORBITA Wrapped"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA Wrapped"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA Wrapped"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9542,12 +9721,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 年度回顧"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA Wrapped"
           }
         }
       }
@@ -10410,6 +10583,18 @@
             "value" : "Dein Jahr mit ORBITA"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your year in ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo anno in ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10432,12 +10617,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你在 ORBITA 的一年"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your year in ORBITA"
           }
         }
       }
@@ -12446,6 +12625,18 @@
             "value" : "Models shared from another Mac running ORBITA"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Models shared from another Mac running ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli condivisi da un altro Mac con ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -12467,12 +12658,6 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Models shared from another Mac running ORBITA"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
             "value" : "Models shared from another Mac running ORBITA"
           }
         }
@@ -12699,6 +12884,18 @@
             "value" : "ORBITA öffnen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12715,12 +12912,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开 ORBITA"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open ORBITA"
           }
         }
       }
@@ -12823,6 +13014,18 @@
             "value" : "ORBITA, %lld warten auf dich"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA, %lld waiting on you"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA, %lld in attesa di te"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12839,12 +13042,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA，%lld 项等你处理"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA, %lld waiting on you"
           }
         }
       }
@@ -13127,6 +13324,18 @@
             "value" : "ORBITA beenden"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esci da ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13143,12 +13352,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出 ORBITA"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit ORBITA"
           }
         }
       }
@@ -16555,6 +16758,18 @@
             "value" : "ORBITA verwendet %@"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA is using %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA sta usando %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16578,12 +16793,6 @@
             "state" : "translated",
             "value" : "ORBITA 正在使用 %@"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA is using %@"
-          }
         }
       }
     },
@@ -16593,6 +16802,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA verwendet deinen Computer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA is using your computer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA sta usando il tuo computer"
           }
         },
         "ko" : {
@@ -16617,12 +16838,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 正在使用你的電腦"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA is using your computer"
           }
         }
       }
@@ -16919,6 +17134,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Some features were paused after repeated crashes. They come back on their own once ORBITA is running normally."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcune funzioni sono state messe in pausa dopo ripetuti arresti anomali. Tornano da sole quando ORBITA funziona di nuovo normalmente."
           }
         },
         "ko" : {
@@ -17624,6 +17845,12 @@
             "state" : "translated",
             "value" : "You cannot change ORBITA's configuration; describe the change the user should make instead."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non puoi modificare la configurazione di ORBITA; descrivi invece la modifica che l'utente dovrebbe fare."
+          }
         }
       }
     },
@@ -18155,6 +18382,12 @@
             "state" : "translated",
             "value" : "No problem. ORBITA won't read your calendar. You can allow it later in System Settings."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun problema. ORBITA non leggerà il tuo calendario. Potrai consentirlo più tardi in Impostazioni di Sistema."
+          }
         }
       }
     },
@@ -18167,6 +18400,12 @@
             "state" : "translated",
             "value" : "No problem. ORBITA won't read your Downloads folder. You can allow it later in System Settings."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun problema. ORBITA non leggerà la tua cartella Download. Potrai consentirlo più tardi in Impostazioni di Sistema."
+          }
         }
       }
     },
@@ -18178,6 +18417,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No problem. ORBITA won't read your mail. You can allow it later in System Settings."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun problema. ORBITA non leggerà la tua posta. Potrai consentirlo più tardi in Impostazioni di Sistema."
           }
         }
       }
@@ -19173,6 +19418,12 @@
             "state" : "translated",
             "value" : "Find more in the ORBITA Store"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova altro nello store"
+          }
         }
       }
     },
@@ -19676,6 +19927,18 @@
             "value" : "Füge Osaurus-Credits hinzu und versuche es dann erneut."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add ORBITA credits, then retry."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi crediti, poi riprova."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19698,12 +19961,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請添加 ORBITA 積分，然後重試。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add ORBITA credits, then retry."
           }
         }
       }
@@ -20219,7 +20476,12 @@
     },
     "Osaurus Classic" : {
       "localizations" : {
-
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA Classic"
+          }
+        }
       }
     },
     "Osaurus Sync" : {
@@ -22550,6 +22812,18 @@
             "value" : "Jedes Teammitglied kümmert sich um einen Teil deines Macs, etwa Kalender, Mail oder Dateien. Frag ORBITA einfach, und es gibt die Aufgabe an das richtige weiter."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each teammate handles one part of your Mac, like your calendar, Mail, or files. Ask ORBITA anything and it passes the job to the right one."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni agente si occupa di una parte del tuo Mac, come calendario, Mail o file. Chiedi qualsiasi cosa a VEGA e passerà il lavoro a quello giusto."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22572,12 +22846,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "每位隊友負責 Mac 的一部分，比如日曆、郵件或檔案。向 ORBITA 提出任何請求，它都會把任務交給合適的隊友。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each teammate handles one part of your Mac, like your calendar, Mail, or files. Ask ORBITA anything and it passes the job to the right one."
           }
         }
       }
@@ -22815,6 +23083,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finish the other work, or let ORBITA swap local models for helpers."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina l'altro lavoro, oppure lascia che ORBITA scambi i modelli locali con quelli degli assistenti."
           }
         }
       }
@@ -23376,6 +23650,18 @@
             "value" : "Das ist ORBITA 1.0."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meet ORBITA 1.0."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ecco ORBITA."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23398,12 +23684,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "認識一下 ORBITA 1.0。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meet ORBITA 1.0."
           }
         }
       }
@@ -23756,6 +24036,12 @@
             "state" : "translated",
             "value" : "ORBITA quit unexpectedly while a local model was working."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA si è chiusa inaspettatamente mentre lavorava un modello locale."
+          }
         }
       }
     },
@@ -23768,6 +24054,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raptor 0.7 ist das neueste lokale Modell für Osaurus-Agenten. Es lädt im Hintergrund, und Agenten mit einem älteren Raptor wechseln dazu, sobald es fertig ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raptor 0.7 is the newest local model built for ORBITA agents. It downloads in the background, and agents still on an older Raptor switch to it when it's done."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raptor 0.7 è il modello locale più recente pensato per gli agenti di ORBITA. Si scarica in background e gli agenti ancora su un Raptor più vecchio passano a questo al termine."
           }
         },
         "ko" : {
@@ -23792,12 +24090,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Raptor 0.7 是專為 ORBITA 代理打造的最新本機模型。它會在背景下載，完成後仍在使用舊版 Raptor 的代理會切換到它。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raptor 0.7 is the newest local model built for ORBITA agents. It downloads in the background, and agents still on an older Raptor switch to it when it's done."
           }
         }
       }
@@ -23853,6 +24145,18 @@
             "value" : "Entfernt %@ an Kokoro-Modellen, Stimmen und Wörterbüchern für alle Sprachen. ORBITA lädt die aktuelle Sprache beim nächsten Sprechen erneut herunter."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes %@ of Kokoro models, voices, and dictionaries for every language. ORBITA downloads the current language again the next time it speaks."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove %@ di modelli, voci e dizionari Kokoro per ogni lingua. ORBITA scarica di nuovo la lingua corrente la prossima volta che parla."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23876,12 +24180,6 @@
             "state" : "translated",
             "value" : "移除所有語言的 Kokoro 模型、聲音和詞典，共 %@。ORBITA 下次朗讀時會重新下載目前語言。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removes %@ of Kokoro models, voices, and dictionaries for every language. ORBITA downloads the current language again the next time it speaks."
-          }
         }
       }
     },
@@ -23891,6 +24189,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entfernt das PocketTTS-Modell (%@). ORBITA lädt es beim nächsten Sprechen erneut herunter."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes the %@ PocketTTS model. ORBITA downloads it again the next time it speaks."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove il modello PocketTTS da %@. ORBITA lo scarica di nuovo la prossima volta che parla."
           }
         },
         "ko" : {
@@ -23915,12 +24225,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除 PocketTTS 模型（%@）。ORBITA 下次朗讀時會重新下載。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removes the %@ PocketTTS model. ORBITA downloads it again the next time it speaks."
           }
         }
       }
@@ -23973,6 +24277,18 @@
             "value" : "Das neueste lokale Modell für Osaurus-Agenten. Agenten mit einem älteren Raptor wechseln dazu, sobald es geladen ist."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The newest local model built for ORBITA agents. Agents on an older Raptor move to it once it's downloaded."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il modello locale più recente pensato per gli agenti di ORBITA. Gli agenti con un Raptor più vecchio passano a questo una volta scaricato."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23995,12 +24311,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "專為 ORBITA 代理打造的最新本機模型。使用舊版 Raptor 的代理會在下載完成後切換到它。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The newest local model built for ORBITA agents. Agents on an older Raptor move to it once it's downloaded."
           }
         }
       }
@@ -24907,6 +25217,18 @@
             "value" : "Osaurus-Werkzeuge verwenden"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use ORBITA Tools"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa gli strumenti di ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24929,12 +25251,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 ORBITA 工具"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use ORBITA Tools"
           }
         }
       }
@@ -29712,6 +30028,12 @@
             "state" : "translated",
             "value" : "%@ did this. It looks after your calendar and reminders, and ORBITA hands it jobs like this one."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo ha fatto %@. Si occupa del tuo calendario e dei tuoi promemoria e VEGA gli affida lavori come questo."
+          }
         }
       }
     },
@@ -29724,6 +30046,12 @@
             "state" : "translated",
             "value" : "%@ did this. It looks after your email, and ORBITA hands it jobs like this one."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo ha fatto %@. Si occupa della tua posta e VEGA gli affida lavori come questo."
+          }
         }
       }
     },
@@ -29733,6 +30061,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ did this. It looks after your files and notes, and ORBITA hands it jobs like this one."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo ha fatto %@. Si occupa dei tuoi file e delle tue note e VEGA gli affida lavori come questo."
           }
         }
       }
@@ -29746,6 +30080,12 @@
             "state" : "translated",
             "value" : "%@ did this. It looks things up on the web, and ORBITA hands it jobs like this one."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo ha fatto %@. Cerca informazioni sul web e VEGA gli affida lavori come questo."
+          }
         }
       }
     },
@@ -29757,6 +30097,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ did this. It works on code in a project folder, and ORBITA hands it jobs like this one."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo ha fatto %@. Lavora sul codice in una cartella di progetto e VEGA gli affida lavori come questo."
           }
         }
       }
@@ -31728,6 +32074,12 @@
             "state" : "translated",
             "value" : "%@ is set by ORBITA and can't be overridden."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è impostato da ORBITA e non può essere sovrascritto."
+          }
         }
       }
     },
@@ -32318,6 +32670,12 @@
             "value" : "%@ needs a newer ORBITA to run workflows for you."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha bisogno di una versione più recente di ORBITA per eseguire workflow al posto tuo."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32732,6 +33090,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ on Osaurus Cloud · switches to local automatically"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nel cloud · passa automaticamente al locale"
           }
         },
         "ko" : {
@@ -33329,6 +33693,12 @@
             "state" : "translated",
             "value" : "%@ runs a version of ORBITA that can't sync with this one. Update both to the latest version."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ usa una versione di ORBITA che non può sincronizzarsi con questa. Aggiorna entrambe all'ultima versione."
+          }
         }
       }
     },
@@ -33373,6 +33743,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ runs on an external harness, which this feature can't drive. Chat with the agent in ORBITA instead."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ funziona su un ambiente esterno che questa funzione non può controllare. Chatta invece con l'agente in ORBITA."
           }
         }
       }
@@ -35154,7 +35530,12 @@
       "comment" : "A greeting, based on the time of day.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
-
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Benvenuto in ORBITA."
+          }
+        }
       }
     },
     "%@. You can change it or turn it off anytime." : {
@@ -35491,6 +35872,18 @@
             "value" : "ORBITA von %@"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'s ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'ORBITA di %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35513,12 +35906,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的 ORBITA"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@'s ORBITA"
           }
         }
       }
@@ -37679,6 +38066,18 @@
             "value" : "%lld konnten nicht kopiert werden. ORBITA versucht es beim nächsten Start erneut."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld couldn't be copied. ORBITA tries again next launch."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile copiare %lld. ORBITA riproverà al prossimo avvio."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37701,12 +38100,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 個未能複製。ORBITA 會在下次啟動時重試。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld couldn't be copied. ORBITA tries again next launch."
           }
         }
       }
@@ -49021,6 +49414,18 @@
             "value" : "Ein Nachrichtenteil war größer, als ORBITA liest."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A message part was larger than ORBITA reads."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una parte del messaggio era più grande di quanto ORBITA possa leggere."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -49043,12 +49448,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "郵件的某個部分超出了 ORBITA 的讀取上限。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A message part was larger than ORBITA reads."
           }
         }
       }
@@ -50031,6 +50430,18 @@
             "value" : "A screenshot would help here, but this agent uses a cloud model. ORBITA masks sensitive text on-device first, then sends the redacted image. Screenshots need Screen Recording permission."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A screenshot would help here, but this agent uses a cloud model. ORBITA masks sensitive text on-device first, then sends the redacted image. Screenshots need Screen Recording permission."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui sarebbe utile uno screenshot, ma questo agente usa un modello cloud. ORBITA oscura prima sul dispositivo il testo sensibile, poi invia l'immagine censurata. Gli screenshot richiedono il permesso di Registrazione schermo."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50053,12 +50464,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此時截圖會更有幫助，但本代理使用的是雲端模型。ORBITA 會在設備端先對敏感文本進行脫敏處理，再將打碼後的圖片發送出去。截圖需要開啓屏幕錄製權限。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A screenshot would help here, but this agent uses a cloud model. ORBITA masks sensitive text on-device first, then sends the redacted image. Screenshots need Screen Recording permission."
           }
         }
       }
@@ -50914,6 +51319,12 @@
             "value" : "Eine Einblendung und das Posteingang-Badge in Osaurus."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una notifica e il badge della Posta in arrivo dentro ORBITA."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51587,6 +51998,18 @@
             "value" : "Über ORBITA"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informazioni su ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51609,12 +52032,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關於 ORBITA"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About ORBITA"
           }
         }
       }
@@ -61313,6 +61730,18 @@
             "value" : "Standardmäßig alle deaktiviert. Einzeln aktivieren – ORBITA schwärzt Treffer und blockiert Sendungen, die sie preisgeben."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All disabled by default. Enable individually — ORBITA will redact matches and block sends that leak them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto disattivato per impostazione predefinita. Attiva singolarmente: ORBITA oscurerà le corrispondenze e bloccherà gli invii che le lasciano trapelare."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -61335,12 +61764,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "默認全部禁用。可逐項啓用——ORBITA 會對匹配項進行脫敏，並阻止泄露這些內容的發送。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All disabled by default. Enable individually — ORBITA will redact matches and block sends that leak them."
           }
         }
       }
@@ -63067,6 +63490,18 @@
             "value" : "Osaurus-Konfigurationsänderungen erlauben"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow ORBITA configuration changes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti modifiche alla configurazione di ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -63089,12 +63524,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許變更 ORBITA 設定"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow ORBITA configuration changes"
           }
         }
       }
@@ -64868,6 +65297,12 @@
             "state" : "translated",
             "value" : "Allows ORBITA to control other applications using AppleScript and Apple Events."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consente a ORBITA di controllare altre applicazioni tramite AppleScript e Apple Events."
+          }
         }
       }
     },
@@ -64877,6 +65312,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allows ORBITA to control the Maps app via Apple Events."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consente a ORBITA di controllare l'app Mappe tramite Apple Events."
           }
         }
       }
@@ -64888,6 +65329,12 @@
             "state" : "translated",
             "value" : "Allows ORBITA to interact with UI elements, simulate input, and control the computer."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consente a ORBITA di interagire con gli elementi dell'interfaccia, simulare l'input e controllare il computer."
+          }
         }
       }
     },
@@ -64897,6 +65344,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allows ORBITA to read and create events in Calendar.app via AppleScript."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consente a ORBITA di leggere e creare eventi in Calendario tramite AppleScript."
           }
         }
       }
@@ -64908,6 +65361,12 @@
             "state" : "translated",
             "value" : "Allows ORBITA to read protected files such as the Messages database and other app data."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consente a ORBITA di leggere file protetti come il database di Messaggi e altri dati delle app."
+          }
         }
       }
     },
@@ -64917,6 +65376,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erlaubt ORBITA, Nachrichten über Apple Events durch Messages.app zu senden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allows ORBITA to send messages through Messages.app via Apple Events."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consente a ORBITA di inviare messaggi tramite Messaggi con Apple Events."
           }
         },
         "ko" : {
@@ -64941,12 +65412,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "允許 ORBITA 透過 Apple Events 使用 Messages.app 傳送訊息。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allows ORBITA to send messages through Messages.app via Apple Events."
           }
         }
       }
@@ -65063,6 +65528,18 @@
             "value" : "Bereits installiert? Zeigen, wo ORBITA gesucht hat"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already installed? Show where ORBITA looked"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Già installato? Mostra dove ha cercato ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -65085,12 +65562,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已安裝？查看 ORBITA 尋找過的位置"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Already installed? Show where ORBITA looked"
           }
         }
       }
@@ -65177,6 +65648,18 @@
             "value" : "Du zahlst schon für einen KI-Dienst wie ChatGPT, Claude, Gemini oder Grok? ORBITA kann ihn nutzen, statt ein Modell herunterzuladen."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already pay for an AI service like ChatGPT, Claude, Gemini, or Grok? ORBITA can use it instead of downloading a model."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paghi già un servizio AI come ChatGPT, Claude, Gemini o Grok? ORBITA può usarlo al posto di scaricare un modello."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -65199,12 +65682,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "已經在為 ChatGPT、Claude、Gemini 或 Grok 等 AI 服務付費？ORBITA 可以直接使用它，無需下載模型。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Already pay for an AI service like ChatGPT, Claude, Gemini, or Grok? ORBITA can use it instead of downloading a model."
           }
         }
       }
@@ -66815,6 +67292,18 @@
             "value" : "Eine andere Osaurus-Instanz verwendet deine Unterhaltungen. Beende sie und öffne ORBITA erneut."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another copy of ORBITA is using your conversations. Quit it and reopen Osaurus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un'altra copia di ORBITA sta usando le tue conversazioni. Chiudila e riapri ORBITA."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66837,12 +67326,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另一個 ORBITA 正在使用你的對話。請結束它並重新打開 ORBITA。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Another copy of ORBITA is using your conversations. Quit it and reopen Osaurus."
           }
         }
       }
@@ -67848,6 +68331,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Answers ORBITA questions and makes settings changes. Leave unset to use the Orchestrator's model."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risponde alle domande su ORBITA e modifica le impostazioni. Lascia vuoto per usare il modello dell'orchestratore."
           }
         }
       }
@@ -69846,6 +70335,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple apps are now built into ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le app Apple sono ora integrate in ORBITA"
           }
         }
       }
@@ -71861,6 +72356,18 @@
             "value" : "Stell mir eine Frage oder gib mir eine Aufgabe. Ich ändere Osaurus-Einstellungen, wenn du mich darum bittest, und wenn eine Aufgabe deinen Kalender, deine E-Mails oder Dateien braucht, gebe ich sie an ein Teammitglied weiter, das genau das gut kann."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask me a question or give me a job. I can change ORBITA settings when you ask, and when a job needs your calendar, email, or files, I pass it to a teammate who knows that one thing well."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fammi una domanda o dammi un lavoro. Posso modificare le impostazioni di ORBITA quando me lo chiedi e, quando un lavoro richiede il tuo calendario, la posta o i file, lo passo a un agente che conosce bene proprio quella cosa."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -71883,12 +72390,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "問我問題，或交給我一項任務。你開口時，我可以幫你更改 ORBITA 設定；當任務需要用到你的日曆、郵件或檔案時，我會把它交給擅長這件事的隊友。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask me a question or give me a job. I can change ORBITA settings when you ask, and when a job needs your calendar, email, or files, I pass it to a teammate who knows that one thing well."
           }
         }
       }
@@ -71934,6 +72435,12 @@
             "state" : "translated",
             "value" : "Ask ORBITA"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi a VEGA"
+          }
         }
       }
     },
@@ -71943,6 +72450,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask ORBITA to Fix It"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi a VEGA di risolvere"
           }
         }
       }
@@ -72033,6 +72546,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Den Dino um Hilfe bitten"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi aiuto alla mascotte"
           }
         },
         "ko" : {
@@ -73991,6 +74510,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio playing on this Mac, except ORBITA's own output."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio in riproduzione su questo Mac, tranne quello di ORBITA."
           }
         }
       }
@@ -76319,6 +76844,12 @@
             "value" : "Erkennt automatisch Text aus jeder App und bietet ihn als Kontext an. Enthält die Funktion „Auswahl übernehmen“ beim Aufrufen von Osaurus."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rileva automaticamente il testo di qualsiasi app e lo propone come contesto. Include la funzione «prendi selezione» quando richiami ORBITA."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -77380,6 +77911,18 @@
             "value" : "Verfügbare Endpunkte auf deinem Osaurus-Server. Aufklappen, um direkt zu testen."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available endpoints on your ORBITA server. Expand to test directly."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoint disponibili sul tuo server ORBITA. Espandi per provarli direttamente."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -77402,12 +77945,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的 ORBITA 伺服器上的可用端點。展開即可直接測試。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Available endpoints on your ORBITA server. Expand to test directly."
           }
         }
       }
@@ -80730,6 +81267,18 @@
             "value" : "Blank = ORBITA default cache directory"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blank = ORBITA default cache directory"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuoto = cartella cache predefinita di ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -80752,12 +81301,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "留空 = ORBITA 默認緩存目錄"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blank = ORBITA default cache directory"
           }
         }
       }
@@ -81898,6 +82441,18 @@
             "value" : "Holen Sie Unterhaltungen aus anderen KI-Apps in ORBITA und setzen Sie sie mit jedem Modell fort. Exportieren Sie zuerst Ihre Chats:"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring conversations from other AI apps into ORBITA and continue them with any model. Export your chats first:"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta in ORBITA le conversazioni di altre app AI e continuale con qualsiasi modello. Prima esporta le tue chat:"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -81920,12 +82475,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將其他 AI 應用程式中的對話導入 ORBITA，並可使用任意模型繼續。請先導出您的聊天記錄："
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bring conversations from other AI apps into ORBITA and continue them with any model. Export your chats first:"
           }
         }
       }
@@ -83264,6 +83813,18 @@
             "value" : "Built into ORBITA"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Built into ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrato in ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -83287,12 +83848,6 @@
             "state" : "translated",
             "value" : "內建於 ORBITA"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Built into ORBITA"
-          }
         }
       }
     },
@@ -83302,6 +83857,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Built into ORBITA, so it stays inside the agent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrato in ORBITA, quindi resta dentro l'agente."
           }
         }
       }
@@ -83419,6 +83980,18 @@
             "value" : "Integrierte deterministische Detektoren laufen parallel zum Modell auf dem Gerät. Wird eine Kategorie deaktiviert, markiert ORBITA sie nicht mehr UND blockiert das Senden nicht mehr, wenn sie an der Schwärzung vorbei durchsickert."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Built-in deterministic detectors run alongside the on-device model. Turning a category off stops ORBITA from flagging it AND from blocking sends when it leaks past redaction."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I rilevatori deterministici integrati funzionano insieme al modello sul dispositivo. Disattivare una categoria impedisce a ORBITA di segnalarla E di bloccare gli invii quando sfugge alla censura."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -83441,12 +84014,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "內置的確定性檢測器與設備端模型一同運行。關閉某個類別後，ORBITA 將不再標記它，也不再在其繞過脫敏泄露時阻止發送。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Built-in deterministic detectors run alongside the on-device model. Turning a category off stops ORBITA from flagging it AND from blocking sends when it leaks past redaction."
           }
         }
       }
@@ -87624,6 +88191,18 @@
             "value" : "Außerhalb von ORBITA geändert"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changed outside ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modificato fuori da ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -87646,12 +88225,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在 ORBITA 之外變更"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changed outside ORBITA"
           }
         }
       }
@@ -87951,6 +88524,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changes preview across ORBITA while this is open."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modifiche vengono mostrate in anteprima in tutta ORBITA finché questo è aperto."
           }
         }
       }
@@ -89955,6 +90534,12 @@
             "state" : "translated",
             "value" : "Chat with ORBITA about anything."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chatta con VEGA su qualsiasi cosa."
+          }
         }
       }
     },
@@ -91467,6 +92052,12 @@
             "state" : "translated",
             "value" : "Checked ORBITA status"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stato di ORBITA controllato"
+          }
         }
       }
     },
@@ -91981,6 +92572,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Checking ORBITA status"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo dello stato di ORBITA"
           }
         }
       }
@@ -93813,6 +94410,12 @@
             "state" : "translated",
             "value" : "Choose ORBITA theme files to import"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli i file tema di ORBITA da importare"
+          }
         }
       }
     },
@@ -94045,6 +94648,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose the folder ORBITA works in."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli la cartella in cui lavora ORBITA."
           }
         },
         "ko" : {
@@ -94649,6 +95258,18 @@
             "value" : "Wähle, wo ORBITA läuft, um mit dem Chatten zu beginnen."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose where ORBITA runs to start chatting."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli dove gira ORBITA per iniziare a chattare."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -94671,12 +95292,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇 ORBITA 的執行位置，即可開始聊天。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose where ORBITA runs to start chatting."
           }
         }
       }
@@ -98073,6 +98688,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code Can Use ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il codice può usare ORBITA"
           }
         }
       }
@@ -101545,6 +102166,18 @@
             "value" : "Konfiguriere den integrierten Agenten, der ORBITA einrichtet und Arbeit delegiert"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure the built-in agent that sets up ORBITA and delegates work"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura l'agente integrato che imposta ORBITA e delega il lavoro"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101567,12 +102200,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定內建代理：負責設定 ORBITA 並委派工作"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configure the built-in agent that sets up ORBITA and delegates work"
           }
         }
       }
@@ -101625,6 +102252,12 @@
             "state" : "translated",
             "value" : "Configured ORBITA"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA configurata"
+          }
         }
       }
     },
@@ -101638,6 +102271,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Konfiguriert ORBITA"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configures ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura ORBITA"
           }
         },
         "ko" : {
@@ -101663,12 +102308,6 @@
             "state" : "translated",
             "value" : "設定 ORBITA"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configures ORBITA"
-          }
         }
       }
     },
@@ -101679,6 +102318,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Konfiguriert ORBITA und delegiert Arbeit an deine Agenten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configures ORBITA and delegates work to your agents"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura ORBITA e delega il lavoro ai tuoi agenti"
           }
         },
         "ko" : {
@@ -101704,12 +102355,6 @@
             "state" : "translated",
             "value" : "設定 ORBITA 並將工作委派給你的代理"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configures ORBITA and delegates work to your agents"
-          }
         }
       }
     },
@@ -101720,6 +102365,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Configures ORBITA settings and manages agents. Use for app setup; general tasks can stay in the current chat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura le impostazioni di ORBITA e gestisce gli agenti. Da usare per la configurazione dell'app; le attività generali possono restare nella chat corrente."
           }
         }
       }
@@ -101732,6 +102383,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Configuring ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurazione di ORBITA"
           }
         }
       }
@@ -102860,6 +103517,18 @@
             "value" : "Connect a Discord bot so ORBITA can read allowlisted channels and post only to write-allowlisted destinations."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect a Discord bot so ORBITA can read allowlisted channels and post only to write-allowlisted destinations."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega un bot Discord così ORBITA può leggere i canali consentiti e pubblicare solo nelle destinazioni autorizzate alla scrittura."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -102882,12 +103551,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "連接 Discord 機器人，便能讓 ORBITA 讀取允許列表中的頻道，並僅向寫入允許列表中的目標發送消息。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect a Discord bot so ORBITA can read allowlisted channels and post only to write-allowlisted destinations."
           }
         }
       }
@@ -103593,6 +104256,18 @@
             "value" : "Verbinde die Messaging-Apps, in denen ORBITA mitlesen und posten kann"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect the messaging apps ORBITA can listen on and post to"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega le app di messaggistica su cui ORBITA può ascoltare e pubblicare"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -103615,12 +104290,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "連線 ORBITA 可以監聽和發文的訊息 App"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect the messaging apps ORBITA can listen on and post to"
           }
         }
       }
@@ -103702,6 +104371,18 @@
             "value" : "Verbinde dich mit einem Remote-MCP-Server, um ORBITA mehr Tools zu geben."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to a remote MCP server to give ORBITA more tools."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegati a un server MCP remoto per dare a ORBITA più strumenti."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -103724,12 +104405,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "連接到遠程 MCP 伺服器，爲 ORBITA 提供更多工具。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect to a remote MCP server to give ORBITA more tools."
           }
         }
       }
@@ -109923,6 +110598,12 @@
             "value" : "ORBITA ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il servizio. Controlla la connessione e riprova."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -111098,6 +111779,12 @@
             "state" : "translated",
             "value" : "Couldn't reach ORBITA"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il servizio"
+          }
         }
       }
     },
@@ -111115,6 +111802,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't reach Osaurus Cloud"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il cloud"
           }
         },
         "ja" : {
@@ -111185,7 +111878,12 @@
     },
     "Couldn't reach the agent's host. It may be offline — ask the owner to open Osaurus." : {
       "localizations" : {
-
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere l'host dell'agente. Potrebbe essere offline: chiedi al proprietario di aprire ORBITA."
+          }
+        }
       }
     },
     "Couldn't reach the registry; showing the last numbers." : {
@@ -113726,6 +114424,18 @@
             "value" : "Erstellen Sie das Verzeichnis mit mkdir -p \"%@\" oder führen Sie Set Up Sandbox aus, damit ORBITA es erstellen kann."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create the directory with mkdir -p \"%@\" or run Set Up Sandbox to let ORBITA create it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea la cartella con mkdir -p \"%@\" oppure esegui Configura sandbox per lasciarla creare a ORBITA."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -113748,12 +114458,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "創建目錄使用 mkdir -p \"%@\" 或運行設定沙盒讓 ORBITA 創建它。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create the directory with mkdir -p \"%@\" or run Set Up Sandbox to let ORBITA create it."
           }
         }
       }
@@ -122700,6 +123404,12 @@
             "state" : "translated",
             "value" : "Describe a task and ORBITA builds it (⌘N)"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrivi un'attività e ORBITA la costruisce (⌘N)"
+          }
         }
       }
     },
@@ -124243,6 +124953,18 @@
             "value" : "Per Kurzbefehl in jede App diktieren – und woran ORBITA erkennt, dass du fertig bist."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictate into any app with a hotkey; how ORBITA knows you've finished."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detta in qualsiasi app con una scorciatoia; come ORBITA capisce che hai finito."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -124265,12 +124987,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用快速鍵向任何 App 聽寫；以及 ORBITA 如何判斷你已說完。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictate into any app with a hotkey; how ORBITA knows you've finished."
           }
         }
       }
@@ -125680,6 +126396,18 @@
             "value" : "Discover and run models already on this Mac from other tools. ORBITA references these files in place and never copies, modifies, or deletes them."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discover and run models already on this Mac from other tools. ORBITA references these files in place and never copies, modifies, or deletes them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopri ed esegui i modelli già presenti su questo Mac da altri strumenti. ORBITA usa questi file dove si trovano e non li copia, modifica o elimina mai."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -125702,12 +126430,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "發現並運行這臺 Mac 上已有的其他工具中的模型。ORBITA 就地引用這些文件，從不複製、修改或刪除它們。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Discover and run models already on this Mac from other tools. ORBITA references these files in place and never copies, modifies, or deletes them."
           }
         }
       }
@@ -126987,6 +127709,12 @@
             "state" : "translated",
             "value" : "Do these yourself. ORBITA doesn't run them."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fallo tu. ORBITA non li esegue."
+          }
         }
       }
     },
@@ -126996,6 +127724,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Soll ORBITA jede Antwort in diesem Chat automatisch vorlesen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you want ORBITA to auto speak every reply in this chat?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuoi che ORBITA legga ad alta voce ogni risposta in questa chat?"
           }
         },
         "ko" : {
@@ -127020,12 +127760,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "您希望 ORBITA 在此聊天中自動朗讀每條回復嗎？"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Do you want ORBITA to auto speak every reply in this chat?"
           }
         }
       }
@@ -127647,6 +128381,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Don't Let ORBITA Run This"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non lasciare che ORBITA lo esegua"
           }
         }
       }
@@ -128362,6 +129102,18 @@
             "value" : "Download or import the model before ORBITA can inspect or prove local tool use."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download or import the model before ORBITA can inspect or prove local tool use."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica o importa il modello prima che ORBITA possa ispezionare o verificare l'uso degli strumenti locali."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -128384,12 +129136,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請先下載或導入模型，ORBITA 才能檢查或驗證本地工具使用。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download or import the model before ORBITA can inspect or prove local tool use."
           }
         }
       }
@@ -128562,6 +129308,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloaded — loads the first time ORBITA speaks"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scaricato: si carica la prima volta che ORBITA parla"
           }
         }
       }
@@ -131061,6 +131813,18 @@
             "value" : "z. B. Hey ORBITA"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g., Hey ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ad es. Ehi ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -131083,12 +131847,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "例如：Hey ORBITA"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "e.g., Hey ORBITA"
           }
         }
       }
@@ -138860,6 +139618,18 @@
             "value" : "Anweisungen für den Standard-Osaurus-Agenten eingeben …"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the default ORBITA agent's instructions..."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci le istruzioni dell'agente predefinito di ORBITA…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -138882,12 +139652,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入默認 ORBITA 代理的指令……"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter the default ORBITA agent's instructions..."
           }
         }
       }
@@ -140028,6 +140792,12 @@
             "state" : "translated",
             "value" : "ERROR: Full Disk Access is not granted. Add ORBITA under System Settings → Privacy & Security → Full Disk Access."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ERRORE: l'accesso completo al disco non è concesso. Aggiungi ORBITA in Impostazioni di Sistema → Privacy e sicurezza → Accesso completo al disco."
+          }
         }
       }
     },
@@ -140037,6 +140807,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "FEHLER: Prozess wird NICHT für Bedienungshilfen vertraut. Wenn in den Systemeinstellungen aktiviert, versuche, ORBITA aus der Liste zu entfernen und erneut hinzuzufügen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ERROR: Process is NOT trusted for Accessibility. If enabled in System Settings, try removing and re-adding ORBITA to the list."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ERRORE: il processo NON è autorizzato per l'Accessibilità. Se è attivato in Impostazioni di Sistema, prova a rimuovere e riaggiungere ORBITA nell'elenco."
           }
         },
         "ko" : {
@@ -140062,12 +140844,6 @@
             "state" : "translated",
             "value" : "錯誤：此進程未被信任用於輔助功能。如果在系統設定中已啓用，請嘗試將ORBITA從列表中移除並重新添加。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ERROR: Process is NOT trusted for Accessibility. If enabled in System Settings, try removing and re-adding ORBITA to the list."
-          }
         }
       }
     },
@@ -140077,6 +140853,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ERROR: Screen Recording is not granted. Add ORBITA under System Settings → Privacy & Security → Screen Recording."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ERRORE: la Registrazione schermo non è concessa. Aggiungi ORBITA in Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo."
           }
         }
       }
@@ -144983,6 +145765,12 @@
             "state" : "translated",
             "value" : "Exported ORBITA configuration"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurazione di ORBITA esportata"
+          }
         }
       }
     },
@@ -145104,6 +145892,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exporting ORBITA configuration"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esportazione della configurazione di ORBITA"
           }
         }
       }
@@ -145986,6 +146780,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Factory Reset ORBITA?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristinare ORBITA alle impostazioni di fabbrica?"
           }
         },
         "ja" : {
@@ -150545,6 +151345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "First, choose where I run: a model on this Mac, or Osaurus Cloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per prima cosa scegli dove giro: con un modello su questo Mac oppure nel cloud."
           }
         },
         "ko" : {
@@ -156382,6 +157188,12 @@
             "value" : "Getting Osaurus Cloud ready…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione del cloud…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -159999,6 +160811,18 @@
             "value" : "Geben Sie sie an Ihre Teams weiter. Jeder öffnet ORBITA, und sein Agent ist bereits da und angebunden."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand them to your teams. Everyone opens ORBITA and their agent is already there, wired in."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consegnali ai tuoi team. Tutti aprono ORBITA e il loro agente è già lì, collegato."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -160021,12 +160845,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分發給各團隊。每個人打開 ORBITA，專屬代理已就位並接入。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hand them to your teams. Everyone opens ORBITA and their agent is already there, wired in."
           }
         }
       }
@@ -160972,6 +161790,18 @@
             "value" : "Hilf mit, ORBITA zu verbessern"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help improve ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aiuta a migliorare ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -160994,12 +161824,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "幫助改進 ORBITA"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Help improve ORBITA"
           }
         }
       }
@@ -161357,6 +162181,12 @@
             "value" : "Hi %@, I am Osaurus."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao %@, sono VEGA."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -161391,6 +162221,18 @@
             "value" : "Hallo, ich bin ORBITA, dein persönlicher KI-Agent."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hi, I am ORBITA, your personal AI agent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, sono VEGA, il tuo agente AI personale."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -161414,12 +162256,6 @@
             "state" : "needs_review",
             "value" : "你好，我是 ORBITA，你的私人 AI 代理。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hi, I am ORBITA, your personal AI agent."
-          }
         }
       }
     },
@@ -161436,6 +162272,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hi, I am Osaurus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, sono VEGA."
           }
         },
         "ko" : {
