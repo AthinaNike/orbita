@@ -777,7 +777,9 @@ public class ThemeManager: ObservableObject {
 
     /// True when the displayed theme renders exactly as the bundled library.
     private func usesBundledSnapshot(_ document: ThemeDocument) -> Bool {
-        document == ThemePresets.osaurus && !systemIncreaseContrast
+        // ORBITA: the default preset is the ORBITA HUD theme, not the bundled
+        // Osaurus design, so every theme goes through the compiler.
+        false
     }
 
     private func installSnapshotSynchronously(for document: ThemeDocument) {

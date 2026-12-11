@@ -132,9 +132,6 @@ struct WorkflowCreationLanding<StarterCard: View>: View {
 
     private var footer: some View {
         CreationLandingFooter {
-            SettingsButton(.tertiary, "Browse more in the Osaurus Store", icon: "arrow.up.right", size: .extraSmall) {
-                WorkflowsSidebar.openStore()
-            }
             if let onImport {
                 SettingsButton(.tertiary, "Import a Workflow", icon: "square.and.arrow.down", size: .extraSmall, action: onImport)
             }

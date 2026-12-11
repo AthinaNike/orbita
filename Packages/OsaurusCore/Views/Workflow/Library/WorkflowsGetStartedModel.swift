@@ -16,6 +16,8 @@ struct WorkflowsGetStartedModel: Equatable {
     enum Step: String, CaseIterable, Identifiable, Sendable {
         case tryOne, automate, create, store
         var id: String { rawValue }
+        /// ORBITA has no Osaurus Store: its step is never offered.
+        static var allCases: [Step] { [.tryOne, .automate, .create] }
     }
 
     /// Steps done, live or remembered.

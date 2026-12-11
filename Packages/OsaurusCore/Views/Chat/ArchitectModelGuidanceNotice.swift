@@ -28,7 +28,8 @@ enum ArchitectModelGuidance {
     }
 
     static func shouldShow(applies: Bool, acknowledged: Bool) -> Bool {
-        applies && !acknowledged
+        // ORBITA runs on local models only: there is no cloud model to offer.
+        false
     }
 }
 

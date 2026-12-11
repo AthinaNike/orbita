@@ -101,7 +101,7 @@ struct WorkflowsSidebar: View {
                 .onAppear { scrollToTarget(proxy) }
                 .onChange(of: windowState.workflowsSidebarScrollTarget) { _, _ in scrollToTarget(proxy) }
             }
-            footer
+            // ORBITA: no Osaurus Store footer.
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Workflows", bundle: .module))

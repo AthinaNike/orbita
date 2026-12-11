@@ -24,7 +24,6 @@ extension WorkflowsView {
                 onRun: runOrSetUp,
                 onSetUp: { setupSubject = .setup($0) },
                 onAllActivity: { windowState.showWorkflowsActivity(.init(filter: .ranOnTheirOwn)) })
-            WorkflowsStoreCard()
             PublishedByYouLine(kind: .workflow, anchor: "workflows.publishedByYou")
         }
     }
@@ -57,10 +56,6 @@ extension WorkflowsView {
                 AppDelegate.shared?.showManagementWindow(initialTab: .automations)
             } label: {
                 Label(L("All Automations"), systemImage: "bolt")
-            }
-            Divider()
-            Button { WorkflowsSidebar.openStore() } label: {
-                Label(L("Browse the Store"), systemImage: "storefront")
             }
         } label: {
             Image(systemName: "ellipsis")

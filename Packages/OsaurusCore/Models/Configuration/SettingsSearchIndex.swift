@@ -435,7 +435,15 @@ public enum SettingsSearchIndex {
     ]
 
     /// Every searchable setting.
-    public static var entries: [SettingsSearchEntry] { catalog }
+    public static var entries: [SettingsSearchEntry] {
+        catalog.filter { !orbitaRemovedIds.contains($0.id) && !orbitaRemovedTabs.contains($0.tab) }
+    }
+
+    /// ORBITA: rows for Osaurus cloud surfaces that ORBITA does not ship
+    /// (the Osaurus Store, Workspaces, Credits). Kept out of search so it
+    /// never lands on a control that is not there.
+    static let orbitaRemovedIds: Set<String> = ["workflows.store", "workflows.storeCard"]
+    static let orbitaRemovedTabs: Set<ManagementTab> = [.workspaces, .credits]
 
     /// Every searchable setting, grouped by tab in declaration order.
     static let catalog: [SettingsSearchEntry] = [

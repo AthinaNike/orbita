@@ -48,7 +48,8 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .home: [.agents, .automations, .approvals]
         case .general: [.settings, .chat, .keys, .identity, .privacy]
-        case .sharing: [.workspaces, .access, .connect]
+        // ORBITA: no Workspaces (an Osaurus cloud service).
+        case .sharing: [.access, .connect]
         case .models: [.models, .providers, .modelDefaults]
         case .capabilities:
             [.browser, .computerUse, .tools, .agentChannels, .agentRuntimes, .search, .voice, .imageGeneration]
@@ -143,7 +144,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .agents: [.orchestrator, .architect, .configurator, .delegation]
         case .chat: [.commands]
-        case .identity: [.credits]
+        // ORBITA: no Credits (Osaurus Cloud billing).
         case .privacy: [.permissions]
         default: []
         }
