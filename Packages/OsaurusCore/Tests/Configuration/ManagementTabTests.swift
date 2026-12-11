@@ -159,7 +159,7 @@ struct ManagementTabTests {
         #expect(ManagementTab.chat.label == "Chat")
         #expect(ManagementTab.models.rawValue == "models")
         #expect(ManagementTab.models.label == "Local Models")
-        #expect(ManagementTab.identity.label == "Osaurus ID")
+        #expect(ManagementTab.identity.label == "ORBITA ID")
         #expect(ManagementTab.privacy.label == "Privacy & Security")
         #expect(ManagementTab.keys.rawValue == "keys")
         #expect(ManagementTab.keys.label == "Vault")

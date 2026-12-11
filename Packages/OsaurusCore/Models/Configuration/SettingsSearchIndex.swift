@@ -3275,7 +3275,7 @@ public enum SettingsSearchIndex {
             tab: .identity,
             title: "Public Profile",
             keywords: [
-                "osaurus id", "public profile", "handle", "username", "profile", "display name", "bio", "claim",
+                "osaurus id", "orbita id", "public profile", "handle", "username", "profile", "display name", "bio", "claim",
                 "public name",
             ]
         ),

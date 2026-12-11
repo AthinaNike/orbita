@@ -1046,7 +1046,12 @@
     },
     "Set up your Osaurus ID on your Mac to publish." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up your ORBITA ID on your Mac to publish."
+          }
+        }
       }
     },
     "Shared with %@. Click to open Sharing." : {
@@ -1168,7 +1173,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your Mac couldn't use your Osaurus ID. Open ORBITA on your Mac and try again."
+            "value" : "Your Mac couldn't use your ORBITA ID. Open ORBITA on your Mac and try again."
           }
         }
       }
@@ -49260,7 +49265,12 @@
     },
     "A page with a link, signed with your Osaurus ID. You choose who can see it and can update or take it down." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A page with a link, signed with your ORBITA ID. You choose who can see it and can update or take it down."
+          }
+        }
       }
     },
     "A permission or policy refuses this; the message names it. Workflow steps do not use agent settings: change the step, or the app setting the message names." : {
@@ -66702,6 +66712,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "另一台登入了你 ORBITA 帳戶 ID 的 Mac 正在提供此代理。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another Mac signed in to your ORBITA ID is serving this agent."
           }
         }
       }
@@ -87836,7 +87852,12 @@
     },
     "Changing example runs needs your Osaurus ID to read the ones on its page." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changing example runs needs your ORBITA ID to read the ones on its page."
+          }
+        }
       }
     },
     "channel" : {
@@ -91680,6 +91701,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在檢查你的 ORBITA 帳戶 ID…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking your ORBITA ID…"
           }
         }
       }
@@ -110238,6 +110265,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "無法為此代理分配身份金鑰。請先設定你的 ORBITA 帳戶 ID，然後重試。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't give this agent an identity key. Set up your ORBITA ID, then try again."
           }
         }
       }
@@ -177308,7 +177341,12 @@
     },
     "Its author is %@. Publishing checks that against your Osaurus ID: if it's you, it gets its own page first; if not, the agent's page links to theirs." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its author is %@. Publishing checks that against your ORBITA ID: if it's you, it gets its own page first; if not, the agent's page links to theirs."
+          }
+        }
       }
     },
     "Its chats are kept and move out of the project. The project's shared memory is cleared." : {
@@ -203862,12 +203900,23 @@
             "state" : "needs_review",
             "value" : "需要代理地址。請先設定你的 ORBITA 帳戶 ID。"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs an agent address. Set up your ORBITA ID first."
+          }
         }
       }
     },
     "Needs an Osaurus ID. It signs what you publish so people know who made it." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs an ORBITA ID. It signs what you publish so people know who made it."
+          }
+        }
       }
     },
     "Needs approval" : {
@@ -226280,7 +226329,12 @@
     },
     "Only the Osaurus ID that shared this workflow can change it." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the ORBITA ID that shared this workflow can change it."
+          }
+        }
       }
     },
     "Only the sites in this agent's Sandbox settings can be reached." : {
@@ -228690,31 +228744,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID öffnen"
+            "value" : "ORBITA ID öffnen"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID 열기"
+            "value" : "ORBITA ID 열기"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открыть Osaurus ID"
+            "value" : "Открыть ORBITA ID"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Osaurus ID"
+            "value" : "打开 ORBITA ID"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Osaurus ID"
+            "value" : "開啟 ORBITA ID"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open ORBITA ID"
           }
         }
       }
@@ -233442,7 +233502,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus ID"
+            "value" : "ORBITA ID"
           }
         },
         "ko" : {
@@ -233467,6 +233527,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ORBITA 帳戶 ID"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ID"
           }
         }
       }
@@ -233502,6 +233568,12 @@
             "state" : "translated",
             "value" : "ORBITA 帳戶 ID 需要 ORBITA 路由"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ID needs Osaurus Router"
+          }
         }
       }
     },
@@ -233518,25 +233590,31 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID 새로고침이 이미 진행 중입니다."
+            "value" : "ORBITA ID 새로고침이 이미 진행 중입니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обновление Osaurus ID уже выполняется."
+            "value" : "Обновление ORBITA ID уже выполняется."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID 刷新已在进行中。"
+            "value" : "ORBITA ID 刷新已在进行中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID 重新整理已在進行中。"
+            "value" : "ORBITA ID 重新整理已在進行中。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ID refresh is already in progress."
           }
         }
       }
@@ -233554,25 +233632,31 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID는 3–20자이며 a–z, 0–9, 하이픈만 사용할 수 있습니다."
+            "value" : "ORBITA ID는 3–20자이며 a–z, 0–9, 하이픈만 사용할 수 있습니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID — от 3 до 20 символов: a–z, 0–9 и дефисы."
+            "value" : "ORBITA ID — от 3 до 20 символов: a–z, 0–9 и дефисы."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID 为 3–20 个字符：a–z、0–9 和连字符。"
+            "value" : "ORBITA ID 为 3–20 个字符：a–z、0–9 和连字符。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID 為 3–20 個字元：a–z、0–9 和連字號。"
+            "value" : "ORBITA ID 為 3–20 個字元：a–z、0–9 和連字號。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA IDs are 3–20 characters: a–z, 0–9, and hyphens."
           }
         }
       }
@@ -259866,12 +259950,22 @@
     },
     "Publishing needs an Osaurus ID. Create one in Identity settings, then publish again." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publishing needs an ORBITA ID. Create one in Identity settings, then publish again."
+          }
+        }
       }
     },
     "Publishing needs an Osaurus ID. It signs what you publish so people know who made it." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publishing needs an ORBITA ID. It signs what you publish so people know who made it."
+          }
+        }
       }
     },
     "Publishing…" : {
@@ -269174,7 +269268,12 @@
     },
     "Refreshing these numbers needs your Osaurus ID; showing the last ones." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refreshing these numbers needs your ORBITA ID; showing the last ones."
+          }
+        }
       }
     },
     "Refund" : {
@@ -276730,6 +276829,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "報告和回覆與你的 ORBITA 帳戶 ID 綁定，這樣我們就能在 App 內回覆你。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reports and replies are tied to your ORBITA ID, so we can answer you in the app."
           }
         }
       }
@@ -305887,7 +305992,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "코드를 사용하려면 Osaurus ID를 설정하세요."
+            "value" : "코드를 사용하려면 ORBITA ID를 설정하세요."
           }
         },
         "ru" : {
@@ -306225,6 +306330,12 @@
             "state" : "translated",
             "value" : "設定你的 ORBITA 帳戶 ID 以在此獲得幫助"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up your ORBITA ID to get help here"
+          }
         }
       }
     },
@@ -306258,6 +306369,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定你的 ORBITA 帳戶 ID 以傳送報告和閱讀回覆。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up your ORBITA ID to send reports and read replies."
           }
         }
       }
@@ -306307,7 +306424,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "코드를 사용하기 전에 Osaurus ID를 설정하세요."
+            "value" : "코드를 사용하기 전에 ORBITA ID를 설정하세요."
           }
         },
         "ru" : {
@@ -313773,7 +313890,12 @@
     },
     "Sign with my Osaurus ID" : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign with my ORBITA ID"
+          }
+        }
       }
     },
     "sign-in expired" : {
@@ -314420,7 +314542,12 @@
     },
     "Signed with your Osaurus ID. Saved answers, secret values, bindings, run history, and absolute paths are left out." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed with your ORBITA ID. Saved answers, secret values, bindings, run history, and absolute paths are left out."
+          }
+        }
       }
     },
     "Signing in..." : {
@@ -336957,31 +337084,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Schlüssel, aus dem deine Osaurus ID, Agenten und Anmeldungen erzeugt werden. Deine Wiederherstellungsphrase stellt ihn auf einem neuen Mac wieder her, bewahre sie also sicher auf."
+            "value" : "Der Schlüssel, aus dem deine ORBITA ID, Agenten und Anmeldungen erzeugt werden. Deine Wiederherstellungsphrase stellt ihn auf einem neuen Mac wieder her, bewahre sie also sicher auf."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID, 에이전트, 로그인이 모두 이 키에서 만들어집니다. 복구 문구로 새 Mac에서 키를 복원할 수 있으니 안전한 곳에 보관하세요."
+            "value" : "ORBITA ID, 에이전트, 로그인이 모두 이 키에서 만들어집니다. 복구 문구로 새 Mac에서 키를 복원할 수 있으니 안전한 곳에 보관하세요."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ключ, на котором основаны ваш Osaurus ID, агенты и входы. Фраза восстановления возвращает его на новом Mac, поэтому храните её в надёжном месте."
+            "value" : "Ключ, на котором основаны ваш ORBITA ID, агенты и входы. Фраза восстановления возвращает его на новом Mac, поэтому храните её в надёжном месте."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 Osaurus ID、智能体和登录都基于此密钥生成。恢复短语可在新 Mac 上恢复它，请妥善保管。"
+            "value" : "你的 ORBITA ID、智能体和登录都基于此密钥生成。恢复短语可在新 Mac 上恢复它，请妥善保管。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 Osaurus ID、代理程式和登入都基於此金鑰產生。復原短語可在新 Mac 上還原它，請妥善保管。"
+            "value" : "你的 ORBITA ID、代理程式和登入都基於此金鑰產生。復原短語可在新 Mac 上還原它，請妥善保管。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key your ORBITA ID, agents and sign-ins are built from. Your recovery phrase restores it on a new Mac, so keep the phrase somewhere safe."
           }
         }
       }
@@ -342622,7 +342755,12 @@
     },
     "The workflow is signed by a different Osaurus ID than the one sharing it." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The workflow is signed by a different ORBITA ID than the one sharing it."
+          }
+        }
       }
     },
     "The workflow needs setup: " : {
@@ -347920,12 +348058,22 @@
     },
     "This Osaurus ID can't publish right now." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ORBITA ID can't publish right now."
+          }
+        }
       }
     },
     "This Osaurus ID can't publish workflows." : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ORBITA ID can't publish workflows."
+          }
+        }
       }
     },
     "This permanently deletes %@'s browsing data — cookies, sign-ins, and history. The agent starts over with a fresh profile." : {
@@ -358859,25 +359007,31 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID를 등록하려면 설정에서 Osaurus Router를 켜세요."
+            "value" : "ORBITA ID를 등록하려면 설정에서 Osaurus Router를 켜세요."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите Osaurus Router в настройках, чтобы получить Osaurus ID."
+            "value" : "Включите Osaurus Router в настройках, чтобы получить ORBITA ID."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在设置中开启 Osaurus Router 以认领 Osaurus ID。"
+            "value" : "请在设置中开启 Osaurus Router 以认领 ORBITA ID。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在設定中開啟 Osaurus Router 以認領 Osaurus ID。"
+            "value" : "請在設定中開啟 Osaurus Router 以認領 ORBITA ID。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on the Osaurus Router in Settings to claim an ORBITA ID."
           }
         }
       }
@@ -373511,7 +373665,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID를 설정할 수 없습니다. 다시 시도하세요."
+            "value" : "ORBITA ID를 설정할 수 없습니다. 다시 시도하세요."
           }
         },
         "ru" : {
@@ -382256,6 +382410,12 @@
             "state" : "needs_review",
             "value" : "工作區與你的 ORBITA 帳戶 ID 繫結——它為每個工作區操作簽名，也是隊友識別你的方式。請先建立或恢復它。"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workspaces are tied to your ORBITA ID — it signs every workspace action and is how teammates recognize you. Create or restore it first."
+          }
         }
       }
     },
@@ -388920,7 +389080,12 @@
     },
     "your Osaurus ID" : {
       "localizations" : {
-
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your ORBITA ID"
+          }
+        }
       }
     },
     "Your Osaurus ID (@%@)" : {
@@ -388928,31 +389093,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Osaurus ID (@%@)"
+            "value" : "Deine ORBITA ID (@%@)"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus ID (@%@)"
+            "value" : "ORBITA ID (@%@)"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваш Osaurus ID (@%@)"
+            "value" : "Ваш ORBITA ID (@%@)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 Osaurus ID（@%@）"
+            "value" : "你的 ORBITA ID（@%@）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 Osaurus ID（@%@）"
+            "value" : "你的 ORBITA ID（@%@）"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ORBITA ID (@%@)"
           }
         }
       }
@@ -388968,25 +389139,31 @@
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus ID는 영구적이며 공개됩니다. 나중에 변경하거나 해제할 수 없으므로 원하는 핸들이 맞는지 확인하세요."
+            "value" : "ORBITA ID는 영구적이며 공개됩니다. 나중에 변경하거나 해제할 수 없으므로 원하는 핸들이 맞는지 확인하세요."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ваш Osaurus ID постоянный и публичный. Его нельзя будет изменить или освободить позже, поэтому убедитесь, что это именно тот хэндл, который вы хотите."
+            "value" : "Ваш ORBITA ID постоянный и публичный. Его нельзя будет изменить или освободить позже, поэтому убедитесь, что это именно тот хэндл, который вы хотите."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "您的 Osaurus ID 是永久且公开的。之后无法更改或释放，请确认这就是您想要的用户名。"
+            "value" : "您的 ORBITA ID 是永久且公开的。之后无法更改或释放，请确认这就是您想要的用户名。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "您的 Osaurus ID 是永久且公開的。之後無法更改或釋放，請確認這就是您想要的使用者名稱。"
+            "value" : "您的 ORBITA ID 是永久且公開的。之後無法更改或釋放，請確認這就是您想要的使用者名稱。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ORBITA ID is permanent and public. It cannot be changed or released later, so make sure this is the handle you want."
           }
         }
       }
@@ -389026,7 +389203,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your ORBITA recovery phrase restores sync. View it in Osaurus ID → Master Address."
+            "value" : "Your ORBITA recovery phrase restores sync. View it in ORBITA ID → Master Address."
           }
         }
       }

@@ -138,12 +138,11 @@ private extension ManagementView {
         }
     }
 
+    /// ORBITA ships without the Osaurus update feed, so the sidebar shows no
+    /// "Check for Updates" button. `SidebarUpdateButton` stays for a future
+    /// ORBITA feed.
     var updateButton: some View {
-        SidebarUpdateButton(
-            updateAvailable: updater.updateAvailable,
-            availableVersion: updater.availableVersion,
-            action: updater.checkForUpdates
-        )
+        EmptyView()
     }
 
     /// Binding that converts between ManagementTab and String for

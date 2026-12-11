@@ -8,37 +8,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         }
       }
@@ -50,37 +50,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus"
+            "value" : "ORBITA"
           }
         }
       }
@@ -98,31 +98,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus uses automation to control other apps on your behalf — the built-in Notes, Mail, Messages, and Music tools you enable per agent, and plugins that use automation."
+            "value" : "ORBITA uses automation to control other apps on your behalf — the built-in Notes, Mail, Messages, and Music tools you enable per agent, and plugins that use automation."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 플러그인이 사용자를 대신하여 다른 응용 프로그램을 제어하기 위해 자동화를 사용할 수 있습니다."
+            "value" : "ORBITA 플러그인이 사용자를 대신하여 다른 응용 프로그램을 제어하기 위해 자동화를 사용할 수 있습니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus использует автоматизацию, чтобы управлять другими приложениями от вашего имени: встроенные инструменты Заметок, Почты, Сообщений и Музыки, которые вы включаете для агента, и плагины, использующие автоматизацию."
+            "value" : "ORBITA использует автоматизацию, чтобы управлять другими приложениями от вашего имени: встроенные инструменты Заметок, Почты, Сообщений и Музыки, которые вы включаете для агента, и плагины, использующие автоматизацию."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能会使用自动化代表你控制其他应用。"
+            "value" : "ORBITA 插件可能会使用自动化代表你控制其他应用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能會用自動化來代表你控制其他應用。"
+            "value" : "ORBITA 插件可能會用自動化來代表你控制其他應用。"
           }
         }
       }
@@ -140,31 +140,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus reads, creates, and updates Calendar events only for agents you have given Calendar access to."
+            "value" : "ORBITA reads, creates, and updates Calendar events only for agents you have given Calendar access to."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 플러그인이 이벤트를 읽고 생성하기 위해 캘린더에 접근할 수 있습니다."
+            "value" : "ORBITA 플러그인이 이벤트를 읽고 생성하기 위해 캘린더에 접근할 수 있습니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Плагины Osaurus могут получать доступ к календарю, чтобы читать и создавать события."
+            "value" : "Плагины ORBITA могут получать доступ к календарю, чтобы читать и создавать события."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能会访问你的日历，以读取和创建日程。"
+            "value" : "ORBITA 插件可能会访问你的日历，以读取和创建日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能會讀取你的行事曆，用來讀取和建立行事曆。"
+            "value" : "ORBITA 插件可能會讀取你的行事曆，用來讀取和建立行事曆。"
           }
         }
       }
@@ -182,31 +182,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus reads, creates, and updates Calendar events only for agents you have given Calendar access to."
+            "value" : "ORBITA reads, creates, and updates Calendar events only for agents you have given Calendar access to."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 플러그인이 이벤트를 읽고 생성하기 위해 캘린더에 접근할 수 있습니다."
+            "value" : "ORBITA 플러그인이 이벤트를 읽고 생성하기 위해 캘린더에 접근할 수 있습니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Плагины Osaurus могут получать доступ к календарю, чтобы читать и создавать события."
+            "value" : "Плагины ORBITA могут получать доступ к календарю, чтобы читать и создавать события."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能会访问你的日历，以读取和创建日程。"
+            "value" : "ORBITA 插件可能会访问你的日历，以读取和创建日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能會讀取你的行事曆，用來讀取和建立行事曆。"
+            "value" : "ORBITA 插件可能會讀取你的行事曆，用來讀取和建立行事曆。"
           }
         }
       }
@@ -224,31 +224,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus looks up, creates, and updates contacts only for agents you have given Contacts access to."
+            "value" : "ORBITA looks up, creates, and updates contacts only for agents you have given Contacts access to."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 플러그인이 연락처 정보를 검색하고 읽기 위해 연락처에 접근할 수 있습니다."
+            "value" : "ORBITA 플러그인이 연락처 정보를 검색하고 읽기 위해 연락처에 접근할 수 있습니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Плагины Osaurus могут получать доступ к контактам, чтобы искать и читать контактную информацию."
+            "value" : "Плагины ORBITA могут получать доступ к контактам, чтобы искать и читать контактную информацию."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能会访问你的联系人，以搜索和读取联系人信息。"
+            "value" : "ORBITA 插件可能会访问你的联系人，以搜索和读取联系人信息。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能會存取你的聯絡人，以搜尋和讀取聯絡人資訊。"
+            "value" : "ORBITA 插件可能會存取你的聯絡人，以搜尋和讀取聯絡人資訊。"
           }
         }
       }
@@ -272,37 +272,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus nutzt das lokale Netzwerk, um deine Chats mit deinen anderen Geräten zu synchronisieren und sich mit Agenten auf ihnen zu verbinden."
+            "value" : "ORBITA nutzt das lokale Netzwerk, um deine Chats mit deinen anderen Geräten zu synchronisieren und sich mit Agenten auf ihnen zu verbinden."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus uses the local network to sync your chats with your other devices and to connect to agents running on them."
+            "value" : "ORBITA uses the local network to sync your chats with your other devices and to connect to agents running on them."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus는 로컬 네트워크를 사용해 다른 기기와 채팅을 동기화하고 그 기기에서 실행 중인 에이전트에 연결합니다."
+            "value" : "ORBITA는 로컬 네트워크를 사용해 다른 기기와 채팅을 동기화하고 그 기기에서 실행 중인 에이전트에 연결합니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus использует локальную сеть, чтобы синхронизировать ваши чаты с другими вашими устройствами и подключаться к агентам на них."
+            "value" : "ORBITA использует локальную сеть, чтобы синхронизировать ваши чаты с другими вашими устройствами и подключаться к агентам на них."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus 使用本地网络与你的其他设备同步聊天，并连接在这些设备上运行的智能体。"
+            "value" : "ORBITA 使用本地网络与你的其他设备同步聊天，并连接在这些设备上运行的智能体。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus 使用本地網路與你的其他裝置同步聊天，並連接在這些裝置上執行的智慧代理。"
+            "value" : "ORBITA 使用本地網路與你的其他裝置同步聊天，並連接在這些裝置上執行的智慧代理。"
           }
         }
       }
@@ -320,31 +320,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus uses your location for nearby places and directions only for agents you have given Maps & Location access to."
+            "value" : "ORBITA uses your location for nearby places and directions only for agents you have given Maps & Location access to."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 플러그인이 위치 기반 서비스를 제공하기 위해 위치 정보에 접근할 수 있습니다."
+            "value" : "ORBITA 플러그인이 위치 기반 서비스를 제공하기 위해 위치 정보에 접근할 수 있습니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Плагины Osaurus могут получать доступ к вашей геопозиции, чтобы предоставлять сервисы с учётом местоположения."
+            "value" : "Плагины ORBITA могут получать доступ к вашей геопозиции, чтобы предоставлять сервисы с учётом местоположения."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能会访问你的位置，以提供基于位置的服务。"
+            "value" : "ORBITA 插件可能会访问你的位置，以提供基于位置的服务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能會存取你的位置，以提供基於位置的服務。"
+            "value" : "ORBITA 插件可能會存取你的位置，以提供基於位置的服務。"
           }
         }
       }
@@ -362,31 +362,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus uses your location for nearby places and directions only for agents you have given Maps & Location access to."
+            "value" : "ORBITA uses your location for nearby places and directions only for agents you have given Maps & Location access to."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 플러그인이 위치 기반 서비스를 제공하기 위해 위치 정보에 접근할 수 있습니다."
+            "value" : "ORBITA 플러그인이 위치 기반 서비스를 제공하기 위해 위치 정보에 접근할 수 있습니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Плагины Osaurus могут получать доступ к вашей геопозиции, чтобы предоставлять сервисы с учётом местоположения."
+            "value" : "Плагины ORBITA могут получать доступ к вашей геопозиции, чтобы предоставлять сервисы с учётом местоположения."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能会访问你的位置，以提供基于位置的服务。"
+            "value" : "ORBITA 插件可能会访问你的位置，以提供基于位置的服务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能會存取你的位置，以提供基於位置的服務。"
+            "value" : "ORBITA 插件可能會存取你的位置，以提供基於位置的服務。"
           }
         }
       }
@@ -398,37 +398,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus verwendet das Mikrofon für die Spracherkennung auf dem Gerät mit FluidAudio."
+            "value" : "ORBITA verwendet das Mikrofon für die Spracherkennung auf dem Gerät mit FluidAudio."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus uses the microphone for on-device voice transcription with FluidAudio."
+            "value" : "ORBITA uses the microphone for on-device voice transcription with FluidAudio."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus가 FluidAudio를 사용한 온디바이스 음성 텍스트 변환을 위해 마이크를 사용합니다."
+            "value" : "ORBITA가 FluidAudio를 사용한 온디바이스 음성 텍스트 변환을 위해 마이크를 사용합니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus использует микрофон для локальной расшифровки речи с помощью FluidAudio."
+            "value" : "ORBITA использует микрофон для локальной расшифровки речи с помощью FluidAudio."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus 使用麦克风通过 FluidAudio 进行设备端语音转写。"
+            "value" : "ORBITA 使用麦克风通过 FluidAudio 进行设备端语音转写。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus 使用麥克風透過 FluidAudio 進行裝置端語音轉寫。"
+            "value" : "ORBITA 使用麥克風透過 FluidAudio 進行裝置端語音轉寫。"
           }
         }
       }
@@ -440,7 +440,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus reads, creates, and completes reminders only for agents you have given Reminders access to."
+            "value" : "ORBITA reads, creates, and completes reminders only for agents you have given Reminders access to."
           }
         }
       }
@@ -458,31 +458,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus reads, creates, and completes reminders only for agents you have given Reminders access to."
+            "value" : "ORBITA reads, creates, and completes reminders only for agents you have given Reminders access to."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 플러그인이 작업을 읽고 생성하기 위해 미리 알림에 접근할 수 있습니다."
+            "value" : "ORBITA 플러그인이 작업을 읽고 생성하기 위해 미리 알림에 접근할 수 있습니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Плагины Osaurus могут получать доступ к напоминаниям, чтобы читать и создавать задачи."
+            "value" : "Плагины ORBITA могут получать доступ к напоминаниям, чтобы читать и создавать задачи."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能会访问你的提醒事项，以读取和创建任务。"
+            "value" : "ORBITA 插件可能会访问你的提醒事项，以读取和创建任务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Osaurus 插件可能會存取你的提醒事項，以讀取和建立任務。"
+            "value" : "ORBITA 插件可能會存取你的提醒事項，以讀取和建立任務。"
           }
         }
       }
@@ -494,37 +494,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus kann Screenshots und Systemaudio nur erfassen, wenn du den Zugriff auf Bildschirmaufnahme erlaubst."
+            "value" : "ORBITA kann Screenshots und Systemaudio nur erfassen, wenn du den Zugriff auf Bildschirmaufnahme erlaubst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Osaurus can capture screenshots and system audio only when you grant Screen Recording access."
+            "value" : "ORBITA can capture screenshots and system audio only when you grant Screen Recording access."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus는 화면 기록 접근 권한을 부여한 경우에만 스크린샷 및 시스템 오디오를 캡처할 수 있습니다."
+            "value" : "ORBITA는 화면 기록 접근 권한을 부여한 경우에만 스크린샷 및 시스템 오디오를 캡처할 수 있습니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osaurus может записывать снимки экрана и системный звук только после предоставления доступа к записи экрана."
+            "value" : "ORBITA может записывать снимки экрана и системный звук только после предоставления доступа к записи экрана."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只有在你授予屏幕录制访问权限时，Osaurus 才能捕获屏幕截图和系统音频。"
+            "value" : "只有在你授予屏幕录制访问权限时，ORBITA 才能捕获屏幕截图和系统音频。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只有在你授予螢幕錄製存取權限時，Osaurus 才能擷取螢幕截圖和系統音訊。"
+            "value" : "只有在你授予螢幕錄製存取權限時，ORBITA 才能擷取螢幕截圖和系統音訊。"
           }
         }
       }

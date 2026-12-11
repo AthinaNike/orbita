@@ -13,27 +13,27 @@
 	<key>SUPublicEDKey</key>
 	<string>HBRBQ8QQOhmvMKnSxQxqb3upTjyirdx0xkHSSRqn7aI=</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Osaurus uses automation to control other apps on your behalf — the built-in Notes, Mail, Messages, and Music tools you enable per agent, and plugins that use automation.</string>
+	<string>ORBITA uses automation to control other apps on your behalf — the built-in Notes, Mail, Messages, and Music tools you enable per agent, and plugins that use automation.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Osaurus reads, creates, and updates Calendar events only for agents you have given Calendar access to.</string>
+	<string>ORBITA reads, creates, and updates Calendar events only for agents you have given Calendar access to.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Osaurus reads, creates, and updates Calendar events only for agents you have given Calendar access to.</string>
+	<string>ORBITA reads, creates, and updates Calendar events only for agents you have given Calendar access to.</string>
 	<key>NSContactsUsageDescription</key>
-	<string>Osaurus looks up, creates, and updates contacts only for agents you have given Contacts access to.</string>
+	<string>ORBITA looks up, creates, and updates contacts only for agents you have given Contacts access to.</string>
 	<key>NSRemindersUsageDescription</key>
-	<string>Osaurus reads, creates, and completes reminders only for agents you have given Reminders access to.</string>
+	<string>ORBITA reads, creates, and completes reminders only for agents you have given Reminders access to.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Osaurus reads, creates, and completes reminders only for agents you have given Reminders access to.</string>
+	<string>ORBITA reads, creates, and completes reminders only for agents you have given Reminders access to.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Osaurus uses your location for nearby places and directions only for agents you have given Maps &amp; Location access to.</string>
+	<string>ORBITA uses your location for nearby places and directions only for agents you have given Maps &amp; Location access to.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Osaurus uses your location for nearby places and directions only for agents you have given Maps &amp; Location access to.</string>
+	<string>ORBITA uses your location for nearby places and directions only for agents you have given Maps &amp; Location access to.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Osaurus uses the microphone for on-device voice transcription with FluidAudio.</string>
+	<string>ORBITA uses the microphone for on-device voice transcription with FluidAudio.</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>Osaurus can capture screenshots and system audio only when you grant Screen Recording access.</string>
+	<string>ORBITA can capture screenshots and system audio only when you grant Screen Recording access.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Osaurus uses the local network to connect to the iPhone paired with this Mac.</string>
+	<string>ORBITA uses the local network to connect to the iPhone paired with this Mac.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_osaurus-mobile._tcp</string>

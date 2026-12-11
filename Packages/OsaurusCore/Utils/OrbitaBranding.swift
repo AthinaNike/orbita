@@ -16,7 +16,7 @@ enum OrbitaBranding {
 
     private static let pattern: NSRegularExpression? = try? NSRegularExpression(
         pattern:
-            #"(?<![A-Za-z./-])Osaurus(?![A-Za-z0-9_.-])(?! (?:Cloud|Router|Identity|ID|address|account|Account|Classic|Inc|Workspaces?|Sync))"#
+            #"(?<![A-Za-z./-])Osaurus(?![A-Za-z0-9_.-])(?! (?:Cloud|Router|Identity|address|account|Account|Classic|Inc|Workspaces?|Sync))"#
     )
 
     static func apply(_ text: String) -> String {
