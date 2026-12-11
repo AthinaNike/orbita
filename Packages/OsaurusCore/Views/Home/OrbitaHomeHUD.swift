@@ -500,9 +500,11 @@ struct OrbitaHomeHUD: View {
 
     private var projectsPanel: some View {
         OrbitaHUDPanel(title: "Progetti attivi") {
+            OrbitaHUDLinkButton(title: "Tutti i progetti ›") { windowState.showSettings(tab: .projects) }
+        } content: {
             let active = Array(projects.projects.prefix(6))
             if active.isEmpty {
-                Text(verbatim: "Nessun progetto. Creane uno dalla barra laterale della chat.")
+                Text(verbatim: "Nessun progetto. Aprili con \u{201C}Tutti i progetti\u{201D} qui sopra e crea il primo.")
                     .font(OrbitaHUDFont.body)
                     .foregroundStyle(OrbitaPalette.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
