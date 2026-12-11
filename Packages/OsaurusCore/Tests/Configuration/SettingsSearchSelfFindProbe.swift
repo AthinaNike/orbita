@@ -397,6 +397,7 @@ struct SettingsSearchSelfFindProbe {
             ("Change Icon", "spaces.icon"),
             ("Search icons", "spaces.icon"),
             ("Customize", "home.customize"),
+            ("Personalizza", "home.customize"),
             ("Customize Home", "home.customize"),
             ("Widgets", "home.section.board"),
             ("Edit Widgets", "home.board.edit"),

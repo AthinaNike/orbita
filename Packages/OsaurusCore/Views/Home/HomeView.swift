@@ -37,11 +37,10 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: theme.space.s32) {
-                HomeHeader(
-                    windowState: windowState, welcomes: lessons.isNewcomer, lessonsLine: lessonsLine,
-                    onCustomize: { customizing = true }
-                )
-                .homeDimmed(editingBoard)
+                // ORBITA: the HUD header from the mockup in place of the
+                // Osaurus greeting.
+                OrbitaHomeHUD(windowState: windowState, onCustomize: { customizing = true })
+                    .homeDimmed(editingBoard)
                 lanes
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -49,7 +48,7 @@ struct HomeView: View {
             .mainPageColumn(theme)
         }
         .scrollIndicators(.automatic)
-        .background(theme.surface.canvas)
+        .background(OrbitaSpaceBackdrop(pulled: false, pointer: nil))
         // Same 30-minute throttle as activation, like Help. A section that
         // is off loads nothing.
         .task(id: preferences.isShown(.fromTeam)) {

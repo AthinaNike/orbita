@@ -6103,7 +6103,7 @@ public enum SettingsSearchIndex {
             tab: .home,
             title: "Customize Home",
             keywords: [
-                "customize", "home sections", "hide home section", "show home section", "edit home",
+                "customize", "personalizza", "home sections", "hide home section", "show home section", "edit home",
                 "home layout", "reset home",
             ],
             disambiguation:

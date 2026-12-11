@@ -33,7 +33,10 @@ final class HomePreferences: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        hidden = Set(Section.allCases.filter { defaults.object(forKey: $0.key) as? Bool == false })
+        hidden = Set(
+            Section.allCases.filter {
+                (defaults.object(forKey: $0.key) as? Bool).map { !$0 } ?? Self.hiddenByDefault.contains($0)
+            })
         defaults.removeObject(forKey: Self.retiredLaunchSurfaceKey)
     }
 
@@ -44,10 +47,15 @@ final class HomePreferences: ObservableObject {
         if shown { hidden.remove(section) } else { hidden.insert(section) }
     }
 
-    /// Every section on.
+    /// ORBITA's Home leads with its HUD. The Osaurus tutorials (Start here,
+    /// Lessons) and the Osaurus team's news, which is fetched from
+    /// osaurus.ai, start off; Customize turns them on.
+    static let hiddenByDefault: Set<Section> = [.startHere, .lessons, .fromTeam]
+
+    /// Back to the default sections.
     func reset() {
         for section in Section.allCases { defaults.removeObject(forKey: section.key) }
-        hidden = []
+        hidden = Self.hiddenByDefault
     }
 
     /// Whether the first window opens on Home: only on a cold launch the
