@@ -1,6 +1,6 @@
 cask "orbita" do
-  version "0.1.0"
-  sha256 "78d0675bae4cb71a4ab25a11328289fe885adc4f82e25d5c6ea1cfe721e48a15"
+  version "0.2.0"
+  sha256 "8f0e9dab6176a1e9865a6e505a044cc4daac32cf6a3ac0ccda056e9693b2b390"
 
   url "https://github.com/AthinaNike/orbita/releases/download/v#{version}/ORBITA.dmg"
   name "ORBITA"
