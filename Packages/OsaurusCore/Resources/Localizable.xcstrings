@@ -25840,6 +25840,12 @@
             "value" : "· 0 importiert"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· 0 importati"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28000,6 +28006,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · gefragt %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · richiesto %@"
           }
         },
         "ko" : {
@@ -32244,6 +32256,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ verwendet %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sta usando %@"
           }
         },
         "ko" : {
@@ -44942,6 +44960,12 @@
             "value" : "1 artifact"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 artefatto"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -45852,6 +45876,12 @@
             "value" : "1 item installed"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 elemento installato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -46183,6 +46213,12 @@
             "value" : "1 weitere Genehmigung wartet hinter dieser."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 altra approvazione è in coda dopo questa."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46293,6 +46329,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "1 plugin available"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 plugin disponibile"
           }
         },
         "ko" : {
@@ -46694,6 +46736,12 @@
             "value" : "1 skill"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 competenza"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -46726,6 +46774,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "1 skill available"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 competenza disponibile"
           }
         },
         "ko" : {
@@ -46950,6 +47004,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "1 tool"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 strumento"
           }
         },
         "ko" : {
@@ -55752,6 +55812,12 @@
             "value" : "Datei hinzufügen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi file"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56628,6 +56694,12 @@
             "value" : "Dienst hinzufügen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi servizio"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57153,6 +57225,12 @@
             "value" : "Token hinzufügen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi token"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57220,6 +57298,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tool hinzufügen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi strumento"
           }
         },
         "ko" : {
@@ -61274,6 +61358,12 @@
             "value" : "Alle"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -62484,6 +62574,12 @@
             "value" : "Erlauben"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -63221,6 +63317,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Für dieses Gespräch erlauben"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti per questa conversazione"
           }
         },
         "ko" : {
@@ -66047,6 +66149,12 @@
             "value" : "Immer erlauben"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti sempre"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66217,6 +66325,12 @@
             "value" : "Für alle Agenten immer erlauben…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti sempre per ogni agente…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66286,6 +66400,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Immer erlauben…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti sempre…"
           }
         },
         "ko" : {
@@ -66736,7 +66856,14 @@
       }
     },
     "An agent" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agente"
+          }
+        }
+      }
     },
     "An agent asks for your attention" : {
       "localizations" : {
@@ -69623,6 +69750,12 @@
             "value" : "API-Schlüssel erforderlich"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiavi API richieste"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -71125,6 +71258,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Genehmigung erforderlich"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approvazione richiesta"
           }
         },
         "ko" : {
@@ -74829,6 +74968,12 @@
             "value" : "Autor"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autore"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -74867,6 +75012,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Autorenname"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome dell'autore"
           }
         },
         "ko" : {
@@ -77436,6 +77587,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatisierungen müssen geprüft werden"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le automazioni richiedono una revisione"
           }
         },
         "ko" : {
@@ -81415,6 +81572,12 @@
             "value" : "Blockiert"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloccato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -82592,7 +82755,14 @@
       }
     },
     "Browse and install native plugins" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfoglia e installa plugin nativi"
+          }
+        }
+      }
     },
     "Browse and manage plugins" : {
       "localizations" : {
@@ -82600,6 +82770,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plugins durchsuchen und verwalten"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfoglia e gestisci i plugin"
           }
         },
         "ko" : {
@@ -82934,6 +83110,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Repository durchsuchen oder Claude-Plugin importieren"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfoglia il repository o importa un plugin di Claude"
           }
         },
         "ko" : {
@@ -83908,6 +84090,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Integriert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrato"
           }
         },
         "ko" : {
@@ -86799,6 +86987,12 @@
             "value" : "Funktionen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capacità"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -88376,6 +88570,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Änderungsprotokoll"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registro delle modifiche"
           }
         },
         "ko" : {
@@ -91295,6 +91495,12 @@
             "value" : "Vor dem Freigeben prüfen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla prima di approvare"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -92780,6 +92986,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Checking…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo in corso…"
           }
         },
         "ko" : {
@@ -95071,6 +95283,12 @@
             "value" : "Festlegen, was jedes Tool darf"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli cosa può fare ogni strumento"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -96148,6 +96366,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude-Plugins"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin di Claude"
           }
         },
         "ko" : {
@@ -99674,6 +99898,12 @@
             "value" : "Befehl"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comando"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -100888,6 +101118,12 @@
             "value" : "Komponentendetails nicht verfügbar"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettagli del componente non disponibili"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -100920,6 +101156,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Komponenten"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Componenti"
           }
         },
         "ko" : {
@@ -101726,6 +101968,12 @@
             "value" : "Konfiguration verfügbar"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurazione disponibile"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101983,6 +102231,12 @@
             "value" : "Konfigurieren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -102059,6 +102313,12 @@
             "value" : "Plugin konfigurieren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura plugin"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -102091,6 +102351,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zugangsdaten konfigurieren"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura i segreti"
           }
         },
         "ko" : {
@@ -102127,6 +102393,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen konfigurieren…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura impostazioni…"
           }
         },
         "ko" : {
@@ -103972,6 +104244,12 @@
             "value" : "GitHub verbinden, um Plugins zu aktualisieren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega GitHub per aggiornare i plugin"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -104179,6 +104457,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dienste verbinden, um deinen Agenten mehr Tools zu geben"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega servizi per dare più strumenti ai tuoi agenti"
           }
         },
         "ko" : {
@@ -107292,6 +107576,12 @@
             "value" : "Weiter"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -108160,6 +108450,12 @@
             "value" : "Kopieren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -108901,6 +109197,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pfad kopieren"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia percorso"
           }
         },
         "ja" : {
@@ -113907,6 +114209,12 @@
             "value" : "Create Custom Tool"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea strumento personalizzato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -118372,6 +118680,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ablehnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rifiuta"
           }
         },
         "ko" : {
@@ -123183,6 +123497,12 @@
             "value" : "Ablehnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nega"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -123215,6 +123535,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Abhaengigkeiten"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dipendenze"
           }
         },
         "ko" : {
@@ -123628,6 +123954,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beschreibung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrizione"
           }
         },
         "ko" : {
@@ -125262,6 +125594,12 @@
             "value" : "Verzeichnis"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartella"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -125757,6 +126095,12 @@
             "value" : "Deaktiviert"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -125883,6 +126227,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trennen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scollega"
           }
         },
         "ko" : {
@@ -126789,6 +127139,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schließen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignora"
           }
         },
         "ko" : {
@@ -128243,6 +128599,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nicht mehr fragen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non chiedere più"
           }
         },
         "ko" : {
@@ -132978,6 +133340,12 @@
             "value" : "Edit Custom Tool"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica strumento personalizzato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -133867,6 +134235,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geheimnisse bearbeiten"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica segreti"
           }
         },
         "ko" : {
@@ -137017,6 +137391,12 @@
             "value" : "Aktiviert"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -138058,6 +138438,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erzwungen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposto"
           }
         },
         "ko" : {
@@ -139512,6 +139898,12 @@
             "value" : "Repository-URL eingeben"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci l'URL del repository"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -139544,6 +139936,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geheimnis eingeben"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci il segreto"
           }
         },
         "ko" : {
@@ -140178,6 +140576,12 @@
             "value" : "Umgebung"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambiente"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -140581,6 +140985,12 @@
             "value" : "Fehler"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Errore"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -140968,6 +141378,12 @@
     "Esc" : {
       "localizations" : {
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esc"
@@ -146312,6 +146728,12 @@
             "value" : "Externe Links"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link esterni"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -146455,6 +146877,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "External source"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origine esterna"
           }
         },
         "ko" : {
@@ -147531,6 +147959,12 @@
             "value" : "Plugin konnte nicht geladen werden"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare il plugin"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -148422,6 +148856,12 @@
             "value" : "Repository-Informationen werden abgerufen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recupero delle informazioni del repository"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -148456,6 +148896,12 @@
             "value" : "Lade Skills…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recupero delle competenze…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -148483,7 +148929,14 @@
       }
     },
     "File" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        }
+      }
     },
     "File changes" : {
       "comment" : "Help text for the \"File changes\" button in the chat toolbar.",
@@ -148958,6 +149411,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Files"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
           }
         },
         "ja" : {
@@ -149584,6 +150043,12 @@
             "value" : "Formular ausfüllen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compila il modulo"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -149829,6 +150294,12 @@
             "value" : "Filter by source"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtra per origine"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -149861,6 +150332,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Filter by status"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtra per stato"
           }
         },
         "ko" : {
@@ -151954,6 +152431,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ordner"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartella"
           }
         },
         "ja" : {
@@ -157025,6 +157508,12 @@
             "value" : "Schlüssel holen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni chiave"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -157313,6 +157802,12 @@
             "value" : "GitHub verbunden"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub collegato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -157345,6 +157840,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GitHub begrenzt, wie oft diese App Plugins durchsuchen und aktualisieren kann, bevor Fehler auftreten. Wenn du ein kostenloses GitHub-Konto verbindest, wird dieses Limit erhöht, sodass Aktualisierungen weiter funktionieren."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub limita la frequenza con cui questa app può sfogliare e aggiornare i plugin prima di mostrare errori. Collegare un account GitHub gratuito alza il limite e gli aggiornamenti continuano a funzionare."
           }
         },
         "ko" : {
@@ -157381,6 +157882,12 @@
             "value" : "GitHub begrenzt, wie oft diese App nach Updates suchen kann. Verbinde ein kostenloses GitHub-Konto, um Plugins zu aktualisieren, ohne an dieses Limit zu stoßen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub limita la frequenza con cui questa app può cercare aggiornamenti. Collega un account GitHub gratuito per aggiornare i plugin senza raggiungere il limite."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -157413,6 +157920,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GitHub-Ratenlimit erreicht"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite di richieste GitHub raggiunto"
           }
         },
         "ko" : {
@@ -159591,6 +160104,12 @@
             "value" : "Gewähre die folgenden Berechtigungen, um alle Funktionen zu nutzen:"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concedi i permessi seguenti per usare tutte le funzioni:"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -161083,6 +161602,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hat eine Homepage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha una home page"
           }
         },
         "ko" : {
@@ -162731,6 +163256,12 @@
             "value" : "Details ausblenden"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi dettagli"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -163964,6 +164495,12 @@
             "value" : "Startseite"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home page"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -163993,6 +164530,12 @@
     "Host" : {
       "localizations" : {
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Host"
@@ -165554,6 +166097,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "HTTP Routen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotte HTTP"
           }
         },
         "ko" : {
@@ -169556,6 +170105,12 @@
             "value" : "Import Complete"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importazione completata"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -169663,6 +170218,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Import fehlgeschlagen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importazione non riuscita"
           }
         },
         "ko" : {
@@ -169775,6 +170336,12 @@
             "value" : "Von GitHub importieren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa da GitHub"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -169843,6 +170410,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Import erfordert Aufmerksamkeit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'importazione richiede attenzione"
           }
         },
         "ko" : {
@@ -169946,6 +170519,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importiere Skills aus einem beliebigen GitHub-Repository"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa competenze da qualsiasi repository GitHub"
           }
         },
         "ko" : {
@@ -170068,6 +170647,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importiert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importato"
           }
         },
         "ko" : {
@@ -170619,6 +171204,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importiere…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importazione in corso…"
           }
         },
         "ko" : {
@@ -171554,6 +172145,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Posteingang"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posta in arrivo"
           }
         },
         "ja" : {
@@ -173904,6 +174501,12 @@
             "value" : "Installieren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -174294,6 +174897,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Installiere ein Plugin, füge einen Dienst hinzu oder erstelle ein eigenes Tool, um loszulegen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa un plugin, aggiungi un servizio o crea uno strumento personalizzato per iniziare"
           }
         },
         "ko" : {
@@ -175134,6 +175743,12 @@
             "value" : "Installiert"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -175616,6 +176231,12 @@
             "value" : "Wird installiert"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installazione in corso"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -175842,6 +176463,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installiert ausgewählte Plugins"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installazione dei plugin selezionati"
           }
         },
         "ko" : {
@@ -176955,6 +177582,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ungültiges JSON"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON non valido"
           }
         },
         "ko" : {
@@ -179614,6 +180247,12 @@
             "value" : "JSON-Vorschau"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima JSON"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -180837,6 +181476,12 @@
             "value" : "Schlüssel erforderlich"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave richiesta"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -181117,6 +181762,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schlüsselwörter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parole chiave"
           }
         },
         "ko" : {
@@ -185377,6 +186028,12 @@
             "value" : "Links"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -185817,6 +186474,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Inserat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenco"
           }
         },
         "ko" : {
@@ -186267,6 +186930,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gerade aktiv"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In corso"
           }
         },
         "ko" : {
@@ -188319,6 +188988,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repository wird geladen..."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento del repository…"
           }
         },
         "ko" : {
@@ -194910,6 +195585,12 @@
             "value" : "MCP"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -195052,6 +195733,12 @@
             "value" : "MCP providers"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider MCP"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -195119,6 +195806,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "MCP server"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server MCP"
           }
         },
         "ko" : {
@@ -195286,6 +195979,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "MCP servers need manual setup"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I server MCP richiedono una configurazione manuale"
           }
         },
         "ko" : {
@@ -198435,6 +199134,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Metadata"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metadati"
           }
         },
         "ko" : {
@@ -202709,6 +203414,12 @@
             "value" : "Weitere Antworten"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altre risposte"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -205278,6 +205989,12 @@
             "value" : "Nativ"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativo"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -205373,7 +206090,14 @@
       }
     },
     "Native Plugins" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin nativi"
+          }
+        }
+      }
     },
     "Navigate" : {
       "localizations" : {
@@ -206119,6 +206843,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Braucht dich"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serve il tuo intervento"
           }
         },
         "ko" : {
@@ -208580,6 +209310,12 @@
             "value" : "Neues Tool"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo strumento"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -210535,6 +211271,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Für dieses Plugin sind keine Artefakte installiert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun artefatto installato per questo plugin."
           }
         },
         "ko" : {
@@ -213351,6 +214093,12 @@
             "value" : "Kein Anweisungstext."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun testo delle istruzioni."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -213383,6 +214131,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Anweisungen konfiguriert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna istruzione configurata."
           }
         },
         "ko" : {
@@ -214864,6 +215618,12 @@
             "value" : "Mit diesem Plugin wurden keine MCP-Anbieter ausgeliefert."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin non include provider MCP."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -215625,6 +216385,12 @@
             "value" : "Gerade nutzt niemand deine Agenten."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno sta usando i tuoi agenti in questo momento."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -215982,6 +216748,12 @@
             "value" : "Keine Plugins verfügbar"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun plugin disponibile"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -216018,6 +216790,12 @@
             "value" : "Noch keine Plugins in dieser Kategorie"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nessun plugin in questa categoria"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -216052,6 +216830,12 @@
             "value" : "Keine Plugins installiert"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun plugin installato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -216084,6 +216868,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Plugins entsprechen deiner Suche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun plugin corrisponde alla ricerca"
           }
         },
         "ko" : {
@@ -217328,6 +218118,12 @@
             "value" : "Mit diesem Plugin wurden keine Zeitpläne ausgeliefert."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin non include pianificazioni."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -218065,6 +218861,12 @@
             "value" : "Mit diesem Plugin wurden keine Skills ausgeliefert."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin non include competenze."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -218178,6 +218980,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mit diesem Plugin wurden keine Slash-Befehle ausgeliefert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin non include comandi con barra."
           }
         },
         "ko" : {
@@ -218855,6 +219663,12 @@
             "value" : "No tools match the current filters"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno strumento corrisponde ai filtri"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -218887,6 +219701,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "No tools yet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno strumento"
           }
         },
         "ko" : {
@@ -220601,6 +221421,12 @@
             "value" : "Nicht verbunden"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non collegato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -220975,6 +221801,12 @@
             "value" : "Nicht importierbar"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non importabile"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -221226,6 +222058,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nicht jetzt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ora"
           }
         },
         "ja" : {
@@ -222837,6 +223675,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nichts wartet auf dich."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nulla aspetta te."
           }
         },
         "ko" : {
@@ -224726,6 +225570,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Official"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ufficiale"
           }
         },
         "ko" : {
@@ -229605,6 +230455,12 @@
             "value" : "Chat öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri chat"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -229750,6 +230606,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unterhaltung öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri conversazione"
           }
         },
         "ko" : {
@@ -230749,6 +231611,12 @@
             "value" : "Auf GitHub öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri su GitHub"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -231497,6 +232365,12 @@
             "value" : "Einstellungen öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Impostazioni"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -231640,6 +232514,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Open System Settings"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Impostazioni di Sistema"
           }
         },
         "ko" : {
@@ -232259,6 +233139,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Web-App öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri app web"
           }
         },
         "ko" : {
@@ -232928,6 +233814,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Optional"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo"
           }
         },
         "ko" : {
@@ -238889,6 +239781,12 @@
             "value" : "Besitzer"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proprietario"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -239847,6 +240745,12 @@
             "value" : "Parameter"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parametri"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -240429,6 +241333,12 @@
             "value" : "Frühere Anfragen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richieste passate"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -240726,6 +241636,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Füge eine Repository-URL ein, um loszulegen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla l'URL di un repository per iniziare"
           }
         },
         "ko" : {
@@ -241061,6 +241977,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Füge ihn unten ein. Er bleibt in deinem macOS-Schlüsselbund."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incollalo qui sotto. Resta nel tuo Portachiavi di macOS"
           }
         },
         "ko" : {
@@ -242018,6 +242940,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pfad"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percorso"
           }
         },
         "ja" : {
@@ -243740,6 +244668,12 @@
             "value" : "Permission"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permesso"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -244992,6 +245926,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle oben eine oder mehrere aus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegline una o più sopra."
           }
         },
         "ko" : {
@@ -246782,6 +247722,12 @@
             "value" : "Bitte fülle alle Pflichtfelder aus"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compila tutti i campi obbligatori"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -247421,6 +248367,12 @@
             "value" : "Plugins"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -247456,6 +248408,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plugins lassen sich jetzt zuverlässig durchsuchen und aktualisieren, ohne an GitHubs Limit zu stoßen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora i plugin possono essere sfogliati e aggiornati senza raggiungere il limite di GitHub."
           }
         },
         "ko" : {
@@ -267405,6 +268363,12 @@
             "value" : "README"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "README"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -271221,6 +272185,12 @@
             "value" : "Repository aktualisieren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna repository"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -272575,6 +273545,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Reload tools"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricarica strumenti"
           }
         },
         "ko" : {
@@ -277372,6 +278348,12 @@
             "value" : "Replace…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sostituisci…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -278065,6 +279047,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Antwort"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rispondi"
           }
         },
         "ko" : {
@@ -278809,6 +279797,12 @@
             "value" : "Repository"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repo"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -279057,6 +280051,12 @@
     "Repository" : {
       "localizations" : {
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repository"
@@ -280149,6 +281149,12 @@
             "value" : "Required"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obbligatorio"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -281118,6 +282124,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Forscher"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricercatore"
           }
         },
         "ko" : {
@@ -282550,6 +283562,12 @@
             "value" : "Neu starten"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riavvia"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282698,6 +283716,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Restart the stdio MCP subprocess"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riavvia il sottoprocesso MCP stdio"
           }
         },
         "ko" : {
@@ -284272,6 +285296,12 @@
             "value" : "Trotzdem wiederholen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova comunque"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -284507,6 +285537,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Plugin-Laden wiederholen?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprovare a caricare il plugin?"
           }
         },
         "ko" : {
@@ -284807,6 +285843,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Return"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invio"
           }
         },
         "ko" : {
@@ -286223,6 +287265,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Manifest überprüfen und installieren"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rivedi il manifest e installa"
           }
         },
         "ko" : {
@@ -289345,6 +290393,12 @@
             "value" : "Befehl ausfuehren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui comando"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -289994,6 +291048,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einmal ausführen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui una volta"
           }
         },
         "ko" : {
@@ -294076,6 +295136,12 @@
             "value" : "Sandbox"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sandbox"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -295664,6 +296730,12 @@
             "value" : "Änderungen speichern"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva modifiche"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296268,6 +297340,12 @@
             "value" : "Token speichern"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva token"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -296350,6 +297428,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gespeichert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvato"
           }
         },
         "ja" : {
@@ -297134,6 +298218,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Gespeichert!"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvato!"
           }
         },
         "ko" : {
@@ -298268,6 +299358,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Scheduled agents"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenti pianificati"
           }
         },
         "ko" : {
@@ -301055,6 +302151,12 @@
             "value" : "Plugins suchen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca plugin"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -301406,6 +302508,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tools durchsuchen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca strumenti"
           }
         },
         "ko" : {
@@ -302366,6 +303474,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Geheimnis"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segreto"
           }
         },
         "ja" : {
@@ -303831,6 +304945,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alles auswählen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona tutto"
           }
         },
         "ko" : {
@@ -309422,6 +310542,12 @@
             "value" : "Einrichtungsbefehl"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comando di configurazione"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -312214,6 +313340,12 @@
             "value" : "Kurzbeschreibung"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrizione breve"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -312382,6 +313514,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Anzeigen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra"
           }
         },
         "ko" : {
@@ -312705,7 +313843,14 @@
       }
     },
     "Show all" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra tutto"
+          }
+        }
+      }
     },
     "Show all %d events" : {
       "localizations" : {
@@ -312961,6 +314106,12 @@
             "value" : "Details anzeigen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra dettagli"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -313189,6 +314340,12 @@
             "value" : "Ganzen Befehl anzeigen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra comando completo"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -313342,6 +314499,12 @@
             "value" : "Im Finder zeigen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra nel Finder"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -313402,6 +314565,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weniger anzeigen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra meno"
           }
         },
         "ja" : {
@@ -314697,6 +315866,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Melde dich an (oder registriere dich kostenlos) auf github.com"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi (o registrati gratis) su github.com"
           }
         },
         "ko" : {
@@ -317041,6 +318216,12 @@
             "value" : "Schlüsseländerung erfolgt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave di firma cambiata"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -317680,7 +318861,15 @@
     },
     "Skill" : {
       "comment" : "The title of a skill requirement.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Competenza"
+          }
+        }
+      }
     },
     "Skill archive contains more than %lld entries" : {
       "localizations" : {
@@ -317932,6 +319121,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skills"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Competenze"
           }
         },
         "ja" : {
@@ -319032,6 +320227,12 @@
             "value" : "Slash commands"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comandi con barra"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -319695,6 +320896,12 @@
             "value" : "Einige Komponenten werden noch nicht berücksichtigt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni componenti non sono ancora supportati"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -319729,6 +320936,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Einige deklarierte Komponenten erfordern Einrichtung, Anmeldung oder wurden beim Import uebersprungen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni componenti dichiarati richiedono configurazione o accesso, oppure sono stati saltati durante l'importazione."
           }
         },
         "ko" : {
@@ -319809,6 +321022,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Some items failed"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi non sono riusciti"
           }
         },
         "ko" : {
@@ -320160,6 +321379,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Etwas ist schiefgelaufen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualcosa è andato storto"
           }
         },
         "ko" : {
@@ -320608,6 +321833,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quelle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origine"
           }
         },
         "ko" : {
@@ -323724,6 +324955,12 @@
             "value" : "Gestartet %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniziato %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -325551,6 +326788,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plugin-Update-Fehler beheben"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evita gli errori di aggiornamento dei plugin"
           }
         },
         "ko" : {
@@ -327630,6 +328873,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Submit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia"
           }
         },
         "ja" : {
@@ -330131,6 +331380,12 @@
             "value" : "Systemberechtigungen erforderlich"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permessi di sistema richiesti"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -332108,6 +333363,12 @@
             "value" : "Teammitglieder, Gäste und deine anderen Geräte erscheinen hier, während sie mit einem Agenten auf diesem Mac chatten."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colleghi, ospiti e i tuoi altri dispositivi compaiono qui mentre chattano con un agente su questo Mac."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -332698,6 +333959,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorlage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello"
           }
         },
         "ja" : {
@@ -346052,7 +347319,14 @@
       }
     },
     "Then come back here. The request goes ahead once access is on." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poi torna qui. La richiesta procede non appena l'accesso è attivo."
+          }
+        }
+      }
     },
     "Then run it: %@" : {
       "comment" : "\"Then run it: Schedule · Every day at 8:00 AM\"",
@@ -346172,6 +347446,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "These artifacts couldn't be installed:"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile installare questi artefatti:"
           }
         },
         "ko" : {
@@ -348376,6 +349656,12 @@
             "value" : "Dieser Befehl hat keinen Vorlagentext."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo comando non ha un modello."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -348672,6 +349958,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Feld ist erforderlich"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo campo è obbligatorio"
           }
         },
         "ko" : {
@@ -350818,6 +352110,12 @@
             "value" : "This plugin declared an option you can configure (1 field)."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin dichiara un'opzione che puoi configurare (1 campo)."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -350852,6 +352150,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Plugin hat Konfigurationsoptionen deklariert. Nicht sensible Werte werden lokal gespeichert; sensible werden im System-Schlüsselbund aufbewahrt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin dichiara opzioni di configurazione. I valori non sensibili sono salvati in locale; quelli sensibili restano nel Portachiavi di sistema."
           }
         },
         "ko" : {
@@ -351003,6 +352307,12 @@
             "value" : "Dieses Plugin ist noch nicht im mitgelieferten Katalog. Installiere es, um seine Skills, Agenten, Befehle und MCP-Server zu importieren, oder öffne die Startseite, um mehr zu erfahren."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin non è ancora nel catalogo incluso. Installalo per importare competenze, agenti, comandi e server MCP, oppure apri la home page per saperne di più."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -351031,7 +352341,15 @@
     },
     "This plugin needs these keys to work. They are saved in the Vault, where you can view or change them later." : {
       "comment" : "A description of the purpose of the plugin's secrets.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin ha bisogno di queste chiavi per funzionare. Sono salvate nel Vault, dove potrai vederle o modificarle più tardi."
+          }
+        }
+      }
     },
     "This plugin needs your approval before it can load." : {
       "localizations" : {
@@ -351039,6 +352357,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Plugin benötigt deine Genehmigung, bevor es geladen werden kann."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin ha bisogno della tua approvazione prima di poter essere caricato."
           }
         },
         "ko" : {
@@ -351073,6 +352397,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Plugin benötigt Zugangsdaten, um richtig zu funktionieren."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin richiede delle credenziali per funzionare correttamente."
           }
         },
         "ko" : {
@@ -352789,7 +354119,15 @@
     },
     "This tool will be automatically allowed to run without prompting in the future. You can change this under Tools & MCP → All Tools." : {
       "comment" : "Confirmation message for the \"Always Allow\" confirmation dialog.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In futuro questo strumento verrà eseguito automaticamente senza chiedere. Puoi cambiarlo in Strumenti e MCP → Tutti gli strumenti."
+          }
+        }
+      }
     },
     "This tool will run without asking for every agent. You can change this under Tools & MCP → All Tools." : {
       "localizations" : {
@@ -357620,6 +358958,12 @@
             "value" : "Tools"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -357686,6 +359030,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Tools & MCP"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti e MCP"
           }
         },
         "ja" : {
@@ -360043,6 +361393,12 @@
             "value" : "Vertrauensvorschau"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima di affidabilità"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -360179,6 +361535,12 @@
             "value" : "Versuche einen anderen Suchbegriff"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova con un altro termine di ricerca"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -360273,6 +361635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nochmal versuchen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova"
           }
         },
         "ko" : {
@@ -361848,6 +363216,12 @@
             "value" : "Type"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -362487,6 +363861,12 @@
             "state" : "translated",
             "value" : "Unchanged"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invariato"
+          }
         }
       }
     },
@@ -362798,6 +364178,12 @@
             "value" : "Deinstallieren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disinstalla"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -362840,6 +364226,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plugin deinstallieren"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disinstalla plugin"
           }
         },
         "ko" : {
@@ -363067,6 +364459,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Unbekannter Fehler"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Errore sconosciuto"
           }
         },
         "ko" : {
@@ -365556,6 +366954,12 @@
             "value" : "Aktualisieren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -365717,6 +367121,12 @@
             "value" : "Update all"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna tutto"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -365854,6 +367264,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Update them all at once"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornali tutti insieme"
           }
         },
         "ko" : {
@@ -366143,7 +367559,15 @@
     },
     "Updated 1 plugin" : {
       "comment" : "Success message when a single plugin is updated.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 plugin aggiornato"
+          }
+        }
+      }
     },
     "Updated a table’s structure" : {
       "localizations" : {
@@ -366290,6 +367714,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktualisiert sich beim Bearbeiten"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si aggiorna mentre modifichi"
           }
         },
         "ko" : {
@@ -366452,6 +367882,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Updating..."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamento in corso…"
           }
         },
         "ko" : {
@@ -366934,6 +368370,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "URL oder Repository"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL o repository"
           }
         },
         "ko" : {
@@ -371734,6 +373176,12 @@
             "value" : "Details ansehen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi dettagli"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -373394,6 +374842,12 @@
             "value" : "Warten, bis %1$@ %2$@ erlaubt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa che %@ consenta %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -375004,6 +376458,12 @@
             "value" : "Wartet auf andere"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa di altri"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -376574,6 +378034,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Web-App"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App web"
           }
         },
         "ko" : {
@@ -378840,6 +380306,12 @@
             "value" : "Was dieses Tool macht"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa fa questo strumento"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -379089,6 +380561,12 @@
             "value" : "Was du beantwortet hast und was abgelaufen ist, unter Insights → Interaktionen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò a cui hai risposto e ciò che è scaduto, in Insights → Interazioni"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -379273,6 +380751,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Was auf dich wartet, worauf du wartest und wer deine Agenten nutzt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa aspetta te, cosa aspetti tu e chi sta usando i tuoi agenti"
           }
         },
         "ko" : {
@@ -380467,6 +381951,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wenn der Agent einer anderen Person in deinem Chat ein Werkzeug von seinem Eigentümer erlauben lassen muss, erscheint der Chat hier, bis dieser antwortet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando l'agente di qualcun altro ha bisogno che il suo proprietario consenta uno strumento nella tua chat, la chat compare qui finché non risponde."
           }
         },
         "ko" : {
@@ -384015,6 +385505,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arbeitsverzeichnis"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartella di lavoro"
           }
         },
         "ko" : {
@@ -389146,6 +390642,12 @@
             "value" : "Du wartest auf niemanden."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non stai aspettando nessuno."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -390035,6 +391537,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Antwort"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua risposta"
           }
         },
         "ko" : {
