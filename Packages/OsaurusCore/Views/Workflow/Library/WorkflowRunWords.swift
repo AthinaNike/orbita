@@ -117,7 +117,7 @@ enum WorkflowRunWords {
         case .agent, .orchestrator:
             let name = caller.agentID.flatMap(agentName) ?? caller.agentName
             if let name, !name.isEmpty { return L("\(name) ran it") }
-            return caller.kind == .orchestrator ? L("Osaurus ran it") : L("An agent ran it")
+            return caller.kind == .orchestrator ? L("ORBITA ran it") : L("An agent ran it")
         case .event:
             guard let event else { return L("Ran on its own") }
             return automationPhrase(event)
@@ -133,7 +133,7 @@ enum WorkflowRunWords {
         case .folder(let folder): return L("A file was added to \(AutomationSentence.folderName(folder))")
         case .rss(let rss): return L("\(AutomationSentence.siteName(rss)) posted something new")
         case .runFailed: return L("Another workflow failed")
-        case .app: return L("Osaurus opened")
+        case .app: return L("ORBITA opened")
         case .macApp(let mac): return mac.pastPhrase
         case .webhook(let webhook):
             guard let provider = AutomationSentence.providerName(webhook.provider) else { return L("Ran on its own") }

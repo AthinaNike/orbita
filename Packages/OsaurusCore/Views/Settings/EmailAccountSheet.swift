@@ -169,7 +169,7 @@ struct EmailAccountSheet: View {
                 }
             }
             Text(
-                "Osaurus opens the mailbox read-only: checking never marks mail as read. It reads up to 256 KB of each new message.",
+                "ORBITA opens the mailbox read-only: checking never marks mail as read. It reads up to 256 KB of each new message.",
                 bundle: .module
             )
             .font(SettingsFont.rowDescription)
@@ -189,7 +189,7 @@ struct EmailAccountSheet: View {
             }
             if !smtpHost.trimmingCharacters(in: .whitespaces).isEmpty {
                 if let note = imapConfig.smtpNote {
-                    SettingsFindingRow(severity: .warning, title: L("This server can't send from Osaurus"), detail: note)
+                    SettingsFindingRow(severity: .warning, title: L("This server can't send from ORBITA"), detail: note)
                 }
                 SettingsRow(title: "Reply Server Security", description: "") {
                     SettingsMenuPicker(selection: $smtpSecurity) {
@@ -233,7 +233,7 @@ struct EmailAccountSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(
-                "Reads the accounts already set up in Mail, so no password is needed. Mail must be open for new mail to be noticed and replies are sent by Mail; macOS asks once to let Osaurus control Mail.",
+                "Reads the accounts already set up in Mail, so no password is needed. Mail must be open for new mail to be noticed and replies are sent by Mail; macOS asks once to let ORBITA control Mail.",
                 bundle: .module
             )
             .font(SettingsFont.rowDescription)

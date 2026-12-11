@@ -402,7 +402,7 @@ struct SlackSettingsView: View {
             }
 
             Text(
-                "Osaurus connects out to Slack over Socket Mode — no webhook, public URL, or Request URL is needed.",
+                "ORBITA connects out to Slack over Socket Mode — no webhook, public URL, or Request URL is needed.",
                 bundle: .module
             )
             .font(SettingsFont.caption)
@@ -536,7 +536,7 @@ struct SlackSettingsView: View {
             .buttonStyle(PlainButtonStyle())
 
             Text(
-                "The manifest already enables Socket Mode and the message event subscriptions. You never enter a Request URL — Osaurus receives events over an outgoing connection.",
+                "The manifest already enables Socket Mode and the message event subscriptions. You never enter a Request URL — ORBITA receives events over an outgoing connection.",
                 bundle: .module
             )
             .font(SettingsFont.rowDescription)
@@ -798,8 +798,8 @@ struct SlackSettingsView: View {
 
             Text(
                 botName == nil
-                    ? L("Mention the Slack bot user, not the Osaurus agent name. Load from Slack to fill in the bot name.")
-                    : L("Mention the Slack bot user, not the Osaurus agent name.")
+                    ? L("Mention the Slack bot user, not the ORBITA agent name. Load from Slack to fill in the bot name.")
+                    : L("Mention the Slack bot user, not the ORBITA agent name.")
             )
             .textStyle(.micro)
             .foregroundColor(theme.text.tertiary)
@@ -1469,7 +1469,7 @@ struct SlackSettingsView: View {
             L("Confirm the message was sent in a channel selected as readable, by a person in Authorized Senders."),
             L("Confirm the Slack app has Socket Mode on and the app_mention/message event subscriptions (the recommended manifest includes them)."),
             L("Confirm the bot has been invited to the channel (/invite @your-bot)."),
-            L("Mention the Slack bot user, not the Osaurus agent name."),
+            L("Mention the Slack bot user, not the ORBITA agent name."),
         ]
         if let warning = OsaurusRunningInstanceInspector.duplicateInstanceWarning(
             instanceCount: OsaurusRunningInstanceInspector.runningInstanceCount()

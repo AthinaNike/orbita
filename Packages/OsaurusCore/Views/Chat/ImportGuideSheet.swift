@@ -93,7 +93,7 @@ struct ImportGuideSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: theme.space.s0) {
             Text(
-                "Bring conversations from other AI apps into Osaurus and continue them with any model. Export your chats first:",
+                "Bring conversations from other AI apps into ORBITA and continue them with any model. Export your chats first:",
                 bundle: .module
             )
             .textStyle(.bodySmall)

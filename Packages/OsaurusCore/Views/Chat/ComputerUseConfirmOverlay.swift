@@ -212,7 +212,7 @@ struct ComputerUseConfirmOverlay: View {
                     Spacer()
                 }.catalogLayoutTarget("component.library.36.elements.layout.computerUseConfirmOverlay.consentCard.horizontalGap")
                 Text(
-                    "A screenshot would help here, but this agent uses a cloud model. Osaurus masks sensitive text on-device first, then sends the redacted image. Screenshots need Screen Recording permission.",
+                    "A screenshot would help here, but this agent uses a cloud model. ORBITA masks sensitive text on-device first, then sends the redacted image. Screenshots need Screen Recording permission.",
                     bundle: .module
                 )
                 .promptText(.caption, fallback: .caption, theme: theme)

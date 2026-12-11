@@ -214,7 +214,7 @@ struct AgentDraftPanel: View {
                 .textStyle(.caption, weight: 500)
                 .foregroundStyle(theme.text.tertiary)
                 .frame(minHeight: theme.space.s24)
-                .help(Text("Osaurus adds these as you talk, or add them yourself.", bundle: .module))
+                .help(Text("ORBITA adds these as you talk, or add them yourself.", bundle: .module))
                 .accessibilityAddTraits(.isHeader)
             ForEach(sections) { section in
                 SettingsButton(.tertiary, section.title, icon: "plus", size: .extraSmall, verbatim: true) {
@@ -246,7 +246,7 @@ struct AgentDraftPanel: View {
             }
             if !steps.isEmpty {
                 VStack(alignment: .leading, spacing: theme.space.s6) {
-                    Text("Do these yourself. Osaurus doesn't run them.", bundle: .module)
+                    Text("Do these yourself. ORBITA doesn't run them.", bundle: .module)
                         .font(SettingsFont.rowDescription)
                         .foregroundColor(theme.text.secondary)
                     ForEach(steps) { step in
@@ -799,7 +799,7 @@ struct AgentDraftPanel: View {
 
     private func blocker(_ draft: AgentDraft) -> String? {
         let name = draft.agent.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if name.isEmpty { return isGenerating ? L("Osaurus is still naming it.") : L("Give it a name to create it.") }
+        if name.isEmpty { return isGenerating ? L("ORBITA is still naming it.") : L("Give it a name to create it.") }
         if nameTaken(name) { return L("Pick a name no other agent uses.") }
         if creating { return L("Installing what it needs…") }
         return nil

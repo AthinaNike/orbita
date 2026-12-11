@@ -32,7 +32,7 @@ enum WorkflowRunStyle {
         if let name = caller.agentName, !name.isEmpty { return name }
         switch caller.kind {
         case .user: return L("You")
-        case .orchestrator: return L("Osaurus")
+        case .orchestrator: return L("ORBITA")
         case .agent: return L("An agent")
         case .test: return L("A test in the Architect")
         case .workflow: return L("Another workflow")

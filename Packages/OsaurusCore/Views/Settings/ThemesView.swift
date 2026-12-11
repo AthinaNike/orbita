@@ -230,7 +230,7 @@ struct ThemesView: View {
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.message = L("Choose Osaurus theme files to import")
+        panel.message = L("Choose ORBITA theme files to import")
         guard panel.runModal() == .OK else { return }
         var failures: [String] = []
         var lastImported: ThemeDocument?

@@ -74,7 +74,7 @@ enum ClassicUpgradeStage: Int, CaseIterable, Identifiable {
         case .syncData:
             return "Osaurus Sync lets you sync your data across your devices and access it even when they're offline."
         case .compared:
-            return "Osaurus Sync is only supported in the new architecture of Osaurus 1.0 and above."
+            return "Osaurus Sync is only supported in the new architecture of ORBITA 1.0 and above."
         }
     }
 }
@@ -108,7 +108,7 @@ struct ClassicUpgradeSheet: View {
             SettingsSheet(
                 icon: "arrow.triangle.2.circlepath",
                 title: "Upgrading from Classic?",
-                subtitle: "Osaurus 1.0 connects your devices in a new way. Here's what changes.",
+                subtitle: "ORBITA 1.0 connects your devices in a new way. Here's what changes.",
                 width: SettingsSheetWidth.wide,
                 primary: .init(label: "Move to Sync Now") { confirming = true },
                 secondary: .init(label: "I'll Do It Later", handler: onClose),
@@ -163,7 +163,7 @@ struct ClassicUpgradeExplainer: View {
                         .contentShape(Rectangle())
                         .onTapGesture { select(stage.next) }
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(localized: "Classic and Osaurus 1.0 compared"))
+                        .accessibilityLabel(Text(localized: "Classic and ORBITA 1.0 compared"))
                         .accessibilityValue(Text(stage.caption, bundle: .module))
                         .accessibilityAddTraits(.isButton)
                         .accessibilityHint(Text(localized: "Shows the next step"))
@@ -653,10 +653,10 @@ private struct ClassicUpgradeCanvas: View {
     private var compared: some View {
         HStack(spacing: theme.space.s24) {
             card(
-                title: "Classic", detail: "Osaurus (0.25.x)", glyph: "lock.icloud",
+                title: "Classic", detail: "ORBITA (0.25.x)", glyph: "lock.icloud",
                 points: ["Encrypted relay", "Only while connected"], color: classicTint, index: 0)
             card(
-                title: "Osaurus Sync", detail: "Osaurus 1.0 and above", glyph: "arrow.triangle.2.circlepath",
+                title: "Osaurus Sync", detail: "ORBITA 1.0 and above", glyph: "arrow.triangle.2.circlepath",
                 points: ["Encrypted relay", "Devices aware of each other", "Data synced and offline"],
                 color: syncTint, index: 1)
         }

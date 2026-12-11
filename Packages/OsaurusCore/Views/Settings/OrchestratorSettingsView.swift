@@ -100,7 +100,7 @@ struct OrchestratorSettingsView: View {
     private var headerView: some View {
         SettingsPageHeader(
             title: "Orchestrator",
-            subtitle: "Configure the built-in agent that sets up Osaurus and delegates work"
+            subtitle: "Configure the built-in agent that sets up ORBITA and delegates work"
         )
     }
 
@@ -113,7 +113,7 @@ struct OrchestratorSettingsView: View {
         SettingsFeatureCards(features: [
             SettingsFeature(
                 icon: "slider.horizontal.3",
-                title: "Configures Osaurus",
+                title: "Configures ORBITA",
                 caption: "Changes settings, downloads models, and connects providers for you."
             ),
             SettingsFeature(
@@ -158,9 +158,9 @@ struct OrchestratorSettingsView: View {
     private var identitySection: some View {
         BuiltInAgentIdentitySection(
             agentId: Agent.defaultId,
-            defaultName: "Osaurus",
+            defaultName: OrbitaBranding.orchestratorName,
             name: $tempDisplayName,
-            nameHelp: "Optional. Shown in the agent picker and chat header. Leave blank to keep \"Osaurus\".",
+            nameHelp: "Optional. Shown in the agent picker and chat header. Leave blank to keep \"ORBITA\".",
             nameAnchorId: "settings.orchestrator.name",
             avatarAnchorId: "settings.orchestrator.avatar"
         )

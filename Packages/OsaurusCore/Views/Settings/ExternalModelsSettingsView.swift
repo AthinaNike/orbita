@@ -87,8 +87,8 @@ struct ExternalModelsSettingsView: View {
                         let count = scanReport.skipped.count
                         Text(
                             count == 1
-                                ? L("1 model skipped because Osaurus can't run it")
-                                : L("\(count) models skipped because Osaurus can't run them")
+                                ? L("1 model skipped because ORBITA can't run it")
+                                : L("\(count) models skipped because ORBITA can't run them")
                         )
                         .textStyle(.footnote, weight: 500)
                         .foregroundColor(theme.text.secondary)

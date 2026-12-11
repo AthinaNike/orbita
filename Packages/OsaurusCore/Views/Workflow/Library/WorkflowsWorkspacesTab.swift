@@ -246,7 +246,7 @@ struct HostedWorkflowLinkRow: View {
             },
             actions: {
                 Toggle(
-                    L("Osaurus can run this for you"),
+                    L("ORBITA can run this for you"),
                     isOn: Binding(
                         get: { link.orchestratorVisible },
                         set: { links.setOrchestratorVisible($0, id: link.id) })

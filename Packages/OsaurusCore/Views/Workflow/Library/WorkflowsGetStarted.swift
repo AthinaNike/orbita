@@ -88,7 +88,7 @@ struct WorkflowsGetStarted: View {
                 }
                 Text(
                     verbatim: model.isComplete
-                        ? L("Your workflows are ready. Run one any time, or let Osaurus run it for you.")
+                        ? L("Your workflows are ready. Run one any time, or let ORBITA run it for you.")
                         : L("A few small steps to get your first workflows working for you.")
                 )
                 .font(SettingsFont.rowDescription)
@@ -164,10 +164,10 @@ struct WorkflowsGetStarted: View {
         case .automate:
             guard let workflow = model.automateWorkflowID.flatMap(installed.workflow(id:)),
                 let preset = Model.suggestedPreset(workflow)
-            else { return L("Pick a moment and Osaurus runs it for you.") }
+            else { return L("Pick a moment and ORBITA runs it for you.") }
             return L("\(workflow.name) could run \(Model.phrase(preset.kind)), without you asking.")
         case .create:
-            return L("Say what you want done in your own words. Osaurus builds it and tries it with you.")
+            return L("Say what you want done in your own words. ORBITA builds it and tries it with you.")
         case .store:
             return L("Workflows other people made, ready to add in one click.")
         }

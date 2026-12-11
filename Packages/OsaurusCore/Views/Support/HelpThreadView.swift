@@ -273,7 +273,7 @@ private struct HelpMessageRow: View {
     @Environment(\.theme) private var theme
 
     private var author: String {
-        message.isFromUser ? L("You") : L("Osaurus team")
+        message.isFromUser ? L("You") : L("ORBITA team")
     }
 
     private var timestamp: String {

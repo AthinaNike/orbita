@@ -10,7 +10,7 @@ struct ChatPersistenceNotice: View {
         if let sessionId, status.unsaved.contains(sessionId) {
             HStack(spacing: theme.catalogLayoutMetric("component.library.40.elements.layout.chatPersistenceNotice.body.horizontalGap", inheriting: NativeComponentInspectionStyle.metric(40, "gap", theme.space.s8, theme))) {
                 Image(systemName: "externaldrive.badge.exclamationmark")
-                Text("History isn't saved yet. Retrying automatically; keep Osaurus open.", bundle: .module)
+                Text("History isn't saved yet. Retrying automatically; keep ORBITA open.", bundle: .module)
                     .componentInspectionText(40, role: .body, fallback: .micro, theme: theme)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button(action: { ChatSessionStore.retryUnsaved() }) { Text("Retry", bundle: .module) }

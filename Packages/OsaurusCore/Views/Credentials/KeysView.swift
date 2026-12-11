@@ -518,7 +518,7 @@ struct KeysView: View {
 
     private var appKeysSection: some View {
         SettingsSection(
-            footer: "Keys Osaurus itself uses. They are the same for every agent.",
+            footer: "Keys ORBITA itself uses. They are the same for every agent.",
             anchorId: "keys.appKeys",
             layout: .plain
         ) {

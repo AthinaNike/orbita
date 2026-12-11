@@ -113,7 +113,7 @@ struct RemoteAccessRow: View {
     @ViewBuilder
     private var description: some View {
         if !hasAddress {
-            Text("Needs an agent address. Set up your Osaurus ID first.", bundle: .module)
+            Text("Needs an agent address. Set up your ORBITA ID first.", bundle: .module)
         } else {
             switch status {
             case .connected(let url):
@@ -126,7 +126,7 @@ struct RemoteAccessRow: View {
                 Text(verbatim: message)
                     .foregroundColor(theme.status.error.foreground)
             case .servedElsewhere:
-                Text("Another Mac signed in to your Osaurus ID is serving this agent.", bundle: .module)
+                Text("Another Mac signed in to your ORBITA ID is serving this agent.", bundle: .module)
             case .connecting:
                 Text("Getting a public address…", bundle: .module)
             case .disconnected:
@@ -142,7 +142,7 @@ struct RemoteAccessRow: View {
     private var trailing: some View {
         HStack(spacing: theme.space.s8) {
             if !hasAddress {
-                SettingsButton(.secondary, "Open Osaurus ID", size: .compact) {
+                SettingsButton(.secondary, "Open ORBITA ID", size: .compact) {
                     ManagementStateManager.shared.selectedTab = .identity
                 }
             } else {

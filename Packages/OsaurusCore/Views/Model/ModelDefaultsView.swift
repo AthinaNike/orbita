@@ -18,7 +18,7 @@ struct ModelDefaultsView: View {
         SettingsPage {
             SettingsPageHeader(
                 title: "Model Defaults",
-                subtitle: "Which model Osaurus uses for each kind of job. Agents can override these."
+                subtitle: "Which model ORBITA uses for each kind of job. Agents can override these."
             )
         } content: {
             textGroup
@@ -227,7 +227,7 @@ private struct EmbeddingDefaultModelGroup: View {
                 SettingsRow(
                     title: "Search & Memory Model",
                     description:
-                        "Powers memory, knowledge, skill and tool search. A change applies after Osaurus restarts.",
+                        "Powers memory, knowledge, skill and tool search. A change applies after ORBITA restarts.",
                     anchorId: "modelDefaults.embedding"
                 ) {
                     HStack(spacing: theme.space.s8) {

@@ -626,7 +626,7 @@ private struct ProviderCardView: View {
                     tone: .success,
                     icon: "lock.fill",
                     help: L(
-                        "Agent traffic is protected by the Osaurus Secure Channel: forward-secret, mutually authenticated end-to-end encryption."
+                        "Agent traffic is protected by the ORBITA Secure Channel: forward-secret, mutually authenticated end-to-end encryption."
                     )
                 )
             }
@@ -692,7 +692,7 @@ private struct ProviderCardView: View {
         case .xaiOAuth: return L("Signed in with your Grok subscription")
         case .apiKey, .none: break
         }
-        if provider.providerType == .osaurus { return L("Models shared from another Mac running Osaurus") }
+        if provider.providerType == .osaurus { return L("Models shared from another Mac running ORBITA") }
         if Self.isLocalHost(provider.host) { return L("Running on this Mac") }
         if let preset = matchedPreset, preset != .custom {
             return provider.authType == .apiKey ? L("Connected with your \(preset.name) API key") : preset.name

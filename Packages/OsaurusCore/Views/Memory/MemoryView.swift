@@ -44,7 +44,7 @@ enum MemoryTab: String, CaseIterable, SettingsDrillInItem {
 
     var subtitle: String {
         switch self {
-        case .identity: return L("What Osaurus knows about you, and overrides it must always follow.")
+        case .identity: return L("What ORBITA knows about you, and overrides it must always follow.")
         case .memories: return L("Pinned facts and episodes, searchable.")
         case .agents: return L("Memory kept per agent and per project.")
         case .settings: return L("Budget, retention, consolidation, and clearing memory.")
@@ -319,7 +319,7 @@ struct MemoryView: View {
     private var headerView: some View {
         SettingsPageHeader(
             title: "Memory",
-            subtitle: "What Osaurus remembers about you, your agents and your projects",
+            subtitle: "What ORBITA remembers about you, your agents and your projects",
             count: badgeStore.headerCount(for: .memory),
             onRefresh: { refreshData() },
             refreshHelp: "Refresh memory data",
@@ -499,7 +499,7 @@ struct MemoryView: View {
                         .glyphSize(.label)
                         .foregroundColor(theme.text.tertiary)
                     Text(
-                        "No identity yet. Chat with Osaurus and the memory system will build your identity from session distillations.",
+                        "No identity yet. Chat with ORBITA and the memory system will build your identity from session distillations.",
                         bundle: .module
                     )
                     .catalogTypography(.body, theme: theme, fallback: SettingsFont.body)

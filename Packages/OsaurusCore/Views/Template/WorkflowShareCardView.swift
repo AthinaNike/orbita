@@ -46,7 +46,7 @@ struct WorkflowShareCardView: View {
         ZStack(alignment: .topLeading) {
             ink
             VStack(alignment: .leading, spacing: theme.space.s0) {
-                Text(verbatim: "Osaurus Workflow")
+                Text(verbatim: "ORBITA Workflow")
                     .font(SettingsFont.pageTitle)
                     .foregroundColor(ink)
                     .padding(.horizontal, theme.space.s16)

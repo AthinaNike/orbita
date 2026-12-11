@@ -176,7 +176,7 @@ struct IdentityView: View {
     // MARK: - Header
 
     private var headerView: some View {
-        SettingsPageHeader(title: "Osaurus ID", subtitle: subtitleText)
+        SettingsPageHeader(title: "ORBITA ID", subtitle: subtitleText)
     }
 
     private var subtitleText: String {
@@ -673,7 +673,7 @@ private struct IdentitySetupCard: View {
                 handler: { if !isCreating { onRestore() } }),
             content: errorMessage.map { AnyView(InlineBanner(kind: .error, title: $0)) },
             footnote: L(
-                "Already using Osaurus on another device? With iCloud Keychain enabled on both, your identity restores here automatically — it can take a few minutes to sync."
+                "Already using ORBITA on another device? With iCloud Keychain enabled on both, your identity restores here automatically — it can take a few minutes to sync."
             ),
             links: [
                 .init(title: L("Check Again"), icon: "arrow.clockwise", handler: onCheckAgain)
@@ -780,7 +780,7 @@ private struct MasterAddressSection: View {
         SettingsSection(
             title: "Master Address",
             subtitle:
-                "The key your Osaurus ID, agents and sign-ins are built from. Your recovery phrase restores it on a new Mac, so keep the phrase somewhere safe."
+                "The key your ORBITA ID, agents and sign-ins are built from. Your recovery phrase restores it on a new Mac, so keep the phrase somewhere safe."
         ) {
             HStack(spacing: theme.space.s8) {
                 Text(osaurusId)

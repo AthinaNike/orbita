@@ -43,7 +43,7 @@ struct WrappedShareCardView: View {
             VStack(alignment: .leading, spacing: 0) {
                 // Title block.
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: L("My year in Osaurus").uppercased())
+                    Text(verbatim: L("My year in ORBITA").uppercased())
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .tracking(1.6)
                         .opacity(0.85)
@@ -81,7 +81,7 @@ struct WrappedShareCardView: View {
                 Spacer(minLength: 16)
 
                 HStack {
-                    Text(verbatim: "Osaurus Wrapped")
+                    Text(verbatim: "ORBITA Wrapped")
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                     Spacer()
                     Text(verbatim: "osaurus.ai")
@@ -229,7 +229,7 @@ struct WrappedSummarySlide: View {
                     }
                     pill(L("Save Image"), systemImage: "arrow.down.to.line") {
                         guard let image else { return }
-                        _ = WorkflowShareCard.save(image, suggestedName: "Osaurus Wrapped \(year).png")
+                        _ = WorkflowShareCard.save(image, suggestedName: "ORBITA Wrapped \(year).png")
                     }
                 }
                 .disabled(image == nil)

@@ -1111,7 +1111,7 @@ private struct PluginCard: View {
     @ViewBuilder
     private var statusBadge: some View {
         if PluginManager.supersededPluginIds.contains(plugin.pluginId) && plugin.isInstalled {
-            StatusChip(L("Built into Osaurus"), tone: .accent, icon: "checkmark.seal.fill")
+            StatusChip(L("Built into ORBITA"), tone: .accent, icon: "checkmark.seal.fill")
         } else if plugin.hasLoadError {
             StatusChip(L("Error"), tone: .error, icon: "exclamationmark.triangle.fill")
         } else if hasMissingSecrets {
@@ -1617,7 +1617,7 @@ private struct PluginDetailView: View {
                     .foregroundColor(theme.text.link)
 
                 VStack(alignment: .leading, spacing: theme.space.s2) {
-                    Text("Built into Osaurus", bundle: .module)
+                    Text("Built into ORBITA", bundle: .module)
                         .catalogTypography(.heading, theme: theme, fallback: SettingsFont.cardTitle)
                         .foregroundColor(theme.text.primary)
                     Text(detail, bundle: .module)

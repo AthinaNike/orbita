@@ -104,9 +104,9 @@ struct HelpView: View {
         SettingsSection(title: "Report a Problem") {
             SettingsEmptyState(
                 inline: "person.crop.circle.badge.questionmark",
-                title: "Set up your Osaurus ID to get help here",
-                hint: "Reports and replies are tied to your Osaurus ID, so we can answer you in the app.",
-                action: .init(title: L("Open Osaurus ID"), icon: "person.crop.circle") {
+                title: "Set up your ORBITA ID to get help here",
+                hint: "Reports and replies are tied to your ORBITA ID, so we can answer you in the app.",
+                action: .init(title: L("Open ORBITA ID"), icon: "person.crop.circle") {
                     AppDelegate.shared?.showManagementWindow(initialTab: .identity)
                 }
             )
@@ -168,7 +168,7 @@ struct HelpView: View {
             ) { NSWorkspace.shared.open(OsaurusWebLinks.docs) }
             SettingsLinkRow(
                 title: "Discord",
-                description: "Ask the community and the Osaurus team."
+                description: "Ask the community and the ORBITA team."
             ) { NSWorkspace.shared.open(OsaurusWebLinks.discord) }
             SettingsLinkRow(
                 title: "GitHub Issues",

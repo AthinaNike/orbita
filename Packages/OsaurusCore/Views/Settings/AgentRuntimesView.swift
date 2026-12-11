@@ -56,7 +56,7 @@ struct AgentRuntimesView: View {
                 icon: "lock.shield",
                 title: "Runs with your account's access",
                 message:
-                    "Each chat gets its own process in the chat's folder, and the harness brings its own model, tools, and history. Osaurus can scope Claude Code's file edits to the chat folder, but it can't confine shell commands or a Pi harness's tools."
+                    "Each chat gets its own process in the chat's folder, and the harness brings its own model, tools, and history. ORBITA can scope Claude Code's file edits to the chat folder, but it can't confine shell commands or a Pi harness's tools."
             )
             .settingsLandingAnchor("agentRuntimes.safety")
         }
@@ -300,7 +300,7 @@ struct HarnessRuntimeEditorSheet: View {
             SettingsFieldRow(
                 label: "Environment",
                 hint:
-                    "One KEY=value per line. Saved unencrypted, so don't put API keys here; sign in through the harness instead. Osaurus sets the OSAURUS_* variables itself."
+                    "One KEY=value per line. Saved unencrypted, so don't put API keys here; sign in through the harness instead. ORBITA sets the OSAURUS_* variables itself."
             ) {
                 SettingsTextEditor(
                     text: $environmentText,
@@ -332,7 +332,7 @@ struct HarnessRuntimeEditorSheet: View {
                 "One argument per line. Keep --mode rpc, and --session-id {chat_id} so chats resume after a restart. The agent's system prompt is passed with --append-system-prompt unless the arguments place {system_prompt_file} themselves. Narrow its tools with --tools."
             )
             : L(
-                "One argument per line, added after the flags Osaurus sets (model, session, permissions). Usually empty."
+                "One argument per line, added after the flags ORBITA sets (model, session, permissions). Usually empty."
             )
         return usage + "\n" + L("Placeholders: {chat_id}, {agent_id}, {cwd}, {system_prompt_file}.")
     }
@@ -376,7 +376,7 @@ struct HarnessRuntimeEditorSheet: View {
                 continue
             }
             if key.uppercased().hasPrefix("OSAURUS_") {
-                errors.append(String(format: L("%@ is set by Osaurus and can't be overridden."), key))
+                errors.append(String(format: L("%@ is set by ORBITA and can't be overridden."), key))
                 continue
             }
             values[key] = value

@@ -1267,7 +1267,7 @@ struct FloatingInputCard: View {
                 "Microphone access is off",
                 isPresented: $showMicPermissionAlert,
                 message:
-                    "Osaurus needs microphone access to transcribe speech. Enable it in System Settings → Privacy & Security → Microphone, then try again.",
+                    "ORBITA needs microphone access to transcribe speech. Enable it in System Settings → Privacy & Security → Microphone, then try again.",
                 primaryButton: .primary("Open System Settings") {
                     if let url = URL(
                         string:
@@ -1289,7 +1289,7 @@ struct FloatingInputCard: View {
                 isPresented: $showHarnessFolderWarning,
                 message: String(
                     format: L(
-                        "%@ restarts in the new folder without its earlier context, because this runtime's arguments don't resume sessions (add --session-id {chat_id}). The Osaurus transcript is kept."
+                        "%@ restarts in the new folder without its earlier context, because this runtime's arguments don't resume sessions (add --session-id {chat_id}). The ORBITA transcript is kept."
                     ),
                     harnessRuntime?.displayName ?? L("The harness")
                 ),
@@ -4609,7 +4609,7 @@ extension FloatingInputCard {
         .composerChipFocus()
         .help(
             Text(
-                "The Orchestrator configures Osaurus and delegates work to your agents. It doesn't use the sandbox or a working folder. Click to open its settings.",
+                "The Orchestrator configures ORBITA and delegates work to your agents. It doesn't use the sandbox or a working folder. Click to open its settings.",
                 bundle: .module
             )
         )

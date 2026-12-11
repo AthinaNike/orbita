@@ -308,7 +308,7 @@ struct WorkflowSavePromptOverlay: View {
                 }
                 .buttonStyle(.settings(.primary))
                 .keyboardShortcut(.defaultAction)
-                .help(L("Publish this version for the Osaurus team to review"))
+                .help(L("Publish this version for the ORBITA team to review"))
                 .settingsLandingAnchor("workflows.shareAfterSave")
             } else {
                 Button {
@@ -391,7 +391,7 @@ struct WorkflowSavePromptOverlay: View {
     private var detailLine: String? {
         if state.saved != nil {
             return state.awaitingResubmit != nil
-                ? L("It's saved on this Mac. Resubmit it so the Osaurus team can review the fix.")
+                ? L("It's saved on this Mac. Resubmit it so the ORBITA team can review the fix.")
                 : L("It's saved on this Mac, set up the way you tried it. Run it any time, or share it.")
         }
         let summary = state.summary

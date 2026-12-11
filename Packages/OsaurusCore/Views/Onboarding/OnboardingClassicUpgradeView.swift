@@ -142,7 +142,7 @@ struct ClassicUpgradeChapterView: View {
                 .foregroundColor(OnboardingPalette.labelPrimary)
             Spacer().frame(height: theme.space.s6)
             Text(
-                "Each teammate handles one part of your Mac, like your calendar, Mail, or files. Ask Osaurus anything and it passes the job to the right one.",
+                "Each teammate handles one part of your Mac, like your calendar, Mail, or files. Ask ORBITA anything and it passes the job to the right one.",
                 bundle: .module
             )
             .font(OnboardingTypography.subtitle)
@@ -264,7 +264,7 @@ struct ClassicUpgradeChapterView: View {
             .accessibilityElement(children: .combine)
 
             Text(
-                "The newest local model built for Osaurus agents. Agents on an older Raptor move to it once it's downloaded.",
+                "The newest local model built for ORBITA agents. Agents on an older Raptor move to it once it's downloaded.",
                 bundle: .module
             )
             .font(OnboardingTypography.cardCaption)

@@ -836,7 +836,7 @@ struct WorkflowFixButton: View {
     var body: some View {
         Button(action: action) {
             Label {
-                Text("Ask Osaurus to Fix It", bundle: .module)
+                Text("Ask ORBITA to Fix It", bundle: .module)
             } icon: {
                 Image(systemName: "wrench.and.screwdriver")
             }

@@ -109,7 +109,7 @@ import SwiftUI
             backing: .buffered,
             defer: false
         )
-        new.title = L("Osaurus Wrapped")
+        new.title = L("ORBITA Wrapped")
         new.titleVisibility = .hidden
         new.titlebarAppearsTransparent = true
         new.isMovableByWindowBackground = true
@@ -695,7 +695,7 @@ private struct WrappedSlideView: View {
         switch slide {
         case .intro:
             VStack(alignment: .leading, spacing: 18) {
-                Kicker(L("Your year in Osaurus"))
+                Kicker(L("Your year in ORBITA"))
                 Text(verbatim: String(year))
                     .font(.system(size: 120, weight: .black, design: .rounded))
                     .minimumScaleFactor(0.5)

@@ -50,7 +50,7 @@ struct PreviousIdentitiesSheet: View {
                     icon: "clock.arrow.circlepath",
                     title: "No previous identities on this Mac",
                     subtitle:
-                        "Osaurus keeps a copy of each identity it creates, restores or reads on this Mac. Identities replaced before this version, or never used here, can only come back with their recovery phrase.",
+                        "ORBITA keeps a copy of each identity it creates, restores or reads on this Mac. Identities replaced before this version, or never used here, can only come back with their recovery phrase.",
                     style: .inline
                 )
             } else {

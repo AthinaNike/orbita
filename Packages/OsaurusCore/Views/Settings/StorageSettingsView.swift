@@ -63,7 +63,7 @@ public struct StorageSettingsView: View {
             Button(localized: "Enable encryption") { applyEncryption(true) }
         } message: {
             Text(
-                "Osaurus will re-encrypt your databases and attachments with SQLCipher using a key stored in your macOS Keychain. If that key is ever lost — wiping the Keychain, re-signing the app, or migrating Macs without iCloud Keychain — the encrypted data becomes unrecoverable. Keep a plaintext backup if you rely on this data.",
+                "ORBITA will re-encrypt your databases and attachments with SQLCipher using a key stored in your macOS Keychain. If that key is ever lost — wiping the Keychain, re-signing the app, or migrating Macs without iCloud Keychain — the encrypted data becomes unrecoverable. Keep a plaintext backup if you rely on this data.",
                 bundle: .module
             )
         }
@@ -337,7 +337,7 @@ public struct StorageSettingsView: View {
             // user's data, it was just written by a newer build. Resetting on
             // this advice is the data loss, not the refusal.
             return
-                "This store was written by a newer version of Osaurus, so this build won't open it. Update Osaurus to read it again. Do not Reset, your data is intact."
+                "This store was written by a newer version of ORBITA, so this build won't open it. Update ORBITA to read it again. Do not Reset, your data is intact."
         case .unknown:
             return "The store failed to open for an unrecognized reason. Retry, or Reset if it persists."
         }

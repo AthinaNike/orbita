@@ -62,7 +62,7 @@ enum WorkflowFailureSentence {
     /// An automation that could not start its workflow at all.
     static func explain(refused eventRun: EventRun, workflowName: String) -> WorkflowFailureExplanation {
         WorkflowFailureExplanation(
-            sentence: append(eventRun.error, to: L("Osaurus could not start \(workflowName).")),
+            sentence: append(eventRun.error, to: L("ORBITA could not start \(workflowName).")),
             failedStep: nil, shortReason: nil, remedy: nil)
     }
 
@@ -74,16 +74,16 @@ enum WorkflowFailureSentence {
     static func sentence(kind: String, step: String, remedy: WorkflowActivityRemedy?, message: String?) -> String {
         switch kind {
         case "sign_in_needed", "provider_auth":
-            return L("Osaurus tried to run “\(step)”, but a connected account asked you to sign in again.")
+            return L("ORBITA tried to run “\(step)”, but a connected account asked you to sign in again.")
         case "connection_missing":
-            return L("Osaurus tried to run “\(step)”, but the account it signs in with is gone.")
+            return L("ORBITA tried to run “\(step)”, but the account it signs in with is gone.")
         case "http_401", "http_403":
-            return L("Osaurus tried to run “\(step)”, but the service turned down its sign-in.")
+            return L("ORBITA tried to run “\(step)”, but the service turned down its sign-in.")
         case "permission_denied":
             if case .fix(.allowPermission(let permission))? = remedy {
-                return L("Osaurus tried to run “\(step)”, but macOS has not given it access to \(permission.displayName) yet.")
+                return L("ORBITA tried to run “\(step)”, but macOS has not given it access to \(permission.displayName) yet.")
             }
-            return L("Osaurus tried to run “\(step)”, but macOS has not given it permission yet.")
+            return L("ORBITA tried to run “\(step)”, but macOS has not given it permission yet.")
         case "user_denied", "folder_denied":
             return L("“\(step)” stopped because the request to allow it was declined.")
         case "replace_denied":
@@ -94,13 +94,13 @@ enum WorkflowFailureSentence {
             return L("“\(step)” stopped because nobody answered its form in time.")
         case "no_model", "model_unavailable", "unsupported_model", "no_media_model", "image_model_unavailable",
             "provider_model_unavailable":
-            return L("Osaurus tried to run “\(step)”, but the model it uses is not available.")
+            return L("ORBITA tried to run “\(step)”, but the model it uses is not available.")
         case "missing_key":
-            return L("Osaurus tried to run “\(step)”, but a key it needs has not been added.")
+            return L("ORBITA tried to run “\(step)”, but a key it needs has not been added.")
         case "timed_out", "model_timed_out", "code_limit":
             return L("“\(step)” ran out of time before it finished.")
         case "timeout", "network_error", "provider_error", "http_429":
-            return L("Osaurus tried to reach a service for “\(step)”, but it did not answer. Trying again may work.")
+            return L("ORBITA tried to reach a service for “\(step)”, but it did not answer. Trying again may work.")
         case "model_busy", "model_residency", "insufficient_memory", "memory_admission":
             return L("“\(step)” could not start because other work was using the memory it needs.")
         case "insufficient_funds":
@@ -112,7 +112,7 @@ enum WorkflowFailureSentence {
             return append(message, to: L("Something “\(step)” needs is not available on this Mac right now."))
         default:
             if kind.hasPrefix("http_5") {
-                return L("Osaurus tried to reach a service for “\(step)”, but it did not answer. Trying again may work.")
+                return L("ORBITA tried to reach a service for “\(step)”, but it did not answer. Trying again may work.")
             }
             return append(message, to: L("“\(step)” did not finish."))
         }

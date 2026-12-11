@@ -395,14 +395,14 @@ struct ShareWorkflowSheet: View {
             } else if let record, record.removedByAdmin {
                 ShareOptionRow(
                     icon: "exclamationmark.triangle", title: L("Removed from store.osaurus.ai"),
-                    detail: L("The Osaurus team took this down. It can't be published again."),
+                    detail: L("The ORBITA team took this down. It can't be published again."),
                     isEnabled: false, action: {})
             } else {
                 ShareOptionRow(
                     icon: "globe", title: L("Publish to store.osaurus.ai"),
                     detail: canSign
-                        ? L("A page with a link, signed with your Osaurus ID. You choose who can see it and can update or take it down.")
-                        : L("Needs an Osaurus ID. It signs what you publish so people know who made it."),
+                        ? L("A page with a link, signed with your ORBITA ID. You choose who can see it and can update or take it down.")
+                        : L("Needs an ORBITA ID. It signs what you publish so people know who made it."),
                     action: {
                         origin = .choose
                         go(.publish)
@@ -548,7 +548,7 @@ struct ShareWorkflowSheet: View {
         return Label {
             Text(
                 verbatim: listed.map {
-                    L("The Osaurus team reviews this update before it replaces version \($0) in the store. Your link keeps working meanwhile.")
+                    L("The ORBITA team reviews this update before it replaces version \($0) in the store. Your link keeps working meanwhile.")
                 } ?? PublishReviewState.publicReviewNote
             )
             .font(SettingsFont.rowDescription)
@@ -597,7 +597,7 @@ struct ShareWorkflowSheet: View {
                 .foregroundColor(theme.status.warning.foreground)
             VStack(alignment: .leading, spacing: theme.space.s6) {
                 Text(
-                    "Publishing needs an Osaurus ID. It signs what you publish so people know who made it.",
+                    "Publishing needs an ORBITA ID. It signs what you publish so people know who made it.",
                     bundle: .module
                 )
                 .font(SettingsFont.caption)
@@ -646,7 +646,7 @@ struct ShareWorkflowSheet: View {
         VStack(alignment: .leading, spacing: theme.space.s10) {
             SettingsFieldLabel("Author")
             option(
-                $signPreferred, title: L("Sign with my Osaurus ID"),
+                $signPreferred, title: L("Sign with my ORBITA ID"),
                 detail: authorName.map { L("Named \($0). The receiver sees the file came from you and hasn't been changed since.") }
                     ?? L("The receiver sees the file came from you and hasn't been changed since."))
         }
@@ -755,7 +755,7 @@ struct ShareWorkflowSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if review.phase == .inReview {
                         Label {
-                            Text("Osaurus lets you know as soon as it's decided, even if you close this.", bundle: .module)
+                            Text("ORBITA lets you know as soon as it's decided, even if you close this.", bundle: .module)
                                 .font(SettingsFont.rowDescription)
                                 .foregroundColor(theme.text.tertiary)
                         } icon: {

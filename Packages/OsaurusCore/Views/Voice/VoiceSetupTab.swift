@@ -487,7 +487,7 @@ struct VoiceSetupTab: View {
             return L("Your voice, through the input device below.")
         case .systemAudio:
             return systemAudioManager.hasPermission
-                ? L("Audio playing on this Mac, except Osaurus's own output.")
+                ? L("Audio playing on this Mac, except ORBITA's own output.")
                 : L("Needs Screen Recording permission.")
         }
     }

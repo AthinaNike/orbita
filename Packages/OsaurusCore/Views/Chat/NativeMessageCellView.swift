@@ -2673,7 +2673,7 @@ final class NativeMessageCellView: NSTableCellView {
         let paddingY = MessageHeaderInspectionStyle.layout("headerPaddingY", "padding", context.theme.space.s8, context.theme)
         for c in messageHeaderInsetConstraints { c.constant = paddingY }
 
-        let displayName = role == .user ? "You" : (name.isEmpty ? L("Osaurus") : name)
+        let displayName = role == .user ? "You" : (name.isEmpty ? L("ORBITA") : name)
         nativeHeaderView?.configure(
             turnId: block.turnId,
             role: role,

@@ -86,7 +86,7 @@ struct WorkflowInstallerView: View {
         .settingsSheetSurface()
         .themedAlert(
             L("Cancel Install?"), isPresented: $confirmingCancel,
-            message: L("Downloads Osaurus started for \(name) stop, and the workflow is not added."),
+            message: L("Downloads ORBITA started for \(name) stop, and the workflow is not added."),
             primaryButton: .destructive(L("Cancel Install"), action: cancelInstall),
             secondaryButton: .cancel(L("Keep Installing")), presentationStyle: .contained)
         .onAppear {
@@ -170,7 +170,7 @@ struct WorkflowInstallerView: View {
                 .onboardingEntrance(1)
             } else {
                 VStack(alignment: .leading, spacing: theme.space.s12) {
-                    Text("Osaurus will get these ready for you", bundle: .module)
+                    Text("ORBITA will get these ready for you", bundle: .module)
                         .textStyle(.label, weight: 600)
                         .foregroundColor(theme.text.primary)
                         .onboardingEntrance(1)
@@ -430,7 +430,7 @@ struct WorkflowInstallerView: View {
                     Text("Something stopped the install", bundle: .module)
                         .textStyle(.label, weight: 600)
                         .foregroundColor(theme.text.primary)
-                    Text("Osaurus already tried again on its own. You can try once more, or cancel the install.", bundle: .module)
+                    Text("ORBITA already tried again on its own. You can try once more, or cancel the install.", bundle: .module)
                         .textStyle(.body)
                         .foregroundColor(theme.text.secondary)
                         .fixedSize(horizontal: false, vertical: true)

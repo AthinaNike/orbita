@@ -151,11 +151,11 @@ private struct MenuBarHeader: View {
                     .clipShape(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
             }
             .buttonStyle(.plain)
-            .localizedHelp("Open Osaurus")
+            .localizedHelp("Open ORBITA")
 
             VStack(alignment: .leading, spacing: theme.space.s2) {
                 HStack(alignment: .firstTextBaseline, spacing: theme.space.s6) {
-                    Text(verbatim: "Osaurus")
+                    Text(verbatim: "ORBITA")
                         .font(SettingsFont.cardTitle)
                         .foregroundColor(theme.text.primary)
                     Text(verbatim: appVersion)
@@ -167,7 +167,7 @@ private struct MenuBarHeader: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             serverState
-            SettingsOverflowMenu(help: "Osaurus", size: .compact) { menu }
+            SettingsOverflowMenu(help: "ORBITA", size: .compact) { menu }
         }
     }
 
@@ -219,7 +219,7 @@ private struct MenuBarHeader: View {
 
     @ViewBuilder
     private var menu: some View {
-        Button(L("Open Osaurus")) { AppDelegate.shared?.showChatWindowFromMenuBar() }
+        Button(L("Open ORBITA")) { AppDelegate.shared?.showChatWindowFromMenuBar() }
         Button(L("Copy Server URL")) { copyURL() }
             .disabled(!server.isRunning)
         Button(L("Documentation")) {
@@ -230,7 +230,7 @@ private struct MenuBarHeader: View {
             }
         }
         Divider()
-        Button(L("Quit Osaurus")) { NSApp.terminate(nil) }
+        Button(L("Quit ORBITA")) { NSApp.terminate(nil) }
     }
 
     private var statusLine: String {

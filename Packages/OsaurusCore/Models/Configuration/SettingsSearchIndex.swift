@@ -471,7 +471,7 @@ public enum SettingsSearchIndex {
                 "match macos", "auto dark",
             ],
             disambiguation:
-                "System, Light or Dark for every Osaurus window; also in View → Appearance. "
+                "System, Light or Dark for every ORBITA window; also in View → Appearance. "
                 + "Locked while a light-only or dark-only theme is active. Colors and fonts are Theme."
         ),
         .init(
@@ -720,7 +720,7 @@ public enum SettingsSearchIndex {
                 "reach from anywhere", "public url", "relay", "agent url", "remote", "tunnel",
                 "expose agent", "share outside", "internet access", "agent.osaurus.ai",
             ],
-            disambiguation: "Per agent: gives the agent a public address through the Osaurus relay so guests and teammates can reach it when they aren't on your network. Off, only people on your network and your own devices (through Sync) reach it. Not Devices ▸ Find Devices, which is how your own devices sync."
+            disambiguation: "Per agent: gives the agent a public address through the ORBITA relay so guests and teammates can reach it when they aren't on your network. Off, only people on your network and your own devices (through Sync) reach it. Not Devices ▸ Find Devices, which is how your own devices sync."
         ),
         .init(
             id: "access.guests",
@@ -861,7 +861,7 @@ public enum SettingsSearchIndex {
             section: "Identity",
             title: "Name",
             keywords: ["configurator", "settings helper", "osaurus help", "configurator name"],
-            disambiguation: "The Configurator's name is fixed. It answers Osaurus questions and makes settings changes when you ask in chat."
+            disambiguation: "The Configurator's name is fixed. It answers ORBITA questions and makes settings changes when you ask in chat."
         ),
         .init(
             id: "settings.configurator.instructions",
@@ -880,7 +880,7 @@ public enum SettingsSearchIndex {
             section: "Model & Generation",
             title: "Configurator Model",
             keywords: ["configurator", "settings helper", "settings changes", "osaurus questions", "model"],
-            disambiguation: "Model that answers Osaurus questions and makes settings changes. Unset uses the Orchestrator's model.",
+            disambiguation: "Model that answers ORBITA questions and makes settings changes. Unset uses the Orchestrator's model.",
             declarativeSection: "configurator"
         ),
         .init(
@@ -1257,7 +1257,7 @@ public enum SettingsSearchIndex {
                 "hugging face token", "github token",
             ],
             subTab: "appKeys",
-            disambiguation: "The App Keys tab: keys Osaurus itself uses for model providers, web search, voice, Hugging Face and GitHub. Edit them here or where they were; agents cannot override them."
+            disambiguation: "The App Keys tab: keys ORBITA itself uses for model providers, web search, voice, Hugging Face and GitHub. Edit them here or where they were; agents cannot override them."
         ),
         .init(
             id: "keys.appKeys.tts",
@@ -1295,7 +1295,7 @@ public enum SettingsSearchIndex {
             section: "Notifications",
             title: "Show Notifications",
             keywords: ["toast", "toasts", "notifications", "alerts", "banners", "popups"],
-            disambiguation: "General → Notifications → Show Notifications: the master switch for every toast inside the app. Off, the In the app choice in each row below (Approvals, Questions from Agents…) can't be picked. Desktop notifications and the iPhone follow each row's menu, not this switch; Desktop Notifications Only in the Background keeps desktop notifications quiet while Osaurus is frontmost.",
+            disambiguation: "General → Notifications → Show Notifications: the master switch for every toast inside the app. Off, the In the app choice in each row below (Approvals, Questions from Agents…) can't be picked. Desktop notifications and the iPhone follow each row's menu, not this switch; Desktop Notifications Only in the Background keeps desktop notifications quiet while ORBITA is frontmost.",
             declarativeSection: "app"
         ),
         .init(
@@ -1353,7 +1353,7 @@ public enum SettingsSearchIndex {
                 "focus", "do not disturb", "frontmost", "background notifications",
                 "only notify on desktop when osaurus is in the background",
             ],
-            disambiguation: "General → Notifications. On (default), macOS notifications for requests that have a card in the chat are skipped while Osaurus is frontmost; the card and the toast (Show Notifications) show it. Off, Desktop notifications post even while you're in the app."
+            disambiguation: "General → Notifications. On (default), macOS notifications for requests that have a card in the chat are skipped while ORBITA is frontmost; the card and the toast (Show Notifications) show it. Off, Desktop notifications post even while you're in the app."
         ),
         .init(
             id: "settings.legal",
@@ -1955,7 +1955,7 @@ public enum SettingsSearchIndex {
                 "codex profile", "external client", "coding agent",
             ],
             disambiguation:
-                "Points OpenAI's Codex CLI at this Osaurus as a local model provider. Not the \"OpenAI Codex\" remote provider under Providers, which is Osaurus using a ChatGPT subscription."
+                "Points OpenAI's Codex CLI at this ORBITA as a local model provider. Not the \"OpenAI Codex\" remote provider under Providers, which is ORBITA using a ChatGPT subscription."
         ),
         .init(
             id: "computerUse.enable",
@@ -2289,7 +2289,7 @@ public enum SettingsSearchIndex {
                 "who may speak", "connect n8n", "remote callers",
             ],
             disambiguation:
-                "The n8n channel sheet (Settings → Channels → n8n): Name it → Where is your n8n? → Who answers? → Pair → Prove it. n8n calls Osaurus; the only n8n URL Osaurus stores is the optional Outbound Webhook URL under Who answers?."
+                "The n8n channel sheet (Settings → Channels → n8n): Name it → Where is your n8n? → Who answers? → Pair → Prove it. n8n calls ORBITA; the only n8n URL ORBITA stores is the optional Outbound Webhook URL under Who answers?."
         ),
         .init(
             id: "agentChannels.n8n.enabled",
@@ -2378,7 +2378,7 @@ public enum SettingsSearchIndex {
                 "end-to-end encrypted", "osrs-n8n", "ping", "credential test", "no pairing code yet",
             ],
             disambiguation:
-                "Inside the n8n channel sheet (Settings → Channels → n8n → Pair). One copyable string the Osaurus n8n community node decodes; it contains the channel secret and only the URL valid for Where is your n8n?. Withheld until it can work (e.g. Relay connected for Remote). Not the osk-v1 access key from Share Agent."
+                "Inside the n8n channel sheet (Settings → Channels → n8n → Pair). One copyable string the ORBITA n8n community node decodes; it contains the channel secret and only the URL valid for Where is your n8n?. Withheld until it can work (e.g. Relay connected for Remote). Not the osk-v1 access key from Share Agent."
         ),
         .init(
             id: "agentChannels.n8n.pendingApprovals",
@@ -2498,10 +2498,10 @@ public enum SettingsSearchIndex {
         .init(
             id: "agentChannels.awakeNotice",
             tab: .agentChannels,
-            title: "Channels work while Osaurus is open",
+            title: "Channels work while ORBITA is open",
             keywords: ["channel offline", "sleep", "mac asleep", "closed app", "no reply overnight", "start at login"],
             disambiguation:
-                "A notice on the Channels page: messages are received only while Osaurus runs and the Mac is awake. Its button opens Settings → General → Start at Login."
+                "A notice on the Channels page: messages are received only while ORBITA runs and the Mac is awake. Its button opens Settings → General → Start at Login."
         ),
         .init(
             id: "agentChannels.routingSummary",
@@ -2728,26 +2728,26 @@ public enum SettingsSearchIndex {
             id: "settings.orchestrator.claudeCode.osaurusTools",
             tab: .orchestrator,
             section: "Claude Code Options",
-            title: "Use Osaurus Tools",
+            title: "Use ORBITA Tools",
             keywords: [
                 "orchestrator osaurus tools", "default agent osaurus tools", "claude code delegation",
                 "claude code teammates", "run_workflow", "mcp bridge",
             ],
             disambiguation:
-                "Shown only when the Default agent runs on Claude Code. Gives Claude the Default agent's Osaurus tools and its teammates through run_workflow; on by default. Declarative key: `claude_code.osaurus_tools` on default_agent.",
+                "Shown only when the Default agent runs on Claude Code. Gives Claude the Default agent's ORBITA tools and its teammates through run_workflow; on by default. Declarative key: `claude_code.osaurus_tools` on default_agent.",
             declarativeSection: "default_agent"
         ),
         .init(
             id: "settings.orchestrator.claudeCode.configWrites",
             tab: .orchestrator,
             section: "Claude Code Options",
-            title: "Allow Osaurus configuration changes",
+            title: "Allow ORBITA configuration changes",
             keywords: [
                 "osaurus_config", "claude code config writes", "let claude code change settings",
                 "orchestrator configuration changes",
             ],
             disambiguation:
-                "Shown only when the Default agent runs on Claude Code with Use Osaurus Tools on. Attaches osaurus_config so Claude can change agents, providers, models, plugins, and MCP servers. Declarative key: `claude_code.allow_osaurus_config_writes` on default_agent.",
+                "Shown only when the Default agent runs on Claude Code with Use ORBITA Tools on. Attaches osaurus_config so Claude can change agents, providers, models, plugins, and MCP servers. Declarative key: `claude_code.allow_osaurus_config_writes` on default_agent.",
             declarativeSection: "default_agent"
         ),
         .init(
@@ -3287,7 +3287,7 @@ public enum SettingsSearchIndex {
                 "mnemonic", "seed phrase", "recovery phrase", "agent keys", "signing",
                 "cryptographic identity", "keys", "identity & recovery", "agent addresses",
             ],
-            disambiguation: "The Osaurus ID's master address and recovery phrase, plus agent addresses. Not Sharing ▸ Devices ▸ Recovery Phrase, which restores synced chats (unless linked with Use My Osaurus Recovery Phrase)."
+            disambiguation: "The ORBITA ID's master address and recovery phrase, plus agent addresses. Not Sharing ▸ Devices ▸ Recovery Phrase, which restores synced chats (unless linked with Use My ORBITA Recovery Phrase)."
         ),
         .init(
             id: "identity.previousIdentities",
@@ -3304,14 +3304,14 @@ public enum SettingsSearchIndex {
         .init(
             id: "identity.signInWithOsaurus",
             tab: .identity,
-            title: "Sign In with Osaurus",
+            title: "Sign In with ORBITA",
             keywords: [
                 "log in with osaurus", "login with osaurus", "sign in", "sign-in", "recent sign-ins",
                 "web login", "website login", "connected apps", "store.osaurus.ai", "touch id",
                 "clear history",
             ],
             disambiguation:
-                "Websites asking you to sign in with your identity. Not Access Keys (Server → Access Keys) and not Connections (Main window → Workflows), which are sign-ins Osaurus uses."
+                "Websites asking you to sign in with your identity. Not Access Keys (Server → Access Keys) and not Connections (Main window → Workflows), which are sign-ins ORBITA uses."
         ),
         .init(
             id: "workspaces.overview",
@@ -3441,7 +3441,7 @@ public enum SettingsSearchIndex {
                 "share models", "lan", "local network", "nearby macs", "model sharing", "copy models to another mac",
                 "serve models", "wifi", "ethernet", "share with other macs",
             ],
-            disambiguation: "Models → Local Models → Sources → Nearby Macs. Lets other Osaurus Macs on this local network copy the models picked under Shared Models; nothing is shared until a model is picked. Model files only, no chats or agents. Not Devices ▸ Sync Chats or Run Agents for My Other Devices, and not Remote Access."
+            disambiguation: "Models → Local Models → Sources → Nearby Macs. Lets other ORBITA Macs on this local network copy the models picked under Shared Models; nothing is shared until a model is picked. Model files only, no chats or agents. Not Devices ▸ Sync Chats or Run Agents for My Other Devices, and not Remote Access."
         ),
         .init(
             id: "models.sharing.sharedModels",
@@ -3463,7 +3463,7 @@ public enum SettingsSearchIndex {
                 "nearby", "download from another mac", "copy from mac", "models from my other mac", "offline download",
                 "skip hugging face", "lan download", "nearby models",
             ],
-            disambiguation: "On (default): Local Models lists models other Osaurus Macs on this network share, with a Nearby chip and an On <Mac> badge, and downloads use a nearby Mac's copy when its files match Hugging Face. Off: downloads always come from the internet. Not Devices ▸ Find Devices, which is for chat sync."
+            disambiguation: "On (default): Local Models lists models other ORBITA Macs on this network share, with a Nearby chip and an On <Mac> badge, and downloads use a nearby Mac's copy when its files match Hugging Face. Off: downloads always come from the internet. Not Devices ▸ Find Devices, which is for chat sync."
         ),
         .init(
             id: "storage.location",
@@ -3718,7 +3718,7 @@ public enum SettingsSearchIndex {
                 "agent template link", "agent page", "save as file", "live badge", "copy link", "open page",
                 "publish version",
             ],
-            disambiguation: "Agents → Templates → a template card's Share button → Publish to store.osaurus.ai (also Publish… in its … menu). Needs an Osaurus ID, which signs the template; bundled workflows go with it. Afterward the button reads Live with who can see it and installs, and Manage Published…, Copy Link, Open Page, Publish Version N… and Take Down… are in the … menu. Built-in templates show Export instead; Save to Library first to publish your copy. Workflows publish from Workflows, or from Share… in the Architect chat once added."
+            disambiguation: "Agents → Templates → a template card's Share button → Publish to store.osaurus.ai (also Publish… in its … menu). Needs an ORBITA ID, which signs the template; bundled workflows go with it. Afterward the button reads Live with who can see it and installs, and Manage Published…, Copy Link, Open Page, Publish Version N… and Take Down… are in the … menu. Built-in templates show Export instead; Save to Library first to publish your copy. Workflows publish from Workflows, or from Share… in the Architect chat once added."
         ),
         .init(
             id: "agents.templates.share",
@@ -3771,7 +3771,7 @@ public enum SettingsSearchIndex {
             keywords: [
                 "agent template visibility", "unlisted agent", "password protected agent", "private agent template",
             ],
-            disambiguation: "Chosen when publishing an agent template and changeable in its published dashboard (the Live badge or Manage Published…). Public is reviewed by the Osaurus team first: it starts unlisted (the link works right away) and is listed on store.osaurus.ai under Agents once approved. Unlisted opens only by link; Password asks for a password you set (6–128 characters); Workspace shows it only to members of the workspaces you pick. None of those is reviewed."
+            disambiguation: "Chosen when publishing an agent template and changeable in its published dashboard (the Live badge or Manage Published…). Public is reviewed by the ORBITA team first: it starts unlisted (the link works right away) and is listed on store.osaurus.ai under Agents once approved. Unlisted opens only by link; Password asks for a password you set (6–128 characters); Workspace shows it only to members of the workspaces you pick. None of those is reviewed."
         ),
         .init(
             id: "agents.templates.workspaces",
@@ -3793,7 +3793,7 @@ public enum SettingsSearchIndex {
                 "agent template review", "agent in review", "agent changes requested", "agent approved",
                 "submit agent for review", "resubmit agent template", "agent unlisted until approved",
             ],
-            disambiguation: "Public agent templates are reviewed by the Osaurus team before the store lists them; until then the link works but it isn't listed. The Store Review panel at the top of its published dashboard tracks the review and shows the reviewer's note when changes are requested. Change the agent, save it as a template with the same name, then Resubmit vN from the panel. Cards read In review or Changes requested, with a dot until you open the decision."
+            disambiguation: "Public agent templates are reviewed by the ORBITA team before the store lists them; until then the link works but it isn't listed. The Store Review panel at the top of its published dashboard tracks the review and shows the reviewer's note when changes are requested. Change the agent, save it as a template with the same name, then Resubmit vN from the panel. Cards read In review or Changes requested, with a dot until you open the decision."
         ),
         .init(
             id: "agents.templates.listingDetails",
@@ -4130,7 +4130,7 @@ public enum SettingsSearchIndex {
             tab: .agents,
             title: "Brief description (optional)",
             keywords: ["agent description", "purpose", "routing", "delegation", "auto-generated description", "generated description"],
-            disambiguation: "Optional one-line summary shown to the orchestrator when it chooses a delegation target. Left blank, Osaurus generates one in the background from the agent's system prompt; typing your own overrides it.",
+            disambiguation: "Optional one-line summary shown to the orchestrator when it chooses a delegation target. Left blank, ORBITA generates one in the background from the agent's system prompt; typing your own overrides it.",
             declarativeSection: "agents"
         ),
         .init(
@@ -4144,7 +4144,7 @@ public enum SettingsSearchIndex {
                 "manage runtimes", "switch runtime", "switch to claude code", "model picker runtime",
             ],
             disambiguation:
-                "Per-agent choice between Osaurus's own loop and a registered harness (custom agent → General → Model → Runs on; Manage Runtimes beside the Model title opens Agent Runtimes). The chat model picker lists the same runtimes as columns; picking one there changes this setting. Register or test harnesses under Settings → Agent Runtimes. Declarative key: `runtime` (\"builtin\" or a harness_runtimes name) on agents[] and default_agent.",
+                "Per-agent choice between ORBITA's own loop and a registered harness (custom agent → General → Model → Runs on; Manage Runtimes beside the Model title opens Agent Runtimes). The chat model picker lists the same runtimes as columns; picking one there changes this setting. Register or test harnesses under Settings → Agent Runtimes. Declarative key: `runtime` (\"builtin\" or a harness_runtimes name) on agents[] and default_agent.",
             declarativeSection: "agents"
         ),
         .init(
@@ -4187,13 +4187,13 @@ public enum SettingsSearchIndex {
             id: "agents.claudeCode.osaurusTools",
             tab: .agents,
             section: "Claude Code Options",
-            title: "Use Osaurus Tools",
+            title: "Use ORBITA Tools",
             keywords: [
                 "osaurus tools", "allow osaurus read tools", "mcp bridge", "claude code osaurus tools",
                 "claude code plugins", "claude code delegation", "run_workflow", "osaurus_inspect",
             ],
             disambiguation:
-                "Shown only when a custom agent's runtime is Claude Code; the Default agent's is in Settings → Orchestrator. Hands Claude the tools this agent already has in Osaurus (its own tool settings decide which) over an MCP bridge, on by default. Not the agent's own Tools settings. Declarative key: `claude_code.osaurus_tools`.",
+                "Shown only when a custom agent's runtime is Claude Code; the Default agent's is in Settings → Orchestrator. Hands Claude the tools this agent already has in ORBITA (its own tool settings decide which) over an MCP bridge, on by default. Not the agent's own Tools settings. Declarative key: `claude_code.osaurus_tools`.",
             declarativeSection: "agents"
         ),
         // MARK: Agent Runtimes
@@ -4338,7 +4338,7 @@ public enum SettingsSearchIndex {
             id: "agents.sandbox.hostServices",
             tab: .agents,
             section: "Execution",
-            title: "Code Can Use Osaurus",
+            title: "Code Can Use ORBITA",
             keywords: [
                 "osaurus-host inference", "host inference", "agent dispatch", "sandbox inference",
                 "plugin inference", "host bridge", "osaurus-host plugin create",
@@ -4542,7 +4542,7 @@ public enum SettingsSearchIndex {
                 "cloud models", "routed services",
             ],
             disambiguation:
-                "Master switch for Osaurus-routed services. Off hides cloud models routed through Osaurus and every wallet card. Osaurus ID needs it on."
+                "Master switch for Osaurus-routed services. Off hides cloud models routed through ORBITA and every wallet card. ORBITA ID needs it on."
         ),
         .init(
             id: "search.tryIt",
@@ -4578,7 +4578,7 @@ public enum SettingsSearchIndex {
             section: "Downloads & Updates",
             title: "Automatically Check Model Updates",
             keywords: ["background model updates", "huggingface", "model revision", "automatic checks", "offline"],
-            disambiguation: "Checks installed OsaurusAI model metadata only. Does not update the Osaurus application or download model files."
+            disambiguation: "Checks installed OsaurusAI model metadata only. Does not update the ORBITA application or download model files."
         ),
         .init(
             id: "models.overview",
@@ -4677,7 +4677,7 @@ public enum SettingsSearchIndex {
                 "embedding model", "search and memory model", "embeddings", "embedder", "vector search", "semantic search", "memory search",
                 "knowledge search", "rag", "qwen3 embedding", "potion", "model2vec", "/v1/embeddings",
             ],
-            disambiguation: "Chooses the model behind memory, knowledge, skill, method and tool search and the embeddings API. Applies after Osaurus restarts; indexes rebuild in the background. Download more in Local Models → Search & Memory."
+            disambiguation: "Chooses the model behind memory, knowledge, skill, method and tool search and the embeddings API. Applies after ORBITA restarts; indexes rebuild in the background. Download more in Local Models → Search & Memory."
         ),
         .init(
             id: "modelDefaults.detection",
@@ -5168,7 +5168,7 @@ public enum SettingsSearchIndex {
                 "twilio auth token", "meta app secret", "provider secret",
             ],
             disambiguation:
-                "For Stripe, Slack, Shopify, Twilio and Meta webhooks, which issue their own secret: paste it in the Add/Edit Automation sheet or later on the automation's detail under Webhook URL. Stored in the Keychain; requests are refused until it is saved. GitHub and Microsoft Graph use the secret Osaurus creates instead.",
+                "For Stripe, Slack, Shopify, Twilio and Meta webhooks, which issue their own secret: paste it in the Add/Edit Automation sheet or later on the automation's detail under Webhook URL. Stored in the Keychain; requests are refused until it is saved. GitHub and Microsoft Graph use the secret ORBITA creates instead.",
             declarativeSection: "automations"
         ),
         .init(
@@ -5204,7 +5204,7 @@ public enum SettingsSearchIndex {
             title: "After a Restart",
             keywords: ["feed catch up", "missed feed items", "items published while closed"],
             disambiguation:
-                "In the Add/Edit Automation sheet for an RSS Feed automation: what the first check after Osaurus restarts does with items published while it was closed (everything, only the newest, or skip).",
+                "In the Add/Edit Automation sheet for an RSS Feed automation: what the first check after ORBITA restarts does with items published while it was closed (everything, only the newest, or skip).",
             declarativeSection: "automations"
         ),
         .init(
@@ -5215,7 +5215,7 @@ public enum SettingsSearchIndex {
                 "sse", "server-sent events", "event stream", "text/event-stream", "sse trigger", "streaming endpoint",
             ],
             disambiguation:
-                "In the Add/Edit Automation sheet for an Event Stream automation. Osaurus stays connected while it is on, reconnects after drops and resumes from the last event id.",
+                "In the Add/Edit Automation sheet for an Event Stream automation. ORBITA stays connected while it is on, reconnects after drops and resumes from the last event id.",
             declarativeSection: "automations"
         ),
         .init(
@@ -5275,7 +5275,7 @@ public enum SettingsSearchIndex {
                 "this automation is turned on", "this automation is changed",
             ],
             disambiguation:
-                "In the Add/Edit Automation sheet for an App Event automation: Osaurus starts, This automation is turned on, This automation is changed. Saves that change nothing fire nothing.",
+                "In the Add/Edit Automation sheet for an App Event automation: ORBITA starts, This automation is turned on, This automation is changed. Saves that change nothing fire nothing.",
             declarativeSection: "automations"
         ),
         .init(
@@ -5287,7 +5287,7 @@ public enum SettingsSearchIndex {
                 "app launch trigger", "watch an app", "bundle id", "Other App…",
             ],
             disambiguation:
-                "In the Add/Edit Automation sheet for a Mac App automation: the Mac app to watch, picked from installed apps or with Other App…. Not the App Event kind, which is about Osaurus itself starting.",
+                "In the Add/Edit Automation sheet for a Mac App automation: the Mac app to watch, picked from installed apps or with Other App…. Not the App Event kind, which is about ORBITA itself starting.",
             declarativeSection: "automations"
         ),
         .init(
@@ -5299,7 +5299,7 @@ public enum SettingsSearchIndex {
                 "app activated",
             ],
             disambiguation:
-                "In the Add/Edit Automation sheet for a Mac App automation: Opens, Quits, Comes to the front, Leaves the front. Fires only while Osaurus runs; events while a run is going are skipped.",
+                "In the Add/Edit Automation sheet for a Mac App automation: Opens, Quits, Comes to the front, Leaves the front. Fires only while ORBITA runs; events while a run is going are skipped.",
             declarativeSection: "automations"
         ),
         .init(
@@ -5338,7 +5338,7 @@ public enum SettingsSearchIndex {
                 "workflow needs a model", "set up workflow automatically",
             ],
             subTab: "workflows",
-            disambiguation: "On Workflows Home, above Running Now, while a workflow is being added in the background: each one with how far along it is, what Osaurus is doing (Downloading the image model) and the time left, Cancel, Answer when it needs one more answer, and Try Again when it stopped. Click a row (or Show in its toast) to reopen its installer. A finished one leaves for Your Workflows with a toast offering Try It. Adding a workflow opens the installer, which downloads its models, sets up the sandbox and installs packages by itself; Continue in Background minimises it."
+            disambiguation: "On Workflows Home, above Running Now, while a workflow is being added in the background: each one with how far along it is, what ORBITA is doing (Downloading the image model) and the time left, Cancel, Answer when it needs one more answer, and Try Again when it stopped. Click a row (or Show in its toast) to reopen its installer. A finished one leaves for Your Workflows with a toast offering Try It. Adding a workflow opens the installer, which downloads its models, sets up the sandbox and installs packages by itself; Continue in Background minimises it."
         ),
         .init(
             id: "workflows.getStarted",
@@ -5376,7 +5376,7 @@ public enum SettingsSearchIndex {
                 "one workflow", "more filters", "issues",
             ],
             subTab: "workflows.activity",
-            disambiguation: "Main window ▸ Workflows ▸ Activity in the sidebar (also osaurus://workflows/activity): every run of your workflows, newest first, by day, with All and Needs attention up front, and Ran on their own, Run by me and One Workflow in the filter menu beside them. Click a run to open it. A failure the workflow hasn't finished a run since opens with What happened, its steps, the fix when there is one, Run Again (from the failed step), Ask Osaurus to Fix It, and Technical details (the run page). The sidebar row shows how many workflows have an issue. Settings → Automations → History still lists every automation run."
+            disambiguation: "Main window ▸ Workflows ▸ Activity in the sidebar (also osaurus://workflows/activity): every run of your workflows, newest first, by day, with All and Needs attention up front, and Ran on their own, Run by me and One Workflow in the filter menu beside them. Click a run to open it. A failure the workflow hasn't finished a run since opens with What happened, its steps, the fix when there is one, Run Again (from the failed step), Ask ORBITA to Fix It, and Technical details (the run page). The sidebar row shows how many workflows have an issue. Settings → Automations → History still lists every automation run."
         ),
         .init(
             id: "workflows.needsAttention",
@@ -5453,7 +5453,7 @@ public enum SettingsSearchIndex {
                 "what does a workflow read", "where results go", "is it safe",
             ],
             subTab: "new",
-            disambiguation: "The How it works button under the ideas on the New Workflow page: a popover saying Osaurus builds the workflow from your words and tries it with you, then Your files in → Work in the sandbox → Results out: a workflow reads only the folders you choose, works in the sandbox, and saves results where it says, and each lists what it reads and saves before you run it."
+            disambiguation: "The How it works button under the ideas on the New Workflow page: a popover saying ORBITA builds the workflow from your words and tries it with you, then Your files in → Work in the sandbox → Results out: a workflow reads only the folders you choose, works in the sandbox, and saves results where it says, and each lists what it reads and saves before you run it."
         ),
         .init(
             id: "workflows.drafts",
@@ -5509,7 +5509,7 @@ public enum SettingsSearchIndex {
                 "find workflows", "community workflows",
             ],
             subTab: "workflows",
-            disambiguation: "At the foot of the Workflows sidebar (and Browse the Store in Home's ⋯ menu, Find more in the Osaurus Store on Home, Find more in the Store in Get Started, and Browse more in the Osaurus Store on the New Workflow page): opens store.osaurus.ai in your browser. Add on a listing there comes back to Osaurus and opens setup, which shows what the workflow does and what it can use before anything is installed."
+            disambiguation: "At the foot of the Workflows sidebar (and Browse the Store in Home's ⋯ menu, Find more in the Osaurus Store on Home, Find more in the Store in Get Started, and Browse more in the Osaurus Store on the New Workflow page): opens store.osaurus.ai in your browser. Add on a listing there comes back to ORBITA and opens setup, which shows what the workflow does and what it can use before anything is installed."
         ),
         .init(
             id: "workflows.storeCard",
@@ -5654,7 +5654,7 @@ public enum SettingsSearchIndex {
             id: "workflows.runFix",
             tab: .workflows,
             section: "Runs",
-            title: "Ask Osaurus to Fix It",
+            title: "Ask ORBITA to Fix It",
             keywords: [
                 "fix with the architect", "fix failed run", "repair workflow", "workflow failed", "step failed", "fix workflow", "architect fix",
                 "retry from failed step", "failed step", "why did it fail", "error hint",
@@ -5693,7 +5693,7 @@ public enum SettingsSearchIndex {
                 "qr code", "copy link", "open page", "publish version", "update published version", "publish again",
                 "live badge", "install link", "install workflow link", "share card", "author page", "@handle",
             ],
-            disambiguation: "Publish… is in a workflow row's … menu on the Workflows page and the second option in Share. It needs an Osaurus ID, which signs the workflow. Pick who can see it before publishing. Afterward the row shows a Live badge and appears under Published; Manage Published…, Copy Link, Open Page, Publish Version N… and Take Down… are in its … menu."
+            disambiguation: "Publish… is in a workflow row's … menu on the Workflows page and the second option in Share. It needs an ORBITA ID, which signs the workflow. Pick who can see it before publishing. Afterward the row shows a Live badge and appears under Published; Manage Published…, Copy Link, Open Page, Publish Version N… and Take Down… are in its … menu."
         ),
         .init(
             id: "workflows.visibility",
@@ -5704,7 +5704,7 @@ public enum SettingsSearchIndex {
                 "visibility", "public", "unlisted", "hidden", "password", "password protected", "private workflow",
                 "who can see", "listed on registry", "anyone with the link", "change visibility", "set password",
             ],
-            disambiguation: "Chosen when publishing (Share ▸ Publish) and changeable any time in the published dashboard (a Live badge or Manage Published…). Public is reviewed by the Osaurus team first: it starts unlisted (the link works right away) and is listed and searchable once approved, so the button reads Submit for Review. Unlisted opens only by link; Password asks for a password you set (6–128 characters); Workspace shows it only to members of the workspaces you pick. None of those is reviewed. Saving the change asks for your Osaurus ID."
+            disambiguation: "Chosen when publishing (Share ▸ Publish) and changeable any time in the published dashboard (a Live badge or Manage Published…). Public is reviewed by the ORBITA team first: it starts unlisted (the link works right away) and is listed and searchable once approved, so the button reads Submit for Review. Unlisted opens only by link; Password asks for a password you set (6–128 characters); Workspace shows it only to members of the workspaces you pick. None of those is reviewed. Saving the change asks for your ORBITA ID."
         ),
         .init(
             id: "workflows.shareWorkspaces",
@@ -5727,7 +5727,7 @@ public enum SettingsSearchIndex {
                 "rejected", "approved", "approval", "pending review", "unlisted until approved", "resubmit",
                 "revise with architect", "reviewer note", "why not listed", "not in the store",
             ],
-            disambiguation: "Public workflows are reviewed by the Osaurus team before the store lists them. Until then the listing is unlisted: its link works, but it isn't in the store. The Store Review panel at the top of the published dashboard (and the Submitted view right after publishing) tracks Listing → Signed and uploaded → Review → In the store. Decisions arrive within seconds as a toast or notification. When changes are requested it shows the reviewer's note with Revise with Architect and, once a newer version is saved, Resubmit vN. Cards read In review or Changes requested, with a dot until you open the decision. An update to a listed workflow waits the same way while the approved version stays in the store."
+            disambiguation: "Public workflows are reviewed by the ORBITA team before the store lists them. Until then the listing is unlisted: its link works, but it isn't in the store. The Store Review panel at the top of the published dashboard (and the Submitted view right after publishing) tracks Listing → Signed and uploaded → Review → In the store. Decisions arrive within seconds as a toast or notification. When changes are requested it shows the reviewer's note with Revise with Architect and, once a newer version is saved, Resubmit vN. Cards read In review or Changes requested, with a dot until you open the decision. An update to a listed workflow waits the same way while the approved version stays in the store."
         ),
         .init(
             id: "workflows.listingDetails",
@@ -5782,7 +5782,7 @@ public enum SettingsSearchIndex {
                 "take down", "unpublish", "unpublish workflow", "remove from registry", "delete published",
                 "stop sharing", "republish", "publish again", "taken down", "removed by osaurus",
             ],
-            disambiguation: "Take Down… is at the bottom of the published dashboard and in a published workflow's … menu. The page stops working for everyone; people who installed it keep their copy. Its row then reads Taken down, and Publish Again brings it back at the same link. A workflow the Osaurus team removed cannot be published again from here."
+            disambiguation: "Take Down… is at the bottom of the published dashboard and in a published workflow's … menu. The page stops working for everyone; people who installed it keep their copy. Its row then reads Taken down, and Publish Again brings it back at the same link. A workflow the ORBITA team removed cannot be published again from here."
         ),
         .init(
             id: "workflows.shareCard",
@@ -5817,7 +5817,7 @@ public enum SettingsSearchIndex {
                 "resubmit for review", "resubmit after changes requested", "add to my workflows", "share it",
                 "publish from the architect", "copy link", "live",
             ],
-            disambiguation: "Once a draft is in My Workflows (Add to My Workflows on the Architect's preview, or Add on its card in the chat), Share… opens Share right there in the Architect chat, beside Run… in the preview's footer. After it is published the preview's chip reads Live, Its page shows the link and installs, and the footer has Manage… and Copy Link. The saved card in the chat has the same Share…. When the Osaurus team asked for changes on its published listing, the button reads Resubmit for Review… and opens Share on the publish step for the new version."
+            disambiguation: "Once a draft is in My Workflows (Add to My Workflows on the Architect's preview, or Add on its card in the chat), Share… opens Share right there in the Architect chat, beside Run… in the preview's footer. After it is published the preview's chip reads Live, Its page shows the link and installs, and the footer has Manage… and Copy Link. The saved card in the chat has the same Share…. When the ORBITA team asked for changes on its published listing, the button reads Resubmit for Review… and opens Share on the publish step for the new version."
         ),
         .init(
             id: "workflows.architectSteps",
@@ -5836,12 +5836,12 @@ public enum SettingsSearchIndex {
             id: "workflows.orchestratorVisible",
             tab: .workflows,
             section: "Workflow Details",
-            title: "Osaurus can run this for you",
+            title: "ORBITA can run this for you",
             keywords: [
                 "visible to the orchestrator", "run_workflow", "orchestrator workflows", "who can start it", "more options", "hide workflow",
                 "let osaurus run",
             ],
-            disambiguation: "Per workflow, on its page under More Options (closed until you open it; a search result opens it): when you ask in chat, Osaurus may start it. Which agents get a workflow as a tool is set on each agent. For a workflow added from a workspace that runs on a teammate's Mac, it's in that row's right-click menu in the Workflows sidebar."
+            disambiguation: "Per workflow, on its page under More Options (closed until you open it; a search result opens it): when you ask in chat, ORBITA may start it. Which agents get a workflow as a tool is set on each agent. For a workflow added from a workspace that runs on a teammate's Mac, it's in that row's right-click menu in the Workflows sidebar."
         ),
         .init(
             id: "workflows.teammatesCanRun",
@@ -5863,7 +5863,7 @@ public enum SettingsSearchIndex {
                 "self heal", "self-heal", "auto fix", "auto-repair", "repeated failures", "architect fixes",
                 "fix with the architect", "failing workflow", "keeps failing",
             ],
-            disambiguation: "Per workflow, off by default, under More Options → Who Can Start It on its page. After the same step fails three runs in a row, Osaurus drafts a fix in a background chat and a notification offers it; nothing is saved without your review. Ask Osaurus to Fix It on a failed run does the same for one run, right away."
+            disambiguation: "Per workflow, off by default, under More Options → Who Can Start It on its page. After the same step fails three runs in a row, ORBITA drafts a fix in a background chat and a notification offers it; nothing is saved without your review. Ask ORBITA to Fix It on a failed run does the same for one run, right away."
         ),
         .init(
             id: "workflows.savedAnswers",
@@ -6005,7 +6005,7 @@ public enum SettingsSearchIndex {
                 "subnet", "cidr", "vmnet", "bridge100", "ip range", "sandbox ip", "vm subnet", "vpn conflict",
                 "lan conflict", "network overlap", "shared_net_address",
             ],
-            disambiguation: "Developer Tools → Sandbox → Settings, VM sandbox only. The private IPv4 range (for example 10.77.0.0/24, /16 to /29) the sandbox VM's network uses, for open and filtered boots alike; applies when the sandbox restarts. Empty (Automatic) lets macOS pick a free range each start. Warns when it overlaps a network or VPN route on this Mac. Osaurus does not read com.apple.vmnet.plist. Not the per-agent Sandbox Network setting."
+            disambiguation: "Developer Tools → Sandbox → Settings, VM sandbox only. The private IPv4 range (for example 10.77.0.0/24, /16 to /29) the sandbox VM's network uses, for open and filtered boots alike; applies when the sandbox restarts. Empty (Automatic) lets macOS pick a free range each start. Warns when it overlaps a network or VPN route on this Mac. ORBITA does not read com.apple.vmnet.plist. Not the per-agent Sandbox Network setting."
         ),
         .init(
             id: "sandbox.agentsKeptWarm",
@@ -6045,7 +6045,7 @@ public enum SettingsSearchIndex {
             section: "Settings",
             title: "Auto-Start",
             keywords: ["start sandbox at launch", "sandbox on launch", "launch sandbox"],
-            disambiguation: "Developer Tools → Sandbox → Settings. Starts the sandbox when Osaurus launches instead of the first time an agent runs a command. Saves immediately."
+            disambiguation: "Developer Tools → Sandbox → Settings. Starts the sandbox when ORBITA launches instead of the first time an agent runs a command. Saves immediately."
         ),
         .init(
             id: "sandbox.workspace",
@@ -6137,7 +6137,7 @@ public enum SettingsSearchIndex {
                 "welcome", "osaurus://home", "spaces", "default space", "start here", "lessons",
             ],
             disambiguation:
-                "Main window ▸ Spaces (the grid at the top of the window's left rail) ▸ Home is not in Settings. Home is the default Space, first in the Spaces sidebar, and can't be renamed or deleted. Under a greeting and one status line it shows Needs you (pending decisions and workflows that could not run), Start here (Get a Learning Plan and Set Up an Agent, a Workflow and a Space, or Go to Your Agents, Workflows and Spaces once you have them), Lessons (how many you've finished and the next lessons to take), Widgets (the workflow widgets you pick, each with its latest result) and From the Osaurus team. Customize in its header picks the sections. Osaurus always opens to Home at launch. Setup ends on Home with a welcome in place of the status line; while you work through the lessons, a line under the status says how many you've finished; a notice above Needs you says when no model is ready or setup moved you to Osaurus Cloud."
+                "Main window ▸ Spaces (the grid at the top of the window's left rail) ▸ Home is not in Settings. Home is the default Space, first in the Spaces sidebar, and can't be renamed or deleted. Under a greeting and one status line it shows Needs you (pending decisions and workflows that could not run), Start here (Get a Learning Plan and Set Up an Agent, a Workflow and a Space, or Go to Your Agents, Workflows and Spaces once you have them), Lessons (how many you've finished and the next lessons to take), Widgets (the workflow widgets you pick, each with its latest result) and From the ORBITA team. Customize in its header picks the sections. ORBITA always opens to Home at launch. Setup ends on Home with a welcome in place of the status line; while you work through the lessons, a line under the status says how many you've finished; a notice above Needs you says when no model is ready or setup moved you to Osaurus Cloud."
         ),
         .init(
             id: "home.customize",
@@ -6148,7 +6148,7 @@ public enum SettingsSearchIndex {
                 "home layout", "reset home",
             ],
             disambiguation:
-                "Main window ▸ Spaces ▸ Home ▸ Customize opens Customize Home: a switch for each of Start here, Lessons, Widgets and From the Osaurus team (Needs you is always on). Changes apply at once; Reset to default turns every section on. Osaurus always opens to Home at launch; that is not a choice."
+                "Main window ▸ Spaces ▸ Home ▸ Customize opens Customize Home: a switch for each of Start here, Lessons, Widgets and From the ORBITA team (Needs you is always on). Changes apply at once; Reset to default turns every section on. ORBITA always opens to Home at launch; that is not a choice."
         ),
         .init(
             id: "home.section.board",
@@ -6180,10 +6180,10 @@ public enum SettingsSearchIndex {
             id: "home.section.fromTeam",
             tab: .home,
             section: "Customize Home",
-            title: "From the Osaurus team",
+            title: "From the ORBITA team",
             keywords: ["announcements", "release notes", "news", "hide announcements", "whats new"],
             disambiguation:
-                "Main window ▸ Spaces ▸ Home ▸ Customize: shows or hides From the Osaurus team on Home. It does not affect the announcement dialog."
+                "Main window ▸ Spaces ▸ Home ▸ Customize: shows or hides From the ORBITA team on Home. It does not affect the announcement dialog."
         ),
         .init(
             id: "home.section.startHere",
@@ -6236,7 +6236,7 @@ public enum SettingsSearchIndex {
                 "osaurus://spaces",
             ],
             disambiguation:
-                "Main window ▸ Spaces sidebar ▸ the + beside Spaces (or New Space while there are none) is not in Settings. A Space is a board of widgets from your workflows with a name of its own: New Space makes an Untitled Space and opens it with the cursor in its name; an empty Space offers Add widget. Each Space's row shows how many widgets it holds; its ⋯ (on hover, or right-click) has Rename Space, Change Icon… and Delete Space (Undo in the toast brings it back), and dragging a row reorders the Spaces. The same widget can be on Home and on several Spaces. Home is the default Space and keeps its other sections. Spaces are saved on this Mac. Not to be confused with Instances, the separate Osaurus environments in the Dock menu, which used to be called Spaces."
+                "Main window ▸ Spaces sidebar ▸ the + beside Spaces (or New Space while there are none) is not in Settings. A Space is a board of widgets from your workflows with a name of its own: New Space makes an Untitled Space and opens it with the cursor in its name; an empty Space offers Add widget. Each Space's row shows how many widgets it holds; its ⋯ (on hover, or right-click) has Rename Space, Change Icon… and Delete Space (Undo in the toast brings it back), and dragging a row reorders the Spaces. The same widget can be on Home and on several Spaces. Home is the default Space and keeps its other sections. Spaces are saved on this Mac. Not to be confused with Instances, the separate ORBITA environments in the Dock menu, which used to be called Spaces."
         ),
         .init(
             id: "spaces.rename",

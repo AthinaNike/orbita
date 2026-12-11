@@ -338,7 +338,7 @@ extension MemoryView {
             // a fault and the offered remedy was Reset, which would have
             // destroyed exactly the data the user came here worried about.
             cause = L(
-                "Your memories are intact. This database was written by a newer version of Osaurus, and this build is older than the format it uses. Update Osaurus to open it again, and don't reset the store."
+                "Your memories are intact. This database was written by a newer version of ORBITA, and this build is older than the format it uses. Update ORBITA to open it again, and don't reset the store."
             )
         case .unknown:
             cause = L("The memory database failed to open for an unrecognized reason.")

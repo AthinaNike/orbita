@@ -23,9 +23,9 @@ struct SignInWithOsaurusSection: View {
 
     var body: some View {
         SettingsSection(
-            title: "Sign In with Osaurus",
+            title: "Sign In with ORBITA",
             subtitle:
-                "Osaurus websites such as store.osaurus.ai can ask you to sign in with your Osaurus identity. You approve each request and confirm with Touch ID or your password. The website receives your address, never your keys."
+                "ORBITA websites such as store.osaurus.ai can ask you to sign in with your ORBITA identity. You approve each request and confirm with Touch ID or your password. The website receives your address, never your keys."
         ) {
             SettingsRow(title: "Recent Sign-ins", description: "") {
                 if !history.entries.isEmpty {

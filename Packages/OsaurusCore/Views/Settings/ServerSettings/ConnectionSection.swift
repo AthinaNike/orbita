@@ -21,11 +21,11 @@ struct ConnectionSection: View {
         ServerSettingsCard(
             section: .connection,
             status: .engineReady,
-            blurb: "Where Osaurus listens for client requests. Changes restart the server."
+            blurb: "Where ORBITA listens for client requests. Changes restart the server."
         ) {
             SettingsStepperRow(
                 label: "Listening Port",
-                help: "ORBITA defaults to 1338 (Osaurus uses 1337); Ollama-compatible clients use 11434.",
+                help: "ORBITA defaults to 1338 (ORBITA uses 1337); Ollama-compatible clients use 11434.",
                 text: $portText,
                 range: 1 ... 65535,
                 step: 1,

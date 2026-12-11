@@ -54,7 +54,7 @@ struct AcknowledgementsView: View {
         VStack(spacing: theme.space.s0) {
             SettingsPageHeader(
                 title: "Acknowledgements",
-                subtitle: "Open source libraries used by Osaurus",
+                subtitle: "Open source libraries used by ORBITA",
                 count: acknowledgements.isEmpty ? nil : acknowledgements.count
             )
 
@@ -68,7 +68,7 @@ struct AcknowledgementsView: View {
                 ScrollView {
                     SettingsPageContent {
                         Text(
-                            "Osaurus is built with the help of many excellent open source projects. We are grateful to the developers and maintainers of these libraries.",
+                            "ORBITA is built with the help of many excellent open source projects. We are grateful to the developers and maintainers of these libraries.",
                             bundle: .module
                         )
                         .font(SettingsFont.body)

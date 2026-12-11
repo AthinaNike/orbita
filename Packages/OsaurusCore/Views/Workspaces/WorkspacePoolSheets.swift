@@ -74,7 +74,7 @@ struct WorkspacePoolTopUpSheet: View {
 
     private var subtitle: String {
         if checkoutOpened {
-            return L("Finish the payment in your browser. Workspace credits update in Osaurus as soon as Stripe confirms it.")
+            return L("Finish the payment in your browser. Workspace credits update in ORBITA as soon as Stripe confirms it.")
         }
         return String(format: L("Purchased credits go to “%@”'s workspace credits and never expire."), workspaceName)
     }
@@ -137,7 +137,7 @@ struct WorkspacePoolTopUpSheet: View {
                 .foregroundColor(theme.text.primary)
                 Text(
                     L(
-                        "Nothing is charged until you complete the checkout. Osaurus checks the balance each time you come back to it."
+                        "Nothing is charged until you complete the checkout. ORBITA checks the balance each time you come back to it."
                     )
                 )
                 .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)

@@ -76,7 +76,7 @@ struct OsaurusConnectView: View {
             SettingsToggle(
                 title: "Remote Access for This iPhone",
                 description: L(
-                    "Use your agents from your paired iPhone away from this network, through the Osaurus relay. Traffic stays end-to-end encrypted between your iPhone and this Mac."
+                    "Use your agents from your paired iPhone away from this network, through the ORBITA relay. Traffic stays end-to-end encrypted between your iPhone and this Mac."
                 ),
                 anchorId: "settings.connect.reachAnywhere",
                 isOn: $reachFromAnywhere

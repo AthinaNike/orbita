@@ -2801,7 +2801,7 @@ struct AgentDetailView: View {
                     }
                 )
             ) {
-                Text("Osaurus (built-in)", bundle: .module).tag(AgentRuntime.builtIn)
+                Text("ORBITA (built-in)", bundle: .module).tag(AgentRuntime.builtIn)
                 ForEach(harnessRuntimeStore.runtimes) { runtime in
                     Text(verbatim: runtime.displayName).tag(AgentRuntime.harness(runtime.id))
                 }
@@ -2818,7 +2818,7 @@ struct AgentDetailView: View {
         switch selectedHarness {
         case nil:
             runtimeNote(
-                L("Osaurus runs this agent itself, on its model, with its tools, memory, and sandbox.")
+                L("ORBITA runs this agent itself, on its model, with its tools, memory, and sandbox.")
             )
         case .missing:
             runtimeNote(
@@ -2830,14 +2830,14 @@ struct AgentDetailView: View {
                 runtimeNote(
                     String(
                         format: L(
-                            "%@ runs this agent's chats as a process on this Mac, with its own model, tools, and conversation history. Osaurus sends each message and shows the reply; Osaurus abilities, memory, and the sandbox don't apply."
+                            "%@ runs this agent's chats as a process on this Mac, with its own model, tools, and conversation history. ORBITA sends each message and shows the reply; ORBITA abilities, memory, and the sandbox don't apply."
                         ),
                         runtime.displayName
                     )
                 )
                 if runtime.kind == .piRPC {
                     runtimeNote(
-                        L("Osaurus can't confine this runtime's tools. Narrow them with --tools in the runtime's arguments.")
+                        L("ORBITA can't confine this runtime's tools. Narrow them with --tools in the runtime's arguments.")
                     )
                 }
             }
@@ -2998,7 +2998,7 @@ struct AgentDetailView: View {
         SettingsSection(title: "Generation Overrides") {
             if agentRuntime != .builtIn {
                 Text(
-                    "These generation defaults apply to Osaurus (built-in). The selected external runtime owns its generation settings.",
+                    "These generation defaults apply to ORBITA (built-in). The selected external runtime owns its generation settings.",
                     bundle: .module
                 )
                 .font(SettingsFont.rowDescription)
@@ -5285,9 +5285,9 @@ struct AgentDetailView: View {
             }
 
             featureCard(
-                title: "Code Can Use Osaurus",
+                title: "Code Can Use ORBITA",
                 subtitle:
-                    "Let commands in this agent's sandbox run model completions, start agent tasks, and register plugins through Osaurus (osaurus-host inference, agent dispatch, plugin create). Off by default.",
+                    "Let commands in this agent's sandbox run model completions, start agent tasks, and register plugins through ORBITA (osaurus-host inference, agent dispatch, plugin create). Off by default.",
                 isOn: execConfig?.hostServicesEnabled ?? false,
                 interactive: interactive,
                 anchorId: "agents.sandbox.hostServices"

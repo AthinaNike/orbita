@@ -587,7 +587,7 @@ struct WebhookSourceEditor: View {
         case .generic:
             draft.verification == .none
                 ? L("After you save, open the automation to copy its URL and a ready-to-run test command.")
-                : L("Osaurus creates the secret when you save. Open the automation to copy the URL, the secret and a ready-to-run test command.")
+                : L("ORBITA creates the secret when you save. Open the automation to copy the URL, the secret and a ready-to-run test command.")
         case let provider:
             provider.setupHint
         }
@@ -833,7 +833,7 @@ struct SSESourceEditor: View {
             }
             .settingsLandingAnchor("automations.sseHeartbeat")
             Text(
-                "Osaurus stays connected while the automation is on and reconnects after drops, resuming from the last event id the server sent. Stream data is treated as untrusted.",
+                "ORBITA stays connected while the automation is on and reconnects after drops, resuming from the last event id the server sent. Stream data is treated as untrusted.",
                 bundle: .module
             )
             .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
@@ -935,7 +935,7 @@ struct MacAppSourceEditor: View {
             }
             .settingsLandingAnchor("automations.macAppEvents")
             Text(
-                "Fires only while Osaurus is running; an app opened or quit while Osaurus was closed does not run it. Switching back and forth while a run is going skips the extra events.",
+                "Fires only while ORBITA is running; an app opened or quit while ORBITA was closed does not run it. Switching back and forth while a run is going skips the extra events.",
                 bundle: .module
             )
             .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
@@ -1005,7 +1005,7 @@ struct AppEventsSourceEditor: View {
                 }
             }
             Text(
-                "Use it to set things up when Osaurus opens, or to run once right after you turn the automation on or change it.",
+                "Use it to set things up when ORBITA opens, or to run once right after you turn the automation on or change it.",
                 bundle: .module
             )
             .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)

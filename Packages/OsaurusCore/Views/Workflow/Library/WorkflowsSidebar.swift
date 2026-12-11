@@ -246,7 +246,7 @@ struct WorkflowsSidebar: View {
                 }
                 Button { onRun(row) } label: { Label(L("Run…"), systemImage: "play") }
                 Toggle(
-                    L("Osaurus can run this for you"),
+                    L("ORBITA can run this for you"),
                     isOn: Binding(
                         get: { hostedLinks.link(id: id)?.orchestratorVisible ?? false },
                         set: { hostedLinks.setOrchestratorVisible($0, id: id) })

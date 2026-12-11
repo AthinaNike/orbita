@@ -392,7 +392,7 @@ struct TelegramSettingsView: View {
             }
 
             Text(
-                "Osaurus polls Telegram for new messages — no webhook or public URL is needed.",
+                "ORBITA polls Telegram for new messages — no webhook or public URL is needed.",
                 bundle: .module
             )
             .font(SettingsFont.caption)
@@ -791,7 +791,7 @@ struct TelegramSettingsView: View {
             SettingsToggle(
                 title: "Receive Messages",
                 description: L(
-                    "Osaurus continuously asks Telegram for new messages while the app runs (long polling). Turn this off only if another program polls the same bot."
+                    "ORBITA continuously asks Telegram for new messages while the app runs (long polling). Turn this off only if another program polls the same bot."
                 ),
                 isOn: $longPollingEnabled.animation(theme.motion.quick)
             )

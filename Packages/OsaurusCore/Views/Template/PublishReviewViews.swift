@@ -151,7 +151,7 @@ struct PublishReviewPanel: View {
     private var watchingNote: some View {
         HStack(spacing: theme.space.s4) {
             if watcher.isWatching {
-                StatusChip(L("Watching"), tone: .info, showsDot: true, help: L("Osaurus hears the decision within seconds and lets you know."))
+                StatusChip(L("Watching"), tone: .info, showsDot: true, help: L("ORBITA hears the decision within seconds and lets you know."))
             } else {
                 Text("You'll see the decision here.", bundle: .module)
                     .font(SettingsFont.rowDescription)
@@ -164,7 +164,7 @@ struct PublishReviewPanel: View {
         let version = state.reviewedVersion ?? record.version
         return SettingsCallout(
             icon: "exclamationmark.bubble",
-            title: "What the Osaurus team asked for",
+            title: "What the ORBITA team asked for",
             message: localAhead != nil
                 ? "A newer version is on this Mac. Resubmit it when it addresses the note."
                 : record.kind == .agent

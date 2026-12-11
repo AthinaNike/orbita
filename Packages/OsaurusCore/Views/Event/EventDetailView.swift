@@ -474,7 +474,7 @@ struct EventDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .settingsChrome(.inset)
             Text(
-                "Osaurus answers 202 with a run id, and the run shows up under Runs below. JSON fields reach the agent as {{webhook.body.<field>}}.",
+                "ORBITA answers 202 with a run id, and the run shows up under Runs below. JSON fields reach the agent as {{webhook.body.<field>}}.",
                 bundle: .module
             )
             .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)

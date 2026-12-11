@@ -431,7 +431,7 @@ private struct WorkflowActivityExpandedRow: View {
                 SettingsButton(.secondary, "Run Again", size: .small, action: onRunAgain)
             }
             if item.run != nil, workflow != nil {
-                SettingsButton(.secondary, "Ask Osaurus to Fix It", size: .small, action: onAskToFix)
+                SettingsButton(.secondary, "Ask ORBITA to Fix It", size: .small, action: onAskToFix)
             }
             if item.run != nil {
                 WorkflowTextLink(title: L("Technical details"), action: onOpen)

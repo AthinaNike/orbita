@@ -276,7 +276,7 @@ enum WorkflowActivityFeed {
                             runID: nil, itemID: failed.workflowRunId == nil ? WorkflowActivityItem.id(refused: failed.id) : nil))
                 }
             } else if let blocked = on.first(where: \.hasTargetProblem) {
-                let sentence = targetProblem(blocked.event) ?? L("Osaurus could not start \(workflow.name).")
+                let sentence = targetProblem(blocked.event) ?? L("ORBITA could not start \(workflow.name).")
                 found.append(
                     WorkflowAttention(
                         workflowID: workflow.id, workflowName: workflow.name, date: blocked.event.lastFiredAt ?? now,

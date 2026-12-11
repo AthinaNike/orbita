@@ -137,9 +137,9 @@ struct WorkflowModelSourceRow: View {
                 imageBundle = bundle
                 ImageModelDownloadService.shared.download(repoId: repoId, displayName: bundle)
             case .unsupported:
-                failure = L("Hugging Face has no MLX model Osaurus can run at \(repo).")
+                failure = L("Hugging Face has no MLX model ORBITA can run at \(repo).")
             case .registryGated:
-                failure = L("\(repo) isn't in the Osaurus model catalog.")
+                failure = L("\(repo) isn't in the ORBITA model catalog.")
             }
         }
     }

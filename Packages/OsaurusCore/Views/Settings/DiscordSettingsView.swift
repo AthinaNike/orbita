@@ -274,7 +274,7 @@ struct DiscordSettingsView: View {
             }
 
             Text(
-                "Osaurus polls Discord for new messages — no webhook or public URL is needed.",
+                "ORBITA polls Discord for new messages — no webhook or public URL is needed.",
                 bundle: .module
             )
             .font(SettingsFont.caption)
@@ -584,8 +584,8 @@ struct DiscordSettingsView: View {
         return AgentChannelCopyableCommand(
             command: "@\(botName ?? "your-discord-bot") hello",
             caption: botName == nil
-                ? L("Mention the Discord bot user, not the Osaurus agent name. Load from Discord to fill in the bot name.")
-                : L("Mention the Discord bot user, not the Osaurus agent name."),
+                ? L("Mention the Discord bot user, not the ORBITA agent name. Load from Discord to fill in the bot name.")
+                : L("Mention the Discord bot user, not the ORBITA agent name."),
             onCopied: { showStatus(L("Test message copied"), isError: false) }
         )
     }
@@ -1048,7 +1048,7 @@ struct DiscordSettingsView: View {
             L("Confirm the message was sent in a channel selected as Read, by a person in Authorized Senders."),
             L("Confirm the Message Content Intent is enabled on the bot's Developer Portal page."),
             L("Confirm the bot is a member of the server and can see the channel."),
-            L("Mention the Discord bot user, not the Osaurus agent name."),
+            L("Mention the Discord bot user, not the ORBITA agent name."),
             L("Remember the first poll after setup only arms the cursor; send a fresh message after saving."),
         ]
         if let warning = OsaurusRunningInstanceInspector.duplicateInstanceWarning(

@@ -82,7 +82,7 @@ struct HuggingFaceImportSheet: View {
                 .foregroundColor(theme.text.link)
                 .padding(.top, theme.space.s2)
             Text(
-                "Paste a Hugging Face link to a chat or image model. Osaurus puts it in the right tab.",
+                "Paste a Hugging Face link to a chat or image model. ORBITA puts it in the right tab.",
                 bundle: .module
             )
             .font(SettingsFont.caption)
@@ -169,11 +169,11 @@ struct HuggingFaceImportSheet: View {
                 onImported(repoId)
             } else if repoId.lowercased().hasPrefix("osaurusai/") {
                 errorMessage = L(
-                    "Osaurus doesn't offer that OsaurusAI model. Pick one from the Chat or Image tab instead."
+                    "ORBITA doesn't offer that OsaurusAI model. Pick one from the Chat or Image tab instead."
                 )
             } else {
                 errorMessage = L(
-                    "Osaurus can't run this model. It may be in a format Osaurus doesn't support, or it may be private: add a Hugging Face token that can access it and try again."
+                    "ORBITA can't run this model. It may be in a format ORBITA doesn't support, or it may be private: add a Hugging Face token that can access it and try again."
                 )
             }
         }

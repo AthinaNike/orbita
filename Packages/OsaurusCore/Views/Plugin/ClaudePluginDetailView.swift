@@ -566,7 +566,7 @@ struct ClaudePluginDetailView: View {
                 Text("Some components are not honored yet", bundle: .module)
             } description: {
                 Text(
-                    "This plugin declared: \(parts.joined(separator: ", ")). Osaurus stores the metadata but does not yet execute these surfaces.",
+                    "This plugin declared: \(parts.joined(separator: ", ")). ORBITA stores the metadata but does not yet execute these surfaces.",
                     bundle: .module
                 )
                 .foregroundColor(theme.text.secondary)

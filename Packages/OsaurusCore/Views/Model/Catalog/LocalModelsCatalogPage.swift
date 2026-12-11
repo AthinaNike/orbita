@@ -235,7 +235,7 @@ struct LocalModelsCatalogPage: View {
                 set: { if !$0 { unsupportedModelName = nil } }
             ),
             message: L(
-                "\(unsupportedModelName ?? "") is in a format Osaurus can't run on this Mac. Look for a version of this model from OsaurusAI or mlx-community instead."
+                "\(unsupportedModelName ?? "") is in a format ORBITA can't run on this Mac. Look for a version of this model from OsaurusAI or mlx-community instead."
             ),
             primaryButton: .primary(L("OK")) { unsupportedModelName = nil }
         )

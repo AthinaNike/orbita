@@ -243,7 +243,7 @@ struct PublishedWorkflowDashboard: View {
     private func status(_ record: WorkflowRegistryRecord) -> some View {
         let version = detail?.latestVersion ?? record.registryLatestVersion ?? record.version
         let (title, rest, color): (String, String?, Color) = {
-            if record.removedByAdmin { return (L("Removed by the Osaurus team"), nil, theme.status.error.foreground) }
+            if record.removedByAdmin { return (L("Removed by the ORBITA team"), nil, theme.status.error.foreground) }
             if record.takenDown { return (L("Taken down"), L("by \(handle(record))"), theme.text.tertiary) }
             let shown =
                 PublishReviewState(record: record).isUnlistedUntilApproved
@@ -319,7 +319,7 @@ struct PublishedWorkflowDashboard: View {
 
     private func removedNotice(_ record: WorkflowRegistryRecord) -> some View {
         VStack(alignment: .leading, spacing: theme.space.s4) {
-            Text("The Osaurus team took this down. It can't be published again.", bundle: .module)
+            Text("The ORBITA team took this down. It can't be published again.", bundle: .module)
                 .font(SettingsFont.caption)
                 .foregroundColor(theme.text.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -354,7 +354,7 @@ struct PublishedWorkflowDashboard: View {
             .settingsChrome(.card)
             .overlay(RoundedRectangle(cornerRadius: theme.radius.large).stroke(theme.border.default, lineWidth: theme.stroke.default))
             if needsIdentity {
-                Text("Refreshing these numbers needs your Osaurus ID; showing the last ones.", bundle: .module)
+                Text("Refreshing these numbers needs your ORBITA ID; showing the last ones.", bundle: .module)
                     .font(SettingsFont.rowDescription)
                     .foregroundColor(theme.text.tertiary)
             } else if loadFailed {
@@ -362,7 +362,7 @@ struct PublishedWorkflowDashboard: View {
                     .font(SettingsFont.rowDescription)
                     .foregroundColor(theme.text.tertiary)
             } else if banned {
-                Text("This Osaurus ID can't publish right now.", bundle: .module)
+                Text("This ORBITA ID can't publish right now.", bundle: .module)
                     .font(SettingsFont.rowDescription)
                     .foregroundColor(theme.status.warning.foreground)
             }
@@ -728,7 +728,7 @@ struct PublishedWorkflowDashboard: View {
                 } else {
                     Text(
                         verbatim: needsIdentity
-                            ? L("Changing example runs needs your Osaurus ID to read the ones on its page.")
+                            ? L("Changing example runs needs your ORBITA ID to read the ones on its page.")
                             : loadFailed
                                 ? L("Couldn't read the example runs on its page. Close and open this again to retry.")
                                 : L("Reading the example runs on its page…"))

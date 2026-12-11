@@ -291,13 +291,13 @@ struct WorkspacesView: View {
         } else if !identityReady {
             SettingsEmptyState(
                 icon: "person.badge.key.fill",
-                title: "Set up your Osaurus ID",
+                title: "Set up your ORBITA ID",
                 subtitle: L(
-                    "Workspaces are tied to your Osaurus ID — it signs every workspace action and is how teammates recognize you. Create or restore it first."
+                    "Workspaces are tied to your ORBITA ID — it signs every workspace action and is how teammates recognize you. Create or restore it first."
                 ),
                 examples: [],
                 primaryAction: .init(
-                    title: L("Open Osaurus ID"),
+                    title: L("Open ORBITA ID"),
                     icon: "person.badge.key.fill",
                     handler: { ManagementStateManager.shared.selectedTab = .identity }
                 ),

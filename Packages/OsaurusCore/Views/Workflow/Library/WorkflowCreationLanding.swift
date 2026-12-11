@@ -110,7 +110,7 @@ struct WorkflowCreationLanding<StarterCard: View>: View {
         ) {
             CreationHowItWorks(
                 summary: L(
-                    "Say what you want done in your own words. Osaurus builds the workflow, tries it with you, and adds it to your workflows when you're happy."
+                    "Say what you want done in your own words. ORBITA builds the workflow, tries it with you, and adds it to your workflows when you're happy."
                 ),
                 footnote: L(
                     "A workflow reads only the folders you choose, does its work in the sandbox, and saves results where it says. Each one lists what it reads and saves before you run it."

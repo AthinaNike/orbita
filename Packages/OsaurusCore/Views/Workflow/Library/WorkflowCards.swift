@@ -380,7 +380,7 @@ struct InstalledWorkflowCard: View {
                 Image(systemName: "sparkles")
                     .font(SettingsFont.glyphSmall)
                     .foregroundColor(theme.text.link)
-                    .help(L("Osaurus can run this for you"))
+                    .help(L("ORBITA can run this for you"))
             }
         } content: {
             LibraryCardPreview(text: workflow.summary ?? "")
@@ -476,7 +476,7 @@ struct InstalledWorkflowCard: View {
             }
             Button(action: onToggleOrchestrator) {
                 Label(
-                    workflow.orchestratorVisible ? L("Don't Let Osaurus Run This") : L("Let Osaurus Run This"),
+                    workflow.orchestratorVisible ? L("Don't Let ORBITA Run This") : L("Let ORBITA Run This"),
                     systemImage: workflow.orchestratorVisible ? "eye.slash" : "eye")
             }
             Divider()

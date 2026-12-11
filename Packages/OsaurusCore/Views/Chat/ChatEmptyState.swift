@@ -512,11 +512,11 @@ struct ChatEmptyState: View {
         switch state {
         case .connecting:
             return L(
-                "Establishing the Osaurus Secure Channel — forward-secret, mutually authenticated end-to-end encryption. Not encrypted until connected."
+                "Establishing the ORBITA Secure Channel — forward-secret, mutually authenticated end-to-end encryption. Not encrypted until connected."
             )
         case .encrypted:
             return L(
-                "Agent traffic is protected by the Osaurus Secure Channel: forward-secret, mutually authenticated end-to-end encryption."
+                "Agent traffic is protected by the ORBITA Secure Channel: forward-secret, mutually authenticated end-to-end encryption."
             )
         case .offline, .notConnected, .unavailable, .readOnly:
             guard let status = sharedAgentStatus else { return "" }
@@ -777,7 +777,7 @@ private struct ChatEmptyStateLocalSetup: View {
         case .failed, .paused:
             return "You can keep chatting with Osaurus Cloud."
         case .downloading, .completed, .notStarted:
-            return "Start chatting now while Osaurus finishes setting up local AI."
+            return "Start chatting now while ORBITA finishes setting up local AI."
         }
     }
 }
@@ -1353,7 +1353,7 @@ private struct ChatEmptyStateNoModels: View {
                     .offset(y: hasAppeared ? 0 : 20)
                     .animation(theme.motion.springAnimation.delay(0.1), value: hasAppeared)
 
-                Text("Osaurus needs an AI to work — either a cloud provider or a local model.", bundle: .module)
+                Text("ORBITA needs an AI to work — either a cloud provider or a local model.", bundle: .module)
                     .textStyle(.heading)
                     .foregroundColor(theme.text.secondary)
                     .multilineTextAlignment(.center)
@@ -1414,7 +1414,7 @@ private struct ChatEmptyStateNoModels: View {
                     .animation(theme.motion.springAnimation.delay(0.1), value: hasAppeared)
 
                 Text(
-                    "Osaurus couldn't connect to a model just now. Retry the connection, run a private model on this Mac, or use your own provider.",
+                    "ORBITA couldn't connect to a model just now. Retry the connection, run a private model on this Mac, or use your own provider.",
                     bundle: .module
                 )
                 .textStyle(.heading)

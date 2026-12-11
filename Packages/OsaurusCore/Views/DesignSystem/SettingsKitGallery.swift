@@ -317,7 +317,7 @@ SettingsSection(title: "Finding Rows", layout: .plain, verbatimTitle: true) {
                             severity: .blocked,
                             title: "Blocked",
                             code: "not_writable",
-                            detail: "Osaurus cannot write here.",
+                            detail: "ORBITA cannot write here.",
                             fix: "chmod u+w ~/path"
                         )
                         SettingsFindingRow(severity: .inactive, title: "Inactive", value: "Off", detail: "Feature is off.")
@@ -507,7 +507,7 @@ HStack(spacing: theme.space.s8) {
             VStack(alignment: .leading, spacing: theme.space.s16) {
                 Text("Settings → Orchestrator · SettingsFeatureCards").font(SettingsFont.sectionTitle)
                 SettingsFeatureCards(features: [
-                    .init(icon: "slider.horizontal.3", title: "Configures Osaurus", caption: "Changes settings, downloads models, and connects providers for you."),
+                    .init(icon: "slider.horizontal.3", title: "Configures ORBITA", caption: "Changes settings, downloads models, and connects providers for you."),
                     .init(icon: "point.3.connected.trianglepath.dotted", title: "Delegates work", caption: "Hands real tasks to the agents listed under Subagents; each runs with its own tools."),
                     .init(icon: "folder", title: "Works in a folder", caption: "Reads its Working Folder to brief subagents; subagents write deliverables there.")
                 ])
@@ -536,7 +536,7 @@ HStack(spacing: theme.space.s8) {
             SettingsSection(title: "Avatars", verbatimTitle: true) {
                 HStack(spacing: theme.space.s16) {
                     AgentAvatarView(mascotId: nil, name: "Research", tint: theme.border.focus, diameter: 32)
-                    AgentAvatarView(mascotId: "blue", name: "Osaurus", tint: theme.border.focus, diameter: 32)
+                    AgentAvatarView(mascotId: "blue", name: "ORBITA", tint: theme.border.focus, diameter: 32)
                 }
             }
         }
@@ -1304,7 +1304,7 @@ HStack(spacing: theme.space.s8) {
                         SettingsThemePreview(theme: CustomizableTheme(config: .darkDefault), caption: "Dark")
                     }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: theme.space.s12)], spacing: theme.space.s12) {
-                        LibraryCard(title: "Osaurus", subtitle: "Light and dark · Warm · Teal", isSelected: true) {
+                        LibraryCard(title: "ORBITA", subtitle: "Light and dark · Warm · Teal", isSelected: true) {
                             SettingsThemeCardHero(modes: [CustomizableTheme(config: .lightDefault), CustomizableTheme(config: .darkDefault)])
                         } leading: {
                             EmptyView()
@@ -1625,7 +1625,7 @@ HStack(spacing: theme.space.s8) {
                             severity: .blocked,
                             title: "Blocked",
                             code: "not_writable",
-                            detail: "Osaurus cannot write here.",
+                            detail: "ORBITA cannot write here.",
                             fix: "chmod u+w ~/path"
                         )
                         SettingsFindingRow(severity: .inactive, title: "Inactive", value: "Off", detail: "Feature is off.")

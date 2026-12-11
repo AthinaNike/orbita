@@ -495,7 +495,7 @@ struct EmailSettingsView: View {
             }
             SettingsStepperRow(
                 label: "Check Every",
-                help: L("How often Osaurus looks for new mail."),
+                help: L("How often ORBITA looks for new mail."),
                 value: Binding(
                     get: { account.wrappedValue.pollIntervalSeconds / 60 },
                     set: { account.wrappedValue.pollIntervalSeconds = $0 * 60 }
@@ -504,7 +504,7 @@ struct EmailSettingsView: View {
                 unit: "min"
             )
             SettingsRow(
-                title: "Mail That Arrived While Osaurus Was Closed",
+                title: "Mail That Arrived While ORBITA Was Closed",
                 description: L("What the first check after a relaunch does with mail it missed.")
             ) {
                 Picker(selection: account.catchUp) {

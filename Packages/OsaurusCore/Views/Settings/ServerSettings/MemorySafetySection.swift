@@ -47,7 +47,7 @@ struct MemorySafetySection: View {
             SettingsSlider(
                 title: "Safety Level",
                 valueText: sliderLabel,
-                description: "0 favors performance, 2 is Safe Auto, 3 is strict, and 4 removes automatic Osaurus caps.",
+                description: "0 favors performance, 2 is Safe Auto, 3 is strict, and 4 removes automatic ORBITA caps.",
                 value: sliderBinding,
                 range: 0 ... 4,
                 step: 1

@@ -284,7 +284,7 @@ struct IMessageSettingsView: View {
     private var connectSectionContent: some View {
         VStack(alignment: .leading, spacing: theme.space.s20) {
             Text(
-                "iMessage runs entirely on this Mac: Osaurus reads the Messages database and sends through Messages.app using a pinned, integrity-verified helper. No account token or server is involved.",
+                "iMessage runs entirely on this Mac: ORBITA reads the Messages database and sends through Messages.app using a pinned, integrity-verified helper. No account token or server is involved.",
                 bundle: .module
             )
             .font(SettingsFont.caption)
@@ -373,7 +373,7 @@ struct IMessageSettingsView: View {
             detail = L("Open Messages.app and sign in with your Apple Account.")
         default:
             detail = L(
-                "Osaurus can't verify this automatically — make sure Messages.app is signed in with your Apple Account on this Mac."
+                "ORBITA can't verify this automatically — make sure Messages.app is signed in with your Apple Account on this Mac."
             )
         }
         return HStack(alignment: .top, spacing: theme.space.s10) {
@@ -490,7 +490,7 @@ struct IMessageSettingsView: View {
             )
             permissionRow(
                 .automationMessages,
-                detail: L("Required only for sending — Osaurus asks Messages.app to deliver each message.")
+                detail: L("Required only for sending — ORBITA asks Messages.app to deliver each message.")
             )
         }
     }
@@ -540,7 +540,7 @@ struct IMessageSettingsView: View {
             SettingsToggle(
                 title: "Receive Messages",
                 description: L(
-                    "Osaurus checks the Messages database for new messages in readable chats while the app runs."
+                    "ORBITA checks the Messages database for new messages in readable chats while the app runs."
                 ),
                 isOn: $receivePollingEnabled.animation(theme.motion.quick)
             )
@@ -565,7 +565,7 @@ struct IMessageSettingsView: View {
 
             if receivePollingEnabled {
                 Text(
-                    "Keep receiving enabled in only one copy of Osaurus on this Mac. A second running instance (for example a development build next to the installed app) watches the same Messages database and would reply independently, causing duplicate answers.",
+                    "Keep receiving enabled in only one copy of ORBITA on this Mac. A second running instance (for example a development build next to the installed app) watches the same Messages database and would reply independently, causing duplicate answers.",
                     bundle: .module
                 )
                 .font(SettingsFont.footnote)
@@ -843,7 +843,7 @@ struct IMessageSettingsView: View {
                     label: "Poll Interval Seconds",
                     text: $pollIntervalSeconds,
                     placeholder: "3",
-                    help: "How often Osaurus checks for new messages. Clamped to 1-60 seconds."
+                    help: "How often ORBITA checks for new messages. Clamped to 1-60 seconds."
                 )
                 SettingsToggle(
                     title: "Ingest Attachments",
@@ -938,7 +938,7 @@ struct IMessageSettingsView: View {
             VStack(alignment: .leading, spacing: theme.space.s12) {
                 Label {
                     Text(
-                        "Editing, unsending, tapbacks, typing indicators, and attachment sends use Apple's private iMessage APIs. They only work after you disable System Integrity Protection and Library Validation on this Mac — a significant, system-wide security reduction. Osaurus never changes those protections; it only detects whether the bridge is active. Do this only on a dedicated machine.",
+                        "Editing, unsending, tapbacks, typing indicators, and attachment sends use Apple's private iMessage APIs. They only work after you disable System Integrity Protection and Library Validation on this Mac — a significant, system-wide security reduction. ORBITA never changes those protections; it only detects whether the bridge is active. Do this only on a dedicated machine.",
                         bundle: .module
                     )
                     .font(SettingsFont.rowDescription)

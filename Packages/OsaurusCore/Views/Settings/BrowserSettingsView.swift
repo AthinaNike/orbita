@@ -129,7 +129,7 @@ struct BrowserSettingsView: View {
             ),
             footer: records.isEmpty
                 ? nil
-                : L("Sign-in badges show what Osaurus has actually observed, never guessed from cookies.")
+                : L("Sign-in badges show what ORBITA has actually observed, never guessed from cookies.")
         ) {
             if !records.isEmpty {
                 Button {

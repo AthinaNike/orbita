@@ -84,7 +84,7 @@ enum OnboardingHelp {
             ]
             if offersRaptor {
                 pages.append(
-                    L("Raptor 0.7 is the newest local model built for Osaurus agents. It downloads in the background, and agents still on an older Raptor switch to it when it's done."))
+                    L("Raptor 0.7 is the newest local model built for ORBITA agents. It downloads in the background, and agents still on an older Raptor switch to it when it's done."))
             }
             return pages
         }

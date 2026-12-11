@@ -112,7 +112,7 @@ enum TemplateCascadeCopy {
         case .linkedToAuthor(let address):
             return byAuthor(address)
         case .checksOnPublish(let address):
-            return L("Its author is \(SharedAgentIdentity.shortAddress(address)). Publishing checks that against your Osaurus ID: if it's you, it gets its own page first; if not, the agent's page links to theirs.")
+            return L("Its author is \(SharedAgentIdentity.shortAddress(address)). Publishing checks that against your ORBITA ID: if it's you, it gets its own page first; if not, the agent's page links to theirs.")
         case .bundledOnly(let reason):
             return bundledOnly(reason)
         }
@@ -163,9 +163,9 @@ enum TemplateCascadeCopy {
             return L("Stays inside the agent: a password-protected agent's workflows don't get their own pages.")
         case .workspaceOnly:
             return L("Stays inside the agent: a workspace agent's workflows travel with it to its members.")
-        case .builtIn: return L("Built into Osaurus, so it stays inside the agent.")
+        case .builtIn: return L("Built into ORBITA, so it stays inside the agent.")
         case .takenDown: return L("You took its page down, so it stays inside the agent until you publish it again.")
-        case .removedByAdmin: return L("The Osaurus team removed its page, so it stays inside the agent.")
+        case .removedByAdmin: return L("The ORBITA team removed its page, so it stays inside the agent.")
         case .turnedOff: return L("Stays inside the agent this time.")
         }
     }

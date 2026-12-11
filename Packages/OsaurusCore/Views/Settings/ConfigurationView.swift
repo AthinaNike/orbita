@@ -226,13 +226,13 @@ struct ConfigurationView: View {
 
     private var startupSection: some View {
         SettingsSection(title: "Startup") {
-            SettingsRow(title: "Global Hotkey", description: "Open Osaurus from anywhere", anchorId: "settings.general.hotkey") {
+            SettingsRow(title: "Global Hotkey", description: "Open ORBITA from anywhere", anchorId: "settings.general.hotkey") {
                 HotkeyRecorder(value: $tempChatHotkey)
             }
 
             SettingsToggle(
                 title: "Start at Login",
-                description: "Launch Osaurus when you sign in",
+                description: "Launch ORBITA when you sign in",
                 anchorId: "settings.general.login",
                 isOn: $tempStartAtLogin
             )
@@ -332,7 +332,7 @@ struct ConfigurationView: View {
             }
             SettingsToggle(
                 title: "Desktop Notifications Only in the Background",
-                description: "While you're using Osaurus, its own cards and toasts show what's needed",
+                description: "While you're using ORBITA, its own cards and toasts show what's needed",
                 anchorId: "settings.notifications.desktopWhenInactive",
                 isOn: Binding(
                     get: { notificationPrefs.desktopOnlyWhenInactive },
@@ -381,7 +381,7 @@ struct ConfigurationView: View {
 
             VStack(spacing: theme.space.s24) {
                 VStack(spacing: theme.space.s8) {
-                    Text("Resetting Osaurus", bundle: .module)
+                    Text("Resetting ORBITA", bundle: .module)
                         .font(SettingsFont.detailTitle)
                         .foregroundColor(theme.text.primary)
 
@@ -495,7 +495,7 @@ struct ConfigurationView: View {
 
     private func showFactoryResetConfirmation() {
         let alert = NSAlert()
-        alert.messageText = L("Factory Reset Osaurus?")
+        alert.messageText = L("Factory Reset ORBITA?")
         alert.informativeText =
             L(
                 "This will permanently delete all your data, including chat history, agents, memory, and your identity keys. This action cannot be undone and the application will close."
@@ -629,7 +629,7 @@ private struct FactoryResetStepRow: View {
         case .keychain: return L("Removing Keychain secrets")
         case .preferences: return L("Clearing preferences")
         case .data: return L("Deleting app data")
-        case .quit: return L("Quitting Osaurus")
+        case .quit: return L("Quitting ORBITA")
         }
     }
 

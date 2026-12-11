@@ -43,14 +43,14 @@ struct CustomizeHomeSheet: View {
         case .startHere: "Start here"
         case .lessons: "Lessons"
         case .board: "Widgets"
-        case .fromTeam: "From the Osaurus team"
+        case .fromTeam: "From the ORBITA team"
         }
     }
 
     static func description(_ section: HomePreferences.Section) -> String {
         switch section {
         case .startHere: "Set up an agent, a workflow and a space, or take the interview."
-        case .lessons: "Short lessons that walk you through Osaurus, with your progress."
+        case .lessons: "Short lessons that walk you through ORBITA, with your progress."
         case .board: "Widgets with the latest results of the workflows you pick."
         case .fromTeam: "Release notes and announcements."
         }

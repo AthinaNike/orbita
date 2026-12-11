@@ -88,7 +88,7 @@ struct HomeTeamSection: View {
         let shown = Array(all.prefix(HomeAnnouncements.limit))
         if !shown.isEmpty {
             VStack(alignment: .leading, spacing: theme.space.s8) {
-                HomeSectionHeader(title: L("From the Osaurus team")) {
+                HomeSectionHeader(title: L("From the ORBITA team")) {
                     if all.count > HomeAnnouncements.limit {
                         WorkflowTextLink(title: L("All announcements")) { windowState.showMainSurface(.help) }
                     }

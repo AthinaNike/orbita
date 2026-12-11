@@ -540,8 +540,8 @@ struct WorkflowDetailPage<Actions: View>: View {
         VStack(alignment: .leading, spacing: theme.space.s12) {
             subheading("Who Can Start It")
             SettingsToggle(
-                title: "Osaurus can run this for you",
-                description: "When you ask in chat, Osaurus may start it.",
+                title: "ORBITA can run this for you",
+                description: "When you ask in chat, ORBITA may start it.",
                 anchorId: "workflows.orchestratorVisible",
                 isOn: Binding(
                     get: { workflow.orchestratorVisible },
@@ -564,7 +564,7 @@ struct WorkflowDetailPage<Actions: View>: View {
             SettingsToggle(
                 title: L("Fix repeated failures automatically"),
                 description: L(
-                    "After the same step fails \(WorkflowSelfHealMonitor.threshold) runs in a row, Osaurus drafts a fix for you to review."
+                    "After the same step fails \(WorkflowSelfHealMonitor.threshold) runs in a row, ORBITA drafts a fix for you to review."
                 ),
                 anchorId: "workflows.selfHeal",
                 verbatim: true,

@@ -198,8 +198,8 @@ final class WorkflowAccessRequest: ObservableObject, Identifiable {
                 ? L("\(apps[0]) opens so macOS can ask.") : L("\(WorkflowRunAccess.list(apps)) open so macOS can ask.")
         case .settings:
             return stillOff
-                ? L("It is still off. Turn on Osaurus in System Settings, then check again.")
-                : L("Turn on Osaurus in System Settings → Privacy & Security, then come back. It runs once access is on.")
+                ? L("It is still off. Turn on ORBITA in System Settings, then check again.")
+                : L("Turn on ORBITA in System Settings → Privacy & Security, then come back. It runs once access is on.")
         }
     }
 }

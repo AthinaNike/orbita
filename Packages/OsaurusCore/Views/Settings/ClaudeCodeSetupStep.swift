@@ -148,7 +148,7 @@ struct ClaudeCodeSetupStep: View {
                     tint: theme.status.warning.foreground,
                     title: Text("Claude Code isn't installed", bundle: .module),
                     detail: Text(
-                        "Osaurus runs your local `claude` command, so Claude Code has to be installed first.",
+                        "ORBITA runs your local `claude` command, so Claude Code has to be installed first.",
                         bundle: .module
                     )
                 )
@@ -174,7 +174,7 @@ struct ClaudeCodeSetupStep: View {
                     .textSelection(.enabled)
                     .padding(.top, theme.space.s6)
             } label: {
-                Text("Already installed? Show where Osaurus looked", bundle: .module)
+                Text("Already installed? Show where ORBITA looked", bundle: .module)
                     .font(SettingsFont.caption)
                     .foregroundColor(theme.text.secondary)
             }
@@ -228,7 +228,7 @@ struct ClaudeCodeSetupStep: View {
             }
 
             Text(
-                "This opens Claude Code's own sign-in in your browser. Osaurus never sees your credentials. If the browser flow stalls, sign in from Terminal, then choose Re-check.",
+                "This opens Claude Code's own sign-in in your browser. ORBITA never sees your credentials. If the browser flow stalls, sign in from Terminal, then choose Re-check.",
                 bundle: .module
             )
             .font(SettingsFont.rowDescription)
@@ -245,7 +245,7 @@ struct ClaudeCodeSetupStep: View {
                     tint: theme.status.warning.foreground,
                     title: Text("Sign-in status needs a terminal check", bundle: .module),
                     detail: Text(
-                        "This Claude Code version doesn't provide machine-readable sign-in status. Osaurus won't guess or inspect its credentials.",
+                        "This Claude Code version doesn't provide machine-readable sign-in status. ORBITA won't guess or inspect its credentials.",
                         bundle: .module
                     )
                 )
@@ -317,7 +317,7 @@ struct ClaudeCodeSetupStep: View {
                 // models still work, they just aren't subscription-billed. Say so
                 // rather than implying a subscription is active.
                 Text(
-                    "This sign-in isn't a Pro or Max subscription, so requests bill through whatever credential Claude Code is configured with. Osaurus removes ANTHROPIC_API_KEY from the environment it starts Claude Code with.",
+                    "This sign-in isn't a Pro or Max subscription, so requests bill through whatever credential Claude Code is configured with. ORBITA removes ANTHROPIC_API_KEY from the environment it starts Claude Code with.",
                     bundle: .module
                 )
                 .font(SettingsFont.rowDescription)

@@ -197,7 +197,7 @@ struct HomeHeader: View {
             .settingsLandingAnchor("home.overview")
             Spacer(minLength: theme.space.s16)
             HStack(spacing: theme.space.s8) {
-                SettingsButton(.secondary, "Ask Osaurus", size: .compact) {
+                SettingsButton(.secondary, "Ask ORBITA", size: .compact) {
                     windowState.showMainSurface(.chat)
                     windowState.startNewChat(with: Agent.defaultId)
                 }

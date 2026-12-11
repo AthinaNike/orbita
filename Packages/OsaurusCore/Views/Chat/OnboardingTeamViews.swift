@@ -63,7 +63,7 @@ struct OnboardingSetupHeader: View {
 
     private var subtitle: LocalizedStringKey {
         switch step {
-        case .brain: return "Choose where Osaurus runs to start chatting."
+        case .brain: return "Choose where ORBITA runs to start chatting."
         case .team, nil: return "Pick who to start with. You can switch any time."
         case .firstTask: return "Try one of these, or ask me anything."
         case .explore: return "Try another teammate, or finish setup and ask me anything."

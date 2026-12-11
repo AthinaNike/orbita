@@ -176,7 +176,7 @@ struct ChatImportReviewView: View {
             Text(ChatImportItemKind.manualStep.sectionTitle)
                 .textStyle(.caption, weight: 600)
                 .foregroundColor(theme.text.tertiary)
-            Text("Do these yourself. Osaurus doesn't run them.", bundle: .module)
+            Text("Do these yourself. ORBITA doesn't run them.", bundle: .module)
                 .textStyle(.caption)
                 .foregroundColor(theme.text.tertiary)
             ForEach(manualSteps) { step in

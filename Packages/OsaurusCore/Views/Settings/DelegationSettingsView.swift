@@ -24,7 +24,7 @@ struct DelegationSettingsView: View {
         SettingsPage {
             SettingsPageHeader(
                 title: "Delegation",
-                subtitle: "Choose which agents Osaurus hands work to and how much each may do"
+                subtitle: "Choose which agents ORBITA hands work to and how much each may do"
             )
         } content: {
             SubagentSettingsSection(configuration: $configuration)

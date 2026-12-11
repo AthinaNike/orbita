@@ -38,7 +38,7 @@ final class EmbeddingCatalogSource: LocalModelCatalogSource {
     override func refresh() { fetchOsaurusAI() }
 
     override var footnote: String? {
-        "A new search & memory model takes effect after Osaurus restarts. Search indexes rebuild in the background."
+        "A new search & memory model takes effect after ORBITA restarts. Search indexes rebuild in the background."
     }
 
     override func banner(scope: LocalModelCatalogScope) -> AnyView? {
@@ -333,8 +333,8 @@ struct EmbeddingRestartBanner: View {
     private var restartMessage: String {
         let next = EmbeddingModelCatalog.displayName(for: settings.effectiveModelId)
         if EmbeddingService.vectorIndexesAvailable {
-            return L("Osaurus is still using \(EmbeddingService.modelName). Restart to switch to \(next).")
+            return L("ORBITA is still using \(EmbeddingService.modelName). Restart to switch to \(next).")
         }
-        return L("Semantic search stays off until Osaurus restarts with \(next).")
+        return L("Semantic search stays off until ORBITA restarts with \(next).")
     }
 }

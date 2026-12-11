@@ -85,7 +85,7 @@ struct LoginConsentView: View {
                 .foregroundColor(theme.text.primary)
                 .multilineTextAlignment(.center)
 
-            Text("This website wants to confirm it's you using your Osaurus identity.", bundle: .module)
+            Text("This website wants to confirm it's you using your ORBITA identity.", bundle: .module)
                 .font(SettingsFont.body)
                 .foregroundColor(theme.text.secondary)
                 .multilineTextAlignment(.center)
@@ -126,7 +126,7 @@ struct LoginConsentView: View {
                 .foregroundColor(theme.text.primary)
             sharedRow(Text("Your Osaurus address", bundle: .module))
             if let handle = request.osaurusHandle {
-                sharedRow(Text("Your Osaurus ID (@\(handle))", bundle: .module))
+                sharedRow(Text("Your ORBITA ID (@\(handle))", bundle: .module))
             }
             Text(
                 "It never gets your keys, chats, or files. You'll confirm with Touch ID or your password.",

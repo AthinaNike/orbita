@@ -30,7 +30,7 @@ enum SandboxLeaseConflictResolver {
             guard let pid = owner.holders.first(where: \.isOsaurus)?.pid ?? owner.owner?.pid else { return .retry }
             if let name = appName(pid) { return .quitApp(pid: pid, name: name) }
             let path = owner.holders.first { $0.pid == pid }?.path
-            let name = path.map { URL(fileURLWithPath: $0).lastPathComponent } ?? owner.owner?.processName ?? "Osaurus"
+            let name = path.map { URL(fileURLWithPath: $0).lastPathComponent } ?? owner.owner?.processName ?? "ORBITA"
             return .endProcess(pid: pid, name: name)
         case .otherAlive, .ownerDeadLockHeld:
             let orphans = owner.orphanHolders
@@ -68,7 +68,7 @@ enum SandboxLeaseConflictResolver {
         switch action {
         case .quitApp(let pid, let name):
             return L(
-                "Only one Osaurus app can run the sandbox at a time. Quit \(name) (process \(String(pid))) to use the sandbox here."
+                "Only one ORBITA app can run the sandbox at a time. Quit \(name) (process \(String(pid))) to use the sandbox here."
             )
         case .endProcess(let pid, let name):
             return L("\(name) (process \(String(pid))) is running the sandbox. End it to use the sandbox here.")
@@ -79,7 +79,7 @@ enum SandboxLeaseConflictResolver {
                 "The app that ran the sandbox has quit, but these processes still hold it: \(list). End them to use the sandbox here."
             )
         case .retry:
-            return L("Osaurus retries automatically when it frees up.")
+            return L("ORBITA retries automatically when it frees up.")
         }
     }
 

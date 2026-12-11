@@ -121,7 +121,7 @@ struct CreditsView: View {
             }
         } message: {
             Text(
-                "Osaurus will run fully local and free. Cloud models routed through Osaurus will be hidden, and any chat using one will switch to a local model. You can turn it back on anytime. Thanks for supporting Osaurus.",
+                "ORBITA will run fully local and free. Cloud models routed through ORBITA will be hidden, and any chat using one will switch to a local model. You can turn it back on anytime. Thanks for supporting Osaurus.",
                 bundle: .module
             )
         }
@@ -153,7 +153,7 @@ struct CreditsView: View {
             icon: "person.badge.key.fill",
             title: "Set up your Osaurus Identity",
             message:
-                "The router uses your identity master key as your billing account. Create or restore an identity before adding credits or calling Osaurus models.",
+                "The router uses your identity master key as your billing account. Create or restore an identity before adding credits or calling ORBITA models.",
             tone: .warning
         ) {
             SettingsButton(.secondary, "Open Identity", size: .compact) {
@@ -173,7 +173,7 @@ struct CreditsView: View {
             SettingsToggle(
                 title: "Use Osaurus Router",
                 description:
-                    "Lets Osaurus transact on your behalf - cloud models, provider load-balancing, and future routed services; requests spend credits. Keeping it on helps support Osaurus development - thank you.",
+                    "Lets ORBITA transact on your behalf - cloud models, provider load-balancing, and future routed services; requests spend credits. Keeping it on helps support ORBITA development - thank you.",
                 anchorId: "credits.router",
                 isOn: routerToggleBinding
             )
@@ -205,7 +205,7 @@ struct CreditsView: View {
             icon: "bolt.slash.fill",
             title: "Osaurus Router is off",
             message:
-                "Osaurus is running fully local and free. Cloud models routed through Osaurus are hidden, and no requests are sent to Osaurus servers. Turn it back on whenever you like."
+                "ORBITA is running fully local and free. Cloud models routed through ORBITA are hidden, and no requests are sent to ORBITA servers. Turn it back on whenever you like."
         )
     }
 
@@ -247,7 +247,7 @@ struct CreditsView: View {
                 .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
                 .foregroundColor(theme.text.tertiary)
                 Text(
-                    "Credits let Osaurus transact on your behalf - cloud model access today, with more routed services to come.",
+                    "Credits let ORBITA transact on your behalf - cloud model access today, with more routed services to come.",
                     bundle: .module
                 )
                 .catalogTypography(.caption, theme: theme, fallback: SettingsFont.caption)

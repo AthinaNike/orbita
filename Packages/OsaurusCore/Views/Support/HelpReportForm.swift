@@ -143,7 +143,7 @@ struct HelpReportForm: View {
             case .bug:
                 SettingsPickerRow(
                     title: "Where",
-                    description: "The part of Osaurus with the problem.",
+                    description: "The part of ORBITA with the problem.",
                     style: .menu,
                     selection: $draft.area,
                     options: SupportAppArea.allCases.map { .init($0, $0.title, verbatim: true) }
@@ -346,7 +346,7 @@ struct HelpReportForm: View {
             SettingsRow(
                 title: "What's Included",
                 description:
-                    "Your description and picks, any images, the Osaurus and macOS versions, your Mac model, chip and memory, and diagnostics: the current agent's name and model, tool names, and the timing and status of recent requests. Never your chats, files or keys."
+                    "Your description and picks, any images, the ORBITA and macOS versions, your Mac model, chip and memory, and diagnostics: the current agent's name and model, tool names, and the timing and status of recent requests. Never your chats, files or keys."
             ) {
                 SettingsButton(.tertiary, showsIncluded ? "Hide Details" : "Show Details", size: .compact) {
                     withAnimation(theme.motion.quick) { showsIncluded.toggle() }
@@ -429,7 +429,7 @@ struct HelpReportForm: View {
 
     static var consentMarkdown: String {
         String(
-            format: L("I agree to send this report and the details listed above to Osaurus, under the [Terms](%1$@) and [Privacy Policy](%2$@)."),
+            format: L("I agree to send this report and the details listed above to ORBITA, under the [Terms](%1$@) and [Privacy Policy](%2$@)."),
             OsaurusWebLinks.terms.absoluteString,
             OsaurusWebLinks.privacy.absoluteString
         )

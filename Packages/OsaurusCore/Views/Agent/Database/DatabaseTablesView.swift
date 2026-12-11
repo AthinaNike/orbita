@@ -209,7 +209,7 @@ struct DatabaseTablesView: View {
                         tableListRow(table, isSystem: false)
                     }
                     if !systemTables.isEmpty {
-                        Text("System (managed by Osaurus)", bundle: .module)
+                        Text("System (managed by ORBITA)", bundle: .module)
                             .catalogTypography(.caption, theme: theme, fallback: SettingsFont.chip)
                             .foregroundColor(theme.text.tertiary)
                             .padding(.horizontal, theme.space.s8)

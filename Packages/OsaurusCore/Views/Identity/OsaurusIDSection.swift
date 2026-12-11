@@ -89,7 +89,7 @@ struct OsaurusIDSection: View {
                 set: { if !$0 { pendingClaimHandle = nil } }
             ),
             message: L(
-                "Your Osaurus ID is permanent and public. It cannot be changed or released later, so make sure this is the handle you want."
+                "Your ORBITA ID is permanent and public. It cannot be changed or released later, so make sure this is the handle you want."
             ),
             // The handle is captured when the alert is built rather than read
             // back on confirm, so the claim does not depend on whether the
@@ -133,7 +133,7 @@ struct OsaurusIDSection: View {
     private var routerOffRow: some View {
         SettingsCallout(
             icon: "network",
-            title: "Osaurus ID needs Osaurus Router",
+            title: "ORBITA ID needs Osaurus Router",
             message: "Your handle lives on the router, next to your credits and workspaces. Turn it on to claim one."
         ) {
             SettingsButton(.secondary, "Open Wallet & Credits", size: .compact) {
@@ -143,13 +143,13 @@ struct OsaurusIDSection: View {
     }
 
     private var loadingRow: some View {
-        SettingsEmptyState(loading: "Checking your Osaurus ID…")
+        SettingsEmptyState(loading: "Checking your ORBITA ID…")
     }
 
     private func unreachableRow(_ message: String) -> some View {
         HStack(spacing: theme.space.s12) {
             VStack(alignment: .leading, spacing: theme.space.s2) {
-                Text("Couldn't reach Osaurus", bundle: .module)
+                Text("Couldn't reach ORBITA", bundle: .module)
                     .font(SettingsFont.sectionTitle)
                     .foregroundColor(theme.text.primary)
                 Text(message)

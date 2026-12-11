@@ -14,10 +14,10 @@ enum EncryptedChatCopy {
     static var badge: String { L("Encrypted") }
     static var title: String { L("End-to-End Encrypted") }
     static var body: String {
-        L("Your messages are encrypted on this Mac and processed securely by this model. Neither Osaurus nor the model provider can read them.")
+        L("Your messages are encrypted on this Mac and processed securely by this model. Neither ORBITA nor the model provider can read them.")
     }
     static var footnote: String {
-        L("Osaurus still sees that a message was sent and how large it was, to bill credits.")
+        L("ORBITA still sees that a message was sent and how large it was, to bill credits.")
     }
     static var fallbackTitle: String { L("Last message was sent without encryption") }
     static var fallbackBody: String {

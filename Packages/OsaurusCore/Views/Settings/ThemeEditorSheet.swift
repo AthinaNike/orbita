@@ -49,7 +49,7 @@ struct ThemeEditorSheet: View {
         SettingsSheet(
             icon: "paintpalette",
             title: isNew ? "New Theme" : "Edit Theme",
-            subtitle: "Changes preview across Osaurus while this is open.",
+            subtitle: "Changes preview across ORBITA while this is open.",
             width: SettingsSheetWidth.wide,
             primary: .init(
                 label: isNew ? "Create Theme" : "Save Changes",

@@ -1059,7 +1059,7 @@ private struct LessonsFinishedPage: View {
 
     private var momentLine: String {
         switch runner.moment {
-        case .allDone?: L("That's every lesson. You know your way around Osaurus now.")
+        case .allDone?: L("That's every lesson. You know your way around ORBITA now.")
         case .halfway?: L("You're halfway through. Nice going.")
         case nil:
             runner.nextLesson.map { L("Up next: \($0.title)") } ?? L("Every lesson in your plan is done.")

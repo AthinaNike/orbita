@@ -35,7 +35,7 @@ extension WorkflowsView {
             homeTitle(L("Workflows")) {
                 SettingsButton(
                     .primary, "New Workflow", icon: "plus",
-                    help: AppShortcut.newWorkflow.help(L("Describe a task and Osaurus builds it"))
+                    help: AppShortcut.newWorkflow.help(L("Describe a task and ORBITA builds it"))
                 ) {
                     withAnimation(theme.motion.quick) { windowState.showNewWorkflow() }
                 }
@@ -132,7 +132,7 @@ struct WorkflowsInstalling: View {
         .themedAlert(
             L("Cancel Install?"),
             isPresented: Binding(get: { cancelling != nil }, set: { if !$0 { cancelling = nil } }),
-            message: cancelling.map { L("Downloads Osaurus started for \($0.name) stop, and the workflow is not added.") },
+            message: cancelling.map { L("Downloads ORBITA started for \($0.name) stop, and the workflow is not added.") },
             primaryButton: .destructive(L("Cancel Install")) {
                 if let job = cancelling { coordinator.cancel(job.id) }
                 cancelling = nil

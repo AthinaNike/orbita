@@ -56,7 +56,7 @@ enum VoiceTab: String, CaseIterable, SettingsDrillInItem {
         switch self {
         case .setup: return L("Microphone, speech model, input device and sensitivity. Test your voice here.")
         case .speechToText: return ""
-        case .transcription: return L("Dictate into any app with a hotkey; how Osaurus knows you've finished.")
+        case .transcription: return L("Dictate into any app with a hotkey; how ORBITA knows you've finished.")
         case .textToSpeech: return L("Read replies aloud: voice, engine and preview.")
         case .vadMode: return L("Start a chat by saying an agent's wake phrase.")
         case .models: return L("Download and manage on-device speech models.")

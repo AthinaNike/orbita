@@ -281,7 +281,7 @@ struct AgentChannelConnectionCenterView: View {
             if !globalWritesEnabled {
                 return L("Sending is paused — every channel is read-only")
             }
-            return L("Connect the messaging apps Osaurus can listen on and post to")
+            return L("Connect the messaging apps ORBITA can listen on and post to")
         }
     }
 
@@ -364,9 +364,9 @@ struct AgentChannelConnectionCenterView: View {
     private var awakeNotice: some View {
         SettingsCallout(
             icon: "moon.zzz",
-            title: "Channels work while Osaurus is open",
+            title: "Channels work while ORBITA is open",
             message:
-                "Messages are received only while Osaurus is running and this Mac is awake. Turn on Start at Login so channels come back after a restart."
+                "Messages are received only while ORBITA is running and this Mac is awake. Turn on Start at Login so channels come back after a restart."
         ) {
             SettingsButton(.secondary, "Open Start at Login", size: .compact) {
                 SettingsLanding.open(id: "settings.general.login")

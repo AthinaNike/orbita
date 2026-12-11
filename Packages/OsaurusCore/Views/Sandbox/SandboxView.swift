@@ -1031,7 +1031,7 @@ private extension SandboxView {
 
                 SettingsToggle(
                     title: "Auto-Start",
-                    description: "Start the sandbox when Osaurus launches. When off, it starts the first time an agent runs a command.",
+                    description: "Start the sandbox when ORBITA launches. When off, it starts the first time an agent runs a command.",
                     anchorId: "sandbox.autoStart",
                     isOn: $pendingConfig.autoStart
                 )
@@ -1329,7 +1329,7 @@ private extension SandboxView {
     func copyErrorDetails(_ message: String) {
         var lines = [
             "Sandbox error: \(message)",
-            "Osaurus \(SandboxBridgeMigrationFlag.currentAppVersion), backend \(SandboxBackend.current)",
+            "ORBITA \(SandboxBridgeMigrationFlag.currentAppVersion), backend \(SandboxBackend.current)",
         ]
         if !isSeatbelt, let boot = SandboxStartupMetricsStore.load().last {
             lines.append(lastBootSummary(boot))

@@ -48,7 +48,7 @@ enum TemplateFileExport {
         panel.title = L("Export Template")
         panel.message =
             signing
-            ? L("Signed with your Osaurus ID. Saved answers, secret values, bindings, run history, and absolute paths are left out.")
+            ? L("Signed with your ORBITA ID. Saved answers, secret values, bindings, run history, and absolute paths are left out.")
             : L("Saved answers, secret values, bindings, run history, and absolute paths are left out.")
         guard await panel.beginModal() == .OK else { return nil }
         return panel.url

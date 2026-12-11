@@ -1591,7 +1591,7 @@ private struct WorkspaceSharedAgentRow: View {
             if let lastSeen {
                 return String(format: L("Offline · last seen %@"), SharedAgentStatus.relative(lastSeen))
             }
-            return L("Offline — the host's Osaurus isn't reachable")
+            return L("Offline — the host's ORBITA isn't reachable")
         case .notConnected(let reason, let attempted):
             if isMine {
                 return L("Remote access off — teammates can't reach it")

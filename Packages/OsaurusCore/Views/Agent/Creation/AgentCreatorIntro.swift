@@ -71,7 +71,7 @@ struct AgentCreatorIntroLead: View {
                 .foregroundColor(theme.status.warning.foreground)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: theme.space.s6) {
-                Text("No model is set up yet, so Osaurus can't draft with you.", bundle: .module)
+                Text("No model is set up yet, so ORBITA can't draft with you.", bundle: .module)
                     .textStyle(.caption, weight: 600)
                     .foregroundColor(theme.text.primary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -102,7 +102,7 @@ struct AgentCreatorIntroTrail: View {
             CreationLandingIdeas(ideas: canDraft ? ideas : []) {
                 CreationHowItWorks(
                     summary: L(
-                        "Say what the agent should do in your own words. Osaurus asks only what it needs and fills in the agent's card beside the chat: its name, instructions, tools and model."
+                        "Say what the agent should do in your own words. ORBITA asks only what it needs and fills in the agent's card beside the chat: its name, instructions, tools and model."
                     ),
                     footnote: L(
                         "Change any part of the card yourself. Nothing is saved until you click Create Agent, and you can change anything later in the agent's settings."

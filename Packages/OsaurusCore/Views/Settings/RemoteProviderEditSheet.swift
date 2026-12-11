@@ -288,7 +288,7 @@ private struct AddProviderFlow: View {
             L("This looks like an MCP server"),
             isPresented: $showMCPRedirectPrompt,
             message: L(
-                "This URL answers like an MCP server, not a chat completions API. Osaurus can add it as an MCP service instead — the URL and token you entered will be carried over."
+                "This URL answers like an MCP server, not a chat completions API. ORBITA can add it as an MCP service instead — the URL and token you entered will be carried over."
             ),
             buttons: [
                 .cancel(L("Cancel")),
@@ -506,7 +506,7 @@ private struct AddProviderFlow: View {
             Spacer(minLength: theme.space.s16)
 
             Label {
-                Text("Osaurus never sees your password. Your sign-in is kept in your Mac's Keychain.", bundle: .module)
+                Text("ORBITA never sees your password. Your sign-in is kept in your Mac's Keychain.", bundle: .module)
             } icon: {
                 Image(systemName: "lock.fill")
             }

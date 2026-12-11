@@ -164,7 +164,7 @@ struct VADModeSettingsTab: View {
             }
 
             VoiceInfoBox(
-                "When enabled, Osaurus will continuously listen for agent names. Say an agent's name to automatically open a chat with that agent."
+                "When enabled, ORBITA will continuously listen for agent names. Say an agent's name to automatically open a chat with that agent."
             )
         }
     }
@@ -262,7 +262,7 @@ struct VADModeSettingsTab: View {
             SettingsTextFieldRow(
                 label: "Custom Wake Phrase (Optional)",
                 text: $customWakePhrase,
-                placeholder: "e.g., Hey Osaurus",
+                placeholder: "e.g., Hey ORBITA",
                 help: "Leave empty to only use agent names as wake words"
             )
             .onChange(of: customWakePhrase) { _, _ in

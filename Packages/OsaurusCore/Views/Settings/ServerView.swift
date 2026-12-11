@@ -216,7 +216,7 @@ private struct CLIAccessSection: View {
     private var statusDescription: String {
         guard let latest = approvals.map(\.createdAt).max() else {
             return L(
-                "When Osaurus asks for an access key, the osaurus command asks you to allow it here first. Approving lets it call this server without a key."
+                "When ORBITA asks for an access key, the osaurus command asks you to allow it here first. Approving lets it call this server without a key."
             )
         }
         return String(
@@ -520,7 +520,7 @@ private struct CodexCLISetupSection: View {
         SettingsSection(
             title: "Use with Codex CLI",
             subtitle:
-                "Run OpenAI's Codex CLI against your local models. Osaurus registers itself as a Codex model provider and adds an `osaurus` profile; nothing else in your Codex config is touched.",
+                "Run OpenAI's Codex CLI against your local models. ORBITA registers itself as a Codex model provider and adds an `osaurus` profile; nothing else in your Codex config is touched.",
             anchorId: "server.codexCLI",
             layout: .plain
         ) {
@@ -796,7 +796,7 @@ private struct APIReferenceTabContent: View {
             .textStyle(.label, weight: 600)
             .foregroundColor(theme.text.primary)
 
-            Text("Available endpoints on your Osaurus server. Expand to test directly.", bundle: .module)
+            Text("Available endpoints on your ORBITA server. Expand to test directly.", bundle: .module)
                 .font(SettingsFont.caption)
                 .foregroundColor(theme.text.secondary)
 
@@ -891,7 +891,7 @@ private struct APIReferenceTabContent: View {
             .textStyle(.label, weight: 600)
             .foregroundColor(theme.text.primary)
 
-            Text("Learn how to integrate Osaurus into your applications.", bundle: .module)
+            Text("Learn how to integrate ORBITA into your applications.", bundle: .module)
                 .font(SettingsFont.caption)
                 .foregroundColor(theme.text.secondary)
 
@@ -1248,7 +1248,7 @@ struct APIEndpoint {
                 method: "GET",
                 path: "/agents",
                 description: L("List all agents with memory counts"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .memory,
                 examplePayload: nil
             ),
@@ -1256,7 +1256,7 @@ struct APIEndpoint {
                 method: "GET",
                 path: "/agents/{id}",
                 description: L("Return info for a single agent"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .agents,
                 examplePayload: nil
             ),
@@ -1264,7 +1264,7 @@ struct APIEndpoint {
                 method: "POST",
                 path: "/memory/ingest",
                 description: L("Bulk-ingest conversation turns into memory"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .memory,
                 examplePayload: """
                     {
@@ -1304,7 +1304,7 @@ struct APIEndpoint {
                 method: "POST",
                 path: "/agents/{id}/run",
                 description: L("Run the full agent chat loop server-side, streaming SSE text deltas"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .agents,
                 examplePayload: """
                     {
@@ -1320,7 +1320,7 @@ struct APIEndpoint {
                 method: "POST",
                 path: "/agents/{identifier}/dispatch",
                 description: L("Dispatch a work or chat task to an agent"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .agents,
                 examplePayload: """
                     {
@@ -1334,7 +1334,7 @@ struct APIEndpoint {
                 method: "GET",
                 path: "/tasks/{task_id}",
                 description: L("Poll task status and activity"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .agents,
                 examplePayload: nil
             ),
@@ -1342,7 +1342,7 @@ struct APIEndpoint {
                 method: "DELETE",
                 path: "/tasks/{task_id}",
                 description: L("Cancel a running task"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .agents,
                 examplePayload: nil
             ),
@@ -1350,7 +1350,7 @@ struct APIEndpoint {
                 method: "POST",
                 path: "/tasks/{task_id}/clarify",
                 description: L("Submit a clarification response to a waiting task"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .agents,
                 examplePayload: "{\n  \"response\": \"Yes, proceed with the changes\"\n}"
             ),
@@ -1358,7 +1358,7 @@ struct APIEndpoint {
                 method: "GET",
                 path: "/approvals",
                 description: L("List tool approvals waiting for an answer"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .agents,
                 examplePayload: nil
             ),
@@ -1366,7 +1366,7 @@ struct APIEndpoint {
                 method: "POST",
                 path: "/approvals/{id}",
                 description: L("Answer a waiting tool approval"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .agents,
                 examplePayload: "{\n  \"decision\": \"allow_once\"\n}"
             ),
@@ -1374,15 +1374,15 @@ struct APIEndpoint {
                 method: "GET",
                 path: "/workflows",
                 description: L("List installed workflows and their inputs"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .workflows,
                 examplePayload: nil
             ),
             APIEndpoint(
                 method: "POST",
                 path: "/workflows/{id}/run",
-                description: L("Start a workflow (Osaurus Shortcuts actions and the approved osaurus command only)"),
-                compatibility: "Osaurus",
+                description: L("Start a workflow (ORBITA Shortcuts actions and the approved osaurus command only)"),
+                compatibility: "ORBITA",
                 category: .workflows,
                 examplePayload: "{\n  \"input\": {\"text\": \"Hello\"}\n}"
             ),
@@ -1390,7 +1390,7 @@ struct APIEndpoint {
                 method: "GET",
                 path: "/workflows/runs",
                 description: L("List recent workflow runs"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .workflows,
                 examplePayload: nil
             ),
@@ -1398,7 +1398,7 @@ struct APIEndpoint {
                 method: "GET",
                 path: "/workflows/runs/{id}",
                 description: L("Return a workflow run's status, result, or waiting form"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .workflows,
                 examplePayload: nil
             ),
@@ -1406,7 +1406,7 @@ struct APIEndpoint {
                 method: "POST",
                 path: "/workflows/runs/{id}/cancel",
                 description: L("Stop a workflow run"),
-                compatibility: "Osaurus",
+                compatibility: "ORBITA",
                 category: .workflows,
                 examplePayload: nil
             ),

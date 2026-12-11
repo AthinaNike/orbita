@@ -24,12 +24,12 @@ struct ModelSourcesView: View {
         SettingsPage {
             SettingsPageHeader(
                 title: "Model Sources",
-                subtitle: "Where Osaurus keeps its models, which other apps' models it can use, and what nearby Macs share"
+                subtitle: "Where ORBITA keeps its models, which other apps' models it can use, and what nearby Macs share"
             )
         } content: {
             SettingsSection(
                 title: "Models Folder",
-                subtitle: "Where Osaurus downloads and stores its own models.",
+                subtitle: "Where ORBITA downloads and stores its own models.",
                 anchorId: "storage.location"
             ) {
                 DirectoryPickerView()

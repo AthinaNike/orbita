@@ -138,7 +138,7 @@ struct HomeModelNotice: View {
             }
         case .noModel:
             notice(
-                symbol: "cpu", text: L("Osaurus needs a model to write its answers. Choose one to get started.")
+                symbol: "cpu", text: L("ORBITA needs a model to write its answers. Choose one to get started.")
             ) {
                 SettingsButton(.secondary, "Choose a Model", size: .compact) {
                     LessonRunner.shared.open(lesson: "picking-a-model", source: .notice)

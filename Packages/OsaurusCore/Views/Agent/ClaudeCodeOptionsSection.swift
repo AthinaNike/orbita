@@ -94,7 +94,7 @@ struct ClaudeCodeOptionsSection: View {
                 ) {
                     permissionLabel(
                         title: "Allow shell commands",
-                        detail: "Auto-approve Bash and Monitor under your macOS account. Osaurus can't confine shell commands to the chat folder, and this is not the Osaurus sandbox. When off, Claude isn't offered any tool that runs commands."
+                        detail: "Auto-approve Bash and Monitor under your macOS account. ORBITA can't confine shell commands to the chat folder, and this is not the ORBITA sandbox. When off, Claude isn't offered any tool that runs commands."
                     )
                 }
                 .settingsCheckbox()
@@ -112,8 +112,8 @@ struct ClaudeCodeOptionsSection: View {
                     )
                 ) {
                     permissionLabel(
-                        title: "Use Osaurus Tools",
-                        detail: "Give Claude the tools this agent has in Osaurus (its plugins, apps, and MCP servers, plus osaurus_inspect and osaurus_help), with this agent's approvals. The Default agent can also hand tasks to your other agents. Needs the Osaurus server running."
+                        title: "Use ORBITA Tools",
+                        detail: "Give Claude the tools this agent has in ORBITA (its plugins, apps, and MCP servers, plus osaurus_inspect and osaurus_help), with this agent's approvals. The Default agent can also hand tasks to your other agents. Needs the ORBITA server running."
                     )
                 }
                 .settingsCheckbox()
@@ -127,10 +127,10 @@ struct ClaudeCodeOptionsSection: View {
                     )
                 ) {
                     permissionLabel(
-                        title: "Allow Osaurus configuration changes",
+                        title: "Allow ORBITA configuration changes",
                         detail: isDefaultAgent
                             ? "Also attach osaurus_config, which changes agents, providers, models, plugins, and MCP servers."
-                            : "Only the Default agent can change Osaurus configuration."
+                            : "Only the Default agent can change ORBITA configuration."
                     )
                 }
                 .settingsCheckbox()

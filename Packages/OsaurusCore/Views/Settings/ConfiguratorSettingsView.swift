@@ -30,7 +30,7 @@ struct ConfiguratorSettingsView: View {
             SettingsPage {
                 SettingsPageHeader(
                     title: "Configurator",
-                    subtitle: "Configure the built-in helper that explains Osaurus and changes its settings for you"
+                    subtitle: "Configure the built-in helper that explains ORBITA and changes its settings for you"
                 )
             } content: {
                 capabilityStrip
@@ -78,7 +78,7 @@ struct ConfiguratorSettingsView: View {
             SettingsFeature(
                 icon: "questionmark.bubble",
                 title: "Answers from the guide",
-                caption: "Explains features and where settings are, using Osaurus's own help pages."
+                caption: "Explains features and where settings are, using ORBITA's own help pages."
             ),
             SettingsFeature(
                 icon: "slider.horizontal.3",
@@ -129,7 +129,7 @@ struct ConfiguratorSettingsView: View {
         SettingsSection(title: "Model & Generation") {
             SettingsRow(
                 title: "Configurator Model",
-                description: "Answers Osaurus questions and makes settings changes. Leave unset to use the Orchestrator's model.",
+                description: "Answers ORBITA questions and makes settings changes. Leave unset to use the Orchestrator's model.",
                 anchorId: "settings.configurator.model"
             ) {
                 ModelSearchablePicker(

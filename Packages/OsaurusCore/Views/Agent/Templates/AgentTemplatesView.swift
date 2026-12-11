@@ -67,7 +67,7 @@ enum AgentTemplateFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all: return L("Every template")
         case .published: return L("Only templates you've published")
-        case .builtIn: return L("Templates that ship with Osaurus")
+        case .builtIn: return L("Templates that ship with ORBITA")
         case .yours: return L("Templates you saved or imported")
         }
     }

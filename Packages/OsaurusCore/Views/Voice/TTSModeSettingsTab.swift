@@ -156,7 +156,7 @@ struct TTSModeSettingsTab: View {
                     kind: .warning,
                     title: L("macOS 26.4 and 26.5 can crash Kokoro"),
                     caption: L(
-                        "A Core ML bug in these versions can quit Osaurus while Kokoro speaks. Updating to macOS 26.6 or later fixes it."
+                        "A Core ML bug in these versions can quit ORBITA while Kokoro speaks. Updating to macOS 26.6 or later fixes it."
                     )
                 )
             }
@@ -212,9 +212,9 @@ struct TTSModeSettingsTab: View {
     private var deleteDownloadsMessage: String {
         config.provider == .kokoro
             ? L(
-                "Removes \(downloadedSize) of Kokoro models, voices, and dictionaries for every language. Osaurus downloads the current language again the next time it speaks."
+                "Removes \(downloadedSize) of Kokoro models, voices, and dictionaries for every language. ORBITA downloads the current language again the next time it speaks."
             )
-            : L("Removes the \(downloadedSize) PocketTTS model. Osaurus downloads it again the next time it speaks.")
+            : L("Removes the \(downloadedSize) PocketTTS model. ORBITA downloads it again the next time it speaks.")
     }
 
     /// Language and runtime pick which Kokoro pack is downloaded and loaded.
@@ -276,7 +276,7 @@ struct TTSModeSettingsTab: View {
         switch ttsService.modelState {
         case .notReady:
             guard !ttsService.modelFilesOnDisk else {
-                return L("Downloaded — loads the first time Osaurus speaks")
+                return L("Downloaded — loads the first time ORBITA speaks")
             }
             guard config.provider == .kokoro else { return L("Not downloaded — about 530 MB") }
             let megabytes = KokoroVoiceCatalog.approximateDownloadMB(

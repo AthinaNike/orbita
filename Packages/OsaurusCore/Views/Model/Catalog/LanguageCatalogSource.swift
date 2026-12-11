@@ -525,7 +525,7 @@ final class LanguageCatalogSource: LocalModelCatalogSource {
         if isUnsupported {
             badges.append(.init(
                 text: L("Not supported"), tone: .warning,
-                help: L("Osaurus can't run this model's format on this Mac")))
+                help: L("ORBITA can't run this model's format on this Mac")))
         }
         if state == .completed {
             if check?.updateAvailable == true {

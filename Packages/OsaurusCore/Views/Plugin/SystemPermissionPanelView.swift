@@ -94,16 +94,16 @@ struct SystemPermissionPanelView: View {
         let path = request.permission.systemSettingsPath
         switch request.reason {
         case .turnedOff:
-            return L("It is turned off for Osaurus in System Settings → Privacy & Security → \(path).")
+            return L("It is turned off for ORBITA in System Settings → Privacy & Security → \(path).")
         case .settingsOnly:
-            return L("macOS does not ask for this one. Turn on Osaurus in System Settings → Privacy & Security → \(path).")
+            return L("macOS does not ask for this one. Turn on ORBITA in System Settings → Privacy & Security → \(path).")
         case .addOnly:
             return L(
-                "Osaurus can add events but not read them. In System Settings → Privacy & Security → Calendars, choose Full Access for Osaurus."
+                "ORBITA can add events but not read them. In System Settings → Privacy & Security → Calendars, choose Full Access for Osaurus."
             )
         }
     }
 
     static let nextStepLine = L("Then come back here. The request goes ahead once access is on.")
-    static let stillOffLine = L("It is still off. Turn on Osaurus in System Settings, then try again.")
+    static let stillOffLine = L("It is still off. Turn on ORBITA in System Settings, then try again.")
 }
