@@ -19073,6 +19073,12 @@
             "value" : "Element (%@)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -34294,6 +34300,12 @@
             "value" : "#%d · %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%d · %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42084,7 +42096,14 @@
       }
     },
     "%@ s" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        }
+      }
     },
     "%@ says your account doesn't include this. It may need a paid plan." : {
       "localizations" : {
@@ -45407,7 +45426,14 @@
       }
     },
     "%@s" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s"
+          }
+        }
+      }
     },
     "%1$lld characters over the %2$lld character limit." : {
       "localizations" : {
@@ -46700,6 +46726,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 modifica"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld modifiche"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -46973,6 +47017,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld chats"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chat"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chat"
                 }
               }
             }
@@ -47364,6 +47426,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld couldn't be restored:"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 non è stato possibile ripristinarlo:"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld non è stato possibile ripristinarli:"
                 }
               }
             }
@@ -48204,6 +48284,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 file modificato"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file modificati"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -48704,6 +48802,24 @@
               }
             }
           }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld problema"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld problemi"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -48838,6 +48954,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld left untouched because they were edited since."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 lasciato invariato perché modificato nel frattempo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lasciati invariati perché modificati nel frattempo."
                 }
               }
             }
@@ -48997,6 +49131,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 riga aggiunta"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld righe aggiunte"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -49104,6 +49256,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld lines removed"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 riga rimossa"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld righe rimosse"
                 }
               }
             }
@@ -49781,6 +49951,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld modello pronto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld modelli pronti"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -50044,6 +50232,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld need you"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ha bisogno di te"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hanno bisogno di te"
                 }
               }
             }
@@ -51823,6 +52029,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld competenza disponibile"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld competenze disponibili"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -52098,6 +52322,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld things need you."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cosa ha bisogno di te."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cose hanno bisogno di te."
                 }
               }
             }
@@ -52596,6 +52838,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 riga invariata"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld righe invariate"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -52924,6 +53184,24 @@
               }
             }
           }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workflow è stato eseguito da solo da ieri."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workflow sono stati eseguiti da soli da ieri."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -52952,6 +53230,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld workflows run on their own."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workflow funziona da solo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workflow funzionano da soli."
                 }
               }
             }
@@ -54527,6 +54823,12 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~%@ s"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "~%@ s"
@@ -90941,6 +91243,12 @@
             "value" : "Osaurus-Cloud-Aufrufe dieses Agenten diesem Workspace zuordnen (abgerechnet über dein eigenes Guthaben)"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attribute this agent's ORBITA cloud calls to this workspace (billed to your own credits)"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -90963,12 +91271,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將此代理的 ORBITA 雲端呼叫歸屬到此工作區（從你自己的點數扣費）"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attribute this agent's ORBITA cloud calls to this workspace (billed to your own credits)"
           }
         }
       }
@@ -104555,6 +104857,12 @@
             "value" : "Aufrufe über die geteilten Agenten dieses Workspace werden hier fürs Team aufgeführt. Jeder wurde dem Mitglied berechnet, dessen ORBITA ihn ausgeführt hat."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calls made through this workspace's shared agents are listed here for the team. Each one was billed to the member whose ORBITA made it."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -104577,12 +104885,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透過此工作區共享代理發起的呼叫會在這裡列出供團隊查看。每次呼叫均已向發起該呼叫的 ORBITA 所屬成員扣費。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calls made through this workspace's shared agents are listed here for the team. Each one was billed to the member whose ORBITA made it."
           }
         }
       }
@@ -158851,6 +159153,12 @@
             "value" : "z. B. C0123456, C0987654"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ad es. C0123456, C0987654"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -184434,6 +184742,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Per 1 giorno"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Per %lld giorni"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -199080,6 +199406,12 @@
             "value" : "Wie n8n ORBITA aufruft"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How n8n calls ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -199096,12 +199428,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "n8n 如何调用 ORBITA"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How n8n calls ORBITA"
           }
         }
       }
@@ -246539,6 +246865,12 @@
             "value" : "n8n ruft ORBITA per HTTP mit einem gemeinsamen Geheimnis auf. ORBITA nimmt das Ereignis an, führt den Agenten aus, und n8n fragt die Antwort ab – auf Osaurus-Seite ist keine öffentliche URL nötig."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "n8n calls ORBITA over HTTP with a shared secret. ORBITA accepts the event, runs the agent, and n8n polls for the reply — no public URL is needed on the ORBITA side."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -246555,12 +246887,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "n8n 使用共享密钥通过 HTTP 调用 ORBITA。ORBITA 接受事件并运行智能体，n8n 轮询获取回复——ORBITA 一侧无需公网 URL。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "n8n calls ORBITA over HTTP with a shared secret. ORBITA accepts the event, runs the agent, and n8n polls for the reply — no public URL is needed on the ORBITA side."
           }
         }
       }
@@ -272615,6 +272941,12 @@
             "value" : "Standardmäßig aktiv für Agenten, die du teilst: Die Osaurus-Cloud-Aufrufe dieses Agenten – deine und die deiner Teammitglieder – werden aus dem gemeinsamen Guthaben des Workspace bezahlt. Aus: Deine eigenen Chats werden über dein persönliches Guthaben abgerechnet."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On by default for agents you share: this agent's ORBITA cloud calls — yours and your teammates' — draw from the workspace's shared credits. Off, your own chats bill your personal balance."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -272637,12 +272969,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "對你共享的代理預設開啟：此代理的 ORBITA 雲端呼叫（你和隊友的）都從工作空間共享額度中扣除。關閉後，你自己的對話將由個人餘額計費。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On by default for agents you share: this agent's ORBITA cloud calls — yours and your teammates' — draw from the workspace's shared credits. Off, your own chats bill your personal balance."
           }
         }
       }
@@ -272811,6 +273137,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "On for %lld workflows"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Attivo per %lld workflow"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Attivo per %lld workflow"
                 }
               }
             }
@@ -282353,6 +282697,12 @@
             "value" : "Optional. Persona für den integrierten Osaurus-Agenten."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. Persona for the built-in ORBITA agent."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282375,12 +282725,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可選。內置 ORBITA 代理的角色設定。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optional. Persona for the built-in ORBITA agent."
           }
         }
       }
@@ -283199,6 +283543,12 @@
             "value" : "ORBITA"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -283218,12 +283568,6 @@
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA"
-          }
-        },
-        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA"
@@ -284737,6 +285081,12 @@
             "value" : "ORBITA Hilfe"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA Help"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -284759,12 +285109,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 幫助"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA Help"
           }
         }
       }
@@ -285102,6 +285446,12 @@
             "value" : "ORBITA ist brandneu. Zu wissen, welche Schritte für Verwirrung sorgen, welche Funktionen genutzt werden und wann etwas abstürzt, hilft uns, es für alle besser zu machen."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA is brand new. Knowing which steps trip people up, which features get used, and when something crashes is how we make it better for everyone."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -285124,12 +285474,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 還很年輕。瞭解哪些步驟會讓人卡住、哪些功能常被使用，以及何時發生崩潰，能幫助我們把它做得更好。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA is brand new. Knowing which steps trip people up, which features get used, and when something crashes is how we make it better for everyone."
           }
         }
       }
@@ -285191,6 +285535,12 @@
             "value" : "ORBITA läuft vollständig lokal und kostenlos. Cloud-Modelle, die über ORBITA geleitet werden, sind ausgeblendet, und es werden keine Anfragen an Osaurus-Server gesendet. Schalten Sie es unten wieder ein, wann immer Sie möchten."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA is running fully local and free. Cloud models routed through ORBITA are hidden, and no requests are sent to ORBITA servers. Turn it back on below whenever you like."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -285213,12 +285563,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 完全本地運行且免費。通過 ORBITA 路由的雲模型是隱藏的，不會向 ORBITA 伺服器發送任何請求。隨時在下方將其重新開啓。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA is running fully local and free. Cloud models routed through ORBITA are hidden, and no requests are sent to ORBITA servers. Turn it back on below whenever you like."
           }
         }
       }
@@ -285484,6 +285828,12 @@
             "value" : "ORBITA führt nur MLX-Modelle aus. Versuche ein Repo von `OsaurusAI` oder `mlx-community`."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA only runs MLX models. Try a repo from `OsaurusAI` or `mlx-community`."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -285506,12 +285856,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 僅運行 MLX 模型。請嘗試來自 `OsaurusAI` 或 `mlx-community` 的倉庫。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA only runs MLX models. Try a repo from `OsaurusAI` or `mlx-community`."
           }
         }
       }
@@ -288853,6 +289197,12 @@
       "comment" : "Insights source category for inbound peer-to-peer traffic over the Osaurus Secure Channel (remote chat completions and remote agent runs).",
       "localizations" : {
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "P2P"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "P2P"
@@ -295432,6 +295782,12 @@
             "value" : "Wähle unter „Wie ORBITA antwortet“ einen lokalen Agenten, um von hier einen Secure-Channel-Zugangsschlüssel auszustellen."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a local agent in How ORBITA replies to issue a Secure Channel access key from here."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -295448,12 +295804,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在“ORBITA 如何回复”中选择本地代理，才能从此处签发安全通道访问密钥。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick a local agent in How ORBITA replies to issue a Secure Channel access key from here."
           }
         }
       }
@@ -304887,6 +305237,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld numero di conto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld numeri di conto"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -304971,6 +305339,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld addresses"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld indirizzo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld indirizzi"
                 }
               }
             }
@@ -305112,6 +305498,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld data"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld date"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -305196,6 +305600,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld emails"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld email"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld email"
                 }
               }
             }
@@ -305290,6 +305712,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nome"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nomi"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -305374,6 +305814,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld phone numbers"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld numero di telefono"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld numeri di telefono"
                 }
               }
             }
@@ -305515,6 +305973,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld segreto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld segreti"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -305646,6 +306122,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld URLs"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld URL"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld URL"
                 }
               }
             }
@@ -342974,6 +343468,24 @@
             }
           }
         },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ripristina 1 file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ripristina %lld file"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -343081,6 +343593,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Revert %lld files?"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ripristinare 1 file?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ripristinare %lld file?"
                 }
               }
             }
@@ -343619,6 +344149,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Reverted %lld files."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 file ripristinato."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file ripristinati."
                 }
               }
             }
@@ -351041,6 +351589,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "runs every %lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "viene eseguito ogni minuto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "viene eseguito ogni %lld minuti"
                 }
               }
             }
@@ -379674,6 +380240,12 @@
             "value" : "Mit ORBITA anmelden"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in with ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -379696,12 +380268,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 ORBITA 登入"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in with ORBITA"
           }
         }
       }
@@ -388946,6 +389512,12 @@
             "value" : "Sandbox beim Start von ORBITA starten"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start the sandbox when ORBITA launches"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -388968,12 +389540,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 啟動時啟動沙盒"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start the sandbox when ORBITA launches"
           }
         }
       }
@@ -399181,6 +399747,12 @@
             "value" : "Teammitglieder chatten aus ihrem eigenen ORBITA mit ihm, während er weiter auf diesem Mac läuft. Die Abrechnung bleibt bei dir, sofern du keine Workspace-Abrechnung aktivierst."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teammates chat with it from their own ORBITA while it keeps running on this Mac. Its billing stays yours unless you enable workspace billing."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -399203,12 +399775,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隊友在自己的 ORBITA 中與它聊天，而它繼續在這台 Mac 上執行。除非啟用工作空間計費，費用仍由你承擔。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Teammates chat with it from their own ORBITA while it keeps running on this Mac. Its billing stays yours unless you enable workspace billing."
           }
         }
       }
@@ -422676,6 +423242,12 @@
             "value" : "Dies öffnet die eigene Anmeldung von Claude Code in deinem Browser. ORBITA sieht deine Zugangsdaten nie."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This opens Claude Code's own sign-in in your browser. ORBITA never sees your credentials."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -422698,12 +423270,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這會在瀏覽器中開啟 Claude Code 自己的登入頁面。ORBITA 絕不會看到你的憑證。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This opens Claude Code's own sign-in in your browser. ORBITA never sees your credentials."
           }
         }
       }
@@ -431786,6 +432352,12 @@
             "value" : "Tools you create or import as JSON recipes. They run inside ORBITA's sandbox, isolated from the rest of your Mac."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools you create or import as JSON recipes. They run inside ORBITA's sandbox, isolated from the rest of your Mac."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -431808,12 +432380,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你建立或作為 JSON 配方匯入的工具。它們在 ORBITA 的沙箱中運行，與 Mac 的其餘部分隔離。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tools you create or import as JSON recipes. They run inside ORBITA's sandbox, isolated from the rest of your Mac."
           }
         }
       }
@@ -440702,6 +441268,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Up to %lld tasks wait for a turn."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fino a %lld attività attende il proprio turno."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fino a %lld attività attendono il proprio turno."
                 }
               }
             }
@@ -458888,6 +459472,12 @@
             "value" : "Wenn aktiviert, hört ORBITA kontinuierlich auf Agentennamen. Sage den Namen eines Agenten, um automatisch einen Chat mit diesem Agenten zu öffnen."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When enabled, ORBITA will continuously listen for agent names. Say a agent's name to automatically open a chat with that agent."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -458910,12 +459500,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啓用後，ORBITA 將持續聆聽代理的名稱。說出某個代理的名稱即可自動打開與該代理的聊天。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When enabled, ORBITA will continuously listen for agent names. Say a agent's name to automatically open a chat with that agent."
           }
         }
       }
@@ -459235,6 +459819,12 @@
             "value" : "When off, ORBITA pins the BatchEngine to one active slot even if Concurrent Sessions is higher."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When off, ORBITA pins the BatchEngine to one active slot even if Concurrent Sessions is higher."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -459257,12 +459847,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "當此選項關閉時，即使並發會話數設定得更高，ORBITA 也會將批量引擎固定爲一個活動槽位。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When off, ORBITA pins the BatchEngine to one active slot even if Concurrent Sessions is higher."
           }
         }
       }
@@ -466254,7 +466838,14 @@
       }
     },
     "x" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x"
+          }
+        }
+      }
     },
     "X-Slack-Signature with a 5-minute replay window" : {
       "localizations" : {
@@ -472894,6 +473485,12 @@
             "value" : "Dein Orchestrator — richtet ORBITA ein und delegiert Arbeit an deine Agenten"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your orchestrator — sets up ORBITA and delegates work to your agents"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -472916,12 +473513,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的編排器 — 負責設定 ORBITA 並將工作委派給你的代理"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your orchestrator — sets up ORBITA and delegates work to your agents"
           }
         }
       }
