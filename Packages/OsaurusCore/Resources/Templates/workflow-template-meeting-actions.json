@@ -6,7 +6,7 @@
   "version": 1,
   "changelog": "Built-in template",
   "name": "Meeting Recap",
-  "summary": "Paste meeting notes; get a summary, who does what, the decisions made, and a follow-up email.",
+  "summary": "Incolla gli appunti di una riunione: ottieni un riepilogo, chi fa cosa, le decisioni prese e un'email di follow-up.",
   "author": {
     "name": "ORBITA"
   },
@@ -18,14 +18,14 @@
       "properties": {
         "notes": {
           "type": "string",
-          "title": "Meeting notes",
-          "description": "Paste notes or a transcript.",
+          "title": "Appunti della riunione",
+          "description": "Incolla gli appunti o una trascrizione.",
           "maxLength": 40000
         },
         "meeting_title": {
           "type": "string",
-          "title": "Meeting name",
-          "description": "Optional. Used in the follow-up email."
+          "title": "Nome della riunione",
+          "description": "Facoltativo. Viene usato nell'email di follow-up."
         }
       },
       "required": [
@@ -41,25 +41,25 @@
       "properties": {
         "summary": {
           "type": "string",
-          "title": "Summary"
+          "title": "Riepilogo"
         },
         "action_items": {
           "type": "array",
-          "title": "Action items",
+          "title": "Cose da fare",
           "items": {
             "type": "string"
           }
         },
         "decisions": {
           "type": "array",
-          "title": "Decisions",
+          "title": "Decisioni",
           "items": {
             "type": "string"
           }
         },
         "follow_up": {
           "type": "string",
-          "title": "Follow-up email"
+          "title": "Email di follow-up"
         }
       },
       "required": [
@@ -72,13 +72,13 @@
     "nodes": [
       {
         "id": "extract",
-        "name": "Find the action items",
+        "name": "Trova le cose da fare",
         "kind": "inference",
         "inference": {
           "model_slot": "writer",
           "mode": "generate",
           "temperature": 0.2,
-          "instructions": "Read the meeting notes. Write a two to three sentence summary. List every action item as 'Owner: task (due date)', leaving out the due date when none was mentioned and using 'Unassigned' when no owner was named. List the decisions that were made. Use only what the notes say."
+          "instructions": "Leggi gli appunti della riunione. Scrivi un riepilogo di due o tre frasi. Elenca ogni cosa da fare come 'Responsabile: compito (scadenza)', omettendo la scadenza quando non è stata indicata e usando 'Non assegnato' quando non è stato nominato un responsabile. Elenca le decisioni prese. Usa solo ciò che dicono gli appunti."
         },
         "input": {
           "notes": "{{input.notes}}"
@@ -88,19 +88,19 @@
           "properties": {
             "summary": {
               "type": "string",
-              "title": "Summary"
+              "title": "Riepilogo"
             },
             "action_items": {
               "type": "array",
-              "title": "Action items",
+              "title": "Cose da fare",
               "items": {
                 "type": "string"
               },
-              "description": "Each as: Owner: task (due date if mentioned)."
+              "description": "Ognuna come: Responsabile: compito (scadenza, se indicata)."
             },
             "decisions": {
               "type": "array",
-              "title": "Decisions",
+              "title": "Decisioni",
               "items": {
                 "type": "string"
               }
@@ -120,13 +120,13 @@
       },
       {
         "id": "followup",
-        "name": "Draft the follow-up",
+        "name": "Scrivi il follow-up",
         "kind": "inference",
         "inference": {
           "model_slot": "writer",
           "mode": "generate",
           "temperature": 0.2,
-          "instructions": "Write a short, friendly follow-up email to the attendees of the meeting: a one-line thank-you, the summary, the action items as a list, and the decisions. Plain text, no subject line."
+          "instructions": "Scrivi un'email di follow-up breve e cordiale per i partecipanti alla riunione: un ringraziamento di una riga, il riepilogo, le cose da fare in elenco e le decisioni. Testo semplice, senza oggetto."
         },
         "input": {
           "meeting": "{{input.meeting_title}}",
@@ -139,7 +139,7 @@
           "properties": {
             "follow_up": {
               "type": "string",
-              "title": "Follow-up email"
+              "title": "Email di follow-up"
             }
           },
           "required": [
@@ -177,10 +177,10 @@
     "requirement_notes": {},
     "examples": [
       {
-        "name": "Weekly sync",
+        "name": "Riunione settimanale",
         "input": {
-          "meeting_title": "Website weekly sync",
-          "notes": "Attendees: Priya, Marco, Lee.\n- Launch moves to May 12 because QA needs another week. Agreed.\n- Marco will update the pricing page copy by Friday.\n- Lee to ask legal about the cookie banner.\n- Priya owns the launch checklist.\n- We will drop the blog post from launch week."
+          "meeting_title": "Riunione settimanale sul sito",
+          "notes": "Partecipanti: Priya, Marco, Lee.\n- Il lancio slitta al 12 maggio perché il QA ha bisogno di un'altra settimana. Approvato.\n- Marco aggiorna i testi della pagina prezzi entro venerdì.\n- Lee chiede all'ufficio legale del banner dei cookie.\n- Priya si occupa della checklist del lancio.\n- Togliamo l'articolo del blog dalla settimana del lancio."
         }
       }
     ]

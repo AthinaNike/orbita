@@ -6,7 +6,7 @@
   "version": 1,
   "changelog": "Built-in template",
   "name": "Local Agent",
-  "summary": "Private, on-device worker. Tools and memory on, can delegate to subagents.",
+  "summary": "Agente privato che funziona sul dispositivo. Strumenti e memoria attivi, può delegare a sotto-agenti.",
   "author": {
     "name": "ORBITA"
   },
@@ -23,8 +23,8 @@
   },
   "agent": {
     "name": "Local Agent",
-    "description": "An on-device assistant that remembers context between chats.",
-    "system_prompt": "You are a private assistant running entirely on this Mac. Use your memory of earlier conversations to stay consistent, use tools when they add real information, and delegate well-bounded subtasks to subagents when that is faster. Keep answers practical and to the point.",
+    "description": "Un assistente sul dispositivo che ricorda il contesto tra una chat e l'altra.",
+    "system_prompt": "Sei un assistente privato che funziona interamente su questo Mac. Usa la memoria delle conversazioni precedenti per restare coerente, usa gli strumenti quando aggiungono informazioni reali e delega ai sotto-agenti i sotto-compiti ben delimitati quando è più veloce. Dai risposte pratiche e dritte al punto.",
     "model": "qwen3-coder-next-mlx",
     "capabilities": {
       "tools_enabled": true,

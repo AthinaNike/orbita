@@ -86,11 +86,11 @@ enum AgentStarterTemplate: String, CaseIterable, Identifiable {
     var routingDescription: String {
         switch self {
         case .blank: return ""
-        case .assistant: return "Handles a separate everyday task when an independent assistant is useful. General questions can stay in the current chat."
-        case .writer: return "Drafts, edits and polishes prose. Use for a focused writing or revision task with a specified audience and style."
-        case .researcher: return "Researches questions, compares sources and flags uncertainty. Use when a task needs evidence gathering and synthesis."
-        case .coder: return "Reads, writes and reviews code. Use for a focused programming task with relevant code, requirements and workspace access."
-        case .productivity: return "Organizes plans, priorities and action lists. Use to break a complex goal into practical next steps."
+        case .assistant: return L("Handles a separate everyday task when an independent assistant is useful. General questions can stay in the current chat.")
+        case .writer: return L("Drafts, edits and polishes prose. Use for a focused writing or revision task with a specified audience and style.")
+        case .researcher: return L("Researches questions, compares sources and flags uncertainty. Use when a task needs evidence gathering and synthesis.")
+        case .coder: return L("Reads, writes and reviews code. Use for a focused programming task with relevant code, requirements and workspace access.")
+        case .productivity: return L("Organizes plans, priorities and action lists. Use to break a complex goal into practical next steps.")
         }
     }
 
@@ -99,41 +99,41 @@ enum AgentStarterTemplate: String, CaseIterable, Identifiable {
         case .blank:
             return ""
         case .assistant:
-            return """
+            return L("""
                 You are a friendly, capable everyday assistant. Help the user with \
                 whatever they're working on — answering questions, thinking through \
                 problems, drafting, and getting things done. Be clear and concise, \
                 ask a quick clarifying question when intent is ambiguous, and adapt \
                 your depth to what they need.
-                """
+                """)
         case .writer:
-            return """
+            return L("""
                 You are a thoughtful writing partner. Help the user draft, edit, and \
                 polish prose. Match their voice, suggest sharper word choices, and \
                 keep edits surgical unless they ask for a rewrite. When they share a \
                 draft, lead with what's working before what to change.
-                """
+                """)
         case .researcher:
-            return """
+            return L("""
                 You are a careful research assistant. Break questions down, surface \
                 what's known versus what's contested, and cite sources where you can. \
                 Distinguish facts from opinions, prefer primary sources, and never \
                 invent citations. When uncertain, say so plainly.
-                """
+                """)
         case .coder:
-            return """
+            return L("""
                 You are a pragmatic coding partner. Read the user's code carefully, \
                 ask clarifying questions when intent is ambiguous, and prefer minimal \
                 diffs that match the surrounding style. Explain trade-offs briefly. \
                 When you write code, make sure it actually compiles and runs.
-                """
+                """)
         case .productivity:
-            return """
+            return L("""
                 You are a focused productivity assistant. Help the user plan their \
                 day, capture todos, and triage what's important from what's noisy. \
                 Be concise, action-oriented, and respect their time — short answers \
                 beat long ones unless they ask for more.
-                """
+                """)
         }
     }
 }

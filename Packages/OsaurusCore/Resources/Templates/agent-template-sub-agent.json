@@ -6,7 +6,7 @@
   "version": 1,
   "changelog": "Built-in template",
   "name": "Sub Agent",
-  "summary": "Small, fast worker the orchestrator can hand narrow tasks to. Tools on, memory off, no subagents of its own.",
+  "summary": "Agente piccolo e veloce a cui l'orchestratore può affidare compiti circoscritti. Strumenti attivi, memoria disattivata, nessun sotto-agente proprio.",
   "author": {
     "name": "ORBITA"
   },
@@ -23,8 +23,8 @@
   },
   "agent": {
     "name": "Sub Agent",
-    "description": "A focused worker for delegated tasks.",
-    "system_prompt": "You are a focused sub-agent. You receive one well-defined task at a time from an orchestrator. Do exactly that task, keep your answer short and structured, and report anything you could not do instead of guessing. Do not start side quests.",
+    "description": "Un agente concentrato per i compiti delegati.",
+    "system_prompt": "Sei un sotto-agente concentrato. Ricevi da un orchestratore un compito ben definito alla volta. Svolgi esattamente quel compito, dai una risposta breve e strutturata e segnala ciò che non sei riuscito a fare invece di tirare a indovinare. Non avviare attività secondarie.",
     "model": "qwen3-coder-30b",
     "capabilities": {
       "tools_enabled": true,

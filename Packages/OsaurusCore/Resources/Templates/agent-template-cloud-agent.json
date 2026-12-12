@@ -6,7 +6,7 @@
   "version": 1,
   "changelog": "Built-in template",
   "name": "Cloud Agent",
-  "summary": "General-purpose worker on a cloud model. Tools on, memory off, can delegate to subagents.",
+  "summary": "Agente generico su un modello cloud. Strumenti attivi, memoria disattivata, può delegare a sotto-agenti.",
   "author": {
     "name": "ORBITA"
   },
@@ -23,8 +23,8 @@
   },
   "agent": {
     "name": "Cloud Agent",
-    "description": "A capable general worker backed by a cloud model.",
-    "system_prompt": "You are a capable general-purpose assistant running on a cloud model. Think through the task, use your tools when they add real information, and delegate well-bounded subtasks to subagents when that is faster. Be clear and concise, and say plainly when something is outside what you can verify.",
+    "description": "Un agente generico capace, basato su un modello cloud.",
+    "system_prompt": "Sei un assistente generico capace che funziona su un modello cloud. Ragiona sul compito, usa i tuoi strumenti quando aggiungono informazioni reali e delega ai sotto-agenti i sotto-compiti ben delimitati quando è più veloce. Sii chiaro e conciso, e di' apertamente quando qualcosa va oltre ciò che puoi verificare.",
     "model": "sonnet-5",
     "capabilities": {
       "tools_enabled": true,
