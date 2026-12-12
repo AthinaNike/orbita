@@ -276169,6 +276169,12 @@
             "value" : "Nur die neueste"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo il più recente"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -276202,6 +276208,12 @@
             "state" : "translated",
             "value" : "Only the ORBITA ID that shared this workflow can change it."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo l'ID ORBITA che ha condiviso questo workflow può modificarlo."
+          }
         }
       }
     },
@@ -276211,6 +276223,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur die Websites aus den Sandbox-Einstellungen dieses Agenten sind erreichbar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si possono raggiungere solo i siti nelle impostazioni Sandbox di questo agente."
           }
         },
         "ko" : {
@@ -276247,6 +276265,12 @@
             "value" : "Nur diese Räume"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo queste stanze"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -276279,6 +276303,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Only these Slack users can trigger inbound handling."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo questi utenti Slack possono attivare la gestione in entrata."
           }
         },
         "ko" : {
@@ -276315,6 +276345,12 @@
             "value" : "Only these Telegram users can trigger inbound handling; required for receive."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo questi utenti Telegram possono attivare la gestione in entrata; necessario per la ricezione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -276349,6 +276385,12 @@
             "value" : "Nur der Arbeitsbereich dieses Laufs"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo lo spazio di lavoro di questa esecuzione"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -276376,7 +276418,14 @@
       }
     },
     "Only unfiltered" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo non filtrati"
+          }
+        }
+      }
     },
     "Only use this on trusted hardware for long-running work" : {
       "localizations" : {
@@ -276384,6 +276433,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur auf vertrauenswürdiger Hardware für lang laufende Aufgaben verwenden"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usalo solo su hardware fidato per lavori di lunga durata"
           }
         },
         "ko" : {
@@ -276422,6 +276477,12 @@
             "value" : "Only used when every other source fails — this source sometimes returns unreliable results."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usata solo quando tutte le altre fonti falliscono: questa fonte a volte restituisce risultati poco affidabili."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -276456,6 +276517,12 @@
             "value" : "Only used when every other source fails."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usata solo quando tutte le altre fonti falliscono."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -276488,6 +276555,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur wenn"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo quando"
           }
         },
         "ja" : {
@@ -276530,6 +276603,12 @@
             "value" : "Nur wenn (optional)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo quando (facoltativo)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -276570,6 +276649,12 @@
             "value" : "Nur wenn erwähnt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo quando menzionato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -276608,6 +276693,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur wenn der Bot erwähnt wird"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo quando il bot viene menzionato"
           }
         },
         "ja" : {
@@ -276727,6 +276818,12 @@
             "value" : "Open @BotFather in Telegram"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri @BotFather in Telegram"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -276767,6 +276864,12 @@
             "value" : "%@ öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -276799,6 +276902,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@-Konsole öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la console di %@"
           }
         },
         "ko" : {
@@ -276842,6 +276951,12 @@
             "value" : "Open %@ developer settings"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni sviluppatore di %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -276878,6 +276993,12 @@
             "value" : "%@-Dokumentation öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la documentazione di %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -276910,6 +277031,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen für %@ öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni di %@"
           }
         },
         "ko" : {
@@ -276946,6 +277073,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Open %@ Settings"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni di %@"
           }
         },
         "ko" : {
@@ -277004,7 +277137,14 @@
       }
     },
     "Open %@?" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprire %@?"
+          }
+        }
+      }
     },
     "Open a guest link someone sent you, or paste it with Add Shared Agent." : {
       "localizations" : {
@@ -277012,6 +277152,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öffne einen Gastlink, den dir jemand geschickt hat, oder füge ihn mit „Geteilten Agenten hinzufügen“ ein."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri un link ospite che qualcuno ti ha inviato, o incollalo con Aggiungi agente condiviso."
           }
         },
         "ko" : {
@@ -277050,6 +277196,12 @@
             "value" : "Öffne Fähigkeiten → Subagenten und aktiviere die Browser-Nutzung."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Abilità → Subagenti e attiva uso del browser."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -277086,6 +277238,12 @@
             "value" : "Öffne Fähigkeiten → Subagenten und aktiviere die Computernutzung."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Abilità → Subagenti e attiva uso del computer."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -277118,6 +277276,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Access öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesso aperto"
           }
         },
         "ko" : {
@@ -277154,6 +277318,12 @@
             "value" : "Nachher öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri dopo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -277187,7 +277357,14 @@
       }
     },
     "Open Agent Settings" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni dell'agente"
+          }
+        }
+      }
     },
     "Open Agents" : {
       "localizations" : {
@@ -277195,6 +277372,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agenten öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Agenti"
           }
         },
         "ko" : {
@@ -277229,6 +277412,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "KI-Chat öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la chat AI"
           }
         },
         "ja" : {
@@ -277273,6 +277462,12 @@
             "value" : "Open api.slack.com/apps and choose “Create New App” → “From a manifest”"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri api.slack.com/apps e scegli “Create New App” → “From a manifest”"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -277305,6 +277500,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "App öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri l'app"
           }
         },
         "ja" : {
@@ -277347,6 +277548,12 @@
             "value" : "Vorher öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri prima"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -277387,6 +277594,12 @@
             "value" : "Bundle öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il bundle"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -277420,6 +277633,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kanäle öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Canali"
           }
         },
         "ko" : {
@@ -277489,7 +277708,14 @@
       }
     },
     "Open Chat That Started It" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la chat che l'ha avviato"
+          }
+        }
+      }
     },
     "Open Claude Code and complete sign-in:" : {
       "localizations" : {
@@ -277497,6 +277723,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öffne Claude Code und schließe die Anmeldung ab:"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Claude Code e completa l'accesso:"
           }
         },
         "ko" : {
@@ -277562,7 +277794,15 @@
     },
     "Open Computer Use settings" : {
       "comment" : "A button label that opens the Computer Use settings.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni di uso del computer"
+          }
+        }
+      }
     },
     "Open configuration file" : {
       "localizations" : {
@@ -277570,6 +277810,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Open configuration file"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il file di configurazione"
           }
         },
         "ko" : {
@@ -277599,7 +277845,14 @@
       }
     },
     "Open Context Window Cap" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il limite della finestra di contesto"
+          }
+        }
+      }
     },
     "Open Conversation" : {
       "localizations" : {
@@ -277684,6 +277937,12 @@
             "value" : "Öffne „Credits“, um Osaurus Cloud zu aktivieren."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Crediti per attivare il cloud."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -277716,6 +277975,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öffne „Credits“, um dein Cloud-Konto einzurichten."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Crediti per configurare il tuo account cloud."
           }
         },
         "ko" : {
@@ -277752,6 +278017,12 @@
             "value" : "Open Database"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il database"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -277784,6 +278055,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Details öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri i dettagli"
           }
         },
         "ko" : {
@@ -277820,6 +278097,12 @@
             "value" : "Dokumentation öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la documentazione"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -277854,6 +278137,12 @@
             "value" : "Bearbeiten oeffnen und Test druecken, um Discovery ohne Speichern zu reproduzieren."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Modifica e premi Prova per ripetere il rilevamento senza salvare."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -277886,6 +278175,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exportseite öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la pagina di esportazione"
           }
         },
         "ja" : {
@@ -277963,6 +278258,12 @@
             "value" : "Vollbild öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri a schermo intero"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -277996,7 +278297,14 @@
       }
     },
     "Open Full View" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la vista completa"
+          }
+        }
+      }
     },
     "Open Identity" : {
       "comment" : "A button label that opens the user's identity settings.",
@@ -278006,6 +278314,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Open Identity"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Identità"
           }
         },
         "ko" : {
@@ -278035,7 +278349,14 @@
       }
     },
     "Open Identity Settings" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni dell'identità"
+          }
+        }
+      }
     },
     "Open Images" : {
       "comment" : "A button label that opens the Images settings.",
@@ -278122,6 +278443,12 @@
             "state" : "translated",
             "value" : "Open in Channels"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri in Canali"
+          }
         }
       }
     },
@@ -278131,6 +278458,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Im Finder öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri nel Finder"
           }
         },
         "ko" : {
@@ -278242,6 +278575,12 @@
             "value" : "In neuem Fenster öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri in una nuova finestra"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -278275,7 +278614,14 @@
       }
     },
     "Open in Settings" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri in Impostazioni"
+          }
+        }
+      }
     },
     "Open in Workflows" : {
       "extractionState" : "manual",
@@ -278290,6 +278636,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open in Workflows"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri in Workflow"
           }
         },
         "ko" : {
@@ -278320,7 +278672,15 @@
     },
     "Open its form, filled with the example" : {
       "comment" : "Button label for opening a workflow's form, pre-filled with the workflow's example data.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il suo modulo, compilato con l'esempio"
+          }
+        }
+      }
     },
     "Open Keys" : {
       "comment" : "Keys (credentials) UI.",
@@ -278330,6 +278690,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Keys"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Chiavi"
           }
         }
       }
@@ -278378,6 +278744,12 @@
             "value" : "Letzten Chat öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri l'ultima chat"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -278411,10 +278783,24 @@
       }
     },
     "Open Link" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il link"
+          }
+        }
+      }
     },
     "Open Listing" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la scheda dello store"
+          }
+        }
+      }
     },
     "Open Local Models" : {
       "localizations" : {
@@ -278422,6 +278808,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lokale Modelle öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Modelli locali"
           }
         },
         "ko" : {
@@ -278451,7 +278843,14 @@
       }
     },
     "Open MCP Servers" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Server MCP"
+          }
+        }
+      }
     },
     "Open Messages" : {
       "localizations" : {
@@ -278459,6 +278858,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Messages öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Messaggi"
           }
         },
         "ja" : {
@@ -278501,6 +278906,12 @@
             "value" : "Öffnen Sie Messages.app und melden Sie sich mit Ihrem Apple-Account an."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Messaggi.app e accedi con il tuo Account Apple."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -278539,6 +278950,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Open Models"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Modelli"
           }
         },
         "ko" : {
@@ -278652,6 +279069,18 @@
             "value" : "ORBITA ID öffnen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open ORBITA ID"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri ID ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -278675,12 +279104,6 @@
             "state" : "translated",
             "value" : "開啟 ORBITA ID"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open ORBITA ID"
-          }
         }
       }
     },
@@ -278690,6 +279113,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open ORBITA to see it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri ORBITA per vederlo."
           }
         }
       }
@@ -278730,7 +279159,14 @@
       }
     },
     "Open Page" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la pagina"
+          }
+        }
+      }
     },
     "Open pages and pull text from the web." : {
       "extractionState" : "stale",
@@ -278768,7 +279204,14 @@
       }
     },
     "Open Plugins" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Plugin"
+          }
+        }
+      }
     },
     "Open project" : {
       "localizations" : {
@@ -278855,6 +279298,12 @@
             "value" : "Repository öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il repository"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -278887,6 +279336,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Anfrage- und Antwortprotokoll öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il log di richieste e risposte"
           }
         },
         "ja" : {
@@ -278927,6 +279382,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Responses"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le risposte"
           }
         },
         "ja" : {
@@ -279020,6 +279481,12 @@
             "value" : "Open row"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la riga"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -279055,6 +279522,12 @@
             "value" : "Lauf öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri l'esecuzione"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -279088,7 +279561,14 @@
       }
     },
     "Open Sandbox" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la sandbox"
+          }
+        }
+      }
     },
     "Open Sandbox Settings" : {
       "localizations" : {
@@ -279096,6 +279576,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sandbox-Einstellungen öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni della sandbox"
           }
         },
         "ja" : {
@@ -279138,6 +279624,12 @@
             "value" : "Öffne die Sandbox-Einstellungen oder führe die Einrichtung aus, um %@ zu schreiben."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni della sandbox o esegui la configurazione per scrivere %@."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -279172,6 +279664,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Open Saved Views"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Viste salvate"
           }
         },
         "ko" : {
@@ -279316,6 +279814,12 @@
             "value" : "Server-Verwaltung öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la gestione del server"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -279349,14 +279853,36 @@
       }
     },
     "Open Set Up and choose or enter the connection again." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Configura e scegli o inserisci di nuovo la connessione."
+          }
+        }
+      }
     },
     "Open Set Up and sign in to the connection again." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Configura e accedi di nuovo alla connessione."
+          }
+        }
+      }
     },
     "Open Set Up to check the workflow's dependencies, or retry once the sandbox is available." : {
       "comment" : "Hint to open the Set Up screen to check the workflow's dependencies and retry the workflow once the sandbox is available.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Configura per controllare le dipendenze del workflow, o riprova quando la sandbox è disponibile."
+          }
+        }
+      }
     },
     "Open Settings" : {
       "localizations" : {
@@ -279407,6 +279933,12 @@
             "value" : "Einstellungen… (⌘,) → Server → Einstellungen → Cache → Kontextfenster-Limit öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Impostazioni… (⌘,) → Server → Impostazioni → Cache → Limite della finestra di contesto"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -279443,6 +279975,12 @@
             "value" : "Open signup page"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la pagina di registrazione"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -279477,6 +280015,18 @@
             "value" : "Von ORBITA verwendete Open-Source-Bibliotheken"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open source libraries used by ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Librerie open source usate da ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -279499,12 +280049,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 使用的開源庫"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open source libraries used by ORBITA"
           }
         }
       }
@@ -279557,6 +280101,12 @@
             "value" : "Open System Settings to grant permissions"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Impostazioni di Sistema per concedere i permessi"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -279590,6 +280140,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aufgabe öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri l'attività"
           }
         },
         "ko" : {
@@ -279627,6 +280183,12 @@
             "value" : "Öffnen Sie die Registerkarte \"Agenten\" und wählen Sie einen benutzerdefinierten Agenten aus."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la scheda Agenti e seleziona un agente personalizzato."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -279661,6 +280223,12 @@
             "value" : "Öffnen Sie den Credits-Tab für die vollständige Nutzungs- und Transaktionshistorie."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la scheda Crediti per l'utilizzo completo e la cronologia delle transazioni."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -279688,7 +280256,14 @@
       }
     },
     "Open the delegated agent's chat session" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la sessione di chat dell'agente delegato"
+          }
+        }
+      }
     },
     "Open the Discord Developer Portal and choose “New Application”" : {
       "comment" : "Link text that directs the user to the Discord Developer Portal to create a new application.",
@@ -279698,6 +280273,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Open the Discord Developer Portal and choose “New Application”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il Discord Developer Portal e scegli “New Application”"
           }
         },
         "ko" : {
@@ -279764,7 +280345,14 @@
       }
     },
     "Open the run" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri l'esecuzione"
+          }
+        }
+      }
     },
     "Open the Sandbox tab to retry the relay connection." : {
       "extractionState" : "stale",
@@ -279802,7 +280390,14 @@
       }
     },
     "Open the workflow" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il workflow"
+          }
+        }
+      }
     },
     "Open this automation" : {
       "extractionState" : "stale",
@@ -279869,7 +280464,14 @@
       }
     },
     "Open this in a chat to have it fixed" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprilo in una chat per farlo correggere"
+          }
+        }
+      }
     },
     "Open this session in a window" : {
       "comment" : "Help text for the button that opens a browser window for a specific session.",
@@ -279879,6 +280481,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Open this session in a window"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri questa sessione in una finestra"
           }
         },
         "ja" : {
@@ -279964,6 +280572,12 @@
             "value" : "Open this URL in a browser and pick your server."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri questo URL in un browser e scegli il tuo server."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -279992,7 +280606,15 @@
     },
     "Open Vault" : {
       "comment" : "A button to open the vault.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la Cassaforte"
+          }
+        }
+      }
     },
     "Open Voice Settings" : {
       "localizations" : {
@@ -280000,6 +280622,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sprach-Einstellungen öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni della voce"
           }
         },
         "ko" : {
@@ -280069,6 +280697,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wallet & Guthaben öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Portafoglio e crediti"
           }
         },
         "ko" : {
@@ -280182,6 +280816,12 @@
             "value" : "Öffnen mit"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri con"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -280225,7 +280865,14 @@
       }
     },
     "Open Workflows" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Workflow"
+          }
+        }
+      }
     },
     "Open workspace" : {
       "localizations" : {
@@ -280233,6 +280880,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Workspace öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri lo spazio di lavoro"
           }
         },
         "ja" : {
@@ -280275,6 +280928,12 @@
             "value" : "Workspace öffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri lo spazio di lavoro"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -280313,6 +280972,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Workspaces öffnen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Spazi di lavoro"
           }
         },
         "ja" : {
@@ -280355,6 +281020,12 @@
             "value" : "Ihre Azure OpenAI-Ressource in Azure AI Foundry oeffnen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la tua risorsa Azure OpenAI in Azure AI Foundry"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -280389,6 +281060,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Open your Slack app settings"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni della tua app Slack"
           }
         },
         "ja" : {
@@ -280433,6 +281110,12 @@
             "value" : "OpenAI"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -280468,6 +281151,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenAI-kompatibel"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compatibile con OpenAI"
           }
         },
         "ja" : {
@@ -280510,6 +281199,12 @@
             "value" : "OpenAI-Plattform-API-Schlüssel"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave API della piattaforma OpenAI"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -280542,6 +281237,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "OpenAI hat während der ChatGPT-Anmeldung eine ungültige Token-Antwort zurückgegeben"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI ha restituito una risposta del token non valida durante l'accesso a ChatGPT"
           }
         },
         "ko" : {
@@ -280578,6 +281279,12 @@
             "value" : "OpenAI hat einen unlesbaren Codex-Modellkatalog zurückgegeben: %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI ha restituito un catalogo dei modelli Codex illeggibile: %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -280610,6 +281317,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "OpenAI Token-Anfrage fehlgeschlagen: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesta del token OpenAI non riuscita: %@"
           }
         },
         "ko" : {
@@ -280648,6 +281361,12 @@
             "value" : "OpenAI-kompatibler Server"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server compatibile con OpenAI"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -280675,11 +281394,26 @@
       }
     },
     "OpenAI-compatible TTS" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TTS compatibile con OpenAI"
+          }
+        }
+      }
     },
     "opened" : {
       "comment" : "Verb describing what an app did after being launched.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aperto"
+          }
+        }
+      }
     },
     "Opened %@ with a briefing for ticket #%lld. Review it and hit send." : {
       "localizations" : {
@@ -280687,6 +281421,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ mit einer Einweisung für Ticket #%lld geöffnet. Prüfen und senden."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ho aperto %@ con un riepilogo per il ticket #%lld. Controllalo e premi invio."
           }
         },
         "ko" : {
@@ -280716,7 +281456,14 @@
       }
     },
     "Opened the template review for the store link." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ho aperto la revisione del template per il link dello store."
+          }
+        }
+      }
     },
     "OpenRouter" : {
       "comment" : "Name of the credential prompt preset for OpenRouter.",
@@ -280725,24 +281472,69 @@
     },
     "opens" : {
       "comment" : "Verb describing what an app does after its name.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "apre"
+          }
+        }
+      }
     },
     "Opens" : {
       "comment" : "Display name for a Mac app event when the app is launched.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre"
+          }
+        }
+      }
     },
     "Opens %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre %@"
+          }
+        }
+      }
     },
     "Opens %@ in your browser" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre %@ nel browser"
+          }
+        }
+      }
     },
     "Opens in your browser" : {
       "comment" : "Accessibility hint for a tutorial row.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si apre nel browser"
+          }
+        }
+      }
     },
     "Opens it in the Architect with the reviewer's note" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo apre nell'Architetto con la nota del revisore"
+          }
+        }
+      }
     },
     "Opens the page in Osaurus" : {
       "localizations" : {
@@ -280751,11 +281543,24 @@
             "state" : "translated",
             "value" : "Opens the page in ORBITA"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre la pagina in ORBITA"
+          }
         }
       }
     },
     "Opens the run" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre l'esecuzione"
+          }
+        }
+      }
     },
     "Opens the workflow" : {
       "localizations" : {
@@ -280769,11 +281574,27 @@
     },
     "Opens the workflow in an Architect chat that reads this run, fixes the failed step, and re-tests it." : {
       "comment" : "Tooltip for the \"Fix with the Architect\" button.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre il workflow in una chat con l'Architetto che legge questa esecuzione, corregge il passaggio fallito e lo riprova."
+          }
+        }
+      }
     },
     "Operation" : {
       "comment" : "A label for a column of a row of a table.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operazione"
+          }
+        }
+      }
     },
     "Ops Webhook" : {
       "localizations" : {
@@ -280781,6 +281602,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ops-Webhook"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhook operativo"
           }
         },
         "ko" : {
@@ -280858,6 +281685,12 @@
             "value" : "Optional – sicher im Schluesselbund gespeichert"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo: salvato in modo sicuro nel Portachiavi"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -280933,6 +281766,12 @@
             "value" : "Optional für LAN: Mit aktivem Relay funktioniert derselbe Kopplungscode auch, wenn n8n dein Netzwerk verlässt."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo per la LAN: con il relay attivo, lo stesso codice di abbinamento funziona anche quando n8n si sposta fuori dalla tua rete."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -280960,7 +281799,14 @@
       }
     },
     "Optional for now. You can add it later in Settings → Vault, shared by all agents or for one agent; Missing Keys lists it until then." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per ora è facoltativo. Puoi aggiungerlo più tardi in Impostazioni → Cassaforte, condiviso da tutti gli agenti o per un solo agente; fino ad allora compare in Chiavi mancanti."
+          }
+        }
+      }
     },
     "Optional hot tier held in GPU memory. SSD cache can still restore prefixes across requests when this is off." : {
       "localizations" : {
@@ -280968,6 +281814,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Optional hot tier held in GPU memory. SSD cache can still restore prefixes across requests when this is off."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livello caldo facoltativo mantenuto nella memoria della GPU. Quando è disattivato, la cache su SSD può comunque ripristinare i prefissi tra le richieste."
           }
         },
         "ko" : {
@@ -281041,6 +281893,12 @@
             "value" : "Jetzt optional. %@ zeigt es an, nachdem du die URL dort hinzugefügt hast; du kannst es später bei der Automatisierung einfügen. Wird im Schlüsselbund gespeichert."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per ora è facoltativo. %@ lo mostra dopo che vi aggiungi l'URL; puoi incollarlo più tardi nell'automazione. Salvato nel Portachiavi."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -281073,6 +281931,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Optional numeric seed"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seed numerico facoltativo"
           }
         },
         "ja" : {
@@ -281115,6 +281979,12 @@
             "value" : "Optionales Ausgabelimit pro Antwort für den Orchestrator. Leer lassen, um das Maximum aus der generation_config des aktiven Modellpakets zu übernehmen. Dies ist nicht das Kontextfenster des Modells oder die KV-Aufbewahrung."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite facoltativo di output per risposta dell'orchestratore. Lascia vuoto per ereditare il massimo di generation_config del bundle del modello attivo. Non è la finestra di contesto del modello né la conservazione del KV."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -281147,6 +282017,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Optionale Begründung oder umgebender Kontext"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motivazione o contesto facoltativo"
           }
         },
         "ko" : {
@@ -281184,6 +282060,12 @@
             "value" : "Optional, z.B. /Users/me/projekte/mein-mcp"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo, ad es. /Users/me/projects/my-mcp"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -281217,6 +282099,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Optional: ein Bild, das animiert wird. Binde die Bilder eines früheren Medienschritts oder eine Datei aus der Eingabe des Laufs."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo: un'immagine da animare. Collega le immagini di un passaggio multimediale precedente, o un file dall'input dell'esecuzione."
           }
         },
         "ko" : {
@@ -281294,6 +282182,12 @@
             "value" : "Optional. Leave blank to advertise the model id directly."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo. Lascia vuoto per pubblicizzare direttamente l'id del modello."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -281328,6 +282222,12 @@
             "value" : "Optional. Leave empty to allow only the bot token's own workspace."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo. Lascia vuoto per consentire solo lo spazio di lavoro del token del bot."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -281355,7 +282255,14 @@
       }
     },
     "Optional. Paste an example body. Its fields become values you can pass to a workflow, and Run Now sends it." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo. Incolla un corpo di esempio. I suoi campi diventano valori che puoi passare a un workflow, e Esegui ora lo invia."
+          }
+        }
+      }
     },
     "Optional. Pattern rules in Privacy & Security → Detection Rules work without any model." : {
       "localizations" : {
@@ -281363,6 +282270,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Optional. Musterregeln unter „Datenschutz & Sicherheit → Erkennungsregeln“ funktionieren ohne Modell."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo. Le regole a schema in Privacy e sicurezza → Regole di rilevamento funzionano senza alcun modello."
           }
         },
         "ko" : {
@@ -281397,6 +282310,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Optional. Persona, die an die integrierten Anweisungen des Orchestrators angehängt wird."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo. Personalità aggiunta alle istruzioni integrate dell'orchestratore."
           }
         },
         "ko" : {
@@ -281467,7 +282386,14 @@
       }
     },
     "Optional. Runs every delegated agent on this model instead of the agent's own. Leave it on \"Use each agent's model\" unless you need one model for all subagents." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo. Esegue ogni agente delegato su questo modello invece che sul suo. Lascialo su \"Usa il modello di ogni agente\" a meno che non ti serva un solo modello per tutti i subagenti."
+          }
+        }
+      }
     },
     "Optional. Shown in the agent picker and chat header. Leave blank to keep \"Architect\"." : {
       "localizations" : {
@@ -281475,6 +282401,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Optional. Wird in der Agentenauswahl und im Chat-Kopf angezeigt. Leer lassen, um „Architect“ zu behalten."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo. Mostrato nel selettore degli agenti e nell'intestazione della chat. Lascia vuoto per mantenere \"Architetto\"."
           }
         },
         "ko" : {
@@ -281511,6 +282443,18 @@
             "value" : "Optional. Wird im Agenten-Auswahlmenü und im Chat-Header angezeigt. Leer lassen, um „ORBITA“ zu behalten."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. Shown in the agent picker and chat header. Leave blank to keep \"ORBITA\"."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo. Mostrato nel selettore degli agenti e nell'intestazione della chat. Lascia vuoto per mantenere \"ORBITA\"."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -281534,12 +282478,6 @@
             "state" : "translated",
             "value" : "選填。顯示在代理選擇器和聊天標題中。留空則保留「ORBITA」。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optional. Shown in the agent picker and chat header. Leave blank to keep \"ORBITA\"."
-          }
         }
       }
     },
@@ -281551,6 +282489,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Optional. What this key is for."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo. A cosa serve questa chiave."
           }
         }
       }
@@ -281598,6 +282542,12 @@
             "value" : "Optionally pick a different model for the browsing subagent."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativamente scegli un modello diverso per il subagente di navigazione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -281630,6 +282580,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spielt optional den Aktivierungs-QAT-Simulationsgraphen des Checkpoints für DeepSeek V4 Flash 0731 ab (Post-RoPE-E4M3-KV und Hadamard/E2M1-Indexer-Aktivierungen). Standardmäßig aus, da aktuelle Release-Messungen Durchsatzkosten zeigen und noch keinen sichtbaren Qualitätsgewinn belegen. Speichern entlädt das geladene Modell; Präfix-Caches mit und ohne QAT sind getrennt, sodass kein Zustand zwischen den Modi wechselt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripete facoltativamente il grafo di simulazione activation-QAT del checkpoint per DeepSeek V4 Flash 0731 (KV E4M3 post-RoPE e attivazioni dell'indicizzatore Hadamard/E2M1). Disattivato per impostazione predefinita perché le misure attuali in Release mostrano un costo in throughput e non dimostrano ancora un miglioramento di qualità visibile. Salvare scarica il modello residente; le cache dei prefissi con QAT attivo e disattivo sono isolate, quindi lo stato non può passare da una modalità all'altra."
           }
         },
         "ko" : {
@@ -281667,6 +282623,12 @@
             "value" : "Setzen Sie optional die Autonomieobergrenze dieses Agenten, um zu begrenzen, wie weit er handeln kann."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativamente imposta il tetto di Autonomia di quell'agente per limitare quanto può agire."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -281694,10 +282656,24 @@
       }
     },
     "Options" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opzioni"
+          }
+        }
+      }
     },
     "or" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "o"
+          }
+        }
+      }
     },
     "or an automation" : {
       "localizations" : {
@@ -281705,6 +282681,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "oder eine Automatisierung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "o un'automazione"
           }
         },
         "ja" : {
@@ -281789,6 +282771,12 @@
             "value" : "Or paste a token instead"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure incolla un token"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -281823,6 +282811,12 @@
             "value" : "oder drücke %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "o premi %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -281850,11 +282844,26 @@
       }
     },
     "Or start from a ready-made one" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure parti da uno già pronto"
+          }
+        }
+      }
     },
     "Or start from one of these" : {
       "comment" : "Title for a section of the Architect chat that shows quick actions.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure parti da uno di questi"
+          }
+        }
+      }
     },
     "Or type a custom answer…" : {
       "localizations" : {
@@ -281862,6 +282871,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oder gib eine eigene Antwort ein…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure scrivi una risposta personalizzata…"
           }
         },
         "ja" : {
@@ -281904,6 +282919,12 @@
             "value" : "Orchestrator"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orchestratore"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -281944,6 +282965,12 @@
             "value" : "Orchestrator-Name"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome dell'orchestratore"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -281976,6 +283003,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orchestrator-Einstellungen auf Standard zurückgesetzt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni dell'orchestratore ripristinate ai valori predefiniti"
           }
         },
         "ja" : {
@@ -282018,6 +283051,12 @@
             "value" : "Bestellungen, Kunden, Produkte"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordini, clienti, prodotti"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282052,6 +283091,12 @@
             "value" : "Organisation"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organizzazione"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282079,10 +283124,24 @@
       }
     },
     "Organize my Downloads" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riordina i miei Download"
+          }
+        }
+      }
     },
     "Organize my Downloads folder by file type" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riordina la cartella Download per tipo di file"
+          }
+        }
+      }
     },
     "Original" : {
       "comment" : "Label for the original (quantized) model.",
@@ -282092,6 +283151,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Original"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Originale"
           }
         },
         "ja" : {
@@ -282175,6 +283240,18 @@
             "value" : "ORBITA · Arbeitsbereich des Laufs"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA · run workspace"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA · spazio di lavoro dell'esecuzione"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282198,12 +283275,6 @@
             "state" : "translated",
             "value" : "ORBITA · 執行工作區"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA · run workspace"
-          }
         }
       }
     },
@@ -282213,6 +283284,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA (integriert)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA (built-in)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA (integrato)"
           }
         },
         "ko" : {
@@ -282238,12 +283321,6 @@
             "state" : "translated",
             "value" : "ORBITA（內建）"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA (built-in)"
-          }
         }
       }
     },
@@ -282253,6 +283330,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osaurus-Agent"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA Agent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agente ORBITA"
           }
         },
         "ja" : {
@@ -282284,12 +283373,6 @@
             "state" : "translated",
             "value" : "ORBITA 代理"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA Agent"
-          }
         }
       }
     },
@@ -282302,6 +283385,12 @@
             "state" : "translated",
             "value" : "ORBITA already tried again on its own. You can try once more, or cancel the install."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ha già riprovato da solo. Puoi riprovare un'altra volta, o annullare l'installazione."
+          }
         }
       }
     },
@@ -282311,6 +283400,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA antwortet mit 202 und einer Lauf-ID, und der Lauf erscheint unten unter Läufe. JSON-Felder erreichen den Agenten als {{webhook.body.<field>}}."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA answers 202 with a run id, and the run shows up under Runs below. JSON fields reach the agent as {{webhook.body.<field>}}."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA risponde 202 con un id di esecuzione, e l'esecuzione compare in Esecuzioni qui sotto. I campi JSON arrivano all'agente come {{webhook.body.<field>}}."
           }
         },
         "ko" : {
@@ -282336,12 +283437,6 @@
             "state" : "needs_review",
             "value" : "ORBITA 會返回 202 和執行 ID，該執行會顯示在下方的“執行”中。JSON 欄位以 {{webhook.body.<field>}} 的形式傳給代理。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA answers 202 with a run id, and the run shows up under Runs below. JSON fields reach the agent as {{webhook.body.<field>}}."
-          }
         }
       }
     },
@@ -282352,6 +283447,12 @@
             "state" : "translated",
             "value" : "ORBITA can add events but not read them. In System Settings → Privacy & Security → Calendars, choose Full Access for Osaurus."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA può aggiungere eventi ma non leggerli. In Impostazioni di Sistema → Privacy e sicurezza → Calendari, scegli Accesso completo per ORBITA."
+          }
         }
       }
     },
@@ -282361,6 +283462,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA can read and write %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA può leggere e scrivere %@."
           }
         }
       }
@@ -282374,6 +283481,12 @@
             "state" : "translated",
             "value" : "ORBITA can run this for you"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA può eseguirlo per te"
+          }
         }
       }
     },
@@ -282383,6 +283496,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA kann anonyme Nutzungsdaten senden, damit wir verstehen, wie die App genutzt wird, und sie verbessern können."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA can send anonymous usage data to help us understand how it's used and improve it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA può inviare dati di utilizzo anonimi per aiutarci a capire come viene usato e migliorarlo."
           }
         },
         "ko" : {
@@ -282408,12 +283533,6 @@
             "state" : "translated",
             "value" : "ORBITA 可以發送匿名使用數據，幫助我們瞭解應用程式的使用方式並加以改進。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA can send anonymous usage data to help us understand how it's used and improve it."
-          }
         }
       }
     },
@@ -282423,6 +283542,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA can't confine this runtime's tools. Narrow them with --tools in the runtime's arguments."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non può limitare gli strumenti di questo runtime. Restringili con --tools negli argomenti del runtime."
           }
         }
       }
@@ -282434,6 +283559,12 @@
             "state" : "translated",
             "value" : "ORBITA can't open the working folder %@. Choose the folder again, or clear it, then resend."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non riesce ad aprire la cartella di lavoro %@. Scegli di nuovo la cartella, o cancellala, poi invia di nuovo."
+          }
         }
       }
     },
@@ -282443,6 +283574,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA kann dies nicht automatisch überprüfen – stellen Sie sicher, dass Messages.app auf diesem Mac mit Ihrem Apple-Account angemeldet ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA can't verify this automatically — make sure Messages.app is signed in with your Apple Account on this Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non può verificarlo automaticamente: assicurati che Messaggi.app abbia effettuato l'accesso con il tuo Account Apple su questo Mac."
           }
         },
         "ko" : {
@@ -282468,12 +283611,6 @@
             "state" : "translated",
             "value" : "ORBITA 無法自動驗證這一點——請確保這台 Mac 上的 Messages.app 已使用您的 Apple 帳號登入。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA can't verify this automatically — make sure Messages.app is signed in with your Apple Account on this Mac."
-          }
         }
       }
     },
@@ -282483,6 +283620,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ORBITA kann das Laufzeitverhalten nicht nachweisen, bis das Modell-Bundle lokal ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA cannot prove runtime behavior until the model bundle is local."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non può dimostrare il comportamento del runtime finché il bundle del modello non è in locale."
           }
         },
         "ko" : {
@@ -282508,12 +283657,6 @@
             "state" : "translated",
             "value" : "在模型捆綁是本地的之前，ORBITA無法證明運行時行爲。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA cannot prove runtime behavior until the model bundle is local."
-          }
         }
       }
     },
@@ -282525,6 +283668,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA prüft die Messages-Datenbank auf neue Nachrichten in lesbaren Chats, während die App läuft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA checks the Messages database for new messages in readable chats while the app runs."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentre l'app è in esecuzione, ORBITA controlla il database di Messaggi per i nuovi messaggi nelle chat leggibili."
           }
         },
         "ko" : {
@@ -282550,12 +283705,6 @@
             "state" : "translated",
             "value" : "應用程式執行期間，ORBITA 會檢查「訊息」資料庫中可讀聊天的新訊息。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA checks the Messages database for new messages in readable chats while the app runs."
-          }
         }
       }
     },
@@ -282565,6 +283714,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Osaurus Cloud"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud"
           }
         },
         "ko" : {
@@ -282595,7 +283750,12 @@
     },
     "Osaurus Cloud didn't connect. Pick another model for the Architect in Settings." : {
       "localizations" : {
-
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il cloud non si è collegato. Scegli un altro modello per l'Architetto in Impostazioni."
+          }
+        }
       }
     },
     "Osaurus Cloud is connected, so I can answer while your private model downloads." : {
@@ -282611,6 +283771,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osaurus Cloud is connected, so I can answer while your private model downloads."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il cloud è collegato, quindi posso rispondere mentre il tuo modello privato si scarica."
           }
         },
         "ko" : {
@@ -282647,6 +283813,12 @@
             "value" : "Osaurus Cloud ist verbunden. Ich kann jetzt antworten."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il cloud è collegato. Posso rispondere subito."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282679,6 +283851,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osaurus Cloud ist deaktiviert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il cloud è disattivato"
           }
         },
         "ko" : {
@@ -282715,6 +283893,12 @@
             "value" : "Osaurus Cloud verbindet sich noch. Ich kann antworten, sobald sie bereit ist."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il cloud si sta ancora collegando. Posso rispondere appena è pronto."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282747,6 +283931,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osaurus Cloud. Kein Download, mit Gratisguthaben zum Start."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud. Niente da scaricare, con credito gratuito per iniziare."
           }
         },
         "ko" : {
@@ -282782,6 +283972,12 @@
             "state" : "translated",
             "value" : "ORBITA Connect"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA Connect"
+          }
         }
       }
     },
@@ -282793,6 +283989,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ORBITA connects out to Slack over Socket Mode — no webhook, public URL, or Request URL is needed."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA connects out to Slack over Socket Mode — no webhook, public URL, or Request URL is needed."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA si collega a Slack in uscita tramite Socket Mode: non servono webhook, URL pubblico o Request URL."
           }
         },
         "ko" : {
@@ -282818,12 +284026,6 @@
             "state" : "translated",
             "value" : "ORBITA 通過 Socket Mode 連線到 Slack — 不需要 webhook、公共 URL 或請求 URL。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA connects out to Slack over Socket Mode — no webhook, public URL, or Request URL is needed."
-          }
         }
       }
     },
@@ -282835,6 +284037,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ORBITA continuously asks Telegram for new messages while the app runs (long polling). Turn this off only if another program polls the same bot."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA continuously asks Telegram for new messages while the app runs (long polling). Turn this off only if another program polls the same bot."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentre l'app è in esecuzione, ORBITA chiede continuamente a Telegram i nuovi messaggi (long polling). Disattivalo solo se un altro programma interroga lo stesso bot."
           }
         },
         "ko" : {
@@ -282860,12 +284074,6 @@
             "state" : "translated",
             "value" : "ORBITA 在應用程式運行時持續向 Telegram 請求新訊息（長輪詢）。僅在另一個程序輪詢同一機器人時才關閉此功能。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA continuously asks Telegram for new messages while the app runs (long polling). Turn this off only if another program polls the same bot."
-          }
         }
       }
     },
@@ -282876,6 +284084,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA konnte huggingface.co nicht erreichen, um %@ zu prüfen. Prüfe deine Verbindung und öffne den Link erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA could not reach huggingface.co to check %@. Check your connection and open the link again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non è riuscito a raggiungere huggingface.co per controllare %@. Controlla la connessione e apri di nuovo il link."
           }
         },
         "ko" : {
@@ -282901,12 +284121,6 @@
             "state" : "translated",
             "value" : "ORBITA 無法連線至 huggingface.co 來檢查 %@。請檢查網路連線後重新開啟連結。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA could not reach huggingface.co to check %@. Check your connection and open the link again."
-          }
         }
       }
     },
@@ -282917,6 +284131,12 @@
             "state" : "translated",
             "value" : "ORBITA could not start %@."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non è riuscito ad avviare %@."
+          }
         }
       }
     },
@@ -282926,6 +284146,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA konnte diesen Mac nicht verifizieren. Prüfe, ob Datum und Uhrzeit stimmen, und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA could not verify this Mac. Check that the date and time are correct, then try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non è riuscito a verificare questo Mac. Controlla che data e ora siano corrette, poi riprova."
           }
         },
         "ko" : {
@@ -282951,12 +284183,6 @@
             "state" : "translated",
             "value" : "ORBITA 無法驗證這台 Mac。請確認日期和時間正確，然後重試。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA could not verify this Mac. Check that the date and time are correct, then try again."
-          }
         }
       }
     },
@@ -282966,6 +284192,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA konnte gerade keine Verbindung zu einem Modell herstellen. Versuche es erneut, nutze ein privates Modell auf diesem Mac oder deinen eigenen Anbieter."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA couldn't connect to a model just now. Retry the connection, run a private model on this Mac, or use your own provider."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non è riuscito a collegarsi a un modello in questo momento. Riprova la connessione, esegui un modello privato su questo Mac o usa un tuo provider."
           }
         },
         "ko" : {
@@ -282991,12 +284229,6 @@
             "state" : "translated",
             "value" : "ORBITA 暫時無法連線至模型。請重試連線、在這臺 Mac 上執行私人模型，或使用你自己的服務供應商。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA couldn't connect to a model just now. Retry the connection, run a private model on this Mac, or use your own provider."
-          }
         }
       }
     },
@@ -283007,6 +284239,12 @@
             "state" : "translated",
             "value" : "ORBITA couldn't prepare this workflow for sharing."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non è riuscito a preparare questo workflow per la condivisione."
+          }
         }
       }
     },
@@ -283016,6 +284254,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA konnte deine anderen Geräte nicht erreichen. Prüfe die Netzwerkverbindung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA couldn't reach your other devices. Check the network connection."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non è riuscito a raggiungere gli altri tuoi dispositivi. Controlla la connessione di rete."
           }
         },
         "ko" : {
@@ -283041,12 +284291,6 @@
             "state" : "translated",
             "value" : "ORBITA 無法連線到你的其他裝置。請檢查網路連線。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA couldn't reach your other devices. Check the network connection."
-          }
         }
       }
     },
@@ -283056,6 +284300,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA konnte seine Sync-Schlüssel nicht aus dem Schlüsselbund lesen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA couldn't read its sync keys from the Keychain."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non è riuscito a leggere le chiavi di sincronizzazione dal Portachiavi."
           }
         },
         "ko" : {
@@ -283081,12 +284337,6 @@
             "state" : "translated",
             "value" : "ORBITA 無法從鑰匙圈讀取同步金鑰。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA couldn't read its sync keys from the Keychain."
-          }
         }
       }
     },
@@ -283096,6 +284346,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA couldn't tell what this page sets up, so it can save the page as a skill."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non ha capito cosa configura questa pagina, quindi può salvarla come competenza."
           }
         }
       }
@@ -283107,6 +284363,12 @@
             "state" : "translated",
             "value" : "ORBITA couldn't update who can see this workflow."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non è riuscito ad aggiornare chi può vedere questo workflow."
+          }
         }
       }
     },
@@ -283116,6 +284378,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA konnte deine Unterhaltungen nicht speichern. Prüfe, ob auf dem Laufwerk genug Platz frei ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA couldn't write your conversations to disk. Check that the disk has free space."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non è riuscito a scrivere le conversazioni sul disco. Controlla che il disco abbia spazio libero."
           }
         },
         "ko" : {
@@ -283141,12 +284415,6 @@
             "state" : "translated",
             "value" : "ORBITA 無法將你的對話寫入磁碟。請檢查磁碟是否有可用空間。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA couldn't write your conversations to disk. Check that the disk has free space."
-          }
         }
       }
     },
@@ -283156,6 +284424,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA erstellt das Geheimnis beim Speichern. Öffne die Automatisierung, um URL, Geheimnis und einen sofort ausführbaren Testbefehl zu kopieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA creates the secret when you save. Open the automation to copy the URL, the secret and a ready-to-run test command."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA crea il segreto quando salvi. Apri l'automazione per copiare l'URL, il segreto e un comando di prova pronto da eseguire."
           }
         },
         "ko" : {
@@ -283181,12 +284461,6 @@
             "state" : "needs_review",
             "value" : "儲存時 ORBITA 會建立金鑰。開啟此自動化即可複製 URL、金鑰和一條可直接執行的測試命令。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA creates the secret when you save. Open the automation to copy the URL, the secret and a ready-to-run test command."
-          }
         }
       }
     },
@@ -283196,6 +284470,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osaurus-Daten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA data"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati di ORBITA"
           }
         },
         "ko" : {
@@ -283221,12 +284507,6 @@
             "state" : "translated",
             "value" : "ORBITA 資料"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA data"
-          }
         }
       }
     },
@@ -283236,6 +284516,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA delegiert Anmeldung und Anfragen an Anthropics Claude-Code-CLI. Zugangsdaten bleiben bei der CLI; Modellanfragen laufen in der Cloud."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA delegates sign-in and requests to Anthropic's Claude Code CLI. Credentials stay with the CLI; model requests run in the cloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA delega l'accesso e le richieste alla CLI Claude Code di Anthropic. Le credenziali restano alla CLI; le richieste al modello vengono eseguite nel cloud."
           }
         },
         "ko" : {
@@ -283261,12 +284553,6 @@
             "state" : "translated",
             "value" : "ORBITA 將登入和請求委託給 Anthropic 的 Claude Code CLI。憑證保留在 CLI 中，模型請求在雲端執行。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA delegates sign-in and requests to Anthropic's Claude Code CLI. Credentials stay with the CLI; model requests run in the cloud."
-          }
         }
       }
     },
@@ -283277,6 +284563,12 @@
             "state" : "translated",
             "value" : "ORBITA didn't find anything it can install there."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non ha trovato nulla da installare lì."
+          }
         }
       }
     },
@@ -283286,6 +284578,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA für iPhone"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA for iPhone"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA per iPhone"
           }
         },
         "ko" : {
@@ -283311,12 +284615,6 @@
             "state" : "needs_review",
             "value" : "ORBITA iPhone 版"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA for iPhone"
-          }
         }
       }
     },
@@ -283326,6 +284624,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bei ORBITA ist ein Problem aufgetreten. Bitte versuche es gleich noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA had a problem on its side. Please try again in a moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ha avuto un problema dal suo lato. Riprova tra un momento."
           }
         },
         "ko" : {
@@ -283351,12 +284661,6 @@
             "state" : "translated",
             "value" : "ORBITA 伺服器端出現問題。請稍後重試。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA had a problem on its side. Please try again in a moment."
-          }
         }
       }
     },
@@ -283368,6 +284672,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ORBITA has not confirmed the bot identity yet. Run Test Connection once."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA has not confirmed the bot identity yet. Run Test Connection once."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non ha ancora confermato l'identità del bot. Esegui Prova connessione una volta."
           }
         },
         "ko" : {
@@ -283393,12 +284709,6 @@
             "state" : "translated",
             "value" : "ORBITA 尚未確認機器人身份。請運行一次測試連線。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA has not confirmed the bot identity yet. Run Test Connection once."
-          }
         }
       }
     },
@@ -283408,6 +284718,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA hears the decision within seconds and lets you know."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA riceve la decisione in pochi secondi e te lo fa sapere."
           }
         }
       }
@@ -283461,6 +284777,18 @@
             "value" : "Osaurus-ID"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ID"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID ORBITA"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -283490,12 +284818,6 @@
             "state" : "needs_review",
             "value" : "ORBITA 帳戶 ID"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA ID"
-          }
         }
       }
     },
@@ -283505,6 +284827,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osaurus-ID benötigt Osaurus Router"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ID needs Osaurus Router"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'ID ORBITA richiede il Router"
           }
         },
         "ko" : {
@@ -283530,12 +284864,6 @@
             "state" : "translated",
             "value" : "ORBITA 帳戶 ID 需要 ORBITA 路由"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA ID needs Osaurus Router"
-          }
         }
       }
     },
@@ -283547,6 +284875,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Aktualisierung der Osaurus-ID läuft bereits."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ID refresh is already in progress."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'aggiornamento dell'ID ORBITA è già in corso."
           }
         },
         "ko" : {
@@ -283572,12 +284912,6 @@
             "state" : "translated",
             "value" : "ORBITA ID 重新整理已在進行中。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA ID refresh is already in progress."
-          }
         }
       }
     },
@@ -283589,6 +284923,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osaurus-IDs bestehen aus 3–20 Zeichen: a–z, 0–9 und Bindestrichen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA IDs are 3–20 characters: a–z, 0–9, and hyphens."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli ID ORBITA hanno 3–20 caratteri: a–z, 0–9 e trattini."
           }
         },
         "ko" : {
@@ -283614,12 +284960,6 @@
             "state" : "translated",
             "value" : "ORBITA ID 為 3–20 個字元：a–z、0–9 和連字號。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA IDs are 3–20 characters: a–z, 0–9, and hyphens."
-          }
         }
       }
     },
@@ -283631,6 +284971,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ORBITA ignores the bot's own messages."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ignores the bot's own messages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ignora i messaggi del bot stesso."
           }
         },
         "ko" : {
@@ -283656,12 +285008,6 @@
             "state" : "translated",
             "value" : "ORBITA 忽略機器人自身的訊息。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA ignores the bot's own messages."
-          }
         }
       }
     },
@@ -283673,6 +285019,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA importiert Skills, Agenten, Befehle und MCP-Server. Dieses Plugin liefert nichts davon."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA imports skills, agents, commands, and MCP servers. This plugin ships none of those."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA importa competenze, agenti, comandi e server MCP. Questo plugin non contiene nessuno di questi."
           }
         },
         "ko" : {
@@ -283698,12 +285056,6 @@
             "state" : "translated",
             "value" : "ORBITA 可導入技能、代理、命令和 MCP 伺服器。此插件不附帶其中任何一項。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA imports skills, agents, commands, and MCP servers. This plugin ships none of those."
-          }
         }
       }
     },
@@ -283713,6 +285065,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA installs template links from store.osaurus.ai only."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA installa link di template solo da store.osaurus.ai."
           }
         }
       }
@@ -283725,6 +285083,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA is an AI assistant for your Mac. Ask it anything, or have it handle jobs like your schedule and email. Your chats and files can stay private on this Mac, with no account needed."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA è un assistente AI per il tuo Mac. Chiedigli qualsiasi cosa, o fagli gestire compiti come la tua agenda e le email. Le tue chat e i tuoi file possono restare privati su questo Mac, senza bisogno di un account."
           }
         }
       }
@@ -283778,6 +285142,18 @@
             "value" : "ORBITA wird mit Hilfe vieler hervorragender Open-Source-Projekte entwickelt. Wir sind den Entwicklern und Betreuern dieser Bibliotheken dankbar."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA is built with the help of many excellent open source projects. We are grateful to the developers and maintainers of these libraries."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA è costruito con l'aiuto di molti ottimi progetti open source. Siamo grati agli sviluppatori e ai manutentori di queste librerie."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -283800,12 +285176,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 的構建得益於許多優秀的開源項目。我們衷心感謝這些庫的開發者和維護者。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA is built with the help of many excellent open source projects. We are grateful to the developers and maintainers of these libraries."
           }
         }
       }
@@ -283860,6 +285230,12 @@
             "state" : "translated",
             "value" : "ORBITA is running fully local and free. Cloud models routed through ORBITA are hidden, and no requests are sent to ORBITA servers. Turn it back on whenever you like."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA funziona completamente in locale e gratis. I modelli cloud instradati tramite ORBITA sono nascosti e nessuna richiesta viene inviata ai server ORBITA. Riattivalo quando vuoi."
+          }
         }
       }
     },
@@ -283869,6 +285245,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA verwendet noch %@. Starte neu, um zu %@ zu wechseln."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA is still using %@. Restart to switch to %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA sta ancora usando %@. Riavvia per passare a %@."
           }
         },
         "ko" : {
@@ -283894,12 +285282,6 @@
             "state" : "translated",
             "value" : "ORBITA 仍在使用 %@。重新啟動以切換到 %@。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA is still using %@. Restart to switch to %@."
-          }
         }
       }
     },
@@ -283909,6 +285291,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ORBITA darf Mail nicht steuern. Aktiviere Mail für ORBITA unter Systemeinstellungen → Datenschutz & Sicherheit → Automation."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA isn't allowed to control Mail. Turn on Mail for ORBITA in System Settings → Privacy & Security → Automation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA non è autorizzato a controllare Mail. Attiva Mail per ORBITA in Impostazioni di Sistema → Privacy e sicurezza → Automazione."
           }
         },
         "ko" : {
@@ -283934,12 +285328,6 @@
             "state" : "needs_review",
             "value" : "ORBITA 無權控制「郵件」。請在「系統設定」→「隱私權與安全性」→「自動化」中為 ORBITA 開啟「郵件」。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA isn't allowed to control Mail. Turn on Mail for ORBITA in System Settings → Privacy & Security → Automation."
-          }
         }
       }
     },
@@ -283950,6 +285338,12 @@
             "state" : "translated",
             "value" : "ORBITA lets you know as soon as it's decided, even if you close this."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ti avvisa appena è stato deciso, anche se chiudi questo pannello."
+          }
         }
       }
     },
@@ -283959,6 +285353,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ORBITA lokale Modelle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA local models"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli locali di ORBITA"
           }
         },
         "ko" : {
@@ -283984,12 +285390,6 @@
             "state" : "translated",
             "value" : "ORBITA本地模型"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA local models"
-          }
         }
       }
     },
@@ -284002,6 +285402,12 @@
             "state" : "translated",
             "value" : "ORBITA needs a model to write its answers. Choose one, and these will be ready."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ha bisogno di un modello per scrivere le risposte. Scegline uno, e questi saranno pronti."
+          }
         }
       }
     },
@@ -284011,6 +285417,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA braucht eine KI – entweder einen Cloud-Anbieter oder ein lokales Modell."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA needs an AI to work — either a cloud provider or a local model."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ha bisogno di un'AI per funzionare: un provider cloud o un modello locale."
           }
         },
         "ko" : {
@@ -284035,12 +285453,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 需要 AI 才能工作 - 可以是雲端提供商，也可以是本地模型。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA needs an AI to work — either a cloud provider or a local model."
           }
         }
       }
