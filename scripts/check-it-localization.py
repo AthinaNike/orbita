@@ -10,7 +10,9 @@ for k, v in s.items():
     it = v.get("localizations", {}).get("it", {}).get("stringUnit")
     if not it: continue
     done += 1
-    if sorted(PH.findall(k)) != sorted(PH.findall(it["value"])): bad.append(k)
+    src = v.get("localizations", {}).get("en", {}).get("stringUnit", {}).get("value", k)
+    norm = lambda t: sorted(re.sub(r"%\d+\$", "%", m) for m in PH.findall(t))
+    if norm(src) != norm(it["value"]): bad.append(k)
 print(f"chiavi tradotte in italiano: {done} / {tot}")
 print(f"segnaposto non coincidenti: {len(bad)}")
 for k in bad[:20]: print("  ", repr(k))
