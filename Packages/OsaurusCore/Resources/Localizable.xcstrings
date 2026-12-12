@@ -411675,6 +411675,12 @@
             "value" : "Der Anbieter ist konfiguriert, aber es sind noch keine Werkzeuge registriert."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il provider è configurato ma non ha ancora strumenti registrati."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -411709,6 +411715,12 @@
             "value" : "The provider is temporarily unavailable (HTTP 503)."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il provider è temporaneamente non disponibile (HTTP 503)."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -411741,6 +411753,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The provider rate-limited this request (HTTP %lld)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il provider ha limitato la frequenza di questa richiesta (HTTP %lld)."
           }
         },
         "ko" : {
@@ -411779,6 +411797,18 @@
             "value" : "The provider sent an envelope ORBITA could not decode."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The provider sent an envelope ORBITA could not decode."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il provider ha inviato una busta che ORBITA non è riuscito a decodificare."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -411802,12 +411832,6 @@
             "state" : "translated",
             "value" : "提供商傳送了 ORBITA 無法解碼的信封。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The provider sent an envelope ORBITA could not decode."
-          }
         }
       }
     },
@@ -411817,6 +411841,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Die Frage war einen Tag offen; das Formular ist auf den Mac gewechselt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La domanda è rimasta aperta per un giorno; il modulo è passato al Mac."
           }
         },
         "ko" : {
@@ -411853,6 +411883,12 @@
             "value" : "Der angebotene Videoauftrag wurde nicht genehmigt."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il lavoro video preventivato non è stato approvato."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -411880,7 +411916,14 @@
       }
     },
     "The receiver sees the file came from you and hasn't been changed since." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il destinatario vede che il file proviene da te e non è stato modificato da allora."
+          }
+        }
+      }
     },
     "The record of which key each tool uses couldn't be read and was reset. Tools now use their suggested key names." : {
       "comment" : "Keys (credentials) UI.",
@@ -411891,6 +411934,12 @@
             "state" : "translated",
             "value" : "The record of which key each tool uses couldn't be read and was reset. Tools now use their suggested key names."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il registro di quale chiave usa ogni strumento non era leggibile ed è stato reimpostato. Ora gli strumenti usano i nomi di chiave suggeriti."
+          }
         }
       }
     },
@@ -411900,6 +411949,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Einlösedienst ist vorübergehend nicht verfügbar. Versuche es erneut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il servizio di riscatto è temporaneamente non disponibile. Riprova."
           }
         },
         "ko" : {
@@ -411936,6 +411991,12 @@
             "value" : "Der Einlösedienst hat eine ungültige Antwort gesendet. Versuche es erneut."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il servizio di riscatto ha restituito una risposta non valida. Riprova."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -411970,6 +412031,12 @@
             "value" : "The referenced chat session is no longer available."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sessione di chat a cui si fa riferimento non è più disponibile."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -411997,16 +412064,44 @@
       }
     },
     "The registry couldn't verify the request's signature." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il registro non è riuscito a verificare la firma della richiesta."
+          }
+        }
+      }
     },
     "The registry has no such template." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il registro non ha questo template."
+          }
+        }
+      }
     },
     "The registry has no such workflow." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il registro non ha questo workflow."
+          }
+        }
+      }
     },
     "The registry was busy with another request. Try again." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il registro era occupato con un'altra richiesta. Riprova."
+          }
+        }
+      }
     },
     "The reload amount must be between $5 and $500." : {
       "localizations" : {
@@ -412014,6 +412109,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Aufladungsbetrag muss zwischen $5 und $500 liegen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'importo della ricarica deve essere tra 5 $ e 500 $."
           }
         },
         "ko" : {
@@ -412050,6 +412151,12 @@
             "value" : "Die Aufladungsschwelle muss zwischen $1 und $500 liegen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La soglia di ricarica deve essere tra 1 $ e 500 $."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -412082,6 +412189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "der Remote-Agent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l'agente remoto"
           }
         },
         "ja" : {
@@ -412125,6 +412238,12 @@
             "value" : "Die Remote-Verbindung ist ausgefallen, bevor ein Tool-Ergebnis empfangen wurde. Der Ausgang der Tool-Ausführung ist unbekannt."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connessione remota non è riuscita prima di ricevere il risultato di uno strumento. L'esito è sconosciuto."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -412160,6 +412279,12 @@
             "value" : "Der Remote-Stream wurde ohne Tool-Ergebnis beendet. Der Ausgang der Tool-Ausführung ist unbekannt."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo stream remoto è terminato senza il risultato di uno strumento. L'esito è sconosciuto."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -412187,7 +412312,14 @@
       }
     },
     "The reply has no recipient." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta non ha destinatario."
+          }
+        }
+      }
     },
     "The reply rendered empty: no text and no file." : {
       "localizations" : {
@@ -412195,6 +412327,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Die Antwort ist leer: kein Text und keine Datei."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta è risultata vuota: nessun testo e nessun file."
           }
         },
         "ko" : {
@@ -412224,10 +412362,24 @@
       }
     },
     "The reply server answered: %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server di risposta ha risposto: %@"
+          }
+        }
+      }
     },
     "The reply server didn't accept the message: %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server di risposta non ha accettato il messaggio: %@"
+          }
+        }
+      }
     },
     "The reply server only allows sign-in after STARTTLS, which Osaurus doesn't support. Use TLS on port 465." : {
       "localizations" : {
@@ -412236,14 +412388,34 @@
             "state" : "translated",
             "value" : "The reply server only allows sign-in after STARTTLS, which ORBITA doesn't support. Use TLS on port 465."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server di risposta consente l'accesso solo dopo STARTTLS, che ORBITA non supporta. Usa TLS sulla porta 465."
+          }
         }
       }
     },
     "The reply server refused the sign-in: %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server di risposta ha rifiutato l'accesso: %@"
+          }
+        }
+      }
     },
     "The reply server stopped answering." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server di risposta ha smesso di rispondere."
+          }
+        }
+      }
     },
     "The reply stayed in Osaurus because Reply Automatically is off for this automation. Turn it on in the automation's Reply step to post replies back." : {
       "localizations" : {
@@ -412251,6 +412423,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Antwort blieb in ORBITA, weil „Automatisch antworten“ für diese Automatisierung aus ist. Schalte es im Schritt „Antwort“ der Automatisierung ein, um Antworten zurückzusenden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reply stayed in ORBITA because Reply Automatically is off for this automation. Turn it on in the automation's Reply step to post replies back."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta è rimasta in ORBITA perché Rispondi automaticamente è disattivato per questa automazione. Attivalo nel passaggio Risposta dell'automazione per pubblicare le risposte."
           }
         },
         "ko" : {
@@ -412276,12 +412460,6 @@
             "state" : "needs_review",
             "value" : "回覆保留在 ORBITA 中，因為此自動化的“自動回覆”已關閉。在自動化的“回覆”步驟中開啟它即可回發回覆。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The reply stayed in ORBITA because Reply Automatically is off for this automation. Turn it on in the automation's Reply step to post replies back."
-          }
         }
       }
     },
@@ -412291,6 +412469,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Antwort ist in ORBITA geblieben, weil das Senden pausiert ist. Schalte in Kanäle „Agenten dürfen Nachrichten senden“ ein, um Antworten zurückzuschicken."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reply stayed in ORBITA because sending is paused. Turn on Allow Agents to Send Messages in Channels to post replies back."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta è rimasta in ORBITA perché l'invio è in pausa. Attiva Consenti agli agenti di inviare messaggi in Canali per pubblicare le risposte."
           }
         },
         "ko" : {
@@ -412316,12 +412506,6 @@
             "state" : "needs_review",
             "value" : "由於傳送已暫停，回覆留在了 ORBITA 中。在“頻道”中開啟“允許代理傳送訊息”即可將回覆發回。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The reply stayed in ORBITA because sending is paused. Turn on Allow Agents to Send Messages in Channels to post replies back."
-          }
         }
       }
     },
@@ -412331,6 +412515,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Die Antwort war länger, als der Kanal annimmt, und wurde gekürzt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta era più lunga di quanto il canale accetti, quindi è stata troncata."
           }
         },
         "ko" : {
@@ -412367,6 +412557,12 @@
             "value" : "Die Antwort wurde nicht gesendet: %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta non è stata pubblicata: %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -412401,6 +412597,12 @@
             "value" : "Die Anfrage, %1$@ für %2$@ zu verwenden, wurde zurückgezogen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La richiesta di usare %@ per %@ è stata ritirata"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -412433,6 +412635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die angeforderte Aktion wurde nicht abgeschlossen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'azione richiesta non è stata completata."
           }
         },
         "ja" : {
@@ -412475,6 +412683,12 @@
             "value" : "The requested capture capability is not recognized."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La capacità di acquisizione richiesta non è riconosciuta."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -412510,6 +412724,12 @@
             "state" : "translated",
             "value" : "The response body is %1$lld bytes; the limit is %2$lld."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il corpo della risposta è di %1$lld byte; il limite è %2$lld."
+          }
         }
       }
     },
@@ -412520,6 +412740,12 @@
             "state" : "translated",
             "value" : "The response was not HTTP."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta non era HTTP."
+          }
         }
       }
     },
@@ -412529,6 +412755,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Rest dieses Gesprächs"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il resto di questa conversazione"
           }
         },
         "ko" : {
@@ -412567,6 +412799,12 @@
             "value" : "Der Raum bleibt gelistet, aber der Agent kann nicht hinein posten."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La stanza resta elencata, ma l'agente non può pubblicarvi."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -412603,6 +412841,18 @@
             "value" : "The router uses your identity master key as your billing account. Create or restore an identity before adding credits or calling ORBITA models."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The router uses your identity master key as your billing account. Create or restore an identity before adding credits or calling ORBITA models."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il router usa la chiave principale della tua identità come account di fatturazione. Crea o ripristina un'identità prima di aggiungere crediti o chiamare i modelli ORBITA."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -412626,12 +412876,6 @@
             "state" : "translated",
             "value" : "路由器將您的身份主密鑰用作您的計費賬戶。在添加積分或調用ORBITA模型之前，請創建或恢復身份。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The router uses your identity master key as your billing account. Create or restore an identity before adding credits or calling ORBITA models."
-          }
         }
       }
     },
@@ -412641,6 +412885,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Lauf endete, bevor jemand %1$@ für %2$@ beantwortet hat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione è terminata prima che qualcuno rispondesse a %@ per %@"
           }
         },
         "ko" : {
@@ -412676,6 +412926,12 @@
             "state" : "translated",
             "value" : "The run failed"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione non è riuscita"
+          }
         }
       }
     },
@@ -412685,6 +412941,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The run failed."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione non è riuscita."
           }
         }
       }
@@ -412698,6 +412960,12 @@
             "state" : "translated",
             "value" : "The run failed%1$@: %2$@"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione non è riuscita%1$@: %2$@"
+          }
         }
       }
     },
@@ -412710,20 +412978,54 @@
             "state" : "translated",
             "value" : "The run of %@ was lost."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione di %@ è andata persa."
+          }
         }
       }
     },
     "The run on %@ failed at the “%@” step: %@. Fix it." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione del %@ non è riuscita al passaggio “%@”: %@. Correggila."
+          }
+        }
+      }
     },
     "The run on %@ failed at the “%@” step. Fix it." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione del %@ non è riuscita al passaggio “%@”. Correggila."
+          }
+        }
+      }
     },
     "The run on %@ failed: %@. Fix it." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione del %@ non è riuscita: %@. Correggila."
+          }
+        }
+      }
     },
     "The run on %@ failed. Fix it." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione del %@ non è riuscita. Correggila."
+          }
+        }
+      }
     },
     "The run was cancelled." : {
       "localizations" : {
@@ -412731,6 +413033,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The run was cancelled."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione è stata annullata."
           }
         }
       }
@@ -412742,11 +413050,24 @@
             "state" : "translated",
             "value" : "The run was lost"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'esecuzione è andata persa"
+          }
         }
       }
     },
     "The runtime this agent used was deleted, so its chats can't start. Pick another runtime or switch back to built-in." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il runtime usato da questo agente è stato eliminato, quindi le sue chat non possono avviarsi. Scegli un altro runtime o torna a quello integrato."
+          }
+        }
+      }
     },
     "The same seed every run, so changes to the prompt are easy to compare." : {
       "localizations" : {
@@ -412754,6 +413075,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bei jedem Lauf derselbe Seed, damit sich Änderungen am Prompt leicht vergleichen lassen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo stesso seed a ogni esecuzione, così è facile confrontare le modifiche al prompt."
           }
         },
         "ko" : {
@@ -412791,14 +413118,34 @@
             "state" : "translated",
             "value" : "The same step failed %@ runs in a row. The Architect is drafting a fix for you to review."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo stesso passaggio non è riuscito per %@ esecuzioni di fila. L'Architetto sta preparando una correzione da farti revisionare."
+          }
         }
       }
     },
     "The same step failed %lld runs in a row. The Architect is drafting a fix for you to review." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo stesso passaggio non è riuscito per %lld esecuzioni di fila. L'Architetto sta preparando una correzione da farti revisionare."
+          }
+        }
+      }
     },
     "The sample does not match what the workflow returns." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il campione non corrisponde a ciò che restituisce il workflow."
+          }
+        }
+      }
     },
     "The sandbox can't reach the internet." : {
       "localizations" : {
@@ -412806,6 +413153,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Sandbox kann das Internet nicht erreichen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sandbox non può raggiungere internet."
           }
         },
         "ko" : {
@@ -412835,7 +413188,14 @@
       }
     },
     "The sandbox has no network, so packages cannot be downloaded. Allow outbound network in Settings → Sandbox, then install." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sandbox non ha rete, quindi i pacchetti non si possono scaricare. Consenti la rete in uscita in Impostazioni → Sandbox, poi installa."
+          }
+        }
+      }
     },
     "The sandbox image and Containerization runtime are supported on Apple Silicon." : {
       "localizations" : {
@@ -412843,6 +413203,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Das Sandbox-Image und die Containerization-Laufzeit werden auf Apple Silicon unterstützt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'immagine della sandbox e il runtime Containerization sono supportati su Apple Silicon."
           }
         },
         "ko" : {
@@ -412879,6 +413245,12 @@
             "value" : "Die Sandbox ist ausgelastet: Der Beitritt erfordert einen Neustart, und für %@ läuft noch Arbeit. Erneut versuchen, sobald sie abgeschlossen ist."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sandbox è occupata: l'ingresso richiede un riavvio, e c'è ancora lavoro in corso per %@. Riprova quando finisce."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -412911,6 +413283,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Sandbox wird von übrig gebliebenen Prozessen belegt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sandbox è trattenuta da processi residui"
           }
         },
         "ko" : {
@@ -412947,6 +413325,12 @@
             "value" : "Die Sandbox wird von %@ verwendet"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sandbox è usata da %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -412981,6 +413365,12 @@
             "value" : "Die Sandbox wird von einem anderen Prozess verwendet"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sandbox è usata da un altro processo"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -413008,10 +413398,24 @@
       }
     },
     "The sandbox is not working: %@ Fix it in Settings → Sandbox." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sandbox non funziona: %@ Risolvi in Impostazioni → Sandbox."
+          }
+        }
+      }
     },
     "The sandbox only reaches allowed domains. If an install fails, add the package registry (pypi.org, files.pythonhosted.org, registry.npmjs.org) in Settings → Sandbox." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sandbox raggiunge solo i domini consentiti. Se un'installazione non riesce, aggiungi il registro dei pacchetti (pypi.org, files.pythonhosted.org, registry.npmjs.org) in Impostazioni → Sandbox."
+          }
+        }
+      }
     },
     "The sandbox requires macOS 26 or later; this host reports macOS %lld." : {
       "localizations" : {
@@ -413019,6 +413423,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Die Sandbox benötigt macOS 26 oder höher; dieser Host meldet macOS %lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sandbox richiede macOS 26 o successivo; questo host segnala macOS %lld."
           }
         },
         "ko" : {
@@ -413055,6 +413465,12 @@
             "value" : "Die Sandbox startet neu, sobald laufende Befehle abgeschlossen sind."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sandbox si riavvia quando i comandi in esecuzione finiscono."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -413082,7 +413498,14 @@
       }
     },
     "The sandbox this workflow runs in could not start: %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile avviare la sandbox in cui gira questo workflow: %@"
+          }
+        }
+      }
     },
     "The saved copy of this file is damaged and can't be restored." : {
       "localizations" : {
@@ -413090,6 +413513,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die gespeicherte Kopie dieser Datei ist beschädigt und kann nicht wiederhergestellt werden."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia salvata di questo file è danneggiata e non si può ripristinare."
           }
         },
         "ko" : {
@@ -413124,6 +413553,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Der gespeicherte Schluessel wird mit dem anbieterspezifischen Header eingefuegt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiave salvata viene inserita con l'intestazione specifica del provider."
           }
         },
         "ko" : {
@@ -413161,12 +413596,26 @@
             "state" : "translated",
             "value" : "The saved list of keys couldn't be read, so it was rebuilt from the Keychain (%@ hidden values found). Descriptions and visible values are in the backup copy."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere l'elenco salvato delle chiavi, quindi è stato ricostruito dal Portachiavi (trovati %@ valori nascosti). Descrizioni e valori visibili sono nella copia di backup."
+          }
         }
       }
     },
     "The saved list of keys couldn't be read, so it was rebuilt from the Keychain (%lld hidden values found). Descriptions and visible values are in the backup copy." : {
       "comment" : "A warning that a saved list of keys couldn't be read, so it was rebuilt from the Keychain. The argument is the number of hidden values found.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere l'elenco salvato delle chiavi, quindi è stato ricostruito dal Portachiavi (trovati %lld valori nascosti). Descrizioni e valori visibili sono nella copia di backup."
+          }
+        }
+      }
     },
     "The saved list of keys couldn't be read. Unlock your Mac to rebuild it from the Keychain; nothing is changed until then." : {
       "comment" : "Keys (credentials) UI.",
@@ -413177,6 +413626,12 @@
             "state" : "translated",
             "value" : "The saved list of keys couldn't be read. Unlock your Mac to rebuild it from the Keychain; nothing is changed until then."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere l'elenco salvato delle chiavi. Sblocca il Mac per ricostruirlo dal Portachiavi; fino ad allora non viene modificato nulla."
+          }
         }
       }
     },
@@ -413186,6 +413641,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Der Screenshot wurde erfasst, konnte aber nicht geschrieben werden."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo screenshot è stato acquisito ma non è stato possibile scriverlo."
           }
         },
         "ko" : {
@@ -413223,19 +413684,48 @@
             "state" : "translated",
             "value" : "The secret %@ has no value on this Mac. Open Set Up and enter it."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il segreto %@ non ha un valore su questo Mac. Apri Configura e inseriscilo."
+          }
         }
       }
     },
     "The secret %@ is bound to an account outside this workflow. Open Set Up and enter it again." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il segreto %@ è legato a un account esterno a questo workflow. Apri Configura e inseriscilo di nuovo."
+          }
+        }
+      }
     },
     "The selected model is not a video model." : {
       "comment" : "Error message when a video model is selected but the action is not supported.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il modello selezionato non è un modello video."
+          }
+        }
+      }
     },
     "The selected video model does not advertise a duration." : {
       "comment" : "Error message when a video model is selected but does not specify a duration.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il modello video selezionato non indica una durata."
+          }
+        }
+      }
     },
     "The sender is not in the Authorized Senders list. Add them in the channel settings." : {
       "comment" : "Actionable recovery guidance for a machine reason where the sender is not in the Authorized Senders list.",
@@ -413245,6 +413735,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The sender is not in the Authorized Senders list. Add them in the channel settings."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mittente non è nell'elenco dei mittenti autorizzati. Aggiungilo nelle impostazioni del canale."
           }
         },
         "ko" : {
@@ -413281,6 +413777,12 @@
             "value" : "Der Absender schickt das Geheimnis bei jeder Anfrage in einem Header. Einfach aus Zapier, n8n, Kurzbefehlen oder curl."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mittente mette il segreto in un'intestazione di ogni richiesta. Facile da Zapier, n8n, Comandi Rapidi o curl."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -413315,6 +413817,12 @@
             "value" : "Der Absender signiert jede Anfrage mit einem Geheimnis, sodass eine durchgesickerte URL allein nichts startet. GitHub, Stripe und die meisten Webhook-Dienste können das."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mittente firma ogni richiesta con un segreto, quindi un URL trapelato da solo non può avviarla. GitHub, Stripe e la maggior parte dei servizi che inviano webhook possono farlo."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -413342,7 +413850,14 @@
       }
     },
     "The server answered %lld." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server ha risposto %lld."
+          }
+        }
+      }
     },
     "The server closed the connection." : {
       "localizations" : {
@@ -413350,6 +413865,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Der Server hat die Verbindung geschlossen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server ha chiuso la connessione."
           }
         },
         "ko" : {
@@ -413386,6 +413907,12 @@
             "value" : "Der Server hat kein UIDVALIDITY gemeldet."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non ha indicato UIDVALIDITY."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -413418,6 +413945,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Der Server ist noch nicht im Netzwerk freigegeben. Schalte „Im Netzwerk freigeben“ in den Server-Einstellungen ein und komm dann zurück."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non è ancora esposto alla rete. Attiva Esponi in rete nelle impostazioni del Server, poi torna qui."
           }
         },
         "ko" : {
@@ -413454,6 +413987,12 @@
             "value" : "Der Server läuft nicht."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non è in esecuzione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -413487,6 +414026,12 @@
             "state" : "translated",
             "value" : "the server offers no sign-in method ORBITA supports."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il server non offre alcun metodo di accesso supportato da ORBITA."
+          }
         }
       }
     },
@@ -413496,6 +414041,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Der Server erlaubt die Anmeldung nur nach STARTTLS, das ORBITA nicht unterstützt. Verwende TLS auf Port 993."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server only allows sign-in after STARTTLS, which ORBITA doesn't support. Use TLS on port 993."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server consente l'accesso solo dopo STARTTLS, che ORBITA non supporta. Usa TLS sulla porta 993."
           }
         },
         "ko" : {
@@ -413521,12 +414078,6 @@
             "state" : "needs_review",
             "value" : "伺服器只允許在 STARTTLS 之後登入，而 ORBITA 不支援 STARTTLS。請使用連接埠 993 上的 TLS。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The server only allows sign-in after STARTTLS, which ORBITA doesn't support. Use TLS on port 993."
-          }
         }
       }
     },
@@ -413539,6 +414090,12 @@
             "state" : "translated",
             "value" : "The server redirected to %@, which this step may not reach."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server ha reindirizzato a %@, che questo passaggio non può raggiungere."
+          }
         }
       }
     },
@@ -413548,6 +414105,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Der Server hat die Anmeldung abgelehnt: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server ha rifiutato l'accesso: %@"
           }
         },
         "ko" : {
@@ -413584,6 +414147,18 @@
             "value" : "Der Server hat etwas gesendet, das ORBITA nicht lesen konnte."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server sent something ORBITA couldn't read."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server ha inviato qualcosa che ORBITA non è riuscito a leggere."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -413607,12 +414182,6 @@
             "state" : "needs_review",
             "value" : "伺服器傳送了 ORBITA 無法讀取的內容。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The server sent something ORBITA couldn't read."
-          }
         }
       }
     },
@@ -413629,6 +414198,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "the service"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il servizio"
           }
         },
         "ko" : {
@@ -413658,11 +414233,26 @@
       }
     },
     "The service is failing or busy. Retry, or add a retry policy." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il servizio non funziona o è occupato. Riprova, o aggiungi un criterio di ripetizione."
+          }
+        }
+      }
     },
     "The service refused the credentials. Check the step's secret or connection in Set Up." : {
       "comment" : "Error message when the service refuses the credentials.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il servizio ha rifiutato le credenziali. Controlla il segreto o la connessione del passaggio in Configura."
+          }
+        }
+      }
     },
     "The service refused the sign-in: %@" : {
       "comment" : "Auto-extracted format-string key (Apple String.LocalizationValue canonical form).",
@@ -413673,11 +414263,24 @@
             "state" : "translated",
             "value" : "The service refused the sign-in: %@"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il servizio ha rifiutato l'accesso: %@"
+          }
         }
       }
     },
     "The services your workflows sign in to. Sign in again here when one expires." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I servizi a cui accedono i tuoi workflow. Accedi di nuovo qui quando uno scade."
+          }
+        }
+      }
     },
     "The session %@ uses" : {
       "comment" : "Vault sign-in sessions and Run as",
@@ -413688,6 +414291,12 @@
             "state" : "translated",
             "value" : "The session %@ uses"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sessione %@ usa"
+          }
         }
       }
     },
@@ -413697,6 +414306,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Das SetupComplete-Flag ist falsch, daher müssen Tool- und Agent-Start immer noch bereitgestellt werden."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il flag setupComplete è false, quindi l'avvio di strumenti e agenti richiede ancora il provisioning."
           }
         },
         "ko" : {
@@ -413731,6 +414346,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Adresse des geteilten Agenten ist ungültig."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'indirizzo dell'agente condiviso non è valido."
           }
         },
         "ko" : {
@@ -413768,6 +414389,12 @@
             "state" : "translated",
             "value" : "The sign-in could not finish: %@"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile completare l'accesso: %@"
+          }
         }
       }
     },
@@ -413777,6 +414404,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Die Anmeldung ist abgelaufen und kann nicht erneuert werden. Melde dich erneut an."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'accesso è scaduto e non si può rinnovare. Accedi di nuovo."
           }
         },
         "ko" : {
@@ -413814,6 +414447,12 @@
             "state" : "translated",
             "value" : "The sign-in for \"%@\" has expired. Open Set Up and sign in again."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'accesso per \"%@\" è scaduto. Apri Configura e accedi di nuovo."
+          }
         }
       }
     },
@@ -413826,6 +414465,12 @@
             "state" : "translated",
             "value" : "The sign-in for \"%@\" has expired. Sign in again or choose another connection."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'accesso per \"%@\" è scaduto. Accedi di nuovo o scegli un'altra connessione."
+          }
         }
       }
     },
@@ -413835,6 +414480,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Der Signaturschlüssel für \"%@\" hat sich geändert. Deinstallieren Sie das Plugin und installieren Sie es neu, um den neuen Schlüssel zu akzeptieren."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiave di firma per \"%@\" è cambiata. Disinstalla il plugin e reinstallalo per accettare la nuova chiave."
           }
         },
         "ko" : {
@@ -413873,6 +414524,12 @@
             "value" : "The signing secret only verifies Slack HTTP (Events API) requests. Native Slack receive uses Socket Mode and never needs it; keep it only for future webhook compatibility."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il signing secret verifica solo le richieste HTTP di Slack (Events API). La ricezione Slack nativa usa Socket Mode e non ne ha mai bisogno; conservalo solo per una futura compatibilità con i webhook."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -413900,7 +414557,14 @@
       }
     },
     "The site's feed address, like https://example.com/feed" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'indirizzo del feed del sito, come https://example.com/feed"
+          }
+        }
+      }
     },
     "The source image does not exist: %@" : {
       "localizations" : {
@@ -413908,6 +414572,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Quellbild existiert nicht: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'immagine di origine non esiste: %@"
           }
         },
         "ko" : {
@@ -413944,6 +414614,12 @@
             "value" : "Das Quellbild liegt außerhalb der Ordner dieses Laufs: %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'immagine di origine è fuori dalle cartelle di questa esecuzione: %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -413976,6 +414652,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Die Quelle hat ein Problem gemeldet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fonte ha segnalato un problema"
           }
         },
         "ja" : {
@@ -414018,11 +414700,25 @@
             "state" : "translated",
             "value" : "The speech model stopped ORBITA while it was loading last time, so it is no longer loaded automatically. Use the microphone button to load it again."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il modello vocale ha bloccato ORBITA durante il caricamento l'ultima volta, quindi non viene più caricato automaticamente. Usa il pulsante del microfono per caricarlo di nuovo."
+          }
         }
       }
     },
     "The SSD cache reached its %@ limit. Removing older cached data to make room can make replies slower to start. Clearing frees cache space, but the next reply may need to rebuild it." : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cache su SSD ha raggiunto il limite di %@. Rimuovere i dati in cache più vecchi per fare spazio può rendere più lento l'avvio delle risposte. Svuotarla libera spazio, ma la prossima risposta potrebbe doverla ricostruire."
+          }
+        }
+      }
     },
     "The stdio provider is missing a command." : {
       "localizations" : {
@@ -414030,6 +414726,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The stdio provider is missing a command."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al provider stdio manca un comando."
           }
         },
         "ko" : {
@@ -414065,6 +414767,12 @@
             "state" : "new",
             "value" : "The step “%1$@” wants to read %2$@, which is outside the folders this workflow may use. Allowing it lets the workflow read files in %3$@. It can't save or change anything there."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il passaggio “%1$@” vuole leggere %2$@, che è fuori dalle cartelle che questo workflow può usare. Consentirlo permette al workflow di leggere i file in %3$@. Non può salvare né modificare nulla lì."
+          }
         }
       }
     },
@@ -414074,6 +414782,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "The step “%1$@” wants to replace %2$@, which is already in %3$@. Allowing it lets this run replace existing files in that folder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il passaggio “%1$@” vuole sostituire %2$@, che è già in %3$@. Consentirlo permette a questa esecuzione di sostituire i file esistenti in quella cartella."
           }
         }
       }
@@ -414085,14 +414799,34 @@
             "state" : "new",
             "value" : "The step “%1$@” wants to save %2$@, which is outside the places this workflow saves to. Allowing it lets the workflow read and save files in %3$@."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il passaggio “%1$@” vuole salvare %2$@, che è fuori dai posti in cui salva questo workflow. Consentirlo permette al workflow di leggere e salvare file in %3$@."
+          }
         }
       }
     },
     "The step ran out of time. Raise its timeout or give it less to do; a first run may also be loading a model." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il passaggio ha esaurito il tempo. Aumenta il suo timeout o dagli meno lavoro; una prima esecuzione potrebbe anche stare caricando un modello."
+          }
+        }
+      }
     },
     "The step ran out of time. Raise its timeout or give it less to do." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il passaggio ha esaurito il tempo. Aumenta il suo timeout o dagli meno lavoro."
+          }
+        }
+      }
     },
     "The storage encryption key is unavailable on this Mac (Keychain reset, app re-sign, or migration without iCloud Keychain). Your encrypted memory can't be unlocked with the current key." : {
       "comment" : "Detailed explanation of why the memory database can't be unlocked.",
@@ -414102,6 +414836,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Der Speicherverschlüsselungsschlüssel ist auf diesem Mac nicht verfügbar (Schlüsselbund zurücksetzen, App neu signieren oder Migration ohne iCloud-Schlüsselbund). Ihre verschlüsselte Speicher kann mit dem aktuellen Schlüssel nicht entsperrt werden."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiave di cifratura dell'archiviazione non è disponibile su questo Mac (Portachiavi reimpostato, app rifirmata o migrazione senza Portachiavi iCloud). La tua memoria cifrata non si può sbloccare con la chiave attuale."
           }
         },
         "ko" : {
@@ -414138,6 +414878,12 @@
             "value" : "Der Speicherschlüssel kann nicht aus deinem Schlüsselbund gelesen werden, daher sind verschlüsselte Speicher sowie die darauf aufbauenden Such-, Gedächtnis- und Werkzeugindizes nicht verfügbar. Entsperre oder stelle den Schlüsselbundeintrag wieder her und starte ORBITA neu."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiave di archiviazione non si può leggere dal Portachiavi, quindi gli archivi cifrati e gli indici di ricerca, memoria e strumenti costruiti su di essi non sono disponibili. Sblocca o ripristina l'elemento del Portachiavi e riavvia ORBITA."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -414165,10 +414911,24 @@
       }
     },
     "The store can't save images right now." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo store non può salvare immagini in questo momento."
+          }
+        }
+      }
     },
     "The store couldn't accept these example runs." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo store non ha potuto accettare queste esecuzioni di esempio."
+          }
+        }
+      }
     },
     "The store couldn't confirm your workspace membership. Try again." : {
       "extractionState" : "manual",
@@ -414183,6 +414943,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The store couldn't confirm your workspace membership. Try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo store non ha potuto confermare la tua appartenenza allo spazio di lavoro. Riprova."
           }
         },
         "ko" : {
@@ -414226,6 +414992,12 @@
             "value" : "The store doesn't accept some of these settings yet. Try again after the store updates."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo store non accetta ancora alcune di queste impostazioni. Riprova dopo l'aggiornamento dello store."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -414265,6 +415037,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The store doesn't accept this workflow's newer steps yet. Try again after the store updates."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo store non accetta ancora i passaggi più recenti di questo workflow. Riprova dopo l'aggiornamento dello store."
           }
         },
         "ko" : {
@@ -414308,6 +415086,12 @@
             "value" : "The store doesn't support workspace sharing yet. Try again after the store updates."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo store non supporta ancora la condivisione negli spazi di lavoro. Riprova dopo l'aggiornamento dello store."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -414343,6 +415127,12 @@
             "value" : "The store failed to open for an unrecognized reason. Retry, or Reset if it persists."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'archivio non si è aperto per un motivo non riconosciuto. Riprova, o Reimposta se persiste."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -414370,7 +415160,14 @@
       }
     },
     "The store registry answered HTTP %lld." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il registro dello store ha risposto HTTP %lld."
+          }
+        }
+      }
     },
     "The store registry returned a response Osaurus couldn't read." : {
       "localizations" : {
@@ -414378,6 +415175,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The store registry returned a response ORBITA couldn't read."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il registro dello store ha restituito una risposta che ORBITA non è riuscito a leggere."
           }
         }
       }
@@ -414388,6 +415191,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Stream hat mit HTTP %lld geantwortet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo stream ha risposto HTTP %lld."
           }
         },
         "ko" : {
@@ -414431,6 +415240,12 @@
             "value" : "The task for “%@” rendered empty."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il compito per “%@” è risultato vuoto."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -414465,6 +415280,12 @@
             "value" : "Der Tool-Aufruf des Teammitglieds wird abgelehnt, wenn du bis dahin nicht geantwortet hast."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiamata allo strumento del compagno viene rifiutata se non hai risposto entro quel momento."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -414492,22 +415313,64 @@
       }
     },
     "The template prefers %@, which is not installed here. Create will use your default model unless you pick one." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il template preferisce %@, che qui non è installato. Crea userà il tuo modello predefinito a meno che tu non ne scelga uno."
+          }
+        }
+      }
     },
     "The template says it connects to %@. Setup fills that in; you add your own sign-in." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il template dice di collegarsi a %@. La configurazione lo compila; tu aggiungi il tuo accesso."
+          }
+        }
+      }
     },
     "The template says it runs %@ on this Mac. Setup fills that in; you add your own keys." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il template dice di eseguire %@ su questo Mac. La configurazione lo compila; tu aggiungi le tue chiavi."
+          }
+        }
+      }
     },
     "The template's agent is invalid:" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'agente del template non è valido:"
+          }
+        }
+      }
     },
     "The template's signature does not match its content. The file was changed after it was signed, so it was not imported." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La firma del template non corrisponde al suo contenuto. Il file è stato modificato dopo la firma, quindi non è stato importato."
+          }
+        }
+      }
     },
     "The template's workflow is invalid:" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il workflow del template non è valido:"
+          }
+        }
+      }
     },
     "The Test button launches the subprocess, runs initialize/listTools, and tears it down." : {
       "localizations" : {
@@ -414515,6 +415378,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Die Schaltflaeche Test startet den Teilprozess, fuehrt initialize/listTools aus und beendet ihn."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il pulsante Prova avvia il sottoprocesso, esegue initialize/listTools e lo chiude."
           }
         },
         "ko" : {
@@ -414544,10 +415413,24 @@
       }
     },
     "the theme" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il tema"
+          }
+        }
+      }
     },
     "The theme isn't valid. %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tema non è valido. %@"
+          }
+        }
+      }
     },
     "The token or secret header is stored outside plain provider config." : {
       "localizations" : {
@@ -414555,6 +415438,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Das Token oder der geheime Header wird ausserhalb der einfachen Anbieterkonfiguration gespeichert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'intestazione del token o del segreto è salvata fuori dalla configurazione semplice del provider."
           }
         },
         "ko" : {
@@ -414584,7 +415473,14 @@
       }
     },
     "The tool %@ is not available on this Mac." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo strumento %@ non è disponibile su questo Mac."
+          }
+        }
+      }
     },
     "The tool call was cancelled." : {
       "localizations" : {
@@ -414592,6 +415488,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Der Werkzeugaufruf wurde abgebrochen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiamata allo strumento è stata annullata."
           }
         },
         "ko" : {
@@ -414621,7 +415523,14 @@
       }
     },
     "the top level" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il livello principale"
+          }
+        }
+      }
     },
     "The trade-off is reliability: if the Keychain key is lost (Keychain wipe, app re-sign, or Mac migration without iCloud Keychain), encrypted data can't be opened. Plaintext data is never at that risk." : {
       "extractionState" : "manual",
@@ -414630,6 +415539,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The trade-off is reliability: if the Keychain key is lost (Keychain wipe, app re-sign, or Mac migration without iCloud Keychain), encrypted data can't be opened. Plaintext data is never at that risk."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il compromesso è l'affidabilità: se la chiave del Portachiavi va persa (Portachiavi cancellato, app rifirmata o migrazione del Mac senza Portachiavi iCloud), i dati cifrati non si possono aprire. I dati in chiaro non corrono mai questo rischio."
           }
         },
         "ko" : {
@@ -414668,6 +415583,12 @@
             "value" : "Die unlesbare Datenbank wird nach ~/.osaurus/quarantine/ verschoben (nie gelöscht) und ein neuer, leerer Speicherspeicher wird erstellt, damit Speicher und Suche wieder funktionieren. Destillierte Fakten und Episoden in der alten Datei bleiben in Quarantäne - exportieren Sie zuerst ein Klartext-Backup, wenn Sie den Schlüssel wiederherstellen können."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il database illeggibile viene spostato in ~/.orbita/quarantine/ (mai eliminato) e viene creato un nuovo archivio di memoria vuoto, così memoria e ricerca tornano a funzionare. I fatti distillati e gli episodi del vecchio file restano in quarantena: esporta prima un backup in chiaro se potresti recuperare la chiave."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -414702,6 +415623,12 @@
             "value" : "Die URL hat mit %@ geantwortet, nicht mit text/event-stream."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'URL ha risposto %@, non text/event-stream."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -414734,6 +415661,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die URL hat keinen RSS-, Atom- oder JSON-Feed geliefert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'URL non ha restituito un feed RSS, Atom o JSON."
           }
         },
         "ko" : {
