@@ -484016,6 +484016,18 @@
             "value" : "Es ist noch aus. Aktiviere ORBITA in den Systemeinstellungen und prüfe dann erneut."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is still off. Turn on ORBITA in System Settings, then check again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È ancora disattivato. Attiva ORBITA in Impostazioni di Sistema, poi controlla di nuovo."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484033,12 +484045,6 @@
             "state" : "translated",
             "value" : "仍未开启。请在“系统设置”中开启 ORBITA，然后再检查一次。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It is still off. Turn on ORBITA in System Settings, then check again."
-          }
         }
       }
     },
@@ -484048,6 +484054,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Für die Ausführung braucht es Zugriff auf %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per funzionare ha bisogno di accedere a %@."
           }
         },
         "ko" : {
@@ -484078,6 +484090,18 @@
             "value" : "ORBITA wollte „%1$@“ ausführen, aber macOS hat noch keinen Zugriff auf %2$@ erlaubt."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA tried to run “%@”, but macOS has not given it access to %@ yet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ha provato a eseguire “%@”, ma macOS non gli ha ancora dato accesso a %@."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484094,12 +484118,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 尝试运行“%1$@”，但 macOS 尚未授予其访问 %2$@ 的权限。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA tried to run “%@”, but macOS has not given it access to %@ yet."
           }
         }
       }
@@ -484146,6 +484164,18 @@
             "value" : "Aktiviere ORBITA unter Systemeinstellungen → Datenschutz & Sicherheit und komm dann zurück. Es läuft, sobald der Zugriff erlaubt ist."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on ORBITA in System Settings → Privacy & Security, then come back. It runs once access is on."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva ORBITA in Impostazioni di Sistema → Privacy e sicurezza, poi torna qui. Funziona appena l'accesso è attivo."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484163,12 +484193,6 @@
             "state" : "translated",
             "value" : "请在“系统设置”→“隐私与安全性”中开启 ORBITA，然后返回。开启访问权限后即会运行。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn on ORBITA in System Settings → Privacy & Security, then come back. It runs once access is on."
-          }
         }
       }
     },
@@ -484178,6 +484202,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ werden geöffnet, damit macOS fragen kann."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ aperto così macOS può chiedere."
           }
         },
         "ko" : {
@@ -484208,6 +484238,12 @@
             "value" : "%@ wird geöffnet, damit macOS fragen kann."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ si apre così macOS può chiedere."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484234,6 +484270,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ braucht %2$@. „Ausführen“ fragt danach, bevor der Lauf startet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha bisogno di %@. Esegui lo chiede prima che l'esecuzione inizi."
           }
         },
         "ko" : {
@@ -484264,6 +484306,12 @@
             "value" : "%@ braucht Zugriff"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha bisogno di accesso"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484292,6 +484340,12 @@
             "value" : "%1$@ nutzt %2$@. macOS fragt nacheinander nach jedem, dann läuft es."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ usa %@. macOS chiede per ciascuno, uno alla volta, poi viene eseguito."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484318,6 +484372,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ unterstützt keine Remote-Bildbearbeitung."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non supporta la modifica di immagini remota."
           }
         },
         "ko" : {
@@ -484354,6 +484414,12 @@
             "value" : "%@ unterstützt kein Remote-Bild-Upscaling."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non supporta l'upscaling di immagini remoto."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484386,6 +484452,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Höhere Auflösungen dauern länger und kosten mehr. Automatisch lässt das Modell wählen (Standard: 1K; 2K für geschichtetes SVG)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le risoluzioni più alte richiedono più tempo e costano di più. Automatico lascia scegliere al modello (1K predefinito; 2K per SVG a livelli)."
           }
         },
         "ko" : {
@@ -484422,6 +484494,12 @@
             "value" : "Mehr Denken verbessert dichten Text, Layoutgenauigkeit und Ebenentrennung."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un ragionamento più alto migliora testo denso, precisione del layout e separazione dei livelli."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484454,6 +484532,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geschichtetes SVG"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVG a livelli"
           }
         },
         "ko" : {
@@ -484490,6 +484574,12 @@
             "value" : "Deckend"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opaco"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484522,6 +484612,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remote-Bildbearbeitung wird vom ausgewählten Modell nicht unterstützt. Entferne das Quellbild."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La modifica di immagini remota non è supportata dal modello selezionato. Rimuovi l'immagine di origine."
           }
         },
         "ko" : {
@@ -484558,6 +484654,12 @@
             "value" : "Zielauflösung der Ausgabe (oder leer lassen, um Skalierung 2× → 2K, 4× → 4K zuzuordnen)."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risoluzione di output desiderata (o lascia vuoto per associare Scala 2× → 2K, 4× → 4K)."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484590,6 +484692,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das ausgewählte Modell unterstützt höchstens %d Quellbilder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il modello selezionato supporta al massimo %d immagini di origine."
           }
         },
         "ko" : {
@@ -484626,6 +484734,12 @@
             "value" : "Transparent"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trasparente"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484658,6 +484772,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transparent fordert ein 4-Kanal-RGBA-PNG mit Freistellung an. Wird bei geschichtetem SVG ignoriert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trasparente richiede un ritaglio PNG RGBA a 4 canali. Ignorato per SVG a livelli."
           }
         },
         "ko" : {
@@ -484694,6 +484814,12 @@
             "value" : "Upscale verbessert ein angehängtes Bild auf 2K/4K/8K. Geschichtetes SVG liefert eine bearbeitbare SVG-Datei und eine PNG-Vorschau."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'upscaling migliora un'immagine allegata a 2K/4K/8K. SVG a livelli restituisce un file SVG modificabile e un'anteprima PNG."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484726,6 +484852,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bild wird hochskaliert…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upscaling dell'immagine…"
           }
         },
         "ko" : {
@@ -484762,6 +484894,12 @@
             "value" : "Hintergrund %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sfondo %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484794,6 +484932,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aufgabe %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "attività %@"
           }
         },
         "ko" : {
@@ -484830,6 +484974,12 @@
             "value" : "Denken %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ragionamento %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -484862,6 +485012,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Make default for %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta come predefinito per %@"
           }
         },
         "ko" : {
@@ -484898,6 +485054,12 @@
             "value" : "New %@ chats start with %@."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nuove chat con %@ partono con %@."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -484930,6 +485092,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Chats on %@ start with %@ unless their agent sets its own reasoning."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chat su %@ partono con %@ a meno che il loro agente non imposti un proprio ragionamento."
           }
         },
         "ko" : {
@@ -484966,6 +485134,12 @@
             "value" : "**%@** in this chat only"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**%@** solo in questa chat"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -484998,6 +485172,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Using your default for this model: **%@**"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uso il tuo predefinito per questo modello: **%@**"
           }
         },
         "ko" : {
@@ -485034,6 +485214,12 @@
             "value" : "Restore built-in (%@)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina integrato (%@)"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -485066,6 +485252,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Restore built-in"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina integrato"
           }
         },
         "ko" : {
@@ -485102,6 +485294,12 @@
             "value" : "Go back to the model's own reasoning default for every chat and agent that inherits it."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna al ragionamento predefinito del modello per ogni chat e agente che lo eredita."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -485134,6 +485332,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Inherit uses the model's built-in default. To change it for every agent, save a chat's choice as the default from the chat model picker."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eredita usa il predefinito integrato del modello. Per cambiarlo per ogni agente, salva la scelta di una chat come predefinita dal selettore del modello della chat."
           }
         },
         "ko" : {
@@ -485170,6 +485374,12 @@
             "value" : "Inherit uses this model's saved default: %@. Change it from the chat model picker."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eredita usa il predefinito salvato di questo modello: %@. Cambialo dal selettore del modello della chat."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -485202,6 +485412,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Thinking Off"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ragionamento disattivato"
           }
         },
         "ko" : {
@@ -485238,6 +485454,12 @@
             "value" : "Thinking On"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ragionamento attivo"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -485270,6 +485492,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%@ doesn't offer %@, so this agent now uses the model's default."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non offre %@, quindi questo agente ora usa il predefinito del modello."
           }
         },
         "ja" : {
@@ -485310,6 +485538,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Reasoning reset for %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ragionamento reimpostato per %@"
           }
         },
         "ja" : {
