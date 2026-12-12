@@ -1532,6 +1532,12 @@
             "state" : "translated",
             "value" : "已儲存到記憶"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvato in memoria"
+          }
         }
       }
     },
@@ -1565,6 +1571,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在儲存到記憶"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvataggio in memoria"
           }
         }
       }
@@ -51939,6 +51951,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "某個工具"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uno strumento"
           }
         }
       }
@@ -164544,6 +164562,12 @@
             "state" : "translated",
             "value" : "幫助"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aiuto"
+          }
         }
       }
     },
@@ -173632,6 +173656,12 @@
             "state" : "translated",
             "value" : "正在將數據導入數據庫"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importazione di dati nel database"
+          }
         }
       }
     },
@@ -176153,6 +176183,12 @@
             "state" : "translated",
             "value" : "正在插入數據庫"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserimento nel database"
+          }
         }
       }
     },
@@ -177705,6 +177741,12 @@
             "state" : "needs_review",
             "value" : "安裝 Node 軟體包"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa pacchetti Node"
+          }
         }
       }
     },
@@ -177787,6 +177829,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在沙盒中安裝軟體包"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa pacchetti nella sandbox"
           }
         }
       }
@@ -177930,6 +177978,12 @@
             "state" : "needs_review",
             "value" : "安裝 Python 軟體包"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa pacchetti Python"
+          }
         }
       }
     },
@@ -177969,6 +178023,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "安裝系統軟體包"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa pacchetti di sistema"
           }
         }
       }
@@ -178506,6 +178566,12 @@
             "state" : "translated",
             "value" : "已在沙盒中安裝依賴項"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dipendenze installate nella sandbox"
+          }
         }
       }
     },
@@ -178858,6 +178924,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在沙盒中安裝依賴項"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installazione delle dipendenze nella sandbox"
           }
         }
       }
@@ -188902,6 +188974,12 @@
             "state" : "translated",
             "value" : "已列出數據庫視圖"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha elencato le viste del database"
+          }
         }
       }
     },
@@ -188919,7 +188997,14 @@
       }
     },
     "Listed workflows" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha elencato i workflow"
+          }
+        }
+      }
     },
     "Listening" : {
       "localizations" : {
@@ -189103,6 +189188,12 @@
             "state" : "translated",
             "value" : "正在列出數據庫視圖"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta elencando le viste del database"
+          }
         }
       }
     },
@@ -189122,7 +189213,14 @@
       }
     },
     "Listing workflows" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta elencando i workflow"
+          }
+        }
+      }
     },
     "Lists %@" : {
 
@@ -190370,6 +190468,12 @@
             "state" : "translated",
             "value" : "已加載能力"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha caricato le capacità"
+          }
         }
       }
     },
@@ -190927,6 +191031,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在加載能力"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta caricando le capacità"
           }
         }
       }
@@ -193088,10 +193198,24 @@
       }
     },
     "Looked at how it ran" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha guardato come è andata l'esecuzione"
+          }
+        }
+      }
     },
     "Looked for what it can use" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha cercato cosa può usare"
+          }
+        }
+      }
     },
     "Looking" : {
       "extractionState" : "manual",
@@ -193129,7 +193253,14 @@
       }
     },
     "Looking at how it ran" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta guardando come è andata l'esecuzione"
+          }
+        }
+      }
     },
     "Looking at what it needs…" : {
       "comment" : "A description of what is happening while the",
@@ -193139,7 +193270,14 @@
 
     },
     "Looking for what it can use" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta cercando cosa può usare"
+          }
+        }
+      }
     },
     "Loopback traffic never leaves this Mac. Encryption is optional; binding a local agent in Who answers? adds it." : {
       "localizations" : {
@@ -195181,6 +195319,12 @@
             "state" : "needs_review",
             "value" : "管理沙盒中的程序"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci un processo nella sandbox"
+          }
         }
       }
     },
@@ -195825,6 +195969,12 @@
             "state" : "translated",
             "value" : "已在沙盒中管理進程"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha gestito un processo nella sandbox"
+          }
         }
       }
     },
@@ -195979,6 +196129,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在沙盒中管理進程"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta gestendo un processo nella sandbox"
           }
         }
       }
@@ -202381,6 +202537,12 @@
             "state" : "needs_review",
             "value" : "遷移資料庫"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migra il database"
+          }
         }
       }
     },
@@ -202421,6 +202583,12 @@
             "state" : "translated",
             "value" : "已遷移數據庫"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha migrato il database"
+          }
         }
       }
     },
@@ -202460,6 +202628,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在遷移數據庫"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta migrando il database"
           }
         }
       }
@@ -211946,6 +212120,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新回覆"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova risposta"
           }
         }
       }
@@ -250972,7 +251152,15 @@
     },
     "Planned configuration changes" : {
       "comment" : "Action-aware label for `osaurus_config` when planning configuration changes.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha pianificato modifiche alla configurazione"
+          }
+        }
+      }
     },
     "Planned Controls" : {
       "extractionState" : "manual",
@@ -251079,7 +251267,15 @@
     },
     "Planning configuration changes" : {
       "comment" : "Action-aware label for `osaurus_config` when planning configuration changes.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta pianificando modifiche alla configurazione"
+          }
+        }
+      }
     },
     "Planning the steps…" : {
       "comment" : "\"Planning the steps\" is the text that appears in the \"live line\" when the user is in the \"building\" phase of the Architect.",
@@ -253982,6 +254178,12 @@
             "state" : "needs_review",
             "value" : "已準備沙盒"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sandbox preparata"
+          }
         }
       }
     },
@@ -254115,6 +254317,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "正在準備沙盒"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione della sandbox"
           }
         }
       }
@@ -254276,6 +254484,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在準備工具調用 (%@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione della chiamata allo strumento (%@)"
           }
         }
       }
@@ -267556,6 +267770,12 @@
             "state" : "translated",
             "value" : "已查詢數據庫"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha interrogato il database"
+          }
         }
       }
     },
@@ -267741,6 +267961,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在查詢數據庫"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta interrogando il database"
           }
         }
       }
@@ -268929,7 +269155,14 @@
       }
     },
     "Ran %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha eseguito %@"
+          }
+        }
+      }
     },
     "Ran %@ (run %@)." : {
       "comment" : "Auto-extracted format-string key (Apple String.LocalizationValue canonical form).",
@@ -268983,6 +269216,12 @@
             "state" : "translated",
             "value" : "已運行命令"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha eseguito un comando"
+          }
         }
       }
     },
@@ -269022,6 +269261,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在沙盒中運行命令"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha eseguito un comando nella sandbox"
           }
         }
       }
@@ -269063,6 +269308,12 @@
             "state" : "translated",
             "value" : "已運行數據庫命令"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha eseguito un comando sul database"
+          }
         }
       }
     },
@@ -269103,11 +269354,24 @@
             "state" : "translated",
             "value" : "已運行數據庫視圖"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha eseguito una vista del database"
+          }
         }
       }
     },
     "Ran a workflow" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha eseguito un workflow"
+          }
+        }
+      }
     },
     "Ran For" : {
       "extractionState" : "manual",
@@ -270374,6 +270638,12 @@
             "state" : "translated",
             "value" : "已讀取文件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha letto un file"
+          }
         }
       }
     },
@@ -270413,6 +270683,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在沙盒中讀取文件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha letto un file nella sandbox"
           }
         }
       }
@@ -270930,12 +271206,26 @@
             "state" : "translated",
             "value" : "已讀取提交歷史"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha letto la cronologia dei commit"
+          }
         }
       }
     },
     "Read config templates" : {
       "comment" : "Action-aware label for reading config templates.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha letto i modelli di configurazione"
+          }
+        }
+      }
     },
     "Read every reply aloud automatically after streaming completes. For on-request only, use the Speak Tool feature instead." : {
       "comment" : "A description of the auto-speak feature, emphasizing its purpose and the alternative on-request feature.",
@@ -271286,7 +271576,15 @@
     },
     "Read the config schema" : {
       "comment" : "Text describing the action of reading the configuration schema.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha letto lo schema di configurazione"
+          }
+        }
+      }
     },
     "Read the database schema" : {
       "localizations" : {
@@ -271324,6 +271622,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已讀取數據庫架構"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha letto lo schema del database"
           }
         }
       }
@@ -271681,6 +271985,12 @@
             "state" : "translated",
             "value" : "正在讀取文件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta leggendo un file"
+          }
         }
       }
     },
@@ -271720,6 +272030,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在沙盒中讀取文件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta leggendo un file nella sandbox"
           }
         }
       }
@@ -271832,12 +272148,26 @@
             "state" : "translated",
             "value" : "正在讀取提交歷史"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta leggendo la cronologia dei commit"
+          }
         }
       }
     },
     "Reading config templates" : {
       "comment" : "Action-aware label for reading config templates.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta leggendo i modelli di configurazione"
+          }
+        }
+      }
     },
     "Reading files…" : {
       "localizations" : {
@@ -271911,7 +272241,15 @@
     },
     "Reading the config schema" : {
       "comment" : "Action-aware label for reading the config schema.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta leggendo lo schema di configurazione"
+          }
+        }
+      }
     },
     "Reading the database schema" : {
       "localizations" : {
@@ -271949,6 +272287,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在讀取數據庫架構"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta leggendo lo schema del database"
           }
         }
       }
@@ -272405,7 +272749,14 @@
       }
     },
     "Ready to add" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronto da aggiungere"
+          }
+        }
+      }
     },
     "Ready to chat now" : {
       "comment" : "Polished pending-local-setup status copy.",
@@ -274910,6 +275261,12 @@
             "state" : "needs_review",
             "value" : "遮蓋個人資訊"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oscura le informazioni personali"
+          }
         }
       }
     },
@@ -275061,6 +275418,12 @@
             "state" : "needs_review",
             "value" : "已隱去個人資訊"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha oscurato le informazioni personali"
+          }
         }
       }
     },
@@ -275100,6 +275463,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "正在隱去個人資訊"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta oscurando le informazioni personali"
           }
         }
       }
@@ -276304,6 +276673,12 @@
             "state" : "needs_review",
             "value" : "在沙盒中註冊外掛"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra un plugin nella sandbox"
+          }
         }
       }
     },
@@ -276488,6 +276863,12 @@
             "state" : "translated",
             "value" : "已在沙盒中註冊插件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha registrato un plugin nella sandbox"
+          }
         }
       }
     },
@@ -276561,6 +276942,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在沙盒中註冊插件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta registrando un plugin nella sandbox"
           }
         }
       }
@@ -278443,6 +278830,12 @@
             "state" : "needs_review",
             "value" : "移除資料庫檢視"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi una vista del database"
+          }
         }
       }
     },
@@ -280212,6 +280605,12 @@
             "state" : "translated",
             "value" : "已移除數據庫視圖"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha rimosso una vista del database"
+          }
         }
       }
     },
@@ -280482,6 +280881,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在移除數據庫視圖"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta rimuovendo una vista del database"
           }
         }
       }
@@ -281119,6 +281524,12 @@
             "state" : "translated",
             "value" : "已渲染圖表"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha creato un grafico"
+          }
         }
       }
     },
@@ -281158,6 +281569,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在渲染圖表"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta creando un grafico"
           }
         }
       }
@@ -288042,6 +288459,12 @@
             "state" : "needs_review",
             "value" : "恢復資料庫"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina il database"
+          }
         }
       }
     },
@@ -288309,6 +288732,12 @@
             "state" : "translated",
             "value" : "已恢復數據庫"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha ripristinato il database"
+          }
         }
       }
     },
@@ -288546,6 +288975,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在恢復數據庫"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta ripristinando il database"
           }
         }
       }
@@ -293805,6 +294240,12 @@
             "state" : "needs_review",
             "value" : "執行資料庫命令"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui un comando sul database"
+          }
         }
       }
     },
@@ -293962,6 +294403,12 @@
             "state" : "needs_review",
             "value" : "執行 Node 指令碼"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui uno script Node"
+          }
         }
       }
     },
@@ -294002,6 +294449,12 @@
             "state" : "needs_review",
             "value" : "執行 Python 指令碼"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui uno script Python"
+          }
         }
       }
     },
@@ -294041,6 +294494,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "執行 Shell 命令"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui un comando di shell"
           }
         }
       }
@@ -295275,6 +295734,12 @@
             "state" : "needs_review",
             "value" : "執行 Python 程式碼"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui codice Python"
+          }
         }
       }
     },
@@ -296208,7 +296673,14 @@
       }
     },
     "Running %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esecuzione di %@"
+          }
+        }
+      }
     },
     "Running %lld items, up to %lld at a time." : {
       "comment" : "Auto-extracted format-string key (Apple String.LocalizationValue canonical form).",
@@ -296293,6 +296765,12 @@
             "state" : "translated",
             "value" : "正在運行命令"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta eseguendo un comando"
+          }
         }
       }
     },
@@ -296332,6 +296810,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在沙盒中運行命令"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta eseguendo un comando nella sandbox"
           }
         }
       }
@@ -296373,6 +296857,12 @@
             "state" : "translated",
             "value" : "正在運行數據庫命令"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta eseguendo un comando sul database"
+          }
         }
       }
     },
@@ -296413,11 +296903,24 @@
             "state" : "translated",
             "value" : "正在運行數據庫視圖"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta eseguendo una vista del database"
+          }
         }
       }
     },
     "Running a workflow" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta eseguendo un workflow"
+          }
+        }
+      }
     },
     "Running again; the last run failed here." : {
       "localizations" : {
@@ -300542,6 +301045,12 @@
             "state" : "needs_review",
             "value" : "在沙盒中儲存機密"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva un segreto nella sandbox"
+          }
         }
       }
     },
@@ -301675,6 +302184,12 @@
             "state" : "translated",
             "value" : "已在沙盒中保存密鑰"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha salvato un segreto nella sandbox"
+          }
         }
       }
     },
@@ -301937,6 +302452,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已保存到數據庫"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvato nel database"
           }
         }
       }
@@ -302644,6 +303165,12 @@
             "state" : "translated",
             "value" : "正在沙盒中保存密鑰"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta salvando un segreto nella sandbox"
+          }
         }
       }
     },
@@ -302753,6 +303280,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在保存到數據庫"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvataggio nel database"
           }
         }
       }
@@ -303191,6 +303724,12 @@
             "state" : "needs_review",
             "value" : "已掃描個人資訊"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha cercato informazioni personali"
+          }
         }
       }
     },
@@ -303230,6 +303769,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "正在掃描個人資訊"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta cercando informazioni personali"
           }
         }
       }
@@ -303608,6 +304153,12 @@
             "state" : "translated",
             "value" : "已安排下次運行"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha pianificato la prossima esecuzione"
+          }
         }
       }
     },
@@ -303939,6 +304490,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在安排下次運行"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta pianificando la prossima esecuzione"
           }
         }
       }
@@ -304926,6 +305483,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca"
           }
         }
       }
@@ -306805,6 +307368,12 @@
             "state" : "translated",
             "value" : "已搜索"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha cercato"
+          }
         }
       }
     },
@@ -306844,6 +307413,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已搜索能力"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha cercato tra le capacità"
           }
         }
       }
@@ -306885,6 +307460,12 @@
             "state" : "translated",
             "value" : "已搜索文件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha cercato tra i file"
+          }
         }
       }
     },
@@ -306924,6 +307505,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在沙盒中搜索文件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha cercato tra i file nella sandbox"
           }
         }
       }
@@ -306965,6 +307552,12 @@
             "state" : "translated",
             "value" : "已搜索"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha cercato"
+          }
         }
       }
     },
@@ -307004,6 +307597,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已搜索記憶"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha cercato in memoria"
           }
         }
       }
@@ -307045,6 +307644,12 @@
             "state" : "translated",
             "value" : "已搜索網絡"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha cercato sul web"
+          }
         }
       }
     },
@@ -307084,6 +307689,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在網絡中搜索"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha cercato sul web"
           }
         }
       }
@@ -307248,6 +307859,12 @@
             "state" : "translated",
             "value" : "正在搜索"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta cercando"
+          }
         }
       }
     },
@@ -307287,6 +307904,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在搜索能力"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta cercando tra le capacità"
           }
         }
       }
@@ -307328,6 +307951,12 @@
             "state" : "translated",
             "value" : "正在搜索文件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta cercando tra i file"
+          }
         }
       }
     },
@@ -307367,6 +307996,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在沙盒中搜索文件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta cercando tra i file nella sandbox"
           }
         }
       }
@@ -307408,6 +308043,12 @@
             "state" : "translated",
             "value" : "正在搜索記憶"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta cercando in memoria"
+          }
         }
       }
     },
@@ -307448,6 +308089,12 @@
             "state" : "translated",
             "value" : "正在搜索網絡"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta cercando sul web"
+          }
         }
       }
     },
@@ -307487,6 +308134,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在網絡中搜索"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta cercando sul web"
           }
         }
       }
@@ -310230,6 +310883,12 @@
             "state" : "needs_review",
             "value" : "傳送通知"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia una notifica"
+          }
         }
       }
     },
@@ -311664,6 +312323,12 @@
             "state" : "translated",
             "value" : "正在發送通知"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta inviando una notifica"
+          }
         }
       }
     },
@@ -312202,6 +312867,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已發送通知"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha inviato una notifica"
           }
         }
       }
@@ -315039,10 +315710,24 @@
 
     },
     "Shaped your workflow" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha definito il tuo workflow"
+          }
+        }
+      }
     },
     "Shaping your workflow" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta definendo il tuo workflow"
+          }
+        }
+      }
     },
     "Share" : {
       "comment" : "A button label that triggers sharing functionality.",
@@ -316025,6 +316710,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已分享文件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha condiviso un file"
           }
         }
       }
@@ -317395,6 +318086,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在分享文件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta condividendo un file"
           }
         }
       }
@@ -326888,6 +327585,12 @@
             "state" : "needs_review",
             "value" : "朗讀"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi ad alta voce"
+          }
         }
       }
     },
@@ -327067,6 +327770,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在朗讀"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta parlando"
           }
         }
       }
@@ -327552,6 +328261,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已朗讀"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha parlato"
           }
         }
       }
@@ -347105,6 +347820,12 @@
             "state" : "needs_review",
             "value" : "所有者"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il proprietario"
+          }
         }
       }
     },
@@ -363110,6 +363831,12 @@
             "state" : "translated",
             "value" : "tool"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "strumento"
+          }
         }
       }
     },
@@ -365616,7 +366343,14 @@
       }
     },
     "Tried it out" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'ha provato"
+          }
+        }
+      }
     },
     "Tried top to bottom — if one fails, the next takes over." : {
       "comment" : "A description below the list of the user's search",
@@ -366844,7 +367578,14 @@
       "isCommentAutoGenerated" : true
     },
     "Trying it out" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo sta provando"
+          }
+        }
+      }
     },
     "Trying it out · " : {
       "comment" : "Prefix for a live line that describes a workflow run.",
@@ -372163,6 +372904,12 @@
             "state" : "needs_review",
             "value" : "更新知識集合"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna una raccolta di conoscenza"
+          }
         }
       }
     },
@@ -372667,6 +373414,12 @@
             "state" : "translated",
             "value" : "已更新表的結構"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha aggiornato la struttura di una tabella"
+          }
         }
       }
     },
@@ -372710,6 +373463,12 @@
             "state" : "translated",
             "value" : "已更新數據庫"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha aggiornato il database"
+          }
         }
       }
     },
@@ -372749,6 +373508,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已更新任務列表"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha aggiornato l'elenco delle attività"
           }
         }
       }
@@ -372850,6 +373615,12 @@
             "state" : "translated",
             "value" : "正在更新表的結構"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta aggiornando la struttura di una tabella"
+          }
         }
       }
     },
@@ -372894,6 +373665,12 @@
             "state" : "translated",
             "value" : "正在更新數據庫"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta aggiornando il database"
+          }
         }
       }
     },
@@ -372933,6 +373710,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在更新任務列表"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta aggiornando l'elenco delle attività"
           }
         }
       }
@@ -378721,6 +379504,12 @@
             "state" : "translated",
             "value" : "已查看更改"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha visto le modifiche"
+          }
         }
       }
     },
@@ -378872,6 +379661,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在查看更改"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta vedendo le modifiche"
           }
         }
       }
@@ -392266,6 +393061,12 @@
             "state" : "needs_review",
             "value" : "寫入檔案"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi un file"
+          }
         }
       }
     },
@@ -392305,6 +393106,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在沙盒中寫入檔案"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi un file nella sandbox"
           }
         }
       }
@@ -392900,6 +393707,12 @@
             "state" : "translated",
             "value" : "正在寫入文件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta scrivendo un file"
+          }
         }
       }
     },
@@ -392939,6 +393752,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在沙盒中寫入文件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta scrivendo un file nella sandbox"
           }
         }
       }
@@ -392993,6 +393812,12 @@
             "state" : "translated",
             "value" : "已寫入文件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha scritto un file"
+          }
         }
       }
     },
@@ -393032,6 +393857,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在沙盒中寫入文件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha scritto un file nella sandbox"
           }
         }
       }
