@@ -420249,10 +420249,24 @@
       }
     },
     "This decides which URL the pairing code carries, whether n8n needs Relay to reach this Mac, and whether the connection is end-to-end encrypted." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo decide quale URL contiene il codice di abbinamento, se n8n ha bisogno del relay per raggiungere questo Mac e se la connessione è crittografata end-to-end."
+          }
+        }
+      }
     },
     "This delegation's chat is no longer available." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chat di questa delega non è più disponibile."
+          }
+        }
+      }
     },
     "This deletes everything in this Instance, including its chats, agents, settings, and saved keys, then restarts Osaurus into setup. Other Instances are not affected." : {
       "localizations" : {
@@ -420260,6 +420274,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This deletes everything in this Instance, including its chats, agents, settings, and saved keys, then restarts ORBITA into setup. Other Instances are not affected."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina tutto in questa istanza, comprese chat, agenti, impostazioni e chiavi salvate, poi riavvia ORBITA nella configurazione iniziale. Le altre istanze non vengono toccate."
           }
         }
       }
@@ -420270,6 +420290,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dadurch wird alles in diesem Space gelöscht, einschließlich Chats, Agenten, Einstellungen und gespeicherter Schlüssel. Danach startet ORBITA mit der Einrichtung neu. Andere Spaces sind nicht betroffen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This deletes everything in this Space, including its chats, agents, settings, and saved keys, then restarts ORBITA into setup. Other Spaces are not affected."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina tutto in questo spazio, comprese chat, agenti, impostazioni e chiavi salvate, poi riavvia ORBITA nella configurazione iniziale. Gli altri spazi non vengono toccati."
           }
         },
         "ko" : {
@@ -420295,12 +420327,6 @@
             "state" : "needs_review",
             "value" : "這將刪除此空間中的所有內容，包括聊天、代理、設定和已儲存的金鑰，然後 ORBITA 將重新啟動並進入設定流程。其他空間不受影響。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This deletes everything in this Space, including its chats, agents, settings, and saved keys, then restarts ORBITA into setup. Other Spaces are not affected."
-          }
         }
       }
     },
@@ -420310,6 +420336,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "This deletes the on-disk model. Detection for it stops until you re-download."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina il modello dal disco. Il rilevamento basato su di esso si ferma finché non lo scarichi di nuovo."
           }
         },
         "ko" : {
@@ -420339,10 +420371,24 @@
       }
     },
     "This draft is no longer available. Start a new agent from Agents." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa bozza non è più disponibile. Crea un nuovo agente da Agenti."
+          }
+        }
+      }
     },
     "This estimate leaves room for macOS, other apps, and longer chats." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa stima lascia spazio per macOS, le altre app e le chat più lunghe."
+          }
+        }
+      }
     },
     "This event was already processed; the provider redelivered it." : {
       "comment" : "Description of a stage/reason pair when a duplicate event is received.",
@@ -420352,6 +420398,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "This event was already processed; the provider redelivered it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo evento era già stato elaborato; il provider l'ha consegnato di nuovo."
           }
         },
         "ko" : {
@@ -420381,7 +420433,14 @@
       }
     },
     "This exact version is already in your library." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa versione esatta è già nella tua libreria."
+          }
+        }
+      }
     },
     "This field is required" : {
       "localizations" : {
@@ -420431,6 +420490,12 @@
             "value" : "Dieses Feld ist erforderlich."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo campo è obbligatorio."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -420458,7 +420523,14 @@
       }
     },
     "This file is missing or can't be opened." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file manca o non si può aprire."
+          }
+        }
+      }
     },
     "This file is the index of a Claude export, not the conversations. Claude splits large exports into batch zip files and lists them here. Import each batch zip directly, no need to unzip. If you only received this file, download each link under export_url first." : {
       "localizations" : {
@@ -420466,6 +420538,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Datei ist der Index eines Claude-Exports, nicht die Unterhaltungen. Claude teilt große Exporte in Batch-Zip-Dateien auf und listet sie hier auf. Importiere jede Batch-Zip-Datei direkt, ohne sie zu entpacken. Wenn du nur diese Datei erhalten hast, lade zuerst jeden Link unter export_url herunter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file è l'indice di un'esportazione di Claude, non le conversazioni. Claude divide le esportazioni grandi in file zip a lotti e li elenca qui. Importa direttamente ogni zip di lotto, senza bisogno di decomprimerlo. Se hai ricevuto solo questo file, scarica prima ogni link in export_url."
           }
         },
         "ko" : {
@@ -420502,6 +420580,12 @@
             "value" : "Diese Datei kann geändert werden. Du wirst vorher gefragt."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file potrebbe essere modificato. Ti verrà chiesto prima."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -420534,6 +420618,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Ordner ist leer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa cartella è vuota"
           }
         },
         "ja" : {
@@ -420576,6 +420666,12 @@
             "value" : "Dieser Gast verliert sofort den Zugriff. Seine offenen Chats zeigen „Zugriff widerrufen“."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo ospite perde subito l'accesso. Le sue chat aperte mostrano “Accesso revocato”."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -420609,6 +420705,12 @@
             "state" : "translated",
             "value" : "This Instance is open in another ORBITA app (%@). Switch that app to a different Instance first."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa istanza è aperta in un'altra app ORBITA (%@). Passa prima quell'app a un'altra istanza."
+          }
         }
       }
     },
@@ -420626,6 +420728,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This invite expired %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo invito è scaduto %@."
           }
         },
         "ko" : {
@@ -420662,6 +420770,12 @@
             "value" : "Dieser Einladungslink wurde bereits verwendet."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo link di invito è già stato usato."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -420694,6 +420808,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Einladungslink ist abgelaufen. Bitte dein Teammitglied um einen neuen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo link di invito è scaduto. Chiedine uno nuovo al tuo compagno."
           }
         },
         "ko" : {
@@ -420730,6 +420850,12 @@
             "value" : "Dies ist die Unterhaltung von %1$@ mit %2$@, bereitgestellt von %3$@."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa è la conversazione di %@ con %@, servita da %@."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -420764,6 +420890,12 @@
             "value" : "Dies wird vor dem System-Prompt bei jeder Nachricht eingefügt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viene inserito prima del prompt di sistema a ogni messaggio"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -420796,6 +420928,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This is not an ORBITA template. %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo non è un template ORBITA. %@"
           }
         }
       }
@@ -420845,6 +420983,12 @@
             "value" : "This is optional. Agents can still search and read these documents.\n\nTo let agents filter by category, move them into a folder (the folder name becomes the category) or add a `type:` line to their frontmatter.\n\n"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È facoltativo. Gli agenti possono comunque cercare e leggere questi documenti.\n\nPer permettere agli agenti di filtrare per categoria, spostali in una cartella (il nome della cartella diventa la categoria) o aggiungi una riga `type:` al loro frontmatter.\n\n"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -420881,6 +421025,12 @@
             "value" : "Dies sind exakter Text und Ziel; nichts wird hinzugefügt oder entfernt."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questi sono il testo e la destinazione esatti; non viene aggiunto né tolto nient'altro."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -420915,6 +421065,12 @@
             "value" : "Dieses Wissensdokument existiert nicht mehr in seiner Sammlung."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo documento di conoscenza non esiste più nella sua raccolta."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -420947,6 +421103,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das sieht nach einem MCP-Server aus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembra un server MCP"
           }
         },
         "ja" : {
@@ -420988,6 +421150,12 @@
             "state" : "translated",
             "value" : "this Mac"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo Mac"
+          }
         }
       }
     },
@@ -420997,6 +421165,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac"
           }
         },
         "ko" : {
@@ -421026,19 +421200,54 @@
       }
     },
     "This Mac and Your Other Devices" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac e gli altri tuoi dispositivi"
+          }
+        }
+      }
     },
     "This Mac couldn't reach the other device. Check that it still shows the code and is on the same network, or set Find Devices to Anywhere (Beta) on both." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac non ha raggiunto l'altro dispositivo. Controlla che mostri ancora il codice e sia sulla stessa rete, o imposta Trova dispositivi su Ovunque (Beta) su entrambi."
+          }
+        }
+      }
     },
     "This Mac couldn't reach the other device. Check that it still shows the code and is online, then try again." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac non ha raggiunto l'altro dispositivo. Controlla che mostri ancora il codice e sia online, poi riprova."
+          }
+        }
+      }
     },
     "This Mac doesn't have this workflow." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac non ha questo workflow."
+          }
+        }
+      }
     },
     "This Mac got your message more than an hour after you sent it, so it didn't start it. Send it again to run it now." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac ha ricevuto il tuo messaggio più di un'ora dopo l'invio, quindi non l'ha avviato. Invialo di nuovo per eseguirlo ora."
+          }
+        }
+      }
     },
     "This Mac has %lld cores; the sandbox can keep all of them busy." : {
       "localizations" : {
@@ -421046,6 +421255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Mac hat %lld Kerne; die Sandbox kann alle auslasten."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac ha %lld core; la sandbox può tenerli tutti occupati."
           }
         },
         "ko" : {
@@ -421083,6 +421298,12 @@
             "state" : "new",
             "value" : "This Mac has %1$lld GB of memory. While the sandbox is busy, %2$lld GB can leave too little for apps and local models."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac ha %1$lld GB di memoria. Mentre la sandbox è occupata, %2$lld GB possono lasciarne troppo poca per le app e i modelli locali."
+          }
         }
       }
     },
@@ -421092,6 +421313,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dieser Mac hat keine Agent-Adresse für Webhooks. Aktiviere das Agent-Relay und versuche es erneut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac non ha un indirizzo dell'agente su cui ricevere i webhook. Attiva il relay dell'agente, poi riprova."
           }
         },
         "ko" : {
@@ -421134,6 +421361,12 @@
             "value" : "This Mac has no ORBITA identity yet, so it can't sign in to the workspace to reach %@."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac non ha ancora un'identità ORBITA, quindi non può accedere allo spazio di lavoro per raggiungere %@."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -421166,6 +421399,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Mac führt diesen Chat für ein anderes deiner Geräte aus. Freigaben und Fragen gehen an dieses Gerät."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac sta eseguendo questa chat per un altro tuo dispositivo. Le sue approvazioni e domande vanno a quel dispositivo."
           }
         },
         "ko" : {
@@ -421202,6 +421441,12 @@
             "value" : "Dieser Mac führt keine Agenten für deine anderen Geräte aus. Schalte auf diesem Mac unter Teilen → Geräte „Agenten für meine anderen Geräte ausführen“ ein, um seine Agenten hier zu nutzen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac non esegue agenti per gli altri tuoi dispositivi. Attiva Esegui agenti per gli altri miei dispositivi in Condivisione → Dispositivi su questo Mac per usare qui i suoi agenti."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -421236,6 +421481,12 @@
             "value" : "Dieser Mac tritt dem Konto der Phrase bei, und seine eigenen Chats wechseln in dieses Konto."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac entra nell'account a cui appartiene la frase, e le sue chat passano a quell'account."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -421268,6 +421519,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur dieser Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo questo Mac"
           }
         },
         "ja" : {
@@ -421310,6 +421567,12 @@
             "value" : "Nur dieser Mac"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo questo Mac"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -421342,6 +421605,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Mac hört auf zu synchronisieren und behält seine Chats. Deine anderen Geräte behalten ihre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac smette di sincronizzarsi e mantiene le sue chat. Gli altri tuoi dispositivi mantengono le loro."
           }
         },
         "ko" : {
@@ -421378,6 +421647,12 @@
             "value" : "Dieser Mac hört auf zu synchronisieren. Seine Chats bleiben nur auf diesem Mac, und du kannst ihn später erneut koppeln."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac smette di sincronizzarsi. Le sue chat restano qui, solo su questo Mac, e puoi abbinarlo di nuovo più tardi."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -421410,6 +421685,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Mac wurde entfernt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac è stato rimosso"
           }
         },
         "ko" : {
@@ -421446,6 +421727,12 @@
             "value" : "Dieser Mac wurde aus deinen Geräten entfernt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac è stato rimosso dai tuoi dispositivi"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -421480,6 +421767,12 @@
             "value" : "Dieser Mac wurde aus deinen Geräten entfernt, daher wurde Sync beendet."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac è stato rimosso dai tuoi dispositivi, quindi la sincronizzazione si è fermata."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -421512,6 +421805,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Mac wurde aus einem Backup wiederhergestellt. Gib die Wiederherstellungsphrase des ursprünglichen Kontos ein, um seine Chats zu lesen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac è stato ripristinato da un backup. Inserisci la frase di recupero dell'account da cui proviene per leggerne le chat."
           }
         },
         "ko" : {
@@ -421583,6 +421882,12 @@
             "value" : "Dieser Mac wurde aus einem Backup wiederhergestellt. Gib unter Teilen → Geräte deine Wiederherstellungsphrase ein, um seine Chats zu lesen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac è stato ripristinato da un backup. Inserisci la tua frase di recupero in Condivisione → Dispositivi per leggerne le chat."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -421615,6 +421920,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Mac, eingeschränkt durch ein Sandbox-Profil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac, confinato da un profilo sandbox"
           }
         },
         "ko" : {
@@ -421651,6 +421962,12 @@
             "value" : "Dieser Mac, Docker, LAN oder entfernt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac, Docker, LAN o remoto"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -421678,7 +421995,14 @@
       }
     },
     "This Mac's chats move to the account of the device that shows this link, and its chats come here. Only use a link shown on your own device's screen." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chat di questo Mac passano all'account del dispositivo che mostra questo link, e le sue chat arrivano qui. Usa solo un link mostrato sullo schermo di un tuo dispositivo."
+          }
+        }
+      }
     },
     "This Mac's Messages app, allowlisted chats only" : {
       "localizations" : {
@@ -421686,6 +422010,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Nachrichten-App dieses Macs, nur freigegebene Chats"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'app Messaggi di questo Mac, solo chat consentite"
           }
         },
         "ko" : {
@@ -421722,6 +422052,18 @@
             "value" : "Das Sync-Konto dieses Macs wechselt zu dem, das deine Osaurus-Wiederherstellungsphrase wiederherstellt, und er behält seine Chats. Deine aktuelle Sync-Phrase funktioniert nicht mehr."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac's sync account changes to the one your ORBITA recovery phrase restores, and it keeps its chats. Your current sync phrase stops working."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'account di sincronizzazione di questo Mac passa a quello ripristinato dalla tua frase di recupero ORBITA, e il Mac mantiene le sue chat. La tua attuale frase di sincronizzazione smette di funzionare."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -421745,12 +422087,6 @@
             "state" : "needs_review",
             "value" : "這台 Mac 的同步帳戶將切換為你的 ORBITA 恢復短語所恢復的帳戶，並保留其聊天。你當前的同步短語將失效。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This Mac's sync account changes to the one your ORBITA recovery phrase restores, and it keeps its chats. Your current sync phrase stops working."
-          }
         }
       }
     },
@@ -421760,6 +422096,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Sync-Konto dieses Macs wechselt zu dem, das deine Osaurus-Wiederherstellungsphrase wiederherstellt, und er behält seine Chats. Deine anderen Geräte synchronisieren nicht mehr mit diesem Mac, bis du auf jedem von ihnen dasselbe tust."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac's sync account changes to the one your ORBITA recovery phrase restores, and it keeps its chats. Your other devices stop syncing with this Mac until you do the same on each of them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'account di sincronizzazione di questo Mac passa a quello ripristinato dalla tua frase di recupero ORBITA, e il Mac mantiene le sue chat. Gli altri tuoi dispositivi smettono di sincronizzarsi con questo Mac finché non fai lo stesso su ciascuno."
           }
         },
         "ko" : {
@@ -421785,12 +422133,6 @@
             "state" : "needs_review",
             "value" : "這台 Mac 的同步帳戶將切換為你的 ORBITA 恢復短語所恢復的帳戶，並保留其聊天。在你於其他每臺裝置上執行相同操作之前，它們將停止與這台 Mac 同步。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This Mac's sync account changes to the one your ORBITA recovery phrase restores, and it keeps its chats. Your other devices stop syncing with this Mac until you do the same on each of them."
-          }
         }
       }
     },
@@ -421800,6 +422142,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Sync-Schlüssel dieses Macs fehlen. Deine Osaurus-Wiederherstellungsphrase stellt Sync wieder her und kann diese Chats entsperren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac's sync keys are gone. Your ORBITA recovery phrase restores sync, so it can unlock these chats."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chiavi di sincronizzazione di questo Mac non ci sono più. La tua frase di recupero ORBITA ripristina la sincronizzazione, quindi può sbloccare queste chat."
           }
         },
         "ko" : {
@@ -421825,12 +422179,6 @@
             "state" : "needs_review",
             "value" : "此 Mac 的同步金鑰已丟失。你的 ORBITA 恢復短語可以恢復同步，因此能解鎖這些聊天。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This Mac's sync keys are gone. Your ORBITA recovery phrase restores sync, so it can unlock these chats."
-          }
         }
       }
     },
@@ -421840,6 +422188,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die synchronisierten Unterhaltungen und Sync-Schlüssel dieses Macs werden entfernt, und er beginnt neu als neues Gerät. Deine Unterhaltungen bleiben auf deinen anderen Geräten; kopple diesen Mac erneut, um sie zurückzubekommen. Unterhaltungen, die nur auf diesem Mac existierten, gehen verloren."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le conversazioni sincronizzate e le chiavi di sincronizzazione di questo Mac vengono rimosse, e il Mac ricomincia come nuovo dispositivo. Le conversazioni restano sugli altri tuoi dispositivi; abbina di nuovo questo Mac per recuperarle. Le conversazioni che esistevano solo su questo Mac vanno perse."
           }
         },
         "ko" : {
@@ -421869,7 +422223,14 @@
       }
     },
     "This mailbox is not being checked. Turn on Receive Mail and add an allowed sender to start." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa casella non viene controllata. Attiva Ricevi posta e aggiungi un mittente consentito per iniziare."
+          }
+        }
+      }
     },
     "This message was already handled by the automation." : {
       "localizations" : {
@@ -421877,6 +422238,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Nachricht wurde bereits von der Automatisierung verarbeitet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo messaggio è già stato gestito dall'automazione."
           }
         },
         "ko" : {
@@ -421906,7 +422273,14 @@
       }
     },
     "This message was sent without it. The folder is used once it finishes loading." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo messaggio è stato inviato senza. La cartella viene usata quando finisce di caricarsi."
+          }
+        }
+      }
     },
     "This message was flagged as suspicious." : {
       "localizations" : {
@@ -421914,6 +422288,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "This message was flagged as suspicious."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo messaggio è stato segnalato come sospetto."
           }
         },
         "ko" : {
@@ -421952,6 +422332,12 @@
             "value" : "this model"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questo modello"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -421979,7 +422365,14 @@
       }
     },
     "This model is close to the comfortable limit. Longer chats or other memory-heavy apps may slow it down." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo modello è vicino al limite confortevole. Chat più lunghe o altre app che usano molta memoria potrebbero rallentarlo."
+          }
+        }
+      }
     },
     "This model needs ~%@ GB to load and memory is at %@%% of %@ GB. Close other apps for best performance." : {
       "extractionState" : "stale",
@@ -422134,7 +422527,15 @@
     },
     "This model uses its native denoising schedule. Temperature, probability filters and repetition penalties are not used. Saved overrides are kept for models that use them." : {
       "comment" : "A description of the native denoising schedule.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo modello usa il proprio programma di denoising nativo. Temperatura, filtri di probabilità e penalità di ripetizione non vengono usati. Le sostituzioni salvate vengono conservate per i modelli che le usano."
+          }
+        }
+      }
     },
     "This model's context window is too small for tools, so the Orchestrator cannot configure Osaurus or delegate. Choose a model with at least a 16K context (a 7B+ instruct model works well)." : {
       "localizations" : {
@@ -422142,6 +422543,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This model's context window is too small for tools, so the Orchestrator cannot configure ORBITA or delegate. Choose a model with at least a 16K context (a 7B+ instruct model works well)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La finestra di contesto di questo modello è troppo piccola per gli strumenti, quindi l'orchestratore non può configurare ORBITA né delegare. Scegli un modello con almeno 16K di contesto (un modello instruct da 7B o più funziona bene)."
           }
         }
       }
@@ -422152,6 +422559,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Monatslimit ist erreicht – Aufladungen werden fortgesetzt, wenn der Monat wechselt oder du das Limit erhöhst."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tetto di questo mese è raggiunto: le ricariche riprendono quando cambia il mese o se alzi il tetto."
           }
         },
         "ko" : {
@@ -422189,11 +422602,24 @@
             "state" : "translated",
             "value" : "This name is already used. Pick another or edit the existing key."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo nome è già usato. Scegline un altro o modifica la chiave esistente."
+          }
         }
       }
     },
     "This node is planned but not built yet." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo nodo è pianificato ma non ancora costruito."
+          }
+        }
+      }
     },
     "This only applies to this chat." : {
       "localizations" : {
@@ -422201,6 +422627,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dies gilt nur fuer diesen Chat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si applica solo a questa chat."
           }
         },
         "ja" : {
@@ -422283,6 +422715,12 @@
             "state" : "translated",
             "value" : "This opens Claude Code's own sign-in in your browser. ORBITA never sees your credentials. If the browser flow stalls, sign in from Terminal, then choose Re-check."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre nel browser l'accesso di Claude Code stesso. ORBITA non vede mai le tue credenziali. Se il flusso nel browser si blocca, accedi dal Terminale, poi scegli Ricontrolla."
+          }
         }
       }
     },
@@ -422293,6 +422731,12 @@
             "state" : "translated",
             "value" : "This ORBITA ID can't publish right now."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo ID ORBITA non può pubblicare in questo momento."
+          }
         }
       }
     },
@@ -422302,6 +422746,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This ORBITA ID can't publish workflows."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo ID ORBITA non può pubblicare workflow."
           }
         }
       }
@@ -422314,6 +422764,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "This permanently deletes %@'s browsing data — cookies, sign-ins, and history. The agent starts over with a fresh profile."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina definitivamente i dati di navigazione di %@: cookie, accessi e cronologia. L'agente ricomincia con un profilo nuovo."
           }
         },
         "ko" : {
@@ -422352,6 +422808,12 @@
             "value" : "This permanently deletes every agent's browsing data — all cookies, sign-ins, and history."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina definitivamente i dati di navigazione di ogni agente: tutti i cookie, gli accessi e la cronologia."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -422379,7 +422841,14 @@
       }
     },
     "This permanently deletes the Instance and everything in it, including its saved keys." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina definitivamente l'istanza e tutto ciò che contiene, comprese le chiavi salvate."
+          }
+        }
+      }
     },
     "This permanently deletes the Instance and everything in it, including its saved keys. Osaurus will restart in the Default Instance." : {
       "localizations" : {
@@ -422387,6 +422856,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This permanently deletes the Instance and everything in it, including its saved keys. ORBITA will restart in the Default Instance."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina definitivamente l'istanza e tutto ciò che contiene, comprese le chiavi salvate. ORBITA si riavvierà nell'istanza predefinita."
           }
         }
       }
@@ -422397,6 +422872,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dies loescht dauerhaft die installierte dylib, das Manifest und die agentenbezogenen Geheimnisse des Plugins von der Festplatte. Der Host wird aufhoeren, es bei jedem Start zu laden – der einzige Weg, einem abstuerzenden Plugin zu entkommen, ohne Dateien manuell zu bearbeiten. Sie koennen es spaeter ueber den Werkzeuge-Manager neu installieren."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina definitivamente dal disco la dylib installata del plugin, il manifest e i segreti per agente. L'host smetterà di provare a caricarlo a ogni avvio: è l'unico modo per uscire da un plugin che si blocca in loop senza modificare i file a mano. Puoi reinstallarlo più tardi dal gestore degli strumenti."
           }
         },
         "ko" : {
@@ -422433,6 +422914,12 @@
             "value" : "Dadurch wird die ausgewählte Speicherzeile dauerhaft gelöscht und ihr Vektordokument entfernt, wenn es vorhanden ist."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina definitivamente la riga di memoria selezionata e rimuove il suo documento vettoriale, se presente."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -422465,6 +422952,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dadurch werden der Space und alles darin dauerhaft gelöscht, einschließlich gespeicherter Schlüssel."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina definitivamente lo spazio e tutto ciò che contiene, comprese le chiavi salvate."
           }
         },
         "ko" : {
@@ -422501,6 +422994,18 @@
             "value" : "Dadurch werden der Space und alles darin dauerhaft gelöscht, einschließlich gespeicherter Schlüssel. ORBITA startet im Standard-Space neu."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This permanently deletes the Space and everything in it, including its saved keys. ORBITA will restart in the Default Space."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina definitivamente lo spazio e tutto ciò che contiene, comprese le chiavi salvate. ORBITA si riavvierà nello spazio predefinito."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -422523,12 +423028,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "這將永久刪除該空間及其中的所有內容，包括已儲存的金鑰。ORBITA 將在預設空間中重新啟動。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This permanently deletes the Space and everything in it, including its saved keys. ORBITA will restart in the Default Space."
           }
         }
       }
@@ -422660,6 +423159,12 @@
             "value" : "This plugin declared options you can configure (%lld fields)."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin ha dichiarato opzioni configurabili (%lld campi)."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -422696,6 +423201,18 @@
             "value" : "Dieses Plugin hat deklariert: %@. ORBITA speichert die Metadaten, führt diese Oberflächen aber noch nicht aus."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This plugin declared: %@. ORBITA stores the metadata but does not yet execute these surfaces."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo plugin ha dichiarato: %@. ORBITA salva i metadati ma non esegue ancora queste superfici."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -422718,12 +423235,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此插件聲明了：%@。ORBITA 會存儲其元數據，但尚未執行這些接口。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This plugin declared: %@. ORBITA stores the metadata but does not yet execute these surfaces."
           }
         }
       }
@@ -422899,7 +423410,12 @@
     },
     "This plugin's functionality is now built into Osaurus. Its tools are no longer loaded. You can uninstall this plugin." : {
       "localizations" : {
-
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le funzionalità di questo plugin ora sono integrate in ORBITA. I suoi strumenti non vengono più caricati. Puoi disinstallare questo plugin."
+          }
+        }
       }
     },
     "This preview verb is handled before app allowlist gating." : {
@@ -422908,6 +423424,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Diese Vorschau-Aktion wird vor der Zulassungslisten-Prüfung behandelt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo verbo di anteprima viene gestito prima del controllo dell'elenco delle app consentite."
           }
         },
         "ko" : {
@@ -422942,6 +423464,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Diese Vorschau-Aktion wird vor der Autonomie-Prüfung behandelt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo verbo di anteprima viene gestito prima del controllo di autonomia."
           }
         },
         "ko" : {
@@ -422979,11 +423507,24 @@
             "state" : "translated",
             "value" : "This provider doesn't use a sign-in."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo provider non usa un accesso."
+          }
         }
       }
     },
     "This question closes %@ if unanswered." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa domanda chiude %@ se non riceve risposta."
+          }
+        }
+      }
     },
     "This question was open for a day, so it moved to the Mac: “%@” is still open there." : {
       "localizations" : {
@@ -422991,6 +423532,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Diese Frage war einen Tag offen und ist daher auf den Mac gewechselt: „%@“ ist dort noch offen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa domanda è rimasta aperta per un giorno, quindi è passata al Mac: “%@” è ancora aperta lì."
           }
         },
         "ko" : {
@@ -423027,6 +423574,12 @@
             "value" : "Dieser Remote-Agent ist nicht mehr verfügbar."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo agente remoto non è più disponibile."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423061,6 +423614,12 @@
             "value" : "Dadurch wird %@ von diesem Mac entfernt. Du kannst es später erneut herunterladen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove %@ da questo Mac. Puoi scaricarlo di nuovo più tardi."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423089,7 +423648,15 @@
     },
     "This removes every recorded interaction from this Mac. The log will record that it was cleared. Export first if you need a copy." : {
       "comment" : "Alert message when the user is prompted to clear the activity log.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove ogni interazione registrata da questo Mac. Il registro annoterà che è stato svuotato. Esportalo prima se te ne serve una copia."
+          }
+        }
+      }
     },
     "This removes the \"%@\" channel definition from the configuration file. Keychain secrets it references are not deleted." : {
       "localizations" : {
@@ -423097,6 +423664,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "This removes the \"%@\" channel definition from the configuration file. Keychain secrets it references are not deleted."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove la definizione del canale \"%@\" dal file di configurazione. I segreti del Portachiavi a cui fa riferimento non vengono eliminati."
           }
         },
         "ko" : {
@@ -423133,6 +423706,12 @@
             "value" : "Dadurch wird der n8n-Kanal „%@“ aus der Konfigurationsdatei entfernt. Das referenzierte Schlüsselbund-Geheimnis wird nicht gelöscht."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove il canale n8n \"%@\" dal file di configurazione. Il segreto del Portachiavi a cui fa riferimento non viene eliminato."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423165,6 +423744,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dies entfernt die Sammlung und ihren Suchindex aus Osaurus. Der Ordner und seine Dateien auf der Festplatte bleiben unberührt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove la raccolta e il suo indice di ricerca da ORBITA. La cartella e i suoi file sul disco non vengono toccati."
           }
         },
         "ko" : {
@@ -423203,6 +423788,12 @@
             "value" : "Dadurch wird der Speicher von zukünftigen Rückrufaktionen entfernt, während die Zeile für die Diagnose verfügbar bleibt."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove il ricordo dai richiami futuri mantenendo la riga disponibile per la diagnostica."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423235,6 +423826,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dies entfernt den Workspace für alle Mitglieder und widerruft alle geteilten Agenten und offenen Einladungen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove lo spazio di lavoro per tutti i membri e revoca tutti gli agenti condivisi e gli inviti in sospeso."
           }
         },
         "ko" : {
@@ -423299,7 +423896,14 @@
       }
     },
     "This removes the workspace for every member, revokes all shared agents and pending invites, and removes it from your subscription." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove lo spazio di lavoro per tutti i membri, revoca tutti gli agenti condivisi e gli inviti in sospeso e lo toglie dal tuo abbonamento."
+          }
+        }
+      }
     },
     "This removes this response from the conversation. It won't be sent to the model on later turns." : {
       "localizations" : {
@@ -423307,6 +423911,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dadurch wird diese Antwort aus der Unterhaltung entfernt. Sie wird bei späteren Nachrichten nicht an das Modell gesendet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove questa risposta dalla conversazione. Non verrà inviata al modello nei turni successivi."
           }
         },
         "ko" : {
@@ -423343,6 +423953,12 @@
             "value" : "Dieser Bericht ist nicht mehr verfügbar."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa segnalazione non è più disponibile."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423377,6 +423993,12 @@
             "value" : "Diese Anfrage ist beendet"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa richiesta è terminata"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423409,6 +424031,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Antwort ist Teil einer Gesprächszusammenfassung. Das Löschen kann die Bedeutung späterer Nachrichten beeinflussen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa risposta fa parte di un riassunto della conversazione, quindi eliminarla può cambiare il senso dei turni successivi."
           }
         },
         "ko" : {
@@ -423447,6 +424075,12 @@
             "value" : "Dieser Raum wurde ausgeschaltet — zum Beispiel wurde sein Kanal entfernt oder er stammt aus einer importierten Datei. Schalte ihn wieder ein, um ihn erneut zu nutzen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa stanza è stata disattivata, ad esempio perché il suo canale è stato rimosso o perché è arrivata da un file importato. Riattivala per usarla di nuovo."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423479,6 +424113,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dieser Lauf hat bereits %lld Antworten gesendet, das Maximum für einen Lauf; es wurde nichts mehr gesendet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa esecuzione ha già pubblicato %lld risposte, il massimo consentito per un'esecuzione; non è stato inviato altro."
           }
         },
         "ko" : {
@@ -423515,6 +424155,18 @@
             "value" : "Dieser Lauf wurde vor dem Ende gestoppt, weil ORBITA auf diesem Mac beendet wurde. Sende deine Nachricht erneut, um es noch einmal zu versuchen."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This run stopped before it finished because ORBITA quit on this Mac. Send your message again to retry."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa esecuzione si è fermata prima di finire perché ORBITA si è chiuso su questo Mac. Invia di nuovo il messaggio per riprovare."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423538,17 +424190,18 @@
             "state" : "translated",
             "value" : "由於 ORBITA 在這台 Mac 上結束，此次執行未完成即已停止。請重新傳送訊息以再試一次。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This run stopped before it finished because ORBITA quit on this Mac. Send your message again to retry."
-          }
         }
       }
     },
     "This run was started from chat for one request. Ask again in chat instead." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa esecuzione è stata avviata dalla chat per una singola richiesta. Chiedi invece di nuovo in chat."
+          }
+        }
+      }
     },
     "This run's file steps can't read or save anywhere else on your Mac without asking you." : {
       "localizations" : {
@@ -423556,6 +424209,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Dateischritte dieses Laufs können ohne deine Zustimmung nirgendwo sonst auf deinem Mac lesen oder speichern."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I passaggi sui file di questa esecuzione non possono leggere o salvare altrove sul tuo Mac senza chiedertelo."
           }
         },
         "ko" : {
@@ -423592,6 +424251,18 @@
             "value" : "Der eigene Arbeitsbereich dieses Laufs. ORBITA legt ihn an und bewahrt ihn mit dem Lauf auf."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This run's own workspace. ORBITA creates it and keeps it with the run."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo spazio di lavoro proprio di questa esecuzione. ORBITA lo crea e lo conserva con l'esecuzione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423615,12 +424286,6 @@
             "state" : "translated",
             "value" : "本次執行自己的工作區。由 ORBITA 建立，並隨執行一起保留。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This run's own workspace. ORBITA creates it and keeps it with the run."
-          }
         }
       }
     },
@@ -423630,6 +424295,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Sandbox hat keinen Internetzugang, daher schlägt der Download fehl."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa sandbox non ha accesso a internet, quindi il download non riuscirà."
           }
         },
         "ko" : {
@@ -423667,6 +424338,12 @@
             "value" : "Dieses Senden wurde gestoppt, bevor es das Modell erreicht hat. Es wurde nichts gesendet. Versuche es erneut."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo invio è stato fermato prima di raggiungere il modello. Non è stato inviato nulla. Riprova."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423694,7 +424371,14 @@
       }
     },
     "This server" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo server"
+          }
+        }
+      }
     },
     "This server can't send from Osaurus" : {
       "localizations" : {
@@ -423702,6 +424386,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This server can't send from ORBITA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo server non può inviare da ORBITA"
           }
         }
       }
@@ -423712,6 +424402,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Server erfordert keine Authentifizierung."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo server non richiede autenticazione."
           }
         },
         "ko" : {
@@ -423746,6 +424442,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dieser Server braucht eine andere Anmeldung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo server richiede un accesso diverso"
           }
         },
         "ja" : {
@@ -423787,6 +424489,12 @@
             "state" : "translated",
             "value" : "This server only accepts STARTTLS on port 587, which ORBITA doesn't support. Add the account to the Mail app and choose Mail app to reply from it."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo server accetta solo STARTTLS sulla porta 587, che ORBITA non supporta. Aggiungi l'account all'app Mail e scegli App Mail per rispondere da lì."
+          }
         }
       }
     },
@@ -423802,6 +424510,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "This server rejected the request as unauthorized. Paste an API token to retry."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo server ha rifiutato la richiesta come non autorizzata. Incolla un token API per riprovare."
           }
         },
         "ko" : {
@@ -423838,6 +424552,12 @@
             "value" : "Dieser Server erfordert eine OAuth-Anmeldung, um Tools bereitzustellen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo server richiede l'accesso OAuth per fornire strumenti."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423872,6 +424592,12 @@
             "value" : "Dieser Dienst"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo servizio"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -423904,6 +424630,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Sitzung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa sessione"
           }
         },
         "ja" : {
@@ -423981,6 +424713,12 @@
             "value" : "Diese Einstellung wird beim Start der Sandbox wirksam."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa impostazione verrà applicata all'avvio della sandbox."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -424009,7 +424747,15 @@
     },
     "This setup is loaded into the model before you start chatting." : {
       "comment" : "Text describing how much of the model's working space is used by a setup before starting a chat.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa configurazione viene caricata nel modello prima che inizi a chattare."
+          }
+        }
+      }
     },
     "This sign-in isn't a Pro or Max subscription, so requests bill through whatever credential Claude Code is configured with." : {
       "extractionState" : "stale",
@@ -424053,6 +424799,12 @@
             "state" : "translated",
             "value" : "This sign-in isn't a Pro or Max subscription, so requests bill through whatever credential Claude Code is configured with. ORBITA removes ANTHROPIC_API_KEY from the environment it starts Claude Code with."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo accesso non è un abbonamento Pro o Max, quindi le richieste vengono addebitate tramite la credenziale con cui è configurato Claude Code. ORBITA rimuove ANTHROPIC_API_KEY dall'ambiente con cui avvia Claude Code."
+          }
         }
       }
     },
@@ -424062,6 +424814,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This sign-in needs a client id from the service's developer settings."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo accesso richiede un client id dalle impostazioni sviluppatore del servizio."
           }
         }
       }
