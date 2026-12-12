@@ -196,7 +196,14 @@
 
     },
     "Aspect ratio" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proporzioni"
+          }
+        }
+      }
     },
     "Change any part of the card yourself. Nothing is saved until you click Create Agent, and you can change anything later in the agent's settings." : {
 
@@ -378,7 +385,14 @@
       }
     },
     "Guidance (CFG)" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guida (CFG)"
+          }
+        }
+      }
     },
     "Has its own generation settings." : {
 
@@ -421,10 +435,24 @@
       }
     },
     "Image Options" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opzioni immagine"
+          }
+        }
+      }
     },
     "Image options" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opzioni immagine"
+          }
+        }
+      }
     },
     "It couldn't be published. Try again." : {
 
@@ -1053,13 +1081,27 @@
       }
     },
     "Returns a PNG preview alongside a layered SVG file." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restituisce un'anteprima PNG insieme a un file SVG a livelli."
+          }
+        }
+      }
     },
     "Runs its step once per item, %lld at a time. Edit the step on your Desktop." : {
 
     },
     "SVG Layers" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livelli SVG"
+          }
+        }
+      }
     },
     "Say what the agent should do in your own words. Osaurus asks only what it needs and fills in the agent's card beside the chat: its name, instructions, tools and model." : {
       "localizations" : {
@@ -1132,7 +1174,14 @@
       }
     },
     "Terms to avoid" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termini da evitare"
+          }
+        }
+      }
     },
     "That isn't valid JSON. Check the brackets and quotes." : {
 
@@ -11203,7 +11252,14 @@
       }
     },
     "Agent context limit" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite di contesto dell'agente"
+          }
+        }
+      }
     },
     "All Issues" : {
       "localizations" : {
@@ -20453,7 +20509,14 @@
 
     },
     "Message %@..." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi a %@..."
+          }
+        }
+      }
     },
     "Move to Sync" : {
 
@@ -23922,7 +23985,14 @@
 
     },
     "Normal" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normale"
+          }
+        }
+      }
     },
     "Not downloaded — about %lld MB" : {
       "localizations" : {
@@ -32546,6 +32616,12 @@
             "state" : "translated",
             "value" : "%2$@ 的額度池剩餘 %1$@。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rimasti nel pool di %@."
+          }
         }
       }
     },
@@ -32585,6 +32661,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%2$@ 的工作空間額度池剩餘 %1$@。本次會話已使用 %3$@。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rimasti nel pool dello spazio di lavoro di %@. %@ spesi in questa sessione."
           }
         }
       }
@@ -34150,6 +34232,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本次會話已從此額度池中使用 %@——由工作空間承擔，而非你的錢包。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ spesi da questo pool in questa sessione: addebitati allo spazio di lavoro, non al tuo portafoglio."
           }
         }
       }
@@ -36103,6 +36191,12 @@
             "state" : "translated",
             "value" : "%@ 的額度池餘額仍在載入。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il saldo del pool di %@ è ancora in caricamento."
+          }
         }
       }
     },
@@ -36142,6 +36236,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的額度池已凍結。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il pool di %@ è congelato."
           }
         }
       }
@@ -36373,6 +36473,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ 的工作空間額度池。本次會話已使用 %2$@。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pool dello spazio di lavoro di %@. %@ spesi in questa sessione."
           }
         }
       }
@@ -46956,7 +47062,15 @@
     },
     "1 source image" : {
       "comment" : "A label that describes the number of source images.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 immagine di partenza"
+          }
+        }
+      }
     },
     "1 stdio provider" : {
       "localizations" : {
@@ -53478,6 +53592,12 @@
             "state" : "translated",
             "value" : "賬戶已暫停 — 添加積分以恢復。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account in pausa: aggiungi crediti per riprendere."
+          }
         }
       }
     },
@@ -54996,6 +55116,12 @@
             "state" : "translated",
             "value" : "添加負面提示詞"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi un prompt negativo"
+          }
         }
       }
     },
@@ -55997,7 +56123,14 @@
       }
     },
     "Add folder" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi cartella"
+          }
+        }
+      }
     },
     "Add Folder" : {
       "extractionState" : "stale",
@@ -57586,6 +57719,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增工作流程"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi workflow"
           }
         }
       }
@@ -73953,6 +74092,12 @@
             "state" : "translated",
             "value" : "寬高比"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proporzioni"
+          }
         }
       }
     },
@@ -74244,11 +74389,24 @@
             "state" : "translated",
             "value" : "附加文件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allega file"
+          }
         }
       }
     },
     "Attach files" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allega file"
+          }
+        }
+      }
     },
     "Attach Image" : {
       "localizations" : {
@@ -74287,12 +74445,26 @@
             "state" : "translated",
             "value" : "附加圖片"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allega immagine"
+          }
         }
       }
     },
     "Attach one image, then describe the video..." : {
       "comment" : "Placeholder text for the input field when describing a video, after the user has selected an image.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allega un'immagine, poi descrivi il video..."
+          }
+        }
+      }
     },
     "Attach one source image to edit with this model." : {
       "localizations" : {
@@ -74824,6 +74996,12 @@
             "state" : "translated",
             "value" : "音頻文件過大"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File audio troppo grande"
+          }
         }
       }
     },
@@ -74863,6 +75041,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音頻輸入"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingresso audio"
           }
         }
       }
@@ -75668,6 +75852,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
           }
         }
       }
@@ -76556,6 +76746,12 @@
             "state" : "translated",
             "value" : "自動朗讀"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lettura automatica"
+          }
         }
       }
     },
@@ -76601,6 +76797,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動朗讀此聊天中的每條回復"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi ad alta voce ogni risposta in questa chat"
           }
         }
       }
@@ -78809,6 +79011,12 @@
             "state" : "needs_review",
             "value" : "恢復到此更改之前"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a prima di questa modifica"
+          }
         }
       }
     },
@@ -78848,6 +79056,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "恢復到此對話之前"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a prima di questa chat"
           }
         }
       }
@@ -79058,6 +79272,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "回到歷史記錄中最早保留的更改"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alla modifica più vecchia ancora in cronologia"
           }
         }
       }
@@ -79491,6 +79711,12 @@
             "state" : "translated",
             "value" : "背景"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfondo"
+          }
         }
       }
     },
@@ -79810,6 +80036,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "均衡。細節適中，速度適中。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilanciato. Buon dettaglio a velocità moderata."
           }
         }
       }
@@ -80486,6 +80718,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "之前"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima"
           }
         }
       }
@@ -82793,6 +83031,12 @@
             "state" : "needs_review",
             "value" : "明細"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettaglio"
+          }
         }
       }
     },
@@ -83262,6 +83506,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "瀏覽斜槓命令"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfoglia i comandi slash"
           }
         }
       }
@@ -85031,6 +85281,12 @@
             "state" : "translated",
             "value" : "模型包上限"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Massimo del bundle del modello"
+          }
         }
       }
     },
@@ -85877,6 +86133,12 @@
             "state" : "translated",
             "value" : "無法重用先前模型的快取內容，新模型也可能以不同方式理解之前的對話。為獲得最一致的結果，請開始新聊天。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il contesto in cache del modello precedente non può essere riutilizzato e il nuovo modello potrebbe interpretare diversamente i turni precedenti. Per risultati più coerenti, avvia una nuova chat."
+          }
         }
       }
     },
@@ -86327,6 +86589,12 @@
             "state" : "needs_review",
             "value" : "無法恢復"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non ripristinabile"
+          }
         }
       }
     },
@@ -86728,6 +86996,12 @@
             "state" : "translated",
             "value" : "取消排隊的消息"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla messaggio in coda"
+          }
         }
       }
     },
@@ -87006,7 +87280,15 @@
       }
     },
     "Cannot attach image" : {
-      "comment" : "Title of the toast shown when the selected model cannot accept an image attachment."
+      "comment" : "Title of the toast shown when the selected model cannot accept an image attachment.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile allegare l'immagine"
+          }
+        }
+      }
     },
     "Cannot modify built-in skills" : {
       "localizations" : {
@@ -88100,6 +88382,12 @@
             "state" : "translated",
             "value" : "CFG"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CFG"
+          }
         }
       }
     },
@@ -88274,6 +88562,12 @@
             "state" : "translated",
             "value" : "更改文件夾"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia cartella"
+          }
         }
       }
     },
@@ -88396,7 +88690,14 @@
 
     },
     "Change the working folder?" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiare la cartella di lavoro?"
+          }
+        }
+      }
     },
     "Change what it asks for" : {
       "comment" : "Text of a chat quick action that changes the prompt.",
@@ -88452,6 +88753,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更改工作文件夾"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia cartella di lavoro"
           }
         }
       }
@@ -94075,6 +94382,12 @@
             "state" : "needs_review",
             "value" : "請選擇受支援的推理設定。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un'impostazione di ragionamento supportata."
+          }
         }
       }
     },
@@ -94788,6 +95101,12 @@
             "state" : "translated",
             "value" : "選擇模型"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli modello"
+          }
         }
       }
     },
@@ -94973,6 +95292,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "選擇推理設定"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli il ragionamento"
           }
         }
       }
@@ -96397,6 +96722,12 @@
             "state" : "translated",
             "value" : "無分類器引導"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classifier-free guidance"
+          }
         }
       }
     },
@@ -96876,6 +97207,12 @@
             "state" : "translated",
             "value" : "清空聊天"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Svuota chat"
+          }
         }
       }
     },
@@ -96998,6 +97335,12 @@
             "state" : "translated",
             "value" : "清除文件夾"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi cartella"
+          }
         }
       }
     },
@@ -97037,6 +97380,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除文件夾選擇"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi la cartella selezionata"
           }
         }
       }
@@ -97350,6 +97699,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "清除不支援的編輯設定"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi le impostazioni di modifica non supportate"
           }
         }
       }
@@ -97878,6 +98233,12 @@
             "state" : "needs_review",
             "value" : "點選以修復。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clicca per correggere."
+          }
         }
       }
     },
@@ -98012,6 +98373,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點擊開啟 %@。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clicca per aprire %@."
           }
         }
       }
@@ -99669,6 +100036,12 @@
             "state" : "translated",
             "value" : "摺疊"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprimi"
+          }
         }
       }
     },
@@ -100377,6 +100750,12 @@
             "state" : "translated",
             "value" : "命令"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comandi"
+          }
         }
       }
     },
@@ -100645,7 +101024,15 @@
     },
     "Compact conversation" : {
       "comment" : "Label for a button that starts the conversation context compaction process.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compatta conversazione"
+          }
+        }
+      }
     },
     "Compact Conversation" : {
       "comment" : "A title describing the purpose of the dialog.",
@@ -100764,6 +101151,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "壓縮已在進行中。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La compattazione è già in corso."
           }
         }
       }
@@ -105243,7 +105636,14 @@
       }
     },
     "Connect to view your usage" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connettiti per vedere i tuoi consumi"
+          }
+        }
+      }
     },
     "Connect your first channel" : {
       "comment" : "A title for a callout that encourages users to connect their first communication channel.",
@@ -107453,6 +107853,12 @@
             "state" : "needs_review",
             "value" : "上下文預算"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget di contesto"
+          }
         }
       }
     },
@@ -107492,6 +107898,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上下文預算"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget di contesto"
           }
         }
       }
@@ -107571,6 +107983,12 @@
             "state" : "translated",
             "value" : "上下文已滿：僅系統提示、工具和輸入就已超出此模型的窗口長度。請縮短輸入內容、禁用工具，或選擇更大上下文的模型。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il contesto è pieno: prompt di sistema, strumenti e input da soli superano la finestra del modello. Accorcia l'input, disattiva gli strumenti o scegli un modello con contesto più ampio."
+          }
         }
       }
     },
@@ -107604,6 +108022,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上下文即將滿載（已達模型窗口的 85% 及以上）。較早的消息將被壓縮處理；建議開啓新對話以獲得最佳效果。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il contesto è quasi pieno (≥85% della finestra del modello). I messaggi più vecchi verranno compattati; per la migliore qualità valuta di avviare una nuova chat."
           }
         }
       }
@@ -110681,6 +111105,12 @@
             "state" : "translated",
             "value" : "無法附加文件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile allegare il file"
+          }
         }
       }
     },
@@ -112950,6 +113380,12 @@
             "state" : "needs_review",
             "value" : "無法關閉沙盒"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile disattivare la sandbox"
+          }
         }
       }
     },
@@ -112989,6 +113425,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "無法開啟沙盒"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile attivare la sandbox"
           }
         }
       }
@@ -115376,6 +115818,12 @@
             "state" : "translated",
             "value" : "已建立"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creato"
+          }
         }
       }
     },
@@ -115994,6 +116442,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "信用"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crediti"
           }
         }
       }
@@ -121242,7 +121696,14 @@
       }
     },
     "Delete & Re-download" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina e scarica di nuovo"
+          }
+        }
+      }
     },
     "Delete %lld" : {
       "comment" : "Auto-extracted format-string key (Apple String.LocalizationValue canonical form).",
@@ -122631,7 +123092,14 @@
       }
     },
     "Delete this model's local files and download a fresh copy?" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminare i file locali di questo modello e scaricarne una copia nuova?"
+          }
+        }
+      }
     },
     "Delete this response?" : {
       "localizations" : {
@@ -122903,6 +123371,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已刪除"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminato"
           }
         }
       }
@@ -123774,6 +124248,12 @@
             "state" : "translated",
             "value" : "去噪步驟"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passi di denoising"
+          }
         }
       }
     },
@@ -124100,7 +124580,15 @@
     },
     "Describe how the image should move..." : {
       "comment" : "Placeholder text for the input field when describing how an image should move.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrivi come deve muoversi l'immagine..."
+          }
+        }
+      }
     },
     "Describe it in the chat and it takes shape here." : {
       "comment" : "Text shown in the footer of the Architect when it is in the \"building\" phase, before the user has started creating any actions.",
@@ -124187,6 +124675,12 @@
             "state" : "translated",
             "value" : "描述圖片..."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrivi l'immagine..."
+          }
         }
       }
     },
@@ -124226,7 +124720,15 @@
     },
     "Describe the video..." : {
       "comment" : "Placeholder text for the input field when a video is selected.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrivi il video..."
+          }
+        }
+      }
     },
     "Describe what to change" : {
       "localizations" : {
@@ -127245,6 +127747,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "磁碟快取"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache su disco"
           }
         }
       }
@@ -130386,6 +130894,12 @@
             "state" : "translated",
             "value" : "正在下載運行時…"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download del runtime…"
+          }
         }
       }
     },
@@ -131768,6 +132282,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "期間"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durata"
           }
         }
       }
@@ -135119,6 +135639,12 @@
             "state" : "needs_review",
             "value" : "此後已編輯"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modificato dopo"
+          }
         }
       }
     },
@@ -135158,6 +135684,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "此後已編輯"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modificato dopo"
           }
         }
       }
@@ -137117,6 +137649,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啓用沙盒以進行自主代碼執行"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva la sandbox per l'esecuzione autonoma del codice"
           }
         }
       }
@@ -142901,6 +143439,12 @@
             "state" : "needs_review",
             "value" : "所有檔案都已恢復到此對話之前的狀態。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni file è tornato com'era prima di questa chat."
+          }
         }
       }
     },
@@ -143311,6 +143855,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "每次還原都會被記錄，之後可以復原。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni ripristino viene registrato, così puoi annullarlo in seguito."
           }
         }
       }
@@ -144679,6 +145229,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "展開以檢視檔案和差異"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espandi per vedere file e differenze"
           }
         }
       }
@@ -148757,6 +149313,12 @@
             "state" : "translated",
             "value" : "快速草稿。細節最低，渲染最快。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bozze veloci. Dettaglio minimo, rendering più rapido."
+          }
         }
       }
     },
@@ -149388,6 +149950,12 @@
             "state" : "translated",
             "value" : "檔案更改"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiche ai file"
+          }
         }
       }
     },
@@ -149745,6 +150313,12 @@
             "state" : "translated",
             "value" : "文件可能無法讀取，或過大而無法附加。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file potrebbe essere illeggibile o troppo grande da allegare."
+          }
         }
       }
     },
@@ -149999,6 +150573,12 @@
             "state" : "translated",
             "value" : "聊天附件不支持大於 50 MB 的文件。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file più grandi di 50 MB non sono supportati come allegati della chat."
+          }
         }
       }
     },
@@ -150032,6 +150612,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不支持大於 100 MB 的文件。請在附加前進行精簡。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file più grandi di 100 MB non sono supportati. Riducilo prima di allegarlo."
           }
         }
       }
@@ -150067,6 +150653,12 @@
             "state" : "needs_review",
             "value" : "標記為「無法恢復」的檔案因過大而未保留在歷史記錄中，將保持原樣。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file contrassegnati come «non ripristinabili» erano troppo grandi per essere conservati nella cronologia e resteranno come sono."
+          }
         }
       }
     },
@@ -150100,6 +150692,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "標記為「此後已編輯」的檔案在此對話修改後又被外部更改。可以跳過它們只還原其餘檔案，或將其覆蓋。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file contrassegnati come «modificati dopo» sono stati cambiati fuori da questa chat dopo il suo intervento. Saltali per ripristinare tutto il resto, oppure sovrascrivili."
           }
         }
       }
@@ -150236,6 +150834,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "此對話建立、編輯或刪除的檔案會顯示在這裡，每項更改都可以還原。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file che questa chat crea, modifica o elimina compaiono qui e ogni modifica può essere annullata."
           }
         }
       }
@@ -152570,11 +153174,25 @@
             "state" : "translated",
             "value" : "固定模型上限"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Massimo fisso del modello"
+          }
         }
       }
     },
     "Fixed schedule" : {
-      "comment" : "Image composer label for a bundle-owned sampling schedule with no adjustable step count."
+      "comment" : "Image composer label for a bundle-owned sampling schedule with no adjustable step count.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pianificazione fissa"
+          }
+        }
+      }
     },
     "Fixed value" : {
       "localizations" : {
@@ -154055,7 +154673,15 @@
     },
     "Format" : {
       "comment" : "Label for the media format picker.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato"
+          }
+        }
+      }
     },
     "Format: minute hour day-of-month month day-of-week" : {
       "localizations" : {
@@ -155694,6 +156320,12 @@
             "state" : "translated",
             "value" : "完整"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completo"
+          }
         }
       }
     },
@@ -156259,6 +156891,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生成"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genera"
           }
         }
       }
@@ -160248,6 +160886,12 @@
             "state" : "translated",
             "value" : "授予存取權限"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concedi accesso"
+          }
         }
       }
     },
@@ -160464,6 +161108,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "授予 osaurus 存取此資料夾的權限"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concedi a ORBITA l'accesso a questa cartella"
           }
         }
       }
@@ -161255,6 +161905,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "引導強度"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guida"
           }
         }
       }
@@ -162522,6 +163178,12 @@
             "state" : "translated",
             "value" : "健康"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In regola"
+          }
         }
       }
     },
@@ -162561,6 +163223,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "高度"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altezza"
           }
         }
       }
@@ -163854,6 +164522,12 @@
             "state" : "needs_review",
             "value" : "隱藏檔案更改"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi modifiche ai file"
+          }
         }
       }
     },
@@ -164267,6 +164941,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alto"
           }
         }
       }
@@ -165959,6 +166639,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提示詞對源圖片的改變強度"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto il prompt modifica l'immagine di partenza"
           }
         }
       }
@@ -169476,6 +170162,12 @@
             "state" : "translated",
             "value" : "圖片大小"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensione immagine"
+          }
         }
       }
     },
@@ -169630,6 +170322,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "圖片"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immagini"
           }
         }
       }
@@ -173870,6 +174568,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input"
           }
         }
       }
@@ -182508,7 +183212,15 @@
     },
     "Landscape 16:9 for cinematic and banner compositions." : {
       "comment" : "Description of the image size option for landscape 16:9 compositions.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orizzontale 16:9 per composizioni cinematografiche e banner."
+          }
+        }
+      }
     },
     "Landscape 1024 × 768" : {
       "localizations" : {
@@ -187143,6 +187855,12 @@
             "state" : "translated",
             "value" : "實時"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal vivo"
+          }
         }
       }
     },
@@ -188962,6 +189680,12 @@
             "state" : "translated",
             "value" : "正在載入差異…"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento delle differenze…"
+          }
         }
       }
     },
@@ -189724,6 +190448,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在載入用量…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento dei consumi…"
           }
         }
       }
@@ -191131,6 +191861,12 @@
             "state" : "translated",
             "value" : "低"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basso"
+          }
         }
       }
     },
@@ -191173,6 +191909,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "餘額不足"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saldo basso"
           }
         }
       }
@@ -192988,6 +193730,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci"
           }
         }
       }
@@ -196801,6 +197549,12 @@
             "state" : "translated",
             "value" : "中等"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medio"
+          }
         }
       }
     },
@@ -199007,6 +199761,12 @@
             "state" : "translated",
             "value" : "發送消息或附加文件..."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi un messaggio o allega file..."
+          }
         }
       }
     },
@@ -199166,6 +199926,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "消息"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggi"
           }
         }
       }
@@ -199747,6 +200513,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中繼資料回退值"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripiego sui metadati"
           }
         }
       }
@@ -200500,6 +201272,12 @@
             "state" : "translated",
             "value" : "最小"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimo"
+          }
         }
       }
     },
@@ -201232,6 +202010,12 @@
             "state" : "translated",
             "value" : "模式"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modalità"
+          }
         }
       }
     },
@@ -201606,6 +202390,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型上下文限制不可用"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite di contesto del modello non disponibile"
           }
         }
       }
@@ -202044,7 +202834,15 @@
     },
     "Model loaded — ready to respond" : {
       "comment" : "A tooltip for the model chip that appears when the model is loaded.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello caricato: pronto a rispondere"
+          }
+        }
+      }
     },
     "Model Locked" : {
       "localizations" : {
@@ -202082,6 +202880,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型已鎖定"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello bloccato"
           }
         }
       }
@@ -202122,6 +202926,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型上限"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Massimo del modello"
           }
         }
       }
@@ -202281,7 +203091,15 @@
     },
     "Model not loaded — your next message loads it first" : {
       "comment" : "A tooltip for the model chip, when the model is not loaded.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello non caricato: il prossimo messaggio lo caricherà prima"
+          }
+        }
+      }
     },
     "Model not runnable" : {
       "localizations" : {
@@ -202428,6 +203246,12 @@
             "state" : "translated",
             "value" : "模型選項"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opzioni del modello"
+          }
         }
       }
     },
@@ -202471,6 +203295,12 @@
             "state" : "needs_review",
             "value" : "模型選擇器"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selettore del modello"
+          }
         }
       }
     },
@@ -202512,6 +203342,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已固定模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello fissato"
           }
         }
       }
@@ -202630,6 +203466,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型已就緒"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello pronto"
           }
         }
       }
@@ -203384,6 +204226,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已修改"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modificato"
           }
         }
       }
@@ -206766,6 +207614,12 @@
             "state" : "translated",
             "value" : "接近上限"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vicino al limite"
+          }
         }
       }
     },
@@ -207077,6 +207931,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要注意"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiede attenzione"
           }
         }
       }
@@ -207530,6 +208390,12 @@
             "state" : "translated",
             "value" : "負面提示詞"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt negativo"
+          }
         }
       }
     },
@@ -207569,6 +208435,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "反向提示詞"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt negativo"
           }
         }
       }
@@ -209106,6 +209978,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新點數"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovi crediti"
           }
         }
       }
@@ -211042,6 +211920,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫無活動"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nessuna attività"
           }
         }
       }
@@ -213832,6 +214716,12 @@
             "state" : "needs_review",
             "value" : "無檔案更改"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna modifica ai file"
+          }
         }
       }
     },
@@ -215842,6 +216732,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有符合的檔案"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun file corrispondente"
           }
         }
       }
@@ -219713,6 +220609,12 @@
             "state" : "translated",
             "value" : "未檢測到語音"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun parlato rilevato"
+          }
         }
       }
     },
@@ -221500,6 +222402,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "通常只需一次，除非模型檔案發生變化。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di norma serve una volta sola, a meno che i file del modello non cambino."
           }
         }
       }
@@ -223792,6 +224700,12 @@
             "state" : "needs_review",
             "value" : "未記錄"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non tracciato"
+          }
         }
       }
     },
@@ -224600,6 +225514,12 @@
             "state" : "translated",
             "value" : "暫無可壓縮的內容。最近的對話已經盡可能精簡。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora niente da compattare. La conversazione recente è già la più piccola possibile."
+          }
         }
       }
     },
@@ -224800,6 +225720,12 @@
             "state" : "needs_review",
             "value" : "沒有可還原的內容。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente da ripristinare."
+          }
         }
       }
     },
@@ -224886,6 +225812,12 @@
             "state" : "translated",
             "value" : "沒有插入任何內容。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato inserito nulla."
+          }
         }
       }
     },
@@ -224962,6 +225894,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有發送任何內容。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato inviato nulla."
           }
         }
       }
@@ -225732,6 +226670,12 @@
             "state" : "translated",
             "value" : "關閉"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivato"
+          }
         }
       }
     },
@@ -225835,6 +226779,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉 (AR)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivato (AR)"
           }
         }
       }
@@ -226748,6 +227698,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟（自適應）"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivo (adattivo)"
           }
         }
       }
@@ -230812,6 +231768,12 @@
             "state" : "needs_review",
             "value" : "開啟之後版本"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri dopo"
+          }
         }
       }
     },
@@ -231004,6 +231966,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "開啟之前版本"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri prima"
           }
         }
       }
@@ -231228,7 +232196,14 @@
       }
     },
     "Open Context Window Cap" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il limite della finestra di contesto"
+          }
+        }
+      }
     },
     "Open Conversation" : {
       "localizations" : {
@@ -232768,6 +233743,12 @@
             "state" : "translated",
             "value" : "打開沙盒設定"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni della sandbox"
+          }
         }
       }
     },
@@ -233324,6 +234305,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開積分標籤頁查看完整的使用和交易記錄。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la scheda Crediti per consumi e cronologia delle transazioni complete."
           }
         }
       }
@@ -234751,6 +235738,12 @@
             "state" : "translated",
             "value" : "可選數字種子"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seed numerico facoltativo"
+          }
         }
       }
     },
@@ -235341,7 +236334,14 @@
       }
     },
     "Options" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opzioni"
+          }
+        }
+      }
     },
     "or" : {
 
@@ -239337,6 +240337,12 @@
             "state" : "translated",
             "value" : "點數已用完"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crediti esauriti"
+          }
         }
       }
     },
@@ -239413,6 +240419,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已禁用出站網絡"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rete in uscita disattivata"
           }
         }
       }
@@ -239764,6 +240776,12 @@
             "state" : "translated",
             "value" : "輸出圖片大小"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensione dell'immagine in uscita"
+          }
         }
       }
     },
@@ -239957,6 +240975,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "超出限制"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oltre il limite"
           }
         }
       }
@@ -240366,6 +241390,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "覆蓋已編輯的檔案"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sovrascrivi i file modificati"
           }
         }
       }
@@ -241631,6 +242661,12 @@
             "state" : "needs_review",
             "value" : "部分已還原"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristinato in parte"
+          }
         }
       }
     },
@@ -242100,6 +243136,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "粘貼"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla"
           }
         }
       }
@@ -243363,6 +244405,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "粘貼到輸入框"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla nell'input"
           }
         }
       }
@@ -249671,7 +250719,15 @@
     },
     "Portrait 9:16 for mobile and vertical compositions." : {
       "comment" : "Text describing the size of the image for portrait compositions.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verticale 9:16 per mobile e composizioni verticali."
+          }
+        }
+      }
     },
     "Portrait 768 × 1024" : {
       "localizations" : {
@@ -251047,6 +252103,12 @@
             "state" : "translated",
             "value" : "進階搜尋已暫停 — 新增積分以邊原。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca premium è in pausa: aggiungi crediti per riprendere."
+          }
         }
       }
     },
@@ -251373,6 +252435,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "正在準備此模型以提高載入效率。這可能需要一些時間。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparo questo modello per un caricamento efficiente. Potrebbe volerci un po'."
           }
         }
       }
@@ -262782,6 +263850,12 @@
             "state" : "needs_review",
             "value" : "提示快取"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache del prompt"
+          }
         }
       }
     },
@@ -263407,6 +264481,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "供應商模型上限"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Massimo del modello del provider"
           }
         }
       }
@@ -264288,6 +265368,12 @@
             "state" : "needs_review",
             "value" : "將已還原的檔案恢復原樣"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimetti i file ripristinati come erano"
+          }
         }
       }
     },
@@ -264327,6 +265413,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "恢復此更改"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimetti questa modifica"
           }
         }
       }
@@ -264463,7 +265555,15 @@
     },
     "Quality" : {
       "comment" : "Label for the quality of the image.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualità"
+          }
+        }
+      }
     },
     "Quant" : {
       "comment" : "Short label for the quantization column in the model card spec strip.",
@@ -265081,7 +266181,14 @@
       }
     },
     "Queue message" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metti il messaggio in coda"
+          }
+        }
+      }
     },
     "Queue message · sent when current run finishes" : {
       "localizations" : {
@@ -265119,6 +266226,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將消息排隊 · 在當前運行結束時發送"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metti in coda · inviato quando l'esecuzione corrente finisce"
           }
         }
       }
@@ -265304,6 +266417,12 @@
             "state" : "translated",
             "value" : "已排隊的附件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allegato in coda"
+          }
         }
       }
     },
@@ -265448,6 +266567,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已排隊："
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In coda:"
           }
         }
       }
@@ -266436,6 +267561,12 @@
             "state" : "needs_review",
             "value" : "隨機"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casuale"
+          }
         }
       }
     },
@@ -266967,6 +268098,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新下載"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica di nuovo"
           }
         }
       }
@@ -270599,6 +271736,12 @@
             "state" : "translated",
             "value" : "近期活動"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attività recente"
+          }
         }
       }
     },
@@ -272708,6 +273851,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刷新上下文"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna contesto"
           }
         }
       }
@@ -282950,6 +284099,12 @@
             "state" : "translated",
             "value" : "重置"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina"
+          }
         }
       }
     },
@@ -283983,6 +285138,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分辨率"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risoluzione"
           }
         }
       }
@@ -285094,6 +286255,12 @@
             "state" : "needs_review",
             "value" : "將這些檔案恢復到此更改之前的狀態"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina questi file com'erano prima di questa modifica"
+          }
         }
       }
     },
@@ -286103,7 +287270,15 @@
     },
     "Retry compaction" : {
       "comment" : "Label for a button that triggers a retry of the context compaction process.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova la compattazione"
+          }
+        }
+      }
     },
     "Retry connection" : {
       "localizations" : {
@@ -286421,6 +287596,12 @@
             "state" : "translated",
             "value" : "重試沙盒"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova la sandbox"
+          }
         }
       }
     },
@@ -286727,6 +287908,12 @@
             "state" : "needs_review",
             "value" : "將此檔案恢復到此對話之前的狀態"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riporta questo file com'era prima di questa chat"
+          }
         }
       }
     },
@@ -286954,6 +288141,12 @@
             "state" : "translated",
             "value" : "在 Finder 中顯示"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra nel Finder"
+          }
         }
       }
     },
@@ -287060,7 +288253,14 @@
       }
     },
     "Revert" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina"
+          }
+        }
+      }
     },
     "Revert %lld files" : {
       "localizations" : {
@@ -287288,11 +288488,27 @@
     },
     "Revert 1 file" : {
       "comment" : "Text for a revert button for a single file.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina 1 file"
+          }
+        }
+      }
     },
     "Revert 1 file?" : {
       "comment" : "Confirmation dialog title for reverting 1 file.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristinare 1 file?"
+          }
+        }
+      }
     },
     "Revert all" : {
 
@@ -287334,6 +288550,12 @@
             "state" : "needs_review",
             "value" : "全部還原"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina tutto"
+          }
         }
       }
     },
@@ -287374,6 +288596,12 @@
             "state" : "needs_review",
             "value" : "還原此對話的所有更改？"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristinare tutte le modifiche di questa chat?"
+          }
         }
       }
     },
@@ -287413,6 +288641,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "還原檔案"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina file"
           }
         }
       }
@@ -287493,6 +288727,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "還原此更改"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina questa modifica"
           }
         }
       }
@@ -287578,7 +288818,14 @@
       }
     },
     "Reverted" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristinato"
+          }
+        }
+      }
     },
     "Reverted “%@”" : {
       "localizations" : {
@@ -287741,7 +288988,15 @@
     },
     "Reverted 1 file." : {
       "comment" : "Text of a toast that indicates a single file was reverted.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 file ripristinato."
+          }
+        }
+      }
     },
     "Reverted a change" : {
       "localizations" : {
@@ -288606,6 +289861,12 @@
             "state" : "needs_review",
             "value" : "回滾"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna indietro"
+          }
         }
       }
     },
@@ -288646,6 +289907,12 @@
             "state" : "needs_review",
             "value" : "回滾到此更改之前"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna a prima di questa"
+          }
         }
       }
     },
@@ -288685,6 +289952,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "回滾到此處？"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tornare a questo punto?"
           }
         }
       }
@@ -294940,7 +296213,14 @@
       }
     },
     "Runtime missing" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runtime mancante"
+          }
+        }
+      }
     },
     "Runtime preflight blocks this bundle, so Osaurus cannot run a tool-call proof." : {
       "localizations" : {
@@ -296852,6 +298132,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沙盒不可用"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sandbox non disponibile"
           }
         }
       }
@@ -301273,6 +302559,12 @@
             "state" : "translated",
             "value" : "截圖不可用"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshot non disponibile"
+          }
         }
       }
     },
@@ -302377,6 +303669,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋積分"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca nei crediti"
           }
         }
       }
@@ -305128,6 +306426,12 @@
             "state" : "translated",
             "value" : "種子"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seed"
+          }
         }
       }
     },
@@ -305717,6 +307021,12 @@
             "state" : "translated",
             "value" : "選擇一個工作文件夾"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona una cartella di lavoro"
+          }
         }
       }
     },
@@ -306185,6 +307495,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona modello"
           }
         }
       }
@@ -306687,6 +308003,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "傳送"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia"
           }
         }
       }
@@ -307356,7 +308678,14 @@
       }
     },
     "Send now" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia ora"
+          }
+        }
+      }
     },
     "Send Now" : {
       "localizations" : {
@@ -307394,6 +308723,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "立即傳送"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia ora"
           }
         }
       }
@@ -307440,6 +308775,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "立即發送 · 中斷當前運行"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia ora · interrompe l'esecuzione corrente"
           }
         }
       }
@@ -310941,7 +312282,15 @@
     },
     "Setting up sandbox…" : {
       "comment" : "A label displayed in the sandbox card while the sandbox is being set up.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione della sandbox…"
+          }
+        }
+      }
     },
     "Settings" : {
       "localizations" : {
@@ -312283,6 +313632,12 @@
             "state" : "needs_review",
             "value" : "此聊天中已用 token 的佔比"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quota dei token usati in questa chat"
+          }
         }
       }
     },
@@ -312820,6 +314175,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "共享代理程式無法使用此 Mac 上的資料夾。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli agenti condivisi non possono usare le cartelle di questo Mac."
           }
         }
       }
@@ -313972,6 +315333,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最清晰。大多數模型訓練的尺寸，但最慢。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il più nitido. La dimensione per cui sono addestrati la maggior parte dei modelli, ma il più lento."
           }
         }
       }
@@ -316415,6 +317782,12 @@
             "state" : "needs_review",
             "value" : "僅顯示前面的更改 — 開啟檔案可檢視全部。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostro solo le prime modifiche: apri il file per vedere tutto."
+          }
         }
       }
     },
@@ -316665,6 +318038,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "顯示此檔案中的更改"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra cosa è cambiato in questo file"
           }
         }
       }
@@ -320275,6 +321654,12 @@
             "state" : "needs_review",
             "value" : "跳過已編輯的檔案"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salta i file modificati"
+          }
         }
       }
     },
@@ -321961,6 +323346,12 @@
             "state" : "needs_review",
             "value" : "部分檔案在此更改之後被編輯過"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni file sono stati modificati dopo questa modifica"
+          }
         }
       }
     },
@@ -323065,6 +324456,12 @@
             "state" : "translated",
             "value" : "來源"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonti"
+          }
         }
       }
     },
@@ -323597,6 +324994,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "推測解碼"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decodifica speculativa"
           }
         }
       }
@@ -324530,7 +325933,14 @@
       }
     },
     "Standard" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        }
+      }
     },
     "Standard Actions" : {
       "comment" : "A heading for a section of the agent channel connection center view that lists standard actions.",
@@ -325182,6 +326592,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始新聊天"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia nuova chat"
           }
         }
       }
@@ -327249,6 +328665,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "步數"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passi"
           }
         }
       }
@@ -329495,6 +330917,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "強度"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intensità"
           }
         }
       }
@@ -332408,6 +333836,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "系統提示詞"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt di sistema"
           }
         }
       }
@@ -335362,6 +336796,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "圖片生成時應避免的術語"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termini da evitare nella generazione di immagini"
           }
         }
       }
@@ -339728,6 +341168,12 @@
             "state" : "needs_review",
             "value" : "對話仍在執行命令 — 還原已暫停，直到命令完成。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chat sta ancora eseguendo un comando: il ripristino è in pausa finché non finisce."
+          }
         }
       }
     },
@@ -340483,6 +341929,12 @@
             "state" : "translated",
             "value" : "當前模型僅支持文本。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il modello attuale gestisce solo testo."
+          }
         }
       }
     },
@@ -340712,7 +342164,14 @@
 
     },
     "The download starts right after the delete. Until it finishes, this model can't be used." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il download parte subito dopo l'eliminazione. Finché non finisce, questo modello non è utilizzabile."
+          }
+        }
+      }
     },
     "The download was redirected to %@, which is not an https address." : {
 
@@ -341439,7 +342898,14 @@
       }
     },
     "The folder can change after this reply finishes." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cartella potrà cambiare dopo la fine di questa risposta."
+          }
+        }
+      }
     },
     "the folder you choose" : {
       "localizations" : {
@@ -341519,7 +342985,14 @@
       }
     },
     "The harness" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il sistema di esecuzione"
+          }
+        }
+      }
     },
     "the history of the Mac" : {
       "extractionState" : "manual",
@@ -341748,6 +343221,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法讀取或重新編碼該圖像。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere o ricodificare l'immagine."
           }
         }
       }
@@ -348960,6 +350439,12 @@
             "state" : "translated",
             "value" : "思考關閉"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ragionamento disattivato"
+          }
         }
       }
     },
@@ -349001,6 +350486,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "思考開啟"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ragionamento attivo"
           }
         }
       }
@@ -349455,6 +350946,12 @@
             "state" : "translated",
             "value" : "此代理已鎖定其模型。請在代理設定中更改。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo agente è vincolato al suo modello. Cambialo nelle impostazioni dell'agente."
+          }
         }
       }
     },
@@ -349488,6 +350985,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此代理鎖定的模型不可用。請修復它，或在代理設定中更改。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo agente è vincolato a questo modello, che non è disponibile. Ripara il modello o cambialo nelle impostazioni dell'agente."
           }
         }
       }
@@ -349635,7 +351138,14 @@
 
     },
     "This agent runs on %@, which uses its own tools. Click to switch runtimes or models." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo agente gira su %@, che usa i propri strumenti. Clicca per cambiare runtime o modello."
+          }
+        }
+      }
     },
     "This agent uses" : {
       "comment" : "Vault sign-in sessions and Run as",
@@ -349779,7 +351289,14 @@
       }
     },
     "This agent's runtime was deleted. Pick another runtime or a model." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il runtime di questo agente è stato eliminato. Scegli un altro runtime o un modello."
+          }
+        }
+      }
     },
     "This agent's runtime was removed. Choose a runtime for the agent in its settings, then try again." : {
 
@@ -350462,6 +351979,12 @@
             "state" : "translated",
             "value" : "此聊天運行在遠程代理自帶的模型上——該模型由代理的所有者選定，在此處不可更改。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa chat usa il modello dell'agente remoto, scelto dal suo proprietario e non modificabile qui."
+          }
         }
       }
     },
@@ -350497,6 +352020,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此聊天運行在遠程代理自帶的模型上，由該代理的所有者設定。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa chat usa il modello dell'agente remoto, impostato dal suo proprietario."
           }
         }
       }
@@ -354515,6 +356044,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "當前會話"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa sessione"
           }
         }
       }
@@ -365161,6 +366696,12 @@
             "state" : "needs_review",
             "value" : "復原此更改及其之後的所有更改"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla questa modifica e tutte quelle successive"
+          }
         }
       }
     },
@@ -365200,6 +366741,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "復原此次還原"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla questo ripristino"
           }
         }
       }
@@ -385095,6 +386642,12 @@
             "state" : "needs_review",
             "value" : "將被刪除"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sarà eliminato"
+          }
         }
       }
     },
@@ -385134,6 +386687,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "將被重新增立"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sarà ricreato"
           }
         }
       }
@@ -403905,6 +405464,12 @@
             "state" : "translated",
             "value" : "不透明"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opaco"
+          }
         }
       }
     },
@@ -404040,6 +405605,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透明"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trasparente"
           }
         }
       }
@@ -404483,6 +406054,12 @@
             "state" : "needs_review",
             "value" : "Restore built-in"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina predefinito"
+          }
         }
       }
     },
@@ -404516,6 +406093,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Go back to the model's own reasoning default for every chat and agent that inherits it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna al ragionamento predefinito del modello per ogni chat e agente che lo eredita."
           }
         }
       }
