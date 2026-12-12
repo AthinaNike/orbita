@@ -294325,6 +294325,12 @@
             "value" : "Performance"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prestazioni"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -294358,7 +294364,14 @@
       }
     },
     "Permanent and public. You can add a display name and bio after." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permanente e pubblico. Dopo potrai aggiungere un nome visualizzato e una biografia."
+          }
+        }
+      }
     },
     "Permanently delete every table and row this agent has stored. The agent itself is kept." : {
       "comment" : "Help text for the \"Delete All Data…\" button in the Database Overview view.",
@@ -294368,6 +294381,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Permanently delete every table and row this agent has stored. The agent itself is kept."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina definitivamente tutte le tabelle e le righe salvate da questo agente. L'agente viene mantenuto."
           }
         },
         "ko" : {
@@ -294402,6 +294421,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lösche Identität, angeheftete Fakten, Episoden und Unterhaltungsverlauf dauerhaft."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina definitivamente identità, fatti fissati, episodi e cronologia delle conversazioni."
           }
         },
         "ko" : {
@@ -294492,6 +294517,12 @@
             "value" : "Permission behavior for %1$@: %2$@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comportamento dei permessi per %1$@: %2$@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -294524,6 +294555,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Permission Doctor"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dottore dei permessi"
           }
         },
         "ko" : {
@@ -294560,6 +294597,12 @@
             "value" : "Permission Doctor and autonomy gate inspector."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dottore dei permessi e ispettore del controllo di autonomia."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -294587,10 +294630,24 @@
       }
     },
     "Permission for shared (workspace) agents" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permesso per gli agenti condivisi (dello spazio di lavoro)"
+          }
+        }
+      }
     },
     "Permission needed" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serve un permesso"
+          }
+        }
+      }
     },
     "permission policy is deny" : {
       "localizations" : {
@@ -294598,6 +294655,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Berechtigungsrichtlinie ist verweigert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il criterio dei permessi è nega"
           }
         },
         "ko" : {
@@ -294634,6 +294697,12 @@
             "value" : "Berechtigungen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permessi"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -294667,10 +294736,24 @@
       }
     },
     "permissions %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "permessi %@"
+          }
+        }
+      }
     },
     "Permissions needed" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servono permessi"
+          }
+        }
+      }
     },
     "Permit @channel, @here, and <!subteam> mentions in outgoing Slack messages. Leave off unless the workspace expects that behavior." : {
       "comment" : "Description of a toggle that lets agents specify whether to allow broadcast mentions in outgoing Slack messages.",
@@ -294680,6 +294763,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Permit @channel, @here, and <!subteam> mentions in outgoing Slack messages. Leave off unless the workspace expects that behavior."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti le menzioni @channel, @here e <!subteam> nei messaggi Slack in uscita. Lascialo disattivato a meno che lo spazio di lavoro non preveda questo comportamento."
           }
         },
         "ko" : {
@@ -294714,6 +294803,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Permit audio-bearing requests on capable models."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti richieste con audio sui modelli che lo supportano."
           }
         },
         "ko" : {
@@ -294752,6 +294847,12 @@
             "value" : "Permit send and reply actions only for write-allowlisted rooms. Tool calls still require confirmation."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti le azioni di invio e risposta solo per le stanze con scrittura consentita. Le chiamate agli strumenti richiedono comunque conferma."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -294784,6 +294885,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Permit video-bearing requests on capable models."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti richieste con video sui modelli che lo supportano."
           }
         },
         "ko" : {
@@ -294820,6 +294927,12 @@
             "value" : "Persist content-addressed prompt checkpoints on SSD. Works with paged RAM cache off and restores the longest matching prefix after restart; turn off to disable disk reuse."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva su SSD checkpoint dei prompt indirizzati per contenuto. Funziona con la cache RAM a pagine disattivata e ripristina il prefisso corrispondente più lungo dopo il riavvio; disattiva per non riusare il disco."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -294852,6 +294965,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Persisted today; the cache coordinator does not yet consume these. Ships in a follow-up."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Già salvati oggi; il coordinatore della cache non li usa ancora. Arriverà in un aggiornamento successivo."
           }
         },
         "ko" : {
@@ -294888,6 +295007,12 @@
             "value" : "Persönlichkeit"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalità"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -294922,6 +295047,12 @@
             "value" : "Persönliche Budgets und Cashflow-Prognosen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget personali e previsioni di cassa"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -294954,6 +295085,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Personal Organizer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organizzatore personale"
           }
         },
         "ko" : {
@@ -295056,6 +295193,12 @@
             "value" : "Telefonnummern"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numeri di telefono"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -295083,10 +295226,24 @@
       }
     },
     "Pi (RPC)" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi (RPC)"
+          }
+        }
+      }
     },
     "Pi, or any harness built on Pi, driven over its RPC mode." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi, o qualsiasi harness costruito su Pi, pilotato tramite la sua modalità RPC."
+          }
+        }
+      }
     },
     "Pick a color" : {
       "extractionState" : "stale",
@@ -295124,7 +295281,14 @@
       }
     },
     "Pick a day and time…" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un giorno e un'ora…"
+          }
+        }
+      }
     },
     "Pick a folder for the .osaurus-agent bundle." : {
       "localizations" : {
@@ -295132,6 +295296,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle einen Ordner für das .osaurus-agent-Bundle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una cartella per il bundle .osaurus-agent."
           }
         },
         "ko" : {
@@ -295174,6 +295344,12 @@
             "value" : "Pick a folder to write the plaintext backup to. We'll re-prompt for rotation after the backup completes."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una cartella in cui scrivere il backup in chiaro. Ti chiederemo di nuovo la rotazione al termine del backup."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -295208,6 +295384,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pick a key to give %@ a different value."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una chiave per dare a %@ un valore diverso."
           }
         }
       }
@@ -295285,6 +295467,12 @@
             "value" : "Modell wählen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un modello"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -295318,7 +295506,14 @@
       }
     },
     "Pick a model in Chat settings or the model picker so the Orchestrator can run." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un modello nelle impostazioni della chat o nel selettore dei modelli perché l'orchestratore possa funzionare."
+          }
+        }
+      }
     },
     "Pick a moment and Osaurus runs it for you." : {
       "localizations" : {
@@ -295327,17 +295522,44 @@
             "state" : "translated",
             "value" : "Pick a moment and ORBITA runs it for you."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un momento e ORBITA lo esegue per te."
+          }
         }
       }
     },
     "Pick a moment, then a workflow." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un momento, poi un workflow."
+          }
+        }
+      }
     },
     "Pick a name no other agent uses." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un nome che nessun altro agente usa."
+          }
+        }
+      }
     },
     "Pick a provider model that is available to you." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un modello di un provider disponibile per te."
+          }
+        }
+      }
     },
     "Pick a service below to give your agents more tools." : {
       "comment" : "A description of the benefits of adding a service.",
@@ -295347,6 +295569,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle unten einen Dienst, um deinen Agenten mehr Tools zu geben."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un servizio qui sotto per dare più strumenti ai tuoi agenti."
           }
         },
         "ko" : {
@@ -295420,6 +295648,12 @@
             "value" : "Pick a table to see what's inside."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una tabella per vederne il contenuto."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -295454,6 +295688,12 @@
             "value" : "Wähle eine Ansicht, um ihre Zeilen in der Vorschau anzuzeigen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una vista per vederne le righe in anteprima."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -295481,10 +295721,24 @@
       }
     },
     "Pick a workflow" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un workflow"
+          }
+        }
+      }
     },
     "Pick a workflow to see its widget, then add it to %@." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un workflow per vederne il widget, poi aggiungilo a %@."
+          }
+        }
+      }
     },
     "Pick a workflow to see its widget, then add it to Home." : {
       "localizations" : {
@@ -295508,6 +295762,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Pick an empty folder; the plaintext export will be written here."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una cartella vuota; l'esportazione in chiaro verrà scritta qui."
           }
         },
         "ko" : {
@@ -295544,6 +295804,12 @@
             "value" : "Wähle mindestens ein App-Ereignis."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli almeno un evento dell'app."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -295578,7 +295844,15 @@
     },
     "Pick at least one thing the app does." : {
       "comment" : "Error message when no events are selected for a Mac app source.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli almeno una cosa che fa l'app."
+          }
+        }
+      }
     },
     "Pick from the smallest set of tokens whose probabilities sum to P." : {
       "extractionState" : "manual",
@@ -295587,6 +295861,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pick from the smallest set of tokens whose probabilities sum to P."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli dal più piccolo insieme di token le cui probabilità sommano a P."
           }
         },
         "ko" : {
@@ -295621,6 +295901,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wählen Sie eine der Optionen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una delle opzioni."
           }
         },
         "ko" : {
@@ -295662,6 +295948,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pick one of these, or ask me anything."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegline uno, o chiedimi qualsiasi cosa."
           }
         },
         "ja" : {
@@ -295738,7 +296030,15 @@
     },
     "Pick one thing to try. It takes about a minute." : {
       "comment" : "Text for the first-run line in the home header.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una cosa da provare. Ci vuole circa un minuto."
+          }
+        }
+      }
     },
     "Pick one to get started. You can change it any time in Settings." : {
       "localizations" : {
@@ -295781,10 +296081,24 @@
       }
     },
     "Pick the days and the time" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli i giorni e l'ora"
+          }
+        }
+      }
     },
     "Pick the model each step uses. Only models that can return a step's result in the exact shape it needs are offered." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli il modello che usa ogni passaggio. Vengono proposti solo i modelli in grado di restituire il risultato di un passaggio nella forma esatta richiesta."
+          }
+        }
+      }
     },
     "Pick the workspace to share %@ with." : {
       "localizations" : {
@@ -295792,6 +296106,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle den Workspace, mit dem du %@ teilen möchtest."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli lo spazio di lavoro con cui condividere %@."
           }
         },
         "ko" : {
@@ -295821,13 +296141,34 @@
       }
     },
     "Pick up to %lld. You'll see exactly what each one shares before anything leaves this Mac." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegline fino a %lld. Vedrai esattamente cosa condivide ognuno prima che qualcosa lasci questo Mac."
+          }
+        }
+      }
     },
     "Pick up to 3 topics from the list." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli fino a 3 argomenti dall'elenco."
+          }
+        }
+      }
     },
     "Pick up to 3. People browsing by topic find it here." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegline fino a 3. Chi cerca per argomento lo trova qui."
+          }
+        }
+      }
     },
     "Pick what this test of %@ should use. Later tests use the same choice." : {
       "localizations" : {
@@ -295835,6 +296176,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle, was dieser Test von %@ verwenden soll. Spätere Tests verwenden dieselbe Auswahl."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli cosa deve usare questa prova di %@. Le prove successive useranno la stessa scelta."
           }
         },
         "ko" : {
@@ -295869,6 +296216,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle, wann dieser Agent geplante und selbst geplante Läufe wieder auslösen soll. Der optionale Grund wird im Audit-Protokoll festgehalten."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli quando questo agente deve riprendere le esecuzioni pianificate e autopianificate. Il motivo facoltativo viene registrato nel registro di audit."
           }
         },
         "ko" : {
@@ -295934,6 +296287,12 @@
             "value" : "Wählen Sie aus, welche Agenten diese Sammlung durchsuchen und lesen können. Sie können dies später im Bereich „Features → Wissen“ jedes Agenten ändern."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli quali agenti possono cercare e leggere questa raccolta. Puoi cambiarlo più tardi nella sezione Funzionalità → Conoscenza di ogni agente."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -295968,6 +296327,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pick which provider answers first for each kind of search. The rest follow your main list order, with built-in sources as backup."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli quale provider risponde per primo per ogni tipo di ricerca. Gli altri seguono l'ordine dell'elenco principale, con le fonti integrate come riserva."
           }
         },
         "ko" : {
@@ -296012,6 +296377,12 @@
             "value" : "Pick which tools this agent can use. Skills come from the shared library and are always available."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli quali strumenti può usare questo agente. Le competenze provengono dalla libreria condivisa e sono sempre disponibili."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -296040,7 +296411,15 @@
     },
     "Pick which tools this agent can use. Skills come from the shared library; limit them below." : {
       "comment" : "A tooltip for the \"Pick which tools this agent can use\" section.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli quali strumenti può usare questo agente. Le competenze provengono dalla libreria condivisa; limitale qui sotto."
+          }
+        }
+      }
     },
     "Pick who to start with. You can switch any time." : {
       "extractionState" : "manual",
@@ -296049,6 +296428,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle, mit wem du beginnst. Du kannst jederzeit wechseln."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli con chi iniziare. Puoi cambiare in qualsiasi momento."
           }
         },
         "ko" : {
@@ -296085,6 +296470,18 @@
             "value" : "Ausgewählt, damit es flüssig auf deinem Mac läuft und ORBITA privat arbeiten kann, sogar offline."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picked to run smoothly on your Mac, so ORBITA can work privately, even offline."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scelto per funzionare bene sul tuo Mac, così ORBITA può lavorare in privato, anche offline."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296108,12 +296505,6 @@
             "state" : "needs_review",
             "value" : "挑選的模型能在你的 Mac 上流暢執行，讓 ORBITA 可以私密地工作，甚至離線使用。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Picked to run smoothly on your Mac, so ORBITA can work privately, even offline."
-          }
         }
       }
     },
@@ -296124,6 +296515,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Übernommen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preso in carico"
           }
         },
         "ko" : {
@@ -296161,6 +296558,12 @@
             "state" : "translated",
             "value" : "Picked up after a relaunch; waiting the remaining %@."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripreso dopo un riavvio; attesa dei %@ rimanenti."
+          }
         }
       }
     },
@@ -296171,15 +296574,36 @@
             "state" : "translated",
             "value" : "Picked up again after ORBITA relaunched."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripreso dopo il riavvio di ORBITA."
+          }
         }
       }
     },
     "Picking a model asks you to sign in to Claude Code first." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegliere un modello ti chiede prima di accedere a Claude Code."
+          }
+        }
+      }
     },
     "Picks a path" : {
       "comment" : "A workflow step that uses a model and tools.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sceglie un percorso"
+          }
+        }
+      }
     },
     "Picks up quiet speech, waits longer for pauses" : {
       "localizations" : {
@@ -296187,6 +296611,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erkennt leises Sprechen, wartet länger auf Pausen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coglie anche il parlato a bassa voce, aspetta più a lungo durante le pause"
           }
         },
         "ko" : {
@@ -296216,7 +296646,14 @@
       }
     },
     "picture" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "immagine"
+          }
+        }
+      }
     },
     "Pin" : {
       "localizations" : {
@@ -296230,6 +296667,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Pin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fissa"
           }
         },
         "ja" : {
@@ -296309,6 +296752,12 @@
             "value" : "Pin to Overview"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fissa in Panoramica"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -296347,6 +296796,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Pin to top"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fissa in cima"
           }
         },
         "ko" : {
@@ -296418,6 +296873,12 @@
             "value" : "Angeheftet"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fissato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -296458,6 +296919,12 @@
             "value" : "Pinned fact deaktiviert."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatto fissato disattivato."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296492,6 +296959,12 @@
             "value" : "Pinnfact vergessen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatto fissato dimenticato."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296524,6 +296997,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pinned Fact wurde nicht gefunden."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatto fissato non trovato."
           }
         },
         "ko" : {
@@ -296566,6 +297045,12 @@
             "value" : "Pinned fact: %1$@. Salience %2$lld percent"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatto fissato: %1$@. Rilevanza %2$lld percento"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296599,6 +297084,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pinned facts"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatti fissati"
           }
         },
         "ja" : {
@@ -296647,6 +297138,12 @@
             "value" : "Pinned Facts"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatti fissati"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296682,6 +297179,12 @@
             "value" : "Angeheftete Fakten und Episoden, durchsuchbar."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatti fissati ed episodi, ricercabili."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296709,7 +297212,14 @@
       }
     },
     "Pinned node \"%@\" is not in the workflow." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nodo fissato \"%@\" non è nel workflow."
+          }
+        }
+      }
     },
     "Pinned to an open-source release and checksum-verified before every launch." : {
       "localizations" : {
@@ -296717,6 +297227,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An eine Open-Source-Version gebunden und vor jedem Start per Prüfsumme verifiziert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fissato a una release open source e verificato con checksum prima di ogni avvio."
           }
         },
         "ko" : {
@@ -296755,6 +297271,12 @@
             "value" : "Pinned views appear as cards on the Database Overview."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le viste fissate compaiono come schede nella Panoramica del database."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -296784,6 +297306,12 @@
     "Pipeline" : {
       "localizations" : {
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipeline"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pipeline"
@@ -296821,6 +297349,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pipeline funktioniert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipeline in salute."
           }
         },
         "ko" : {
@@ -296863,6 +297397,12 @@
             "value" : "PK"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PK"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296895,6 +297435,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Platzhalter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnaposto"
           }
         },
         "ko" : {
@@ -296933,6 +297479,12 @@
             "value" : "Placeholder label (optional)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etichetta segnaposto (facoltativa)"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296960,10 +297512,24 @@
       }
     },
     "Placeholders: {{query}}, {{max_results}}, {{offset}}, {{page}}, {{start}}, {{time_range}}, {{after_date}}, {{region}}, {{secret.<id>}}." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnaposto: {{query}}, {{max_results}}, {{offset}}, {{page}}, {{start}}, {{time_range}}, {{after_date}}, {{region}}, {{secret.<id>}}."
+          }
+        }
+      }
     },
     "Placeholders: {chat_id}, {agent_id}, {cwd}, {system_prompt_file}." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnaposto: {chat_id}, {agent_id}, {cwd}, {system_prompt_file}."
+          }
+        }
+      }
     },
     "Plain" : {
       "localizations" : {
@@ -296971,6 +297537,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Einfach"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semplice"
           }
         },
         "ko" : {
@@ -297007,6 +297579,12 @@
             "value" : "Reines HTTP aus dem LAN braucht „Klartext-HTTP erlauben“ unter „Wo läuft dein n8n?“, sofern der Node nicht Secure Channel spricht."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'HTTP in chiaro dalla LAN richiede Consenti HTTP in chiaro in Dov'è il tuo n8n?, a meno che il nodo non parli il Canale sicuro."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -297040,6 +297618,12 @@
             "state" : "translated",
             "value" : "Plain HTTP Request nodes cannot speak Secure Channel, so from the internet they are refused with 426. Use the ORBITA node with the pairing code."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I semplici nodi HTTP Request non parlano il Canale sicuro, quindi da internet vengono rifiutati con 426. Usa il nodo ORBITA con il codice di abbinamento."
+          }
         }
       }
     },
@@ -297049,6 +297633,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unverschlüsseltes HTTP"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTTP in chiaro"
           }
         },
         "ja" : {
@@ -297084,7 +297674,14 @@
       }
     },
     "Plan" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piano"
+          }
+        }
+      }
     },
     "Plan: %@" : {
       "localizations" : {
@@ -297092,6 +297689,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plan: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piano: %@"
           }
         },
         "ko" : {
@@ -297126,6 +297729,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Geplant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pianificato"
           }
         },
         "ja" : {
@@ -297168,6 +297777,12 @@
             "value" : "%lld Schritte geplant:"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld passaggi pianificati:"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -297200,6 +297815,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "1 Schritt geplant:"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 passaggio pianificato:"
           }
         },
         "ko" : {
@@ -297271,6 +297892,12 @@
             "value" : "Planned Cache Controls"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlli della cache pianificati"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -297299,7 +297926,15 @@
     },
     "Planned configuration changes" : {
       "comment" : "Action-aware label for `osaurus_config` when planning configuration changes.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiche alla configurazione pianificate"
+          }
+        }
+      }
     },
     "Planned Controls" : {
       "extractionState" : "manual",
@@ -297308,6 +297943,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Planned Controls"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlli pianificati"
           }
         },
         "ko" : {
@@ -297344,6 +297985,12 @@
             "value" : "Planner liest deinen Kalender und deine Erinnerungen. Dafür braucht es zuerst Zugriff auf beides, und macOS fragt dich für jedes einmal."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planner legge il tuo calendario e i promemoria. Deve prima vederli entrambi, e macOS ti chiederà una volta per ciascuno."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -297378,6 +298025,12 @@
             "value" : "Planung"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pianificazione"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -297406,11 +298059,27 @@
     },
     "Planning configuration changes" : {
       "comment" : "Action-aware label for `osaurus_config` when planning configuration changes.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pianificazione delle modifiche alla configurazione"
+          }
+        }
+      }
     },
     "Planning the steps…" : {
       "comment" : "\"Planning the steps\" is the text that appears in the \"live line\" when the user is in the \"building\" phase of the Architect.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pianifico i passaggi…"
+          }
+        }
+      }
     },
     "Platform" : {
       "localizations" : {
@@ -297418,6 +298087,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Plattform"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piattaforma"
           }
         },
         "ja" : {
@@ -297460,6 +298135,12 @@
             "value" : "Abspielen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -297488,7 +298169,15 @@
     },
     "Playback" : {
       "comment" : "A label for a row in the Insights detail view.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduzione"
+          }
+        }
+      }
     },
     "Please fill in all required fields" : {
       "localizations" : {
@@ -297532,10 +298221,25 @@
     },
     "Please finish the workflow so I can try it." : {
       "comment" : "Text displayed in a notification when a workflow is ready to be tried.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa il workflow così posso provarlo."
+          }
+        }
+      }
     },
     "Please fix the Home widget %@: %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correggi il widget Home %@: %@"
+          }
+        }
+      }
     },
     "Please translate the following to Spanish:" : {
       "localizations" : {
@@ -297549,6 +298253,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Please translate the following to Spanish:"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traduci quanto segue in spagnolo:"
           }
         },
         "ko" : {
@@ -297585,6 +298295,12 @@
             "value" : "Bitte versuche es erneut."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -297617,6 +298333,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Plugin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "plugin"
           }
         },
         "ko" : {
@@ -297653,6 +298375,12 @@
             "value" : "Plugin"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -297681,7 +298409,15 @@
     },
     "Plugin %@" : {
       "comment" : "A tool called \"Plugin\" in the UI.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin %@"
+          }
+        }
+      }
     },
     "Plugin %@, %lld tools" : {
       "extractionState" : "stale",
@@ -297725,10 +298461,24 @@
       }
     },
     "Plugin call" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiamata al plugin"
+          }
+        }
+      }
     },
     "Plugin call — %@." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiamata al plugin — %@."
+          }
+        }
+      }
     },
     "Plugin Creation" : {
       "localizations" : {
@@ -297736,6 +298486,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plugin-Erstellung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creazione di plugin"
           }
         },
         "ko" : {
@@ -297770,6 +298526,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Plugin-Ersteller"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creatore di plugin"
           }
         },
         "ko" : {
@@ -297841,6 +298603,12 @@
             "value" : "Plugin konnte nicht geladen werden"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento del plugin non riuscito"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -297875,6 +298643,12 @@
             "value" : "Plugin-ID"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Id del plugin"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -297902,16 +298676,44 @@
       }
     },
     "Plugin Instructions" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istruzioni del plugin"
+          }
+        }
+      }
     },
     "Plugin log" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log del plugin"
+          }
+        }
+      }
     },
     "Plugin log line." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riga di log del plugin."
+          }
+        }
+      }
     },
     "Plugin logs hidden" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log dei plugin nascosti"
+          }
+        }
+      }
     },
     "Plugin Name" : {
       "extractionState" : "stale",
@@ -297957,6 +298759,12 @@
             "value" : "Plugin-Anfrage"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesta del plugin"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -297989,6 +298797,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plugin-Laufzeitumgebung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runtime dei plugin"
           }
         },
         "ko" : {
@@ -298024,6 +298838,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Plugin Tools"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti dei plugin"
           }
         },
         "ko" : {
@@ -298066,6 +298886,12 @@
             "value" : "Plugin updates available"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamenti dei plugin disponibili"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -298106,6 +298932,12 @@
             "value" : "Plugin verification failed"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica del plugin non riuscita"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -298133,7 +298965,14 @@
       }
     },
     "plugins" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "plugin"
+          }
+        }
+      }
     },
     "Plugins" : {
       "localizations" : {
@@ -298176,7 +299015,14 @@
       }
     },
     "plugins %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "plugin %@"
+          }
+        }
+      }
     },
     "Plugins can now browse and update reliably without hitting GitHub's limit." : {
       "localizations" : {
@@ -298226,6 +299072,12 @@
             "value" : "PNG-Kodierung fehlgeschlagen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codifica PNG non riuscita."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -298258,6 +299110,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PocketTTS-Modell"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello PocketTTS"
           }
         },
         "ko" : {
@@ -298294,6 +299152,18 @@
             "value" : "Zeige ORBITA auf einen Ordner mit Leitfäden, Vorlagen und Standards und gib ihn für Agenten frei, damit sie ihn bei Bedarf heranziehen können. Unterstützt werden Markdown, reiner Text, Code, PDF, Word, Excel, PowerPoint und CSV."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Point ORBITA at a folder of guides, templates, and standards and grant it to agents so they can consult it on demand. Markdown, plain text, code, PDF, Word, Excel, PowerPoint, and CSV files are supported."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica a ORBITA una cartella di guide, template e standard e concedila agli agenti perché possano consultarla quando serve. Sono supportati file Markdown, testo semplice, codice, PDF, Word, Excel, PowerPoint e CSV."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -298317,12 +299187,6 @@
             "state" : "translated",
             "value" : "讓 ORBITA 指向一個包含指南、範本、規範的資料夾，並授權給代理，讓它們可以按需查閱。支援 Markdown、純文字、程式碼、PDF、Word、Excel、PowerPoint 和 CSV 檔案。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Point ORBITA at a folder of guides, templates, and standards and grant it to agents so they can consult it on demand. Markdown, plain text, code, PDF, Word, Excel, PowerPoint, and CSV files are supported."
-          }
         }
       }
     },
@@ -298332,6 +299196,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Poll (gleicher Header)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polling (stessa intestazione)"
           }
         },
         "ko" : {
@@ -298368,6 +299238,12 @@
             "value" : "Abfrageintervall in Sekunden"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervallo di polling in secondi"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -298400,6 +299276,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Poll task status and activity"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla stato e attività dell'attività"
           }
         },
         "ja" : {
@@ -298440,6 +299322,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abfrage-URL kopiert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL di polling copiato"
           }
         },
         "ja" : {
@@ -298484,6 +299372,12 @@
             "value" : "Polling is not running. Add a bot token, readable channels, and authorized sender IDs to start it."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il polling non è in esecuzione. Aggiungi un token del bot, i canali leggibili e gli ID dei mittenti autorizzati per avviarlo."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -298516,6 +299410,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Umfragen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sondaggi"
           }
         },
         "ja" : {
@@ -298556,6 +299456,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pool"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pool"
           }
         },
         "ko" : {
@@ -298655,7 +299561,14 @@
       }
     },
     "Popover surface" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superficie popover"
+          }
+        }
+      }
     },
     "Port" : {
       "localizations" : {
@@ -298663,6 +299576,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Port"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta"
           }
         },
         "ko" : {
@@ -298699,6 +299618,12 @@
             "value" : "Port und Netzwerk"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta e rete"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -298726,7 +299651,14 @@
       }
     },
     "Port %@ is in use by another app or another sign-in that is still waiting. Finish or cancel it and try again." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La porta %@ è usata da un'altra app o da un altro accesso ancora in attesa. Completalo o annullalo e riprova."
+          }
+        }
+      }
     },
     "Portfolio and wealth data in Addepar" : {
       "localizations" : {
@@ -298734,6 +299666,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Portfolio- und Vermögensdaten in Addepar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati di portafoglio e patrimonio in Addepar"
           }
         },
         "ko" : {
@@ -298764,7 +299702,15 @@
     },
     "Portrait 9:16 for mobile and vertical compositions." : {
       "comment" : "Text describing the size of the image for portrait compositions.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verticale 9:16 per composizioni mobili e verticali."
+          }
+        }
+      }
     },
     "Portrait 768 × 1024" : {
       "localizations" : {
@@ -298772,6 +299718,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hochformat 768 × 1024"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verticale 768 × 1024"
           }
         },
         "ko" : {
@@ -298808,6 +299760,12 @@
             "value" : "Hochformat 832 × 1248"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verticale 832 × 1248"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -298835,7 +299793,14 @@
       }
     },
     "position" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "posizione"
+          }
+        }
+      }
     },
     "Position" : {
       "localizations" : {
@@ -298843,6 +299808,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Position"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posizione"
           }
         },
         "ja" : {
@@ -298887,6 +299858,12 @@
             "value" : "In einen bestimmten Thread statt in den Raum selbst posten."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblica in un thread specifico invece che nella stanza."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -298914,7 +299891,14 @@
       }
     },
     "Posted %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblicato %@"
+          }
+        }
+      }
     },
     "Posting not allowed" : {
       "localizations" : {
@@ -298922,6 +299906,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Posten nicht erlaubt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblicazione non consentita"
           }
         },
         "ja" : {
@@ -298964,6 +299954,12 @@
             "value" : "Posting-Regeln"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regole di pubblicazione"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -298996,6 +299992,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Posten funktioniert erst, wenn diese Punkte behoben sind. Du kannst trotzdem jetzt speichern."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pubblicazione non funzionerà finché questi problemi non saranno risolti. Puoi comunque salvare ora."
           }
         },
         "ko" : {
@@ -299032,6 +300034,12 @@
             "value" : "postet (Einstellungen je Raum verschieden)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pubblica (impostazioni diverse per stanza)"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -299064,6 +300072,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sendet eine Nachricht und eine Datei in die Kanal-Unterhaltung, die den Lauf gestartet hat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblica un messaggio e un file nella conversazione del canale che ha avviato l'esecuzione."
           }
         },
         "ko" : {
@@ -299100,6 +300114,12 @@
             "value" : "Sendet eine Nachricht in die Kanal-Unterhaltung, die den Lauf gestartet hat."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblica un messaggio nella conversazione del canale che ha avviato l'esecuzione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -299132,6 +300152,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "postet nach Rückfrage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pubblica dopo aver chiesto"
           }
         },
         "ko" : {
@@ -299170,6 +300196,12 @@
             "value" : "Posts, die Agenten senden möchten, plus bereits Gesendetes"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post che gli agenti vogliono inviare, più quelli già usciti"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -299204,6 +300236,12 @@
             "value" : "Sendet in die Kanal-Unterhaltung, die den Lauf gestartet hat. Aus einem Tab oder von einem Agent gestartet wird nichts gesendet, und der Schritt gibt sent: false aus. Nutze {{caller.channel.sender_name}} oder {{nodes.<id>.output.y}} für Werte aus früheren Schritten."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblica nella conversazione del canale che ha avviato l'esecuzione. Se eseguito da una scheda o da un agente, non viene inviato nulla e il passaggio restituisce sent: false. Usa {{caller.channel.sender_name}} o {{nodes.<id>.output.y}} per i valori dei passaggi precedenti."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -299236,6 +300274,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Postet selbstständig"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblica da solo"
           }
         },
         "ja" : {
@@ -299307,6 +300351,12 @@
             "value" : "Sendet pro Element einmal in die Kanal-Unterhaltung, die den Lauf gestartet hat, höchstens %lld Nachrichten pro Lauf."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblica una volta per elemento nella conversazione del canale che ha avviato l'esecuzione, fino a %lld messaggi per esecuzione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -299334,7 +300384,14 @@
       }
     },
     "posts something new" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pubblica qualcosa di nuovo"
+          }
+        }
+      }
     },
     "Posts that need your OK before sending appear here." : {
       "comment" : "Text displayed in a panel that shows posts that need the user's approval before sending.",
@@ -299344,6 +300401,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Posts, die vor dem Senden dein OK brauchen, erscheinen hier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui compaiono i post che richiedono il tuo OK prima dell'invio."
           }
         },
         "ko" : {
@@ -299438,6 +300501,12 @@
             "value" : "Postet das Ergebnis"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblica l'output"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -299478,6 +300547,12 @@
             "value" : "„Postet das Ergebnis“ sendet das Ergebnis des Workflows zurück in die Unterhaltung."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblica l'output invia il risultato del workflow alla conversazione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -299510,6 +300585,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "postet ohne zu fragen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pubblica senza chiedere"
           }
         },
         "ko" : {
@@ -299548,6 +300629,12 @@
             "value" : "Posts, die deine Agenten senden möchten. Du siehst immer die genaue Nachricht und das Ziel, bevor etwas rausgeht, und jede Sicherheitsprüfung läuft beim Senden erneut."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post che i tuoi agenti vogliono inviare. Vedi sempre il messaggio esatto e la destinazione prima che qualcosa esca, e ogni controllo di sicurezza viene ripetuto al momento dell'invio."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -299580,6 +300667,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Postet: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post: %@"
           }
         },
         "ko" : {
@@ -299616,6 +300709,12 @@
             "value" : "Energie"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alimentazione"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -299649,6 +300748,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Power & Sleep"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alimentazione e stop"
           }
         },
         "ja" : {
@@ -299692,6 +300797,12 @@
             "value" : "Vorregistrierte OAuth-Client-ID (fuer DCR leer lassen)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Client id OAuth preregistrato (lascia vuoto per DCR)"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -299724,6 +300835,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kopplung vor dem Upgrade – gewährt Zugriff auf alle Agenten und läuft nie ab. Widerrufe und koppele erneut, um sie auf einen einzelnen Agenten zu beschränken."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbinamento precedente all'aggiornamento: dà accesso a tutti gli agenti e non scade mai. Revocalo e abbina di nuovo per limitarlo a un solo agente."
           }
         },
         "ko" : {
@@ -299760,6 +300877,12 @@
             "value" : "Bevorzugt ein Modell auf diesem Mac; nutzt einen verbundenen Anbieter, wenn keines installiert ist."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferisce un modello su questo Mac; usa un provider collegato quando non ne è installato nessuno."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -299792,6 +300915,12 @@
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
+            "value" : "Prefill"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "Prefill"
           }
         },
@@ -299864,6 +300993,12 @@
             "value" : "Präfix-Cache"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache dei prefissi"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -299898,6 +301033,12 @@
             "value" : "Prefix hits / misses"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hit / miss dei prefissi"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -299930,6 +301071,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Preflight"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo preliminare"
           }
         },
         "ja" : {
@@ -299972,6 +301119,12 @@
             "value" : "Premium"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -300010,6 +301163,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Premium ad-free search (paid API)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca premium senza pubblicità (API a pagamento)."
           }
         },
         "ko" : {
@@ -300083,6 +301242,12 @@
             "value" : "Premium-Suche"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca premium"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -300115,6 +301280,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Premium search is paused - add credits to resume."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca premium è in pausa: aggiungi crediti per riprendere."
           }
         },
         "ko" : {
@@ -300151,6 +301322,12 @@
             "value" : "Premium search ran out of credits and is quietly using the built-in sources. Add credits to resume - nothing else to reset."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca premium ha esaurito i crediti e sta usando in silenzio le fonti integrate. Aggiungi crediti per riprendere: non c'è altro da reimpostare."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -300185,6 +301362,18 @@
             "value" : "Premium search runs the `web_search` tool through ORBITA - better results with zero setup. Search credits cover requests first; after that, requests bill this wallet. If credits run out, search continues on the built-in sources automatically."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium search runs the `web_search` tool through ORBITA - better results with zero setup. Search credits cover requests first; after that, requests bill this wallet. If credits run out, search continues on the built-in sources automatically."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca premium esegue lo strumento `web_search` tramite ORBITA: risultati migliori senza configurazione. I crediti di ricerca coprono prima le richieste; dopo, le richieste vengono addebitate a questo portafoglio. Se i crediti finiscono, la ricerca continua automaticamente sulle fonti integrate."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -300208,18 +301397,20 @@
             "state" : "translated",
             "value" : "進階搜尋通過 ORBITA 運行 `web_search` 工具 — 零設定即可獲得更好的結果。搜尋積分優先覆蓋請求；之後，請求從此錢包計費。積分用完後，搜尋自動切換到內置源。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Premium search runs the `web_search` tool through ORBITA - better results with zero setup. Search credits cover requests first; after that, requests bill this wallet. If credits run out, search continues on the built-in sources automatically."
-          }
         }
       }
     },
     "Prep for my next meeting" : {
       "comment" : "Title of a task that asks the user to prepare for a meeting.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparami per la prossima riunione"
+          }
+        }
+      }
     },
     "Prepared sandbox" : {
       "localizations" : {
@@ -300227,6 +301418,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sandbox vorbereitet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sandbox preparata"
           }
         },
         "ja" : {
@@ -300267,6 +301464,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Prüfung wird vorbereitet …"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione dell'ispezione..."
           }
         },
         "ja" : {
@@ -300317,6 +301520,12 @@
             "value" : "Preparing local download…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione del download locale…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -300355,6 +301564,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sandbox wird vorbereitet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione della sandbox"
           }
         },
         "ja" : {
@@ -300404,6 +301619,12 @@
             "value" : "Preparing the compaction model…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione del modello di compattazione…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -300438,6 +301659,12 @@
             "value" : "Dieses Modell wird für effizientes Laden vorbereitet. Dies kann eine Weile dauern."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione di questo modello per un caricamento efficiente. Potrebbe volerci un po'."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -300470,6 +301697,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Werkzeugaufruf wird vorbereitet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione della chiamata allo strumento"
           }
         },
         "ja" : {
@@ -300512,6 +301745,12 @@
             "value" : "Werkzeugaufruf wird vorbereitet (%@)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione della chiamata allo strumento (%@)"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -300552,6 +301791,12 @@
             "value" : "Preparing…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -300590,6 +301835,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Präsenzstrafe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penalità di presenza"
           }
         },
         "ko" : {
@@ -300661,6 +301912,12 @@
             "value" : "Status unbekannt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presenza sconosciuta"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -300697,6 +301954,12 @@
             "value" : "Voreingestellte Regeln"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regole preimpostate"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -300729,6 +301992,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Presets on for this region, out of the total available."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset attivi per questa regione, sul totale disponibile."
           }
         }
       }
@@ -300781,6 +302050,18 @@
             "value" : "Klicke auf „Get started“, und ich helfe dir auszuwählen, wie ORBITA denkt."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press Get started and I'll help you choose how ORBITA thinks."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premi Inizia e ti aiuto a scegliere come pensa ORBITA."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -300804,12 +302085,6 @@
             "state" : "needs_review",
             "value" : "點選“Get started”，我會幫你選擇 ORBITA 用什麼來思考。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Press Get started and I'll help you choose how ORBITA thinks."
-          }
         }
       }
     },
@@ -300819,6 +302094,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Taste drücken"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premi un tasto"
           }
         },
         "ko" : {
@@ -300855,6 +302136,12 @@
             "value" : "Drücke diesen Kurzbefehl, um Transkription zu starten/stoppen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premi questa scorciatoia per avviare/fermare la trascrizione"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -300882,11 +302169,26 @@
       }
     },
     "Prevent idle sleep while agents are running or queued so long tasks can finish. The display may still sleep; closing the lid or choosing Sleep always wins." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impedisce lo stop per inattività mentre gli agenti sono in esecuzione o in coda, così i lavori lunghi possono finire. Lo schermo può comunque spegnersi; chiudere il coperchio o scegliere Stop ha sempre la precedenza."
+          }
+        }
+      }
     },
     "Prevent idle system sleep while an iPhone is paired so your agents stay reachable. The display may still sleep, and closing a MacBook lid or choosing Sleep always takes priority." : {
       "comment" : "Text describing the effect of keeping the Mac awake while an iPhone is paired.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impedisce lo stop per inattività mentre un iPhone è abbinato, così i tuoi agenti restano raggiungibili. Lo schermo può comunque spegnersi, e chiudere il coperchio di un MacBook o scegliere Stop ha sempre la priorità."
+          }
+        }
+      }
     },
     "preview" : {
       "localizations" : {
@@ -300894,6 +302196,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorschau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "anteprima"
           }
         },
         "ko" : {
@@ -300928,6 +302236,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorschau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima"
           }
         },
         "ja" : {
@@ -300970,6 +302284,12 @@
             "value" : "Eine geplante App-Aktion gegen die aktuelle Richtlinie prüfen, ohne sie auszuführen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizza in anteprima un'azione proposta su un'app rispetto al criterio attuale, senza eseguirla."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -301006,6 +302326,12 @@
             "value" : "Vorschau-Agent"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima dell'agente"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -301038,6 +302364,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Vorschau-App: %1$@. Zugelassene Apps: %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App dell'anteprima: %@. App consentite: %@."
           }
         },
         "ko" : {
@@ -301076,6 +302408,12 @@
             "value" : "Vorschau begrenzter Speicherkontext"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima del contesto di memoria limitato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -301108,6 +302446,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eingebaute Skill-Anweisungen ansehen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima delle istruzioni delle competenze integrate"
           }
         },
         "ko" : {
@@ -301218,6 +302562,12 @@
             "value" : "Vorschau-Obergrenze"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite di anteprima"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -301254,6 +302604,12 @@
             "value" : "Vorschau-Kontext"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima del contesto"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -301288,6 +302644,12 @@
             "value" : "Kontext für diesen Agenten vorschauen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima del contesto per questo agente"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -301320,6 +302682,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kontext für dieses Projekt ansehen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima del contesto per questo progetto"
           }
         },
         "ko" : {
@@ -301357,6 +302725,12 @@
             "value" : "Vorschau alle"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima ogni"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -301385,7 +302759,15 @@
     },
     "Preview Form" : {
       "comment" : "A button to open a preview of the form.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima del modulo"
+          }
+        }
+      }
     },
     "Preview memory context" : {
       "localizations" : {
@@ -301393,6 +302775,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gedächtnis-Kontext vorschauen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima del contesto di memoria"
           }
         },
         "ko" : {
@@ -301431,6 +302819,12 @@
             "value" : "Vorschauabfrage"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima della query"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -301464,6 +302858,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Preview screen context"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima del contesto dello schermo"
           }
         },
         "ko" : {
@@ -301502,6 +302902,12 @@
             "value" : "Preview shows the first %lld rows."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'anteprima mostra le prime %lld righe."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -301536,6 +302942,12 @@
             "value" : "Preview shows the first row."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'anteprima mostra la prima riga."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -301563,7 +302975,14 @@
       }
     },
     "Preview this workflow and add it to your workflows." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizza in anteprima questo workflow e aggiungilo ai tuoi workflow."
+          }
+        }
+      }
     },
     "Preview token limit" : {
       "localizations" : {
@@ -301571,6 +302990,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Token-Limit der Vorschau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite di token dell'anteprima"
           }
         },
         "ko" : {
@@ -301607,6 +303032,12 @@
             "value" : "Vorschau nicht verfügbar. Öffne das Bild im Finder, um es anzusehen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima non disponibile. Apri l'immagine nel Finder per vederla."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -301634,7 +303065,14 @@
       }
     },
     "Previews use a sample run. An input left empty gets no value; a required one must be filled in." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le anteprime usano un'esecuzione di esempio. Un input lasciato vuoto non riceve alcun valore; uno obbligatorio va compilato."
+          }
+        }
+      }
     },
     "Previous" : {
       "comment" : "A button label that says \"Previous\".",
@@ -301644,6 +303082,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Previous"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precedente"
           }
         },
         "ja" : {
@@ -301679,7 +303123,14 @@
       }
     },
     "Previous keep history" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cronologia precedente conservata"
+          }
+        }
+      }
     },
     "Previous match" : {
       "localizations" : {
@@ -301693,6 +303144,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Previous match"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrispondenza precedente"
           }
         },
         "ja" : {
@@ -301728,7 +303185,14 @@
       }
     },
     "Previously stored content" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenuto salvato in precedenza"
+          }
+        }
+      }
     },
     "Price" : {
       "extractionState" : "stale",
@@ -301765,6 +303229,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Primär"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principale"
           }
         },
         "ko" : {
@@ -301836,6 +303306,12 @@
             "value" : "Drucken"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stampa"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -301872,6 +303348,12 @@
             "value" : "Datenschutz"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -301905,7 +303387,14 @@
       }
     },
     "Privacy › Activity Log › Store Prompts and Responses was off when this was written" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy › Registro attività › Salva prompt e risposte era disattivato quando questo è stato scritto"
+          }
+        }
+      }
     },
     "Privacy & Security" : {
       "comment" : "Title of the Privacy & Security section in the management sidebar.",
@@ -301915,6 +303404,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Privacy & Security"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy e sicurezza"
           }
         },
         "ja" : {
@@ -301958,6 +303453,12 @@
             "value" : "Datenschutzerkennung"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rilevamento privacy"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -301998,6 +303499,12 @@
             "value" : "Datenschutzfilter"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtro privacy"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -302025,14 +303532,36 @@
       }
     },
     "Privacy Filter applied" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtro privacy applicato"
+          }
+        }
+      }
     },
     "Privacy Filter is on, but no detector is active. Turn on AI detection above, or enable a pattern in Detection Rules — otherwise messages send unredacted." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il filtro privacy è attivo, ma nessun rilevatore è attivo. Attiva il rilevamento AI qui sopra, o abilita uno schema in Regole di rilevamento: altrimenti i messaggi vengono inviati senza oscuramento."
+          }
+        }
+      }
     },
     "Privacy Filter rewrote spans before send" : {
       "comment" : "A tooltip for a privacy filter icon.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il filtro privacy ha riscritto delle parti prima dell'invio"
+          }
+        }
+      }
     },
     "Privacy policies, cookie consent, and GDPR records" : {
       "localizations" : {
@@ -302040,6 +303569,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Datenschutzerklärungen, Cookie-Einwilligungen und DSGVO-Nachweise"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informative sulla privacy, consenso ai cookie e registri GDPR"
           }
         },
         "ko" : {
@@ -302076,6 +303611,12 @@
             "value" : "Datenschutzrichtlinie"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informativa sulla privacy"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302108,6 +303649,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Datenschutzprüfung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisione della privacy"
           }
         },
         "ko" : {
@@ -302146,6 +303693,12 @@
             "value" : "Privatsphäre-gefiltert"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtrato per privacy"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302178,6 +303731,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Datenschutz-orientierte KI"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI che mette la privacy al primo posto"
           }
         },
         "ja" : {
@@ -302228,6 +303787,12 @@
             "value" : "Account number"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di conto"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302268,6 +303833,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Address"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo"
           }
         },
         "ko" : {
@@ -302312,6 +303883,12 @@
             "value" : "Date"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302349,6 +303926,12 @@
           }
         },
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Email"
@@ -302396,6 +303979,12 @@
             "value" : "Name"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302436,6 +304025,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Phone"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefono"
           }
         },
         "ko" : {
@@ -302480,6 +304075,12 @@
             "value" : "Secret"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segreto"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302517,6 +304118,12 @@
           }
         },
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "URL"
@@ -302563,6 +304170,12 @@
             "value" : "Cancel"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302602,6 +304215,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Category"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categoria"
           }
         },
         "ko" : {
@@ -302645,6 +304264,12 @@
             "value" : "Name"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302684,6 +304309,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pattern (regular expression)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schema (espressione regolare)"
           }
         },
         "ko" : {
@@ -302727,6 +304358,12 @@
             "value" : "Pattern is empty."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo schema è vuoto."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302766,6 +304403,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invalid regex: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espressione regolare non valida: %@"
           }
         },
         "ko" : {
@@ -302809,6 +304452,12 @@
             "value" : "Pattern matches the empty string. Tighten it so it requires at least one character."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo schema corrisponde alla stringa vuota. Restringilo in modo che richieda almeno un carattere."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302848,6 +304497,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pattern is %1$lld characters; the maximum is %2$lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo schema ha %1$lld caratteri; il massimo è %2$lld."
           }
         },
         "ko" : {
@@ -302891,6 +304546,12 @@
             "value" : "Type sample text to match against…"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi un testo di esempio su cui provare la corrispondenza…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -302930,6 +304591,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva"
           }
         },
         "ko" : {
