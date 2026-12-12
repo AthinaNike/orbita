@@ -17203,6 +17203,12 @@
             "value" : "Beende einen Lauf jederzeit über seine Karte im Chat oder über das Browserfenster."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi fermare un'esecuzione in qualsiasi momento dalla sua scheda in chat o dalla finestra del browser."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17231,6 +17237,12 @@
             "value" : "Vom Benutzer gestoppt."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermato dall'utente."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17257,6 +17269,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Verhindert, dass macOS das geladene Modell komprimiert oder auslagert, damit Antworten schnell bleiben. Bis zu etwa ein Drittel des Arbeitsspeichers deines Mac bleibt für andere Apps reserviert (mindestens 8 GB). Wird freigegeben, wenn das Modell entladen wird. Wirksam nach dem Neuladen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impedisce a macOS di comprimere o spostare nello swap il modello caricato, così le risposte restano veloci. Fino a circa un terzo della memoria del Mac resta riservato alle altre app (almeno 8 GB). Viene rilasciata quando il modello si scarica. Ha effetto dopo il ricaricamento."
           }
         },
         "ko" : {
@@ -17293,6 +17311,12 @@
             "value" : "Der Agent braucht dich"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'agente ha bisogno di te"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17327,6 +17351,12 @@
             "value" : "Der Agent wartet, bis du ihn zurückgibst."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'agente aspetta finché non gli restituisci il controllo."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17354,7 +17384,14 @@
       }
     },
     "The file of saved decisions is removed from this Mac." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file delle decisioni salvate viene rimosso da questo Mac."
+          }
+        }
+      }
     },
     "The Privacy Filter could not redact this request, so it was not sent. Pick a local model for the step, or change Settings → Privacy & Security → Privacy Filter." : {
       "localizations" : {
@@ -17362,6 +17399,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Der Datenschutzfilter konnte diese Anfrage nicht schwärzen, daher wurde sie nicht gesendet. Wähle ein lokales Modell für den Schritt oder ändere Einstellungen → Privacy & Security → Datenschutzfilter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il filtro privacy non è riuscito a oscurare questa richiesta, quindi non è stata inviata. Scegli un modello locale per il passaggio, oppure cambia Impostazioni → Privacy e sicurezza → Filtro privacy."
           }
         },
         "ko" : {
@@ -17392,6 +17435,12 @@
             "value" : "Der Datenschutzfilter hält Hintergrundanfragen zur Überprüfung zurück. Deaktiviere Einstellungen → Privacy & Security → Datenschutzfilter → Überprüfung für Hintergrundanfragen verlangen oder wähle ein lokales Modell für den Schritt."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il filtro privacy trattiene le richieste in background per la revisione. Disattiva Impostazioni → Privacy e sicurezza → Filtro privacy → Richiedi revisione per le richieste in background, oppure scegli un modello locale per il passaggio."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17418,6 +17467,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Das Erkennungsmodell des Datenschutzfilters ist nicht verfügbar. Lade es unter Lokale Modelle → Datenschutzerkennung erneut herunter oder deaktiviere die KI-Erkennung unter Einstellungen → Privacy & Security → Datenschutzfilter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il modello di rilevamento del filtro privacy non è disponibile. Scaricalo di nuovo in Modelli locali → Rilevamento privacy, oppure disattiva il rilevamento IA in Impostazioni → Privacy e sicurezza → Filtro privacy."
           }
         },
         "ko" : {
@@ -17448,6 +17503,12 @@
             "value" : "Die Datenschutzprüfung wurde geschlossen. Führe den Vorgang erneut aus und bestätige sie."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La revisione privacy è stata chiusa. Esegui di nuovo e approvala."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17474,6 +17535,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Think step by step"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ragiona passo per passo"
           }
         },
         "ja" : {
@@ -17516,6 +17583,12 @@
             "value" : "This agent uses a remote model, so its schema (table names and column types) is sent with each request. Row data is not."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo agente usa un modello remoto, quindi il suo schema (nomi delle tabelle e tipi di colonna) viene inviato con ogni richiesta. I dati delle righe no."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17548,6 +17621,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "This agent's commands run in its own isolated Linux environment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I comandi di questo agente girano nel suo ambiente Linux isolato."
           }
         },
         "ko" : {
@@ -17584,6 +17663,12 @@
             "value" : "This workflow was made for %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo workflow è stato creato per %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17618,6 +17703,12 @@
             "value" : "Hake %@ an"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spunta di %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17644,6 +17735,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Try again, or open Edit to check its settings."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprova, oppure apri Modifica per controllarne le impostazioni."
           }
         },
         "ko" : {
@@ -17678,6 +17775,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Turn All Off"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva tutto"
           }
         },
         "ja" : {
@@ -17720,6 +17823,12 @@
             "value" : "Turn All On"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva tutto"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17758,6 +17867,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Turn off every tool in this group"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva tutti gli strumenti di questo gruppo"
           }
         },
         "ja" : {
@@ -17800,6 +17915,12 @@
             "value" : "Turn off to hide its models"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva per nascondere i suoi modelli"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17838,6 +17959,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Turn on every tool in this group"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva tutti gli strumenti di questo gruppo"
           }
         },
         "ja" : {
@@ -17880,6 +18007,12 @@
             "value" : "Turn on to use its models"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva per usare i suoi modelli"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17920,6 +18053,12 @@
             "value" : "Turned off, so its models are hidden in chat."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivato, quindi i suoi modelli sono nascosti in chat."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17954,6 +18093,12 @@
             "value" : "Tippe „%1$@“ in %2$@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrittura di “%@” in %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17982,6 +18127,12 @@
             "value" : "Tippe „%1$@“ in %2$@ und sende ab"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrittura di “%@” in %@ e invio"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18008,6 +18159,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Entlädt ein Chatmodell, das so lange keine Anfrage hatte, einschließlich der Zeit, in der dein Mac im Ruhezustand war."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica un modello di chat che non riceve richieste da questo tempo, compreso il tempo in cui il Mac era in stop."
           }
         },
         "ko" : {
@@ -18044,6 +18201,12 @@
             "value" : "Use cloud models from OpenAI, Anthropic, Google and more alongside your local ones."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa i modelli cloud di OpenAI, Anthropic, Google e altri insieme a quelli locali."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18071,7 +18234,14 @@
       }
     },
     "Waiting for %@, which is busy sending other files. Nothing is wrong; the copy continues when it has room." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa di %@, che è occupato a inviare altri file. Non c'è nessun problema: la copia continua quando c'è spazio."
+          }
+        }
+      }
     },
     "Waiting for Browser…" : {
       "localizations" : {
@@ -18079,6 +18249,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Waiting for Browser…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa del browser…"
           }
         },
         "ja" : {
@@ -18121,6 +18297,12 @@
             "value" : "Warte auf die Seite"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa della pagina"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18149,6 +18331,12 @@
             "value" : "Wartet auf dich: %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa di te: %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18175,6 +18363,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Wartet im Chat auf deine Freigabe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa della tua approvazione in chat"
           }
         },
         "ja" : {
@@ -18211,6 +18405,12 @@
             "value" : "Wartet auf deine Freigabe: %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa della tua approvazione: %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18239,6 +18439,12 @@
             "value" : "Warte, bis „%@“ erscheint"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa che compaia “%@”"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18265,6 +18471,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Wann ein geladenes Modell aus dem RAM entladen wird und ob es beim Tippen geladen wird."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando scaricare dalla RAM un modello caricato, e se caricarlo mentre scrivi."
           }
         },
         "ko" : {
@@ -18301,6 +18513,12 @@
             "value" : "Du steuerst den Browser"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il browser è tuo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18335,6 +18553,12 @@
             "value" : "Du steuerst den Browser. Der Agent macht weiter, wenn du ihn zurückgibst."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il browser è tuo. L'agente continua quando glielo restituisci."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18361,6 +18585,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "You'll choose a model on the next screen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sceglierai un modello nella prossima schermata."
           }
         },
         "ja" : {
@@ -18403,6 +18633,12 @@
             "value" : "Your sign-in with %@ has expired."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo accesso con %@ è scaduto."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18435,6 +18671,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%lld connected · %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld collegati · %@"
           }
         },
         "ko" : {
@@ -18471,6 +18713,12 @@
             "value" : "%lld more in Tables."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altre %lld in Tabelle."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18503,6 +18751,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%lld models ready to use"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld modelli pronti all'uso"
           }
         },
         "ko" : {
@@ -18539,6 +18793,12 @@
             "value" : "%@ is added"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è stato aggiunto"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18571,6 +18831,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%lld only for this agent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld solo per questo agente"
           }
         },
         "ko" : {
@@ -18607,6 +18873,12 @@
             "value" : "%@ connected but didn't offer any models."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ si è collegato ma non ha offerto alcun modello."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18639,6 +18911,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%@ didn't accept the API key."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha accettato la chiave API."
           }
         },
         "ko" : {
@@ -18675,6 +18953,12 @@
             "value" : "%lld of %lld connected · %lld models · %lld with manual models"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld di %lld collegati · %lld modelli · %lld con modelli manuali"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18709,6 +18993,12 @@
             "value" : "%lld providers, none connected"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld provider, nessuno collegato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18741,6 +19031,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%lld tables"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tabelle"
           }
         },
         "ko" : {
@@ -18805,6 +19101,12 @@
             "value" : "ein Feld"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un campo"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18831,6 +19133,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Steuerelement %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "controllo %lld"
           }
         },
         "ko" : {
@@ -18861,6 +19169,12 @@
             "value" : "its suggested model"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il suo modello consigliato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -18888,10 +19202,24 @@
       }
     },
     "Its widget goes on your Home and updates each time it runs." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suo widget va nella Home e si aggiorna a ogni esecuzione."
+          }
+        }
+      }
     },
     "Its widget is on your Home." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suo widget è nella Home."
+          }
+        }
+      }
     },
     "the page" : {
       "localizations" : {
@@ -18899,6 +19227,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "die Seite"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la pagina"
           }
         },
         "ko" : {
@@ -18927,6 +19261,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "~%@ pages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~%@ pagine"
           }
         },
         "ko" : {
@@ -18969,6 +19309,12 @@
             "value" : "A Terminal command on this Mac (%@) is asking to use Osaurus. If you allow it, osaurus commands can reach this server while Expose to Network or Require Access Key for Local Admin Routes is on, start your workflows, and answer tool approvals for agent runs they start. You can revoke this in Settings → Server → Overview → Command-Line Tool Access."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un comando del Terminale su questo Mac (%@) chiede di usare ORBITA. Se lo consenti, i comandi osaurus possono raggiungere questo server mentre Esponi alla rete o Richiedi chiave di accesso per le route di amministrazione locali è attivo, avviare i tuoi workflow e rispondere alle approvazioni degli strumenti per le esecuzioni di agenti che avviano. Puoi revocarlo in Impostazioni → Server → Panoramica → Accesso dello strumento da riga di comando."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19001,6 +19347,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jedes installierte Chat-Modell kann Computer Use ausführen. Wähle eines unter Modelle → Modellstandards → Computer-Use-Modell."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualsiasi modello di chat installato può eseguire l'uso del computer. Scegline uno in Modelli → Predefiniti dei modelli → Modello per l'uso del computer."
           }
         },
         "ko" : {
@@ -19037,6 +19389,18 @@
             "value" : "Die AppleScript-Automatisierung wurde durch Computer Use ersetzt. ORBITA verwendet dieses Modell nicht mehr; lösche es, um Speicherplatz freizugeben."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppleScript automation was replaced by Computer Use. ORBITA no longer uses this model; delete it to free disk space."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'automazione AppleScript è stata sostituita dall'uso del computer. ORBITA non usa più questo modello; eliminalo per liberare spazio su disco."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19060,12 +19424,6 @@
             "state" : "translated",
             "value" : "AppleScript 自動化已由電腦操作取代。ORBITA 不再使用此模型；刪除它可釋放磁碟空間。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AppleScript automation was replaced by Computer Use. ORBITA no longer uses this model; delete it to free disk space."
-          }
         }
       }
     },
@@ -19075,6 +19433,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Stapel"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lotto"
           }
         },
         "ko" : {
@@ -19111,6 +19475,12 @@
             "value" : "Computer-Use-Modell"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello per l'uso del computer"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19143,6 +19513,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Computer-Use-Modelle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli per l'uso del computer"
           }
         },
         "ja" : {
@@ -19185,6 +19561,12 @@
             "value" : "Mac-Apps mit Computer Use auf dem Bildschirm steuern"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla le app del Mac sullo schermo con l'uso del computer"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19217,6 +19599,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delegieren an andere Agenten, Kosten für Bilder und Videos sowie Computer Use oder Browser Use."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delega ad altri agenti, costi di immagini e video, uso del computer o del browser."
           }
         },
         "ko" : {
@@ -19253,6 +19641,12 @@
             "value" : "„Ablehnen“, Senden und Löschen, destruktive MCP-Tools, Konfigurationsänderungen, Delegierung, Medienkosten sowie Computer Use oder Browser Use fragen weiterhin."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negare, inviare ed eliminare, strumenti MCP distruttivi, modifiche alla configurazione, delega, costi dei media e uso del computer o del browser chiedono comunque."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19285,6 +19679,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lade lokale Modelle für Computer Use herunter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica i modelli sul dispositivo per l'uso del computer."
           }
         },
         "ko" : {
@@ -19321,6 +19721,12 @@
             "value" : "Empfohlene Modelle findest du unter Lokale Modelle → Computer Use."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica i modelli consigliati in Modelli locali → Uso del computer."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19355,6 +19761,12 @@
             "value" : "Esc zum Stoppen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "esc per fermare"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19382,7 +19794,14 @@
       }
     },
     "For text, Browser Use, Computer Use, local image jobs and context compaction using a different local model: On unloads the invoking model, runs the job, then reloads it. Off keeps the invoking model loaded during the job, including under Server Strict. Memory checks still apply. Same-model and cloud jobs never swap." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per testo, uso del browser, uso del computer, lavori di immagini locali e compattazione del contesto con un modello locale diverso: Attivo scarica il modello che ha avviato il lavoro, esegue il lavoro, poi lo ricarica. Disattivato tiene caricato il modello durante il lavoro, anche con Server Strict. I controlli di memoria valgono comunque. I lavori con lo stesso modello e quelli cloud non fanno mai lo scambio."
+          }
+        }
+      }
     },
     "List tool approvals waiting for an answer" : {
       "localizations" : {
@@ -19396,6 +19815,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "List tool approvals waiting for an answer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca le approvazioni degli strumenti in attesa di risposta"
           }
         },
         "ja" : {
@@ -19444,6 +19869,12 @@
             "value" : "Answer a waiting tool approval"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rispondi a un'approvazione di strumento in attesa"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -19490,6 +19921,12 @@
             "value" : "List installed workflows and their inputs"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca i workflow installati e i loro input"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -19530,6 +19967,12 @@
             "value" : "App während der Arbeit sperren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocca l'app durante il lavoro"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19564,6 +20007,12 @@
             "value" : "Lokale Modelle, die für Computer Use den Bildschirm sehen und Apps bedienen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli sul dispositivo che vedono lo schermo e usano le app per l'uso del computer"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19596,6 +20045,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bedient Apps, wenn ein Agent Computer Use verwendet. Ohne Auswahl wird das Chat-Modell des Agenten verwendet. Jeder Agent kann es überschreiben."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa le app quando un agente sfrutta l'uso del computer. Se non impostato usa il modello di chat dell'agente. Ogni agente può sostituirlo."
           }
         },
         "ko" : {
@@ -19724,6 +20179,12 @@
             "value" : "Eingestellt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritirato"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -19764,6 +20225,12 @@
             "value" : "Bildschirmfoto"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istantanea dello schermo"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -19796,6 +20263,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Option auswählen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona opzione"
           }
         },
         "ko" : {
@@ -19838,6 +20311,12 @@
             "value" : "Start a workflow (ORBITA Shortcuts actions and the approved osaurus command only)"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia un workflow (solo azioni di Comandi Rapidi di ORBITA e il comando osaurus approvato)"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19876,6 +20355,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "List recent workflow runs"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca le esecuzioni recenti dei workflow"
           }
         },
         "ja" : {
@@ -19924,6 +20409,12 @@
             "value" : "Return a workflow run's status, result, or waiting form"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restituisce lo stato, il risultato o il modulo in attesa di un'esecuzione di workflow"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19962,6 +20453,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Stop a workflow run"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferma un'esecuzione di workflow"
           }
         },
         "ja" : {
@@ -20043,7 +20540,14 @@
       }
     },
     "The Orchestrator hands real work to these agents. Each runs as its own chat session with its own prompt, model, tools, and folder (it inherits the Orchestrator's folder when it has none). Media, Browser Use, and Computer Use live on custom agents — add such an agent here so the Orchestrator can delegate to it." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'orchestratore affida il lavoro vero a questi agenti. Ognuno gira come una sessione di chat a sé, con il proprio prompt, modello, strumenti e cartella (eredita la cartella dell'orchestratore se non ne ha una). Media, uso del browser e uso del computer si trovano negli agenti personalizzati: aggiungi qui un agente del genere così l'orchestratore può delegargli il lavoro."
+          }
+        }
+      }
     },
     "The plugin's `osr_host_api` mirror struct does not match the host's v6 layout — most often the v5 `log_structured` slot is skipped, which shifts every later slot by 8 bytes. The plugin then dispatches `host->free_string` to the wrong host trampoline and `libc free()` aborts on a non-malloc pointer, killing the host." : {
       "localizations" : {
@@ -20057,6 +20561,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "The plugin's `osr_host_api` mirror struct does not match the host's v6 layout — most often the v5 `log_structured` slot is skipped, which shifts every later slot by 8 bytes. The plugin then dispatches `host->free_string` to the wrong host trampoline and `libc free()` aborts on a non-malloc pointer, killing the host."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La struct speculare `osr_host_api` del plugin non corrisponde al layout v6 dell'host: quasi sempre viene saltato lo slot `log_structured` della v5, che sposta di 8 byte tutti gli slot successivi. Il plugin allora invia `host->free_string` al trampolino sbagliato dell'host e `libc free()` si interrompe su un puntatore non allocato con malloc, terminando l'host."
           }
         },
         "ko" : {
@@ -20099,6 +20609,12 @@
             "value" : "Off binds to 127.0.0.1 (this Mac only). On binds to 0.0.0.0 so phones, iPads, and other devices on your network can connect. While on, apps on this Mac need an access key too; the osaurus command asks you to allow it instead."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivato si collega a 127.0.0.1 (solo questo Mac). Attivo si collega a 0.0.0.0 così telefoni, iPad e altri dispositivi della tua rete possono connettersi. Quando è attivo, anche le app su questo Mac hanno bisogno di una chiave di accesso; il comando osaurus invece ti chiede di consentirlo."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20137,6 +20653,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Network and relay callers must present an access key. Local loopback bypass is disabled while network exposure is on; the osaurus command asks you to allow it instead."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chi chiama dalla rete o tramite relay deve presentare una chiave di accesso. L'esenzione per il loopback locale è disattivata mentre l'esposizione alla rete è attiva; il comando osaurus invece ti chiede di consentirlo."
           }
         },
         "ko" : {
@@ -20179,6 +20701,12 @@
             "value" : "Allow the osaurus command-line tool?"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentire lo strumento da riga di comando osaurus?"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20217,6 +20745,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Don't Allow"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non consentire"
           }
         },
         "ko" : {
@@ -20259,6 +20793,12 @@
             "value" : "Command-Line Tool Access"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesso dello strumento da riga di comando"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20299,6 +20839,12 @@
             "value" : "Not approved"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non approvato"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20331,6 +20877,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Modell ist nicht installiert oder verbunden. Computer Use läuft erst, wenn du es herunterlädst oder ein anderes wählst."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo modello non è installato né collegato, quindi l'uso del computer non funzionerà finché non lo scarichi o ne scegli un altro."
           }
         },
         "ko" : {
@@ -20367,6 +20919,12 @@
             "value" : "Färbt das Fenster, das der Agent verwendet, und blockiert deine Klicks und Tastatureingaben dafür, bis der Lauf endet. Drücke Esc oder Stopp in der Statusanzeige, um die Kontrolle zurückzuholen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colora la finestra che l'agente sta usando e blocca i tuoi clic e tasti su di essa fino alla fine dell'esecuzione. Premi Esc o Ferma sulla pillola di stato per riprendere il controllo."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20399,6 +20957,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modellstandards verwenden"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa i predefiniti dei modelli"
           }
         },
         "ja" : {
@@ -20447,6 +21011,12 @@
             "value" : "When ORBITA asks for an access key, the osaurus command asks you to allow it here first. Approving lets it call this server without a key."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando ORBITA chiede una chiave di accesso, il comando osaurus ti chiede prima di consentirlo qui. Se approvi, potrà chiamare questo server senza chiave."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20485,6 +21055,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Allowed %@. Revoke to make the osaurus command ask again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentito %@. Revoca per far sì che il comando osaurus chieda di nuovo."
           }
         },
         "ko" : {
@@ -20527,6 +21103,12 @@
             "value" : "The osaurus Command Asks First"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il comando osaurus chiede prima"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20567,6 +21149,12 @@
             "value" : "The osaurus command does not need a key: the first time it calls these routes, ORBITA asks you to allow it. Revoke that in Server → Overview → Command-Line Tool Access."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il comando osaurus non ha bisogno di una chiave: la prima volta che chiama queste route, ORBITA ti chiede di consentirlo. Puoi revocarlo in Server → Panoramica → Accesso dello strumento da riga di comando."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20594,121 +21182,394 @@
       }
     },
     "%@ will call you %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ti chiamerà %@"
+          }
+        }
+      }
     },
     "%@ won't call you about this." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ti chiamerà per questo."
+          }
+        }
+      }
     },
     "%lld tries didn't reach you" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tentativi non ti hanno raggiunto"
+          }
+        }
+      }
     },
     "1 try didn't reach you" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 tentativo non ti ha raggiunto"
+          }
+        }
+      }
     },
     "A newer call was arranged in the chat %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una chiamata più recente è stata organizzata nella chat %@"
+          }
+        }
+      }
     },
     "Arranged %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organizzata %@"
+          }
+        }
+      }
     },
     "Arranged Calls" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiamate organizzate"
+          }
+        }
+      }
     },
     "Cancel Call" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla chiamata"
+          }
+        }
+      }
     },
     "Cancel this call?" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annullare questa chiamata?"
+          }
+        }
+      }
     },
     "Declined" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rifiutata"
+          }
+        }
+      }
     },
     "Keep Call" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni chiamata"
+          }
+        }
+      }
     },
     "Missed" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persa"
+          }
+        }
+      }
     },
     "No calls arranged." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna chiamata organizzata."
+          }
+        }
+      }
     },
     "Not Called" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non chiamato"
+          }
+        }
+      }
     },
     "The iPhone paired with a 6-digit code, and keeping this Mac reachable for it" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'iPhone abbinato con un codice di 6 cifre, e questo Mac mantenuto raggiungibile per lui"
+          }
+        }
+      }
     },
     "The iPhone paired with a 6-digit code, and keeping this Mac reachable for it." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'iPhone abbinato con un codice di 6 cifre, e questo Mac mantenuto raggiungibile per lui."
+          }
+        }
+      }
     },
     "This chat isn't on this Mac anymore" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa chat non è più su questo Mac"
+          }
+        }
+      }
     },
     "It was deleted, or its data was removed." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È stata eliminata, oppure i suoi dati sono stati rimossi."
+          }
+        }
+      }
     },
     "Agent's Work" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavoro dell'agente"
+          }
+        }
+      }
     },
     "Another call was on" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Era in corso un'altra chiamata"
+          }
+        }
+      }
     },
     "Arranged" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organizzata"
+          }
+        }
+      }
     },
     "Arranged Call" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiamata organizzata"
+          }
+        }
+      }
     },
     "Ended" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminata"
+          }
+        }
+      }
     },
     "No iPhone could take it" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun iPhone poteva rispondere"
+          }
+        }
+      }
     },
     "Still running" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora in corso"
+          }
+        }
+      }
     },
     "The call couldn't be sent" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile inviare la chiamata"
+          }
+        }
+      }
     },
     "Try %lld" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentativo %lld"
+          }
+        }
+      }
     },
     "Rang %@, nobody answered" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha squillato %@, nessuno ha risposto"
+          }
+        }
+      }
     },
     "Replaced" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sostituita"
+          }
+        }
+      }
     },
     "Ringing" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta squillando"
+          }
+        }
+      }
     },
     "Ringing your iPhone now" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo iPhone sta squillando"
+          }
+        }
+      }
     },
     "Show All" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra tutto"
+          }
+        }
+      }
     },
     "Show Fewer" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra meno"
+          }
+        }
+      }
     },
     "The agent didn't call in time. Expired %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'agente non ha chiamato in tempo. Scaduta %@"
+          }
+        }
+      }
     },
     "The agent stopped while it rang, %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'agente si è fermato mentre squillava, %@"
+          }
+        }
+      }
     },
     "When you ask an agent to call you back on your iPhone, the call shows here until it's made." : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando chiedi a un agente di richiamarti sull'iPhone, la chiamata compare qui finché non viene effettuata."
+          }
+        }
+      }
     },
     "Work still running" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavoro ancora in corso"
+          }
+        }
+      }
     },
     "You answered %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai risposto %@"
+          }
+        }
+      }
     },
     "You cancelled it %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'hai annullata %@"
+          }
+        }
+      }
     },
     "You cannot change Osaurus's configuration; describe the change the user should make instead." : {
       "comment" : "Text appended to a note that explains that the user cannot change Osaurus's configuration.",
@@ -20729,7 +21590,14 @@
       }
     },
     "You declined %@" : {
-
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai rifiutato %@"
+          }
+        }
+      }
     },
     "This deletes your signature, every agent's derived address, and every access key. Onboarding will start over. The backup in your iCloud Keychain will also be removed." : {
       "localizations" : {
@@ -20737,6 +21605,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dies löscht deine Signatur, die abgeleitete Adresse jedes Agenten und jeden Zugriffsschlüssel. Das Onboarding beginnt von vorne. Das Backup in deinem iCloud-Schlüsselbund wird ebenfalls entfernt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo elimina la tua firma, l'indirizzo derivato di ogni agente e tutte le chiavi di accesso. L'onboarding ricomincerà da capo. Verrà rimosso anche il backup nel Portachiavi iCloud."
           }
         },
         "ko" : {
@@ -20773,6 +21647,12 @@
             "value" : "%@ wird die Identität auf diesem Mac und auf jedem Mac, der bei diesem iCloud-Schlüsselbund angemeldet ist."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ diventa l'identità su questo Mac e su ogni Mac connesso a questo Portachiavi iCloud."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20805,6 +21685,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · Zuerst gesehen %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Vista per la prima volta %@"
           }
         },
         "ko" : {
@@ -20841,6 +21727,12 @@
             "value" : "1 Mac in der Nähe teilt Modelle"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Mac vicino condivide modelli"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -20873,6 +21765,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%lld Macs in der Nähe teilen Modelle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mac vicini condividono modelli"
           }
         },
         "ko" : {
@@ -20909,6 +21807,12 @@
             "value" : "Diese Identität konnte nicht aus dem Schlüsselbund entfernt werden."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile rimuovere questa identità dal Portachiavi."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20941,6 +21845,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf diesem Mac erstellt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creata su questo Mac"
           }
         },
         "ko" : {
@@ -20977,6 +21887,12 @@
             "value" : "Diese Identität vergessen?"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimenticare questa identità?"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21009,6 +21925,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Im Schlüsselbund gefunden"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trovata nel Portachiavi"
           }
         },
         "ko" : {
@@ -21045,6 +21967,12 @@
             "value" : "Kehre zu einer Identität zurück, die dieser Mac früher verwendet hat, zum Beispiel einer, die durch eine neue Identität ersetzt wurde. Agenten, die nicht passen, erhalten neue Adressen."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna a un'identità che questo Mac usava prima, per esempio una sostituita da una nuova identità. Gli agenti che non corrispondono ricevono nuovi indirizzi."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21077,6 +22005,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Identitäten, die dieser Mac verwendet hat. Wenn eine neue Identität die ersetzt hat, mit der deine Agenten erstellt wurden, kannst du hier zu ihr zurückwechseln."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identità usate da questo Mac. Se una nuova identità ha sostituito quella con cui sono stati creati i tuoi agenti, torna a quella qui."
           }
         },
         "ko" : {
@@ -21113,6 +22047,12 @@
             "value" : "Übereinstimmungen: %1$lld von %2$lld Agenten, Zugriffsschlüssel: %3$lld"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrisponde a %lld agenti su %lld e a %lld chiavi di accesso"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21147,6 +22087,12 @@
             "value" : "Passt zu keinem Agenten oder Zugriffsschlüssel dieses Macs"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non corrisponde a nessun agente né chiave di accesso di questo Mac"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21179,6 +22125,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Keine Macs in der Nähe teilen Modelle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun Mac vicino condivide modelli"
           }
         },
         "ja" : {
@@ -21219,6 +22171,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine früheren Identitäten auf diesem Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna identità precedente su questo Mac"
           }
         },
         "ko" : {
@@ -21309,6 +22267,18 @@
             "value" : "ORBITA behält eine Kopie jeder Identität, die es auf diesem Mac erstellt, wiederherstellt oder liest. Identitäten, die vor dieser Version ersetzt oder hier nie verwendet wurden, lassen sich nur mit ihrer Wiederherstellungsphrase zurückholen."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA keeps a copy of each identity it creates, restores or reads on this Mac. Identities replaced before this version, or never used here, can only come back with their recovery phrase."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA conserva una copia di ogni identità che crea, ripristina o legge su questo Mac. Le identità sostituite prima di questa versione, o mai usate qui, possono tornare solo con la loro frase di recupero."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21332,12 +22302,6 @@
             "state" : "translated",
             "value" : "ORBITA 會保留它在這台 Mac 上建立、恢復或讀取的每個身份的副本。在此版本之前被取代、或從未在這裡使用過的身份，只能透過恢復助記詞找回。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA keeps a copy of each identity it creates, restores or reads on this Mac. Identities replaced before this version, or never used here, can only come back with their recovery phrase."
-          }
         }
       }
     },
@@ -21347,6 +22311,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frühere Identitäten"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identità precedenti"
           }
         },
         "ko" : {
@@ -21383,6 +22353,12 @@
             "value" : "Auf diesem Mac wiederhergestellt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristinata su questo Mac"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21415,6 +22391,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "1 Modell wird geteilt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condivide 1 modello"
           }
         },
         "ko" : {
@@ -21451,6 +22433,12 @@
             "value" : "%lld Modelle werden geteilt"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condivide %lld modelli"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -21483,6 +22471,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%@ · Wird vorbereitet…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Preparazione…"
           }
         },
         "ko" : {
@@ -21519,6 +22513,12 @@
             "value" : "Downloads kopieren dieses Modell von %@ in diesem Netzwerk."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I download copiano questo modello da %@ su questa rete."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -21551,6 +22551,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Die Suche nach Modellen auf Macs in der Nähe ist ausgeschaltet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricerca di modelli sui Mac vicini è disattivata."
           }
         },
         "ko" : {
@@ -21587,6 +22593,12 @@
             "value" : "Mac nicht mehr erreichbar"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac non più raggiungibile"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -21619,6 +22631,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Macs in diesem Netzwerk können dieses Modell kopieren."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I Mac su questa rete possono copiare questo modello."
           }
         },
         "ja" : {
@@ -21661,6 +22679,12 @@
             "value" : "In der Nähe"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vicini"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -21701,6 +22725,12 @@
             "value" : "Macs in der Nähe teilen nichts Neues dieser Art"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I Mac vicini non condividono niente di nuovo di questo tipo"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -21733,6 +22763,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Nicht geprüft"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non controllato"
           }
         },
         "ja" : {
@@ -21775,6 +22811,12 @@
             "value" : "Geteilt von %@ in diesem Netzwerk."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condiviso da %@ su questa rete."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -21807,6 +22849,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wechseln"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia"
           }
         },
         "ko" : {
@@ -21843,6 +22891,12 @@
             "value" : "Zurückwechseln"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna indietro"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21875,6 +22929,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Identität wechseln?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiare identità?"
           }
         },
         "ko" : {
@@ -21911,6 +22971,12 @@
             "value" : "Zu einer früheren Identität wechseln"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passa a un'identità precedente"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21943,6 +23009,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beim Wechseln wird die Identität auf jedem Mac ersetzt, der bei diesem iCloud-Schlüsselbund angemeldet ist. Agenten, die nicht zur gewählten Identität passen, erhalten neue Adressen, und Zugriffsschlüssel, die sie nicht signiert hat, werden widerrufen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il cambio sostituisce l'identità su ogni Mac connesso a questo Portachiavi iCloud. Gli agenti che non corrispondono all'identità scelta ricevono nuovi indirizzi, e le chiavi di accesso che non ha firmato vengono revocate."
           }
         },
         "ko" : {
@@ -21979,6 +23051,12 @@
             "value" : "Der Mac in der Nähe hat einen ungültigen Dateipfad angegeben: %@"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Mac vicino ha indicato un percorso di file non valido: %@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -22011,6 +23089,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%@ teilt gerade andere Dateien. Versuche es gleich noch einmal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è occupato a condividere altri file. Riprova tra un momento."
           }
         },
         "ko" : {
@@ -22047,6 +23131,12 @@
             "value" : "%@ ist nicht mehr erreichbar. Versuche es erneut, wenn der Mac wieder in diesem Netzwerk ist."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è più raggiungibile. Riprova quando sarà di nuovo su questa rete."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -22079,6 +23169,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%@ vom Mac in der Nähe stimmt nicht mit der erwarteten Prüfsumme überein."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ dal Mac vicino non corrispondeva al checksum previsto."
           }
         },
         "ko" : {
@@ -22115,6 +23211,12 @@
             "value" : "Mac in der Nähe"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac vicino"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -22147,6 +23249,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Macs in der Nähe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac vicini"
           }
         },
         "ko" : {
@@ -22183,6 +23291,12 @@
             "value" : "Modelle in diesem Netzwerk teilen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi i modelli su questa rete"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -22217,6 +23331,18 @@
             "value" : "Andere Osaurus-Macs in diesem WLAN- oder Ethernet-Netzwerk können die unten ausgewählten Modelle kopieren. Es wird nichts geteilt, bis du ein Modell auswählst."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let other ORBITA Macs on this Wi-Fi or Ethernet network copy the models you choose below. Nothing is shared until you pick a model."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti ad altri Mac con ORBITA su questa rete Wi-Fi o Ethernet di copiare i modelli che scegli qui sotto. Niente viene condiviso finché non scegli un modello."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -22240,12 +23366,6 @@
             "state" : "needs_review",
             "value" : "允許此 Wi-Fi 或乙太網路網路上的其他 ORBITA Mac 複製你在下方選擇的模型。在你選擇模型之前，不會共享任何內容。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Let other ORBITA Macs on this Wi-Fi or Ethernet network copy the models you choose below. Nothing is shared until you pick a model."
-          }
         }
       }
     },
@@ -22255,6 +23375,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Modelle auf Macs in der Nähe finden"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova modelli sui Mac vicini"
           }
         },
         "ko" : {
@@ -22309,6 +23435,18 @@
             "value" : "Zeigt Modelle, die andere Osaurus-Macs in diesem Netzwerk teilen, und kopiert sie von dort, statt sie aus dem Internet zu laden."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show models other ORBITA Macs share on this network, and copy them from there instead of downloading from the internet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra i modelli che altri Mac con ORBITA condividono su questa rete, e copiali da lì invece di scaricarli da Internet."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -22332,12 +23470,6 @@
             "state" : "needs_review",
             "value" : "顯示此網路上其他 ORBITA Mac 共享的模型，並從那裡複製，而不是從網際網路下載。"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show models other ORBITA Macs share on this network, and copy them from there instead of downloading from the internet."
-          }
         }
       }
     },
@@ -22347,6 +23479,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Geteilte Modelle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli condivisi"
           }
         },
         "ko" : {
@@ -22383,6 +23521,12 @@
             "value" : "Auf diesem Mac gibt es noch keine Modelle, die geteilt werden können."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun modello su questo Mac si può ancora condividere."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -22415,6 +23559,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Teilen beenden"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrompi condivisione"
           }
         },
         "ko" : {
@@ -22451,6 +23601,12 @@
             "value" : "In diesem Netzwerk teilen"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi su questa rete"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -22483,6 +23639,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Von %@ kopiert, als Hugging Face nicht erreichbar war. Die Dateien wurden daher nur mit der Liste dieses Macs abgeglichen. „Reparieren“ prüft sie mit Hugging Face."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiato da %@ mentre Hugging Face non era raggiungibile, quindi i suoi file sono stati verificati solo con l'elenco di quel Mac. Ripara li verifica con Hugging Face."
           }
         },
         "ko" : {
@@ -22519,6 +23681,12 @@
             "value" : "Dies löscht deine Signatur, die abgeleitete Adresse jedes Agenten und jeden Zugriffsschlüssel. Das Onboarding beginnt von vorne. Das Backup in deinem iCloud-Schlüsselbund wird ebenfalls entfernt. Eine Kopie bleibt unter „Frühere Identitäten“ auf diesem Mac."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo elimina la tua firma, l'indirizzo derivato di ogni agente e tutte le chiavi di accesso. L'onboarding ricomincerà da capo. Verrà rimosso anche il backup nel Portachiavi iCloud. Una copia resta in Identità precedenti su questo Mac."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22551,6 +23719,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Kopie auf diesem Mac wird gelöscht. Ohne ihre Wiederherstellungsphrase kannst du nicht zu ihr zurückwechseln."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia di questo Mac viene eliminata. Senza la sua frase di recupero non potrai tornarci."
           }
         },
         "ko" : {
@@ -22587,6 +23761,12 @@
             "value" : "Zum Vergleichen entsperren"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sblocca per confrontare"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22619,6 +23799,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frühere Identität verwenden"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa un'identità precedente"
           }
         },
         "ko" : {
@@ -22655,6 +23841,18 @@
             "value" : "Wo ORBITA seine Modelle speichert, welche Modelle anderer Apps es nutzen kann und was Macs in der Nähe teilen"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where ORBITA keeps its models, which other apps' models it can use, and what nearby Macs share"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove ORBITA tiene i suoi modelli, quali modelli di altre app può usare e cosa condividono i Mac vicini"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -22678,12 +23876,6 @@
             "state" : "needs_review",
             "value" : "ORBITA 存放模型的位置、可使用哪些其他 App 的模型，以及附近的 Mac 共享了什麼"
           }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Where ORBITA keeps its models, which other apps' models it can use, and what nearby Macs share"
-          }
         }
       }
     },
@@ -22693,6 +23885,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Kopiere Modelle zwischen Osaurus-Macs im selben Netzwerk, statt sie erneut herunterzuladen. Es werden nur die Modelle geteilt, die du auswählst, und Dateien werden vor der Verwendung geprüft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy models between ORBITA Macs on the same network instead of downloading them again. Only models you choose are shared, and files are checked before use."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia i modelli tra Mac con ORBITA sulla stessa rete invece di scaricarli di nuovo. Vengono condivisi solo i modelli che scegli, e i file vengono verificati prima dell'uso."
           }
         },
         "ko" : {
@@ -22717,12 +23921,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在同一網路上的 ORBITA Mac 之間複製模型，無需重新下載。只會共享你選擇的模型，檔案在使用前會經過檢查。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy models between ORBITA Macs on the same network instead of downloading them again. Only models you choose are shared, and files are checked before use."
           }
         }
       }
