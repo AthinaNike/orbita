@@ -486336,6 +486336,7 @@
     },
     "No new files." : {
       "extractionState" : "manual",
+      "generatesSymbol" : false,
       "localizations" : {
         "it" : {
           "stringUnit" : {
