@@ -1054,11 +1054,17 @@ public enum SystemPromptTemplates {
     /// to. The user's agents and the built-in helpers are one list with one
     /// input shape, agents first; installed workflows follow. Nil when there
     /// is nothing to run.
-    public static func orchestratorTeam(_ team: OrchestratorTeam, canHandOffToConfigurator: Bool = true) -> String? {
+    public static func orchestratorTeam(
+        _ team: OrchestratorTeam,
+        canHandOffToConfigurator: Bool = true,
+        italian: Bool = PromptLanguage.isItalian
+    ) -> String? {
         guard !team.isEmpty else { return nil }
-        var lines: [String] = ["## Team", ""]
+        var lines: [String] = [italian ? "## Squadra" : "## Team", ""]
         lines.append(
-            "`run_workflow` runs these by name. Send a request to the one whose description covers it.")
+            italian
+                ? "`run_workflow` li esegue per nome. Manda una richiesta a quello la cui descrizione la copre."
+                : "`run_workflow` runs these by name. Send a request to the one whose description covers it.")
         func appendGroup(_ title: String, _ docs: [RoutableWorkflowDoc], limit: Int) {
             guard !docs.isEmpty, limit > 0 else { return }
             lines.append("")
@@ -1076,14 +1082,31 @@ public enum SystemPromptTemplates {
         }
         let roster = team.agents + team.workers
         appendGroup(
-            "Agents and helpers (`input`: `{\"task\": \"the user's message\"}`):", roster, limit: roster.count)
+            italian
+                ? "Agenti e aiutanti (`input`: `{\"task\": \"il messaggio dell'utente\"}`):"
+                : "Agents and helpers (`input`: `{\"task\": \"the user's message\"}`):",
+            roster, limit: roster.count)
         let workflowLimit = max(0, orchestratorTeamLimit - roster.count)
-        appendGroup("Installed workflows (`status` shows each one's inputs):", team.workflows, limit: workflowLimit)
+        appendGroup(
+            italian
+                ? "Workflow installati (`status` mostra gli input di ciascuno):"
+                : "Installed workflows (`status` shows each one's inputs):",
+            team.workflows, limit: workflowLimit)
         if team.workflows.count > workflowLimit {
             lines.append("")
-            lines.append("…and \(team.workflows.count - workflowLimit) more workflows; `status` lists them all.")
+            lines.append(
+                italian
+                    ? "…e altri \(team.workflows.count - workflowLimit) workflow; `status` li elenca tutti."
+                    : "…and \(team.workflows.count - workflowLimit) more workflows; `status` lists them all.")
         }
-        if team.agents.isEmpty {
+        if team.agents.isEmpty, italian {
+            lines.append("")
+            lines.append(
+                "L'utente non ha ancora agenti propri, quindi niente qui legge il suo calendario, i promemoria, "
+                    + "la posta o le note. Per una richiesta che ha bisogno di uno di questi, dillo: Crea agenti "
+                    + "iniziali (Impostazioni → Agenti → Delega) li aggiunge"
+                    + (canHandOffToConfigurator ? ", oppure `configurator_handoff` può configurarne uno." : "."))
+        } else if team.agents.isEmpty {
             lines.append("")
             lines.append(
                 "The user has no agents of their own yet, so nothing here reads their calendar, reminders, "
