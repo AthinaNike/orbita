@@ -236,6 +236,12 @@
             "state" : "translated",
             "value" : "檢查"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica"
+          }
         }
       }
     },
@@ -994,6 +1000,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預設"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset"
           }
         }
       }
@@ -6940,6 +6952,12 @@
             "state" : "needs_review",
             "value" : "快速设置"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurazione rapida"
+          }
         }
       }
     },
@@ -7075,6 +7093,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновляет"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si aggiorna"
           }
         }
       }
@@ -7239,6 +7263,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "打个招呼"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di' ciao"
           }
         }
       }
@@ -16599,6 +16629,12 @@
             "state" : "needs_review",
             "value" : "一个字段"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un campo"
+          }
         }
       }
     },
@@ -16690,6 +16726,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "页面"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la pagina"
           }
         }
       }
@@ -16912,6 +16954,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電腦操作模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello per l'uso del computer"
           }
         }
       }
@@ -19671,6 +19719,12 @@
             "state" : "translated",
             "value" : "切換"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia"
+          }
         }
       }
     },
@@ -20677,7 +20731,16 @@
         }
       }
     },
-    "Add iPhone or iPad" : {},
+    "Add iPhone or iPad" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi iPhone o iPad"
+          }
+        }
+      }
+    },
     "Agent calls" : {},
     "All %lld chats" : {},
     "All chats" : {
@@ -20740,7 +20803,16 @@
         }
       }
     },
-    "Anywhere" : {},
+    "Anywhere" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovunque"
+          }
+        }
+      }
+    },
     "Archive instead" : {},
     "Available offline" : {
       "localizations" : {
@@ -20852,7 +20924,16 @@
         }
       }
     },
-    "Classic relay" : {},
+    "Classic relay" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relay classico"
+          }
+        }
+      }
+    },
     "Classic vs. Sync" : {
       "localizations" : {
         "it" : {
@@ -22731,6 +22812,12 @@
             "state" : "translated",
             "value" : "複製"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " Copia"
+          }
         }
       }
     },
@@ -23475,7 +23562,16 @@
     },
     "Close other apps or unload models, then try again." : {},
     "Continue to pick up where it stopped, or raise Max Tokens for longer replies." : {},
-    "Continuous Batching is off" : {},
+    "Continuous Batching is off" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il batching continuo è disattivato"
+          }
+        }
+      }
+    },
     "Couldn't check osaurus.ai for a newer Codex version, so %@ was used." : {
       "localizations" : {
         "de" : {
@@ -23619,6 +23715,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Domain"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dominio"
           }
         }
       }
@@ -24631,7 +24733,16 @@
     "Memory Safety stopped the model from loading." : {},
     "Model busy" : {},
     "Model busy with other runs" : {},
-    "Needed" : {},
+    "Needed" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necessario"
+          }
+        }
+      }
+    },
     "Needed for this run" : {},
     "New in 1.0" : {
       "localizations" : {
@@ -25362,6 +25473,12 @@
             "state" : "translated",
             "value" : "example.com"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "example.com"
+          }
         }
       }
     },
@@ -25465,6 +25582,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Match"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrispondenza"
           }
         }
       }
@@ -25585,6 +25708,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Redact"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oscura"
           }
         }
       }
@@ -26349,6 +26478,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "，並"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", e "
           }
         }
       }
@@ -28284,6 +28419,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "/models 探測"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sondaggio /models"
           }
         }
       }
@@ -37300,6 +37441,12 @@
             "state" : "translated",
             "value" : "%d 個代理"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d agenti"
+          }
         }
       }
     },
@@ -41266,6 +41413,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld / %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld di %lld"
           }
         }
       }
@@ -45650,12 +45803,26 @@
             "state" : "translated",
             "value" : "1 個代理"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agente"
+          }
         }
       }
     },
     "1 app" : {
       "comment" : "A single app.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 app"
+          }
+        }
+      }
     },
     "1 approved workflow" : {
       "localizations" : {
@@ -46331,7 +46498,16 @@
         }
       }
     },
-    "1 event" : {},
+    "1 event" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 evento"
+          }
+        }
+      }
+    },
     "1 event so far · last event id %@" : {
       "localizations" : {
         "de" : {
@@ -46995,6 +47171,12 @@
             "state" : "translated",
             "value" : "找到 1 個模型"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 modello trovato"
+          }
         }
       }
     },
@@ -47004,7 +47186,15 @@
     },
     "1 model ready" : {
       "comment" : "Plural form of \"model ready\".",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 modello pronto"
+          }
+        }
+      }
     },
     "1 more approval is waiting behind this one." : {
       "localizations" : {
@@ -48141,7 +48331,15 @@
     },
     "1 workflow" : {
       "comment" : "Text describing a single workflow.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 workflow"
+          }
+        }
+      }
     },
     "1 workflow fails" : {
       "localizations" : {
@@ -49874,7 +50072,16 @@
         }
       }
     },
-    "a folder" : {},
+    "a folder" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "una cartella"
+          }
+        }
+      }
+    },
     "a folder it asks for" : {
       "localizations" : {
         "de" : {
@@ -50007,6 +50214,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "你選擇的一個資料夾"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "una cartella a tua scelta"
           }
         }
       }
@@ -50324,6 +50537,12 @@
             "state" : "translated",
             "value" : "一位成員"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un membro"
+          }
         }
       }
     },
@@ -50357,6 +50576,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一則訊息"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un messaggio"
           }
         }
       }
@@ -50789,6 +51014,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一則通知"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un avviso"
           }
         }
       }
@@ -52659,7 +52890,16 @@
       }
     },
     "A widget shows its latest result on your Home, so you see it without opening it." : {},
-    "a workflow" : {},
+    "a workflow" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un workflow"
+          }
+        }
+      }
+    },
     "A workflow" : {
       "localizations" : {
         "it" : {
@@ -52943,6 +53183,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "能力"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilità"
           }
         }
       }
@@ -53552,6 +53798,12 @@
             "state" : "translated",
             "value" : "已接受"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accettata"
+          }
         }
       }
     },
@@ -53674,12 +53926,26 @@
             "state" : "translated",
             "value" : "存取"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesso"
+          }
         }
       }
     },
     "Access key" : {
       "comment" : "A label for the access key ID of a user.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave di accesso"
+          }
+        }
+      }
     },
     "Access Key" : {
       "comment" : "A label for the access key used in a request.",
@@ -53714,6 +53980,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "訪問密鑰"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave di accesso"
           }
         }
       }
@@ -53945,6 +54217,12 @@
             "state" : "translated",
             "value" : "訪問密鑰"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiavi di accesso"
+          }
         }
       }
     },
@@ -54087,6 +54365,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輔助功能"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibilità"
           }
         }
       }
@@ -54549,6 +54833,12 @@
             "state" : "translated",
             "value" : "賬戶：data-encryption-key"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account: chiave di cifratura dei dati"
+          }
         }
       }
     },
@@ -54634,6 +54924,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accounts"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
           }
         }
       }
@@ -54993,6 +55289,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "操作"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azioni"
           }
         }
       }
@@ -55543,6 +55845,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "活動"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attività"
           }
         }
       }
@@ -58833,7 +59141,15 @@
     },
     "Added" : {
       "comment" : "Title of the prompt card when a workflow is added to the user's list of saved workflows.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiunto"
+          }
+        }
+      }
     },
     "Added \"%@\"" : {
       "comment" : "A success message that appears when a workflow is added. The argument is the name of the workflow.",
@@ -59162,6 +59478,12 @@
             "state" : "translated",
             "value" : "位址"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo"
+          }
         }
       }
     },
@@ -59407,6 +59729,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理員"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Admin"
           }
         }
       }
@@ -59739,6 +60067,12 @@
             "state" : "translated",
             "value" : "高級設定"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni avanzate"
+          }
         }
       }
     },
@@ -59999,6 +60333,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "批准後"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo l'approvazione"
           }
         }
       }
@@ -61610,6 +61950,12 @@
             "state" : "translated",
             "value" : "代理："
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agente:"
+          }
         }
       }
     },
@@ -62515,6 +62861,12 @@
             "state" : "translated",
             "value" : "前"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fa"
+          }
         }
       }
     },
@@ -62556,6 +62908,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IA"
           }
         }
       }
@@ -62826,6 +63184,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TUTTI"
           }
         }
       }
@@ -63159,6 +63523,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有頻道"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti i canali"
           }
         }
       }
@@ -63950,6 +64320,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分配器"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allocatore"
           }
         }
       }
@@ -66044,6 +66420,12 @@
             "state" : "translated",
             "value" : "已允許"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentito"
+          }
         }
       }
     },
@@ -66111,6 +66493,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "已允許 %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentito %@"
           }
         }
       }
@@ -66849,6 +67237,12 @@
             "state" : "translated",
             "value" : "允許清單在處置之前已阻擋"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l'allowlist blocca prima della disposizione"
+          }
         }
       }
     },
@@ -66877,6 +67271,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允许名单"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowlist"
           }
         }
       }
@@ -68454,6 +68854,12 @@
             "state" : "translated",
             "value" : "一個代理程式"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un agente"
+          }
         }
       }
     },
@@ -68619,13 +69025,30 @@
     },
     "an app" : {
       "comment" : "A generic app, used as a fallback when the bundle ID is not available.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un'app"
+          }
+        }
+      }
     },
     "An app" : {
       "comment" : "A generic term for an app.",
       "isCommentAutoGenerated" : true
     },
-    "An automation" : {},
+    "An automation" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un'automazione"
+          }
+        }
+      }
+    },
     "An automation runs a workflow, an agent, or one model answer on a schedule, when files in a folder change, or when a webhook URL is called." : {
       "comment" : "Description of the purpose of the automations feature.",
       "isCommentAutoGenerated" : true
@@ -68723,6 +69146,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一个事件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un evento"
           }
         }
       }
@@ -68827,7 +69256,16 @@
       "comment" : "Label for the \"preparing\" phase of context compaction.",
       "isCommentAutoGenerated" : true
     },
-    "and" : {},
+    "and" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e"
+          }
+        }
+      }
+    },
     "and %lld more" : {
       "localizations" : {
         "de" : {
@@ -68893,6 +69331,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "動畫"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animazione"
           }
         }
       }
@@ -69125,6 +69569,12 @@
             "state" : "needs_review",
             "value" : "另一台裝置"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altro dispositivo"
+          }
         }
       }
     },
@@ -69200,7 +69650,16 @@
     },
     "Another Instance already uses that name." : {},
     "Another loaded model is in the way. Finish that work, or turn on Agents → Delegation → Local Models & Memory → Swap Local Models for Subagents." : {},
-    "Another Mac" : {},
+    "Another Mac" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altro Mac"
+          }
+        }
+      }
+    },
     "Another Mac signed in to your Osaurus ID is serving this agent." : {
       "localizations" : {
         "de" : {
@@ -69474,6 +69933,12 @@
             "state" : "needs_review",
             "value" : "另一個工作區"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un altro spazio di lavoro"
+          }
         }
       }
     },
@@ -69666,6 +70131,12 @@
             "state" : "needs_review",
             "value" : "已回答"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risposta data"
+          }
         }
       }
     },
@@ -69711,6 +70182,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Answered by"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risposta di"
           }
         }
       }
@@ -69915,6 +70392,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "回答訊息"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "risposte"
           }
         }
       }
@@ -70274,6 +70757,12 @@
             "state" : "translated",
             "value" : "Anthropic（提供商）"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anthropic"
+          }
         }
       }
     },
@@ -70341,7 +70830,16 @@
         }
       }
     },
-    "Any" : {},
+    "Any" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualsiasi"
+          }
+        }
+      }
+    },
     "Any %@ model" : {
       "localizations" : {
         "de" : {
@@ -70870,6 +71368,12 @@
             "state" : "needs_review",
             "value" : "任何事"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualsiasi cosa"
+          }
         }
       }
     },
@@ -71005,6 +71509,12 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
+            "value" : "API"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "API"
           }
         }
@@ -71587,6 +72097,12 @@
             "state" : "needs_review",
             "value" : "API 權杖"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token API"
+          }
         }
       }
     },
@@ -71852,7 +72368,15 @@
     },
     "App name" : {
       "comment" : "Label for a workflow input that gets the name of the app.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome dell'app"
+          }
+        }
+      }
     },
     "App name (e.g. Mail)" : {
       "comment" : "Placeholder text for an input field in the Computer Use settings view where the user can enter the name of an app to add as an override.",
@@ -72595,6 +73119,12 @@
             "state" : "needs_review",
             "value" : "適用於"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si applica a"
+          }
         }
       }
     },
@@ -72909,6 +73439,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "審批"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approvazione"
           }
         }
       }
@@ -73229,6 +73765,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "批准"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approva"
           }
         }
       }
@@ -73554,7 +74096,15 @@
     },
     "Apps" : {
       "comment" : "Title of the Apps step in the workflow setup wizard.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
     },
     "Apps it uses" : {},
     "Architect" : {
@@ -73620,6 +74170,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "架構"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Architettura"
           }
         }
       }
@@ -73961,6 +74517,12 @@
             "state" : "needs_review",
             "value" : "%@"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "come %@"
+          }
         }
       }
     },
@@ -74046,7 +74608,16 @@
         }
       }
     },
-    "Ascending" : {},
+    "Ascending" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crescente"
+          }
+        }
+      }
+    },
     "Ask" : {
       "localizations" : {
         "de" : {
@@ -74077,6 +74648,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "詢問"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi"
           }
         }
       }
@@ -74222,6 +74799,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "運行前詢問"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi prima di eseguire"
           }
         }
       }
@@ -74594,6 +75177,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "已詢問"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesto"
           }
         }
       }
@@ -75676,6 +76265,12 @@
             "state" : "translated",
             "value" : "已分配"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assegnato"
+          }
         }
       }
     },
@@ -76109,7 +76704,16 @@
         }
       }
     },
-    "attachments" : {},
+    "attachments" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allegati"
+          }
+        }
+      }
+    },
     "Attachments" : {
       "localizations" : {
         "de" : {
@@ -76256,6 +76860,12 @@
             "state" : "needs_review",
             "value" : "嘗試次數"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentativi"
+          }
         }
       }
     },
@@ -76289,6 +76899,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "注意"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attenzione"
           }
         }
       }
@@ -76652,6 +77268,12 @@
             "state" : "translated",
             "value" : "稽核"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registro"
+          }
         }
       }
     },
@@ -76828,6 +77450,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "authentication"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "autenticazione"
           }
         }
       }
@@ -78612,6 +79240,12 @@
             "state" : "translated",
             "value" : "自动化"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatizza"
+          }
         }
       }
     },
@@ -79031,6 +79665,12 @@
             "state" : "needs_review",
             "value" : "自動"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automaticamente"
+          }
         }
       }
     },
@@ -79261,6 +79901,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動化"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "automazione"
           }
         }
       }
@@ -79645,6 +80291,12 @@
             "state" : "needs_review",
             "value" : "自動化"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automazioni"
+          }
         }
       }
     },
@@ -79753,6 +80405,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自主"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autonomo"
           }
         }
       }
@@ -81596,6 +82254,12 @@
             "state" : "translated",
             "value" : "餘額"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saldo"
+          }
         }
       }
     },
@@ -81800,6 +82464,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "基礎 URL"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL di base"
           }
         }
       }
@@ -83108,7 +83778,15 @@
     },
     "Binding" : {
       "comment" : "A label for a binding ID.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Associazione"
+          }
+        }
+      }
     },
     "Binding host socket" : {
       "localizations" : {
@@ -83249,6 +83927,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空白"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuoto"
           }
         }
       }
@@ -83404,6 +84088,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空白 = 引擎預設值"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuoto = predefinito del motore"
           }
         }
       }
@@ -84027,6 +84717,12 @@
             "state" : "translated",
             "value" : "正文"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corpo"
+          }
         }
       }
     },
@@ -84524,7 +85220,16 @@
         }
       }
     },
-    "Both" : {},
+    "Both" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrambi"
+          }
+        }
+      }
+    },
     "Bottom Center" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -85022,6 +85727,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "瀏覽"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfoglia"
           }
         }
       }
@@ -85608,6 +86319,12 @@
             "state" : "translated",
             "value" : "瀏覽器"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browser"
+          }
         }
       }
     },
@@ -86149,7 +86866,15 @@
     },
     "Build" : {
       "comment" : "Title of the stage of making a workflow where the user builds it.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea"
+          }
+        }
+      }
     },
     "Build a team of AI agents for life and work. Your chats, files, and keys can stay private on your Mac. No account or cloud required." : {
       "extractionState" : "manual",
@@ -86313,7 +87038,15 @@
     },
     "Building" : {
       "comment" : "Text of a chip that indicates that the workflow is being built.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In creazione"
+          }
+        }
+      }
     },
     "Builds and edits workflows when you chat with the Architect." : {
       "comment" : "A description of the Architect's role.",
@@ -86422,6 +87155,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "內置"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "integrato"
           }
         }
       }
@@ -86664,6 +87403,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "內置源"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonti integrate"
           }
         }
       }
@@ -86975,6 +87720,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "包"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bundle"
           }
         }
       }
@@ -87432,7 +88183,16 @@
         }
       }
     },
-    "button" : {},
+    "button" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pulsante"
+          }
+        }
+      }
+    },
     "Buy workspace credits ($5–$500). Purchased credits never expire." : {
       "localizations" : {
         "de" : {
@@ -87467,7 +88227,16 @@
         }
       }
     },
-    "By" : {},
+    "By" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di"
+          }
+        }
+      }
+    },
     "by %@" : {
       "localizations" : {
         "de" : {
@@ -87498,6 +88267,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由 %@ 提供"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "di %@"
           }
         }
       }
@@ -87797,6 +88572,12 @@
             "state" : "translated",
             "value" : "字節"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Byte"
+          }
         }
       }
     },
@@ -88009,6 +88790,12 @@
             "state" : "translated",
             "value" : "已緩存"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In cache"
+          }
         }
       }
     },
@@ -88209,6 +88996,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "日曆"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendario"
           }
         }
       }
@@ -89655,6 +90448,12 @@
             "state" : "translated",
             "value" : "說明文字"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didascalia"
+          }
         }
       }
     },
@@ -89974,6 +90773,12 @@
             "state" : "translated",
             "value" : "目錄"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalogo"
+          }
         }
       }
     },
@@ -90144,6 +90949,12 @@
             "state" : "translated",
             "value" : "類別"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categoria"
+          }
         }
       }
     },
@@ -90287,6 +91098,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上限 %1$@ → %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "soglia %@ -> %@"
           }
         }
       }
@@ -90785,6 +91602,12 @@
             "state" : "translated",
             "value" : "changed"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "modificato"
+          }
         }
       }
     },
@@ -91151,6 +91974,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "變更"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiche"
           }
         }
       }
@@ -91626,6 +92455,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "頻道"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "canale"
           }
         }
       }
@@ -93907,6 +94742,12 @@
             "state" : "translated",
             "value" : "聊天"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
         }
       }
     },
@@ -94651,6 +95492,12 @@
             "state" : "translated",
             "value" : "立即檢查"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla ora"
+          }
         }
       }
     },
@@ -95202,6 +96049,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "檢查中"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica in corso"
           }
         }
       }
@@ -96075,6 +96928,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli"
           }
         }
       }
@@ -97296,6 +98155,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇資料夾"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli cartella"
           }
         }
       }
@@ -99010,6 +99875,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加密算法：AES-256-CBC + HMAC-SHA512，頁大小 4096，kdf_iter 256000"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifratura: AES-256-CBC + HMAC-SHA512, pagina da 4096, kdf_iter 256000"
           }
         }
       }
@@ -101128,6 +101999,12 @@
             "state" : "translated",
             "value" : "剪貼板"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appunti"
+          }
         }
       }
     },
@@ -101575,6 +102452,12 @@
             "state" : "translated",
             "value" : "已關閉"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiuso"
+          }
         }
       }
     },
@@ -101727,6 +102610,12 @@
             "state" : "translated",
             "value" : "雲端"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud"
+          }
         }
       }
     },
@@ -101805,6 +102694,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "雲端模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli cloud"
           }
         }
       }
@@ -102034,6 +102929,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "代碼"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice"
           }
         }
       }
@@ -102497,6 +103398,12 @@
             "state" : "translated",
             "value" : "Codex 訂閱"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbonamento Codex"
+          }
         }
       }
     },
@@ -102941,6 +103848,12 @@
             "state" : "translated",
             "value" : "顏色"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colore"
+          }
         }
       }
     },
@@ -103030,7 +103943,15 @@
     "Combines the /models response with Fireworks' serverless model catalog, since /models only lists the account's deployed models." : {},
     "comes to the front" : {
       "comment" : "Text describing what happens when a Mac app is activated.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "passa in primo piano"
+          }
+        }
+      }
     },
     "Comes to the front" : {
       "comment" : "Text displayed in a notification when a Mac app comes to the front.",
@@ -103291,7 +104212,16 @@
         }
       }
     },
-    "commands" : {},
+    "commands" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "comandi"
+          }
+        }
+      }
+    },
     "Commands" : {
       "localizations" : {
         "de" : {
@@ -103726,6 +104656,12 @@
             "state" : "translated",
             "value" : "壓縮"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compattazione"
+          }
         }
       }
     },
@@ -103983,6 +104919,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已完成"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completato"
           }
         }
       }
@@ -104244,6 +105186,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "補全"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completamento"
           }
         }
       }
@@ -105104,6 +106052,12 @@
             "state" : "translated",
             "value" : "配置"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurazione"
+          }
         }
       }
     },
@@ -105239,6 +106193,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "配置"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurazione"
           }
         }
       }
@@ -107179,6 +108139,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "衝突"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflitto"
           }
         }
       }
@@ -109347,7 +110313,16 @@
         }
       }
     },
-    "Connected." : {},
+    "Connected." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connesso."
+          }
+        }
+      }
+    },
     "Connected. Model: %@." : {},
     "Connected. The agent is ready to chat." : {
       "localizations" : {
@@ -110164,6 +111139,12 @@
             "state" : "translated",
             "value" : "連線"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connessioni"
+          }
         }
       }
     },
@@ -110409,6 +111390,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "聯繫人"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contatti"
           }
         }
       }
@@ -110818,6 +111805,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "上下文"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contesto"
           }
         }
       }
@@ -111745,6 +112738,12 @@
             "state" : "needs_review",
             "value" : "對話"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conversazione"
+          }
         }
       }
     },
@@ -111996,6 +112995,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已複製"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiato"
           }
         }
       }
@@ -116802,7 +117807,15 @@
     },
     "Count" : {
       "comment" : "Label for the number of images to be generated.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conteggio"
+          }
+        }
+      }
     },
     "count step" : {
       "localizations" : {
@@ -117633,7 +118646,16 @@
       }
     },
     "Create Agent from Template" : {},
-    "Create an agent" : {},
+    "Create an agent" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea un agente"
+          }
+        }
+      }
+    },
     "Create an agent first" : {
       "localizations" : {
         "de" : {
@@ -119393,6 +120415,12 @@
             "state" : "translated",
             "value" : "創意"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "creativo"
+          }
         }
       }
     },
@@ -119461,6 +120489,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "憑證"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenziali"
           }
         }
       }
@@ -120164,6 +121198,12 @@
             "state" : "translated",
             "value" : "目前"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attuale"
+          }
         }
       }
     },
@@ -120392,6 +121432,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "光標"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cursore"
           }
         }
       }
@@ -121076,6 +122122,12 @@
             "state" : "translated",
             "value" : "自定義提供商"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider personalizzato"
+          }
         }
       }
     },
@@ -121150,6 +122202,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自訂供應商"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider personalizzati"
           }
         }
       }
@@ -122275,6 +123333,12 @@
             "state" : "translated",
             "value" : "數據"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati"
+          }
         }
       }
     },
@@ -122308,6 +123372,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料與儲存空間"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati e archiviazione"
           }
         }
       }
@@ -122462,7 +123532,15 @@
     "Database seq" : {},
     "date" : {
       "comment" : "A line and area chart for a workflow value.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "data"
+          }
+        }
+      }
     },
     "Date" : {
       "localizations" : {
@@ -122501,6 +123579,12 @@
             "state" : "translated",
             "value" : "日期"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
         }
       }
     },
@@ -122537,6 +123621,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "天"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giorno"
           }
         }
       }
@@ -122723,6 +123813,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "決策"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decisione"
           }
         }
       }
@@ -123301,6 +124397,12 @@
             "state" : "translated",
             "value" : "DeepSeek"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DeepSeek"
+          }
         }
       }
     },
@@ -123559,6 +124661,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預設代理"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agente predefinito"
           }
         }
       }
@@ -124453,6 +125561,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "默認值"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predefiniti"
           }
         }
       }
@@ -126448,6 +127562,12 @@
             "state" : "translated",
             "value" : "刪除主題"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina tema"
+          }
         }
       }
     },
@@ -127665,6 +128785,12 @@
             "state" : "translated",
             "value" : "拒絕"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negato"
+          }
         }
       }
     },
@@ -128046,6 +129172,12 @@
             "state" : "translated",
             "value" : "部署"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuzioni"
+          }
         }
       }
     },
@@ -128090,7 +129222,16 @@
       }
     },
     "Descending" : {},
-    "Describe" : {},
+    "Describe" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrivi"
+          }
+        }
+      }
+    },
     "Describe a task and Osaurus builds it (⌘N)" : {
       "localizations" : {
         "en" : {
@@ -128416,7 +129557,16 @@
         }
       }
     },
-    "Design" : {},
+    "Design" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Design"
+          }
+        }
+      }
+    },
     "Design a Home widget for this workflow that shows its latest result at a glance." : {},
     "Design a widget" : {
       "localizations" : {
@@ -128472,6 +129622,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "桌面"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivania"
           }
         }
       }
@@ -128545,7 +129701,16 @@
         }
       }
     },
-    "Destination" : {},
+    "Destination" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destinazione"
+          }
+        }
+      }
+    },
     "Destination exists and is not a directory" : {
       "localizations" : {
         "de" : {
@@ -128617,7 +129782,16 @@
         }
       }
     },
-    "Destructive" : {},
+    "Destructive" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distruttivo"
+          }
+        }
+      }
+    },
     "Detailed request logs are kept only for a short duration to save storage, so there's nothing to show for this response." : {
       "localizations" : {
         "de" : {
@@ -128658,7 +129832,16 @@
         }
       }
     },
-    "details" : {},
+    "details" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dettagli"
+          }
+        }
+      }
+    },
     "Details" : {
       "comment" : "A label for the section that lists detailed information about a model.",
       "isCommentAutoGenerated" : true,
@@ -128888,6 +130071,12 @@
             "state" : "translated",
             "value" : "檢測"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rilevamento"
+          }
         }
       }
     },
@@ -129099,6 +130288,12 @@
             "state" : "translated",
             "value" : "開發商"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sviluppatore"
+          }
         }
       }
     },
@@ -129139,6 +130334,12 @@
             "state" : "needs_review",
             "value" : "開發者工具"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti per sviluppatori"
+          }
         }
       }
     },
@@ -129174,6 +130375,12 @@
             "state" : "translated",
             "value" : "開發者工具和 API 參考"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti per sviluppatori e riferimento API"
+          }
         }
       }
     },
@@ -129208,6 +130415,12 @@
             "state" : "translated",
             "value" : "開發"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sviluppo"
+          }
         }
       }
     },
@@ -129241,6 +130454,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "裝置"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo"
           }
         }
       }
@@ -129383,6 +130602,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "裝置"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivi"
           }
         }
       }
@@ -129965,6 +131190,12 @@
             "state" : "translated",
             "value" : "直接"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diretto"
+          }
         }
       }
     },
@@ -130143,6 +131374,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "禁用"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva"
           }
         }
       }
@@ -130794,6 +132031,12 @@
             "state" : "translated",
             "value" : "Discord"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discord"
+          }
         }
       }
     },
@@ -130830,6 +132073,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discord 機器人令牌"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token del bot Discord"
           }
         }
       }
@@ -131374,6 +132623,12 @@
             "state" : "translated",
             "value" : "磁盤"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disco"
+          }
         }
       }
     },
@@ -131771,6 +133026,12 @@
             "state" : "needs_review",
             "value" : "已忽略"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorato"
+          }
         }
       }
     },
@@ -131875,6 +133136,12 @@
             "state" : "translated",
             "value" : "分發"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dispatch"
+          }
         }
       }
     },
@@ -131955,6 +133222,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schermo"
           }
         }
       }
@@ -132533,7 +133806,15 @@
     },
     "DM" : {
       "comment" : "Badge label for a direct message room.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DM"
+          }
+        }
+      }
     },
     "Do" : {
       "localizations" : {
@@ -132571,6 +133852,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "執行"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai"
           }
         }
       }
@@ -133965,6 +135252,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下載模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica modello"
           }
         }
       }
