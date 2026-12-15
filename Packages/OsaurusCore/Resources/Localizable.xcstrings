@@ -173783,6 +173783,12 @@
             "state" : "needs_review",
             "value" : "已複製 HTTP Request 配方"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricetta della richiesta HTTP copiata"
+          }
         }
       }
     },
@@ -173932,6 +173938,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此頻道的 HTTPS 來源代理工具調用。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli strumenti dell'agente su origine HTTPS chiamano questo canale."
           }
         }
       }
@@ -174298,6 +174310,12 @@
             "state" : "needs_review",
             "value" : "顯示在頻道清單和 n8n 憑證中的易讀名稱。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome leggibile mostrato nell'elenco dei canali e nelle credenziali di n8n."
+          }
         }
       }
     },
@@ -174331,6 +174349,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "頻道清單中顯示的人類可讀名稱。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome leggibile mostrato nell'elenco dei canali."
           }
         }
       }
@@ -174366,6 +174390,12 @@
             "state" : "translated",
             "value" : "混合緩存"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache ibride"
+          }
         }
       }
     },
@@ -174399,6 +174429,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅適用於混合 Mamba 模型。默認開啓，以便通過前綴/L2 緩存命中恢復 SSM 伴隨狀態。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo per modelli Mamba ibridi. Attiva di default, così lo stato SSM di accompagnamento può essere ripristinato con gli hit della cache prefisso/L2."
           }
         }
       }
@@ -174761,6 +174797,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我了解此代理可以不經詢問在此發文"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capisco che questo agente può scrivere qui senza chiedere"
           }
         }
       }
@@ -175221,6 +175263,12 @@
             "state" : "translated",
             "value" : "閒置 — 沒有執行中或排隊的推理"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inattivo: nessuna inferenza attiva o in coda"
+          }
         }
       }
     },
@@ -175453,6 +175501,12 @@
             "state" : "needs_review",
             "value" : "如果複製配對碼後更改了「您的 n8n 在哪裡？」，請重新複製。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se «Dov'è il tuo n8n?» è cambiato dopo aver copiato il codice, copialo di nuovo."
+          }
         }
       }
     },
@@ -175499,6 +175553,12 @@
             "state" : "translated",
             "value" : "忽略機器人訊息"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignora i messaggi dei bot"
+          }
         }
       }
     },
@@ -175532,6 +175592,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "忽略你傳送的訊息"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignora i messaggi inviati da te"
           }
         }
       }
@@ -175601,6 +175667,12 @@
             "state" : "translated",
             "value" : "忽略自身訊息"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignora i messaggi di sé stesso"
+          }
         }
       }
     },
@@ -175635,6 +175707,12 @@
             "state" : "translated",
             "value" : "忽略來自機器人帳戶的 Telegram 更新，除非您明確信任機器人傳送者。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignora gli aggiornamenti Telegram degli account bot, a meno che tu non ti fidi esplicitamente dei bot."
+          }
         }
       }
     },
@@ -175668,6 +175746,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在處理入站更新時忽略由此機器人身分傳送的更新。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignora gli aggiornamenti inviati da questa identità bot quando gestisci gli aggiornamenti in arrivo."
           }
         }
       }
@@ -177039,6 +177123,12 @@
             "state" : "needs_review",
             "value" : "IMAP 伺服器"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server IMAP"
+          }
         }
       }
     },
@@ -177078,6 +177168,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "iMessage 接收"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricezione iMessage"
           }
         }
       }
@@ -177159,6 +177255,12 @@
             "state" : "needs_review",
             "value" : "iMessage 設定已儲存"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni iMessage salvate"
+          }
         }
       }
     },
@@ -177199,6 +177301,12 @@
             "state" : "needs_review",
             "value" : "iMessage 設定已儲存 — 接收已就緒"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni iMessage salvate: la ricezione è pronta"
+          }
         }
       }
     },
@@ -177232,6 +177340,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "iMessage;-;+15551234567 — 每行一個"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iMessage;-;+15551234567 — uno per riga"
           }
         }
       }
@@ -178343,7 +178457,16 @@
         }
       }
     },
-    "Import Theme…" : {},
+    "Import Theme…" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa tema…"
+          }
+        }
+      }
+    },
     "Import Update" : {},
     "Import your chat history" : {
       "localizations" : {
@@ -179079,6 +179202,12 @@
             "state" : "translated",
             "value" : "在聊天中，傳送任何內容前都會顯示核准卡片。對於排程執行，發文會在寄件匣中等待您的核准。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In chat ricevi una scheda di approvazione prima dell'invio. Per le esecuzioni programmate, i messaggi restano nella posta in uscita in attesa della tua approvazione."
+          }
         }
       }
     },
@@ -179339,6 +179468,12 @@
             "state" : "translated",
             "value" : "在應用程式中，開啟機器人頁面並啟用“特權網關意圖”下的兩個特權意圖：訊息內容意圖（讀取訊息所需）和伺服器成員意圖（用於列出傳送者）。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nell'app apri la pagina Bot e attiva entrambi gli intent privilegiati in «Privileged Gateway Intents»: Message Content Intent (necessario per leggere i messaggi) e Server Members Intent (usato per elencare i mittenti)."
+          }
         }
       }
     },
@@ -179533,6 +179668,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在您的 Slack 應用程式中，開啟“安裝應用程式”，將其安裝到工作區，然後複製機器人使用者 OAuth 令牌。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella tua app Slack apri «Install App», installala nello spazio di lavoro, poi copia il Bot User OAuth Token."
           }
         }
       }
@@ -179852,6 +179993,12 @@
             "state" : "needs_review",
             "value" : "傳入訊息"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggi in arrivo"
+          }
         }
       }
     },
@@ -179891,6 +180038,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "已複製入站 URL"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL in entrata copiato"
           }
         }
       }
@@ -180320,6 +180473,12 @@
             "state" : "needs_review",
             "value" : "傳入訊息選項"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opzioni dei messaggi in arrivo"
+          }
         }
       }
     },
@@ -180422,7 +180581,16 @@
         }
       }
     },
-    "Increase Contrast is on" : {},
+    "Increase Contrast is on" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aumenta contrasto è attivo"
+          }
+        }
+      }
+    },
     "Increase discovery timeout or check that the MCP server responds to listTools." : {
       "localizations" : {
         "de" : {
@@ -180751,6 +180919,12 @@
             "state" : "translated",
             "value" : "目前推理"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inferenza in corso"
+          }
         }
       }
     },
@@ -180818,6 +180992,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "匯入附件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acquisisci allegati"
           }
         }
       }
@@ -181263,7 +181443,16 @@
         }
       }
     },
-    "Inputs & Tools" : {},
+    "Inputs & Tools" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input e strumenti"
+          }
+        }
+      }
+    },
     "Insert a value from the trigger" : {},
     "Insert as Text" : {
       "localizations" : {
@@ -182871,6 +183060,12 @@
             "state" : "translated",
             "value" : "安裝 CLI"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa CLI"
+          }
         }
       }
     },
@@ -182905,6 +183100,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安裝後再回到這裡："
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installalo, poi torna qui:"
           }
         }
       }
@@ -183356,6 +183557,12 @@
             "state" : "translated",
             "value" : "將 `osaurus` 命令列工具安裝到你的 PATH 以便在終端機中使用。如果安裝到 ~/.local/bin，請確保該資料夾在你的 PATH 中。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa la CLI `orbita` nel tuo PATH per usare il terminale. Se installata in ~/.local/bin, assicurati che la cartella sia nel PATH."
+          }
         }
       }
     },
@@ -183434,6 +183641,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安裝應用程式並粘貼機器人令牌"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa l'app e incolla il token del bot"
           }
         }
       }
@@ -184029,6 +184242,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已安裝版本"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versione installata"
           }
         }
       }
@@ -184889,6 +185108,12 @@
             "state" : "translated",
             "value" : "完整性檢查失敗——請重新下載以還原經過驗證的副本。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo di integrità non riuscito: scarica di nuovo per ripristinare una copia verificata."
+          }
         }
       }
     },
@@ -184922,6 +185147,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "完整性檢查失敗 — 請重新安裝經過驗證的副本。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo di integrità non riuscito: reinstalla una copia verificata."
           }
         }
       }
@@ -185031,6 +185262,12 @@
             "state" : "translated",
             "value" : "完整性驗證的輔助程式"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helper con integrità verificata"
+          }
         }
       }
     },
@@ -185070,6 +185307,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "完整性已驗證的輔助程式（osaurus-wa）"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helper con integrità verificata (orbita-wa)"
           }
         }
       }
@@ -185730,6 +185973,12 @@
             "state" : "translated",
             "value" : "邀請機器人"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invita il bot"
+          }
         }
       }
     },
@@ -186213,6 +186462,12 @@
             "state" : "translated",
             "value" : "邀請機器人到您的伺服器"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invita il bot sul tuo server"
+          }
         }
       }
     },
@@ -186254,6 +186509,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "邀請鏈接已複製"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL di invito copiato"
           }
         }
       }
@@ -186562,6 +186823,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "簽發僅限該代理的 osk-v1 金鑰，以便遠端 n8n 以端到端加密方式呼叫此代理。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emetti una chiave osk-v1 limitata all'agente, così n8n remoto può chiamarlo con cifratura end-to-end."
           }
         }
       }
@@ -187245,6 +187512,12 @@
             "state" : "translated",
             "value" : "項目未傳送；請檢查其目標設定。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'elemento non è stato inviato: controlla le impostazioni di destinazione."
+          }
         }
       }
     },
@@ -187422,7 +187695,15 @@
     "Its %lld steps are on the right." : {},
     "Its access key stops working immediately. You can pair again with a new code." : {
       "comment" : "A message displayed in an alert when the user revokes",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sua chiave di accesso smette di funzionare subito. Potrai associare di nuovo con un nuovo codice."
+          }
+        }
+      }
     },
     "Its address is already used by your agent “%@”. The imported copy gets a new address on activation; clients paired to the old one must pair again." : {},
     "Its author is %@. Publishing checks that against your Osaurus ID: if it's you, it gets its own page first; if not, the agent's page links to theirs." : {
@@ -187705,6 +187986,12 @@
             "state" : "needs_review",
             "value" : "其儲存的密碼將從鑰匙圈中移除。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sua password salvata viene rimossa dal Portachiavi."
+          }
         }
       }
     },
@@ -187718,12 +188005,26 @@
             "state" : "translated",
             "value" : "Its settings, token and listener are removed. Messages it already received stay in history."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sue impostazioni, il token e il listener vengono rimossi. I messaggi già ricevuti restano nella cronologia."
+          }
         }
       }
     },
     "Its settings, token and listener go away. Messages it already received stay in history." : {
       "comment" : "A description of the consequences of removing a channel account.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sue impostazioni, il token e il listener vengono eliminati. I messaggi già ricevuti restano nella cronologia."
+          }
+        }
+      }
     },
     "Its step is on the right." : {},
     "Job" : {
@@ -188232,6 +188533,12 @@
             "state" : "needs_review",
             "value" : "在 App 執行期間保持與 WhatsApp 的即時連線，並將已授權的傳入訊息儲存到本機收件匣。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni una connessione attiva con WhatsApp e archivia i messaggi in arrivo autorizzati nella posta locale finché l'app è in esecuzione."
+          }
         }
       }
     },
@@ -188308,6 +188615,12 @@
             "state" : "needs_review",
             "value" : "將授權的 iMessage 保留在本機收件匣中，以便代理讀取和搜尋。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserva gli iMessage autorizzati nella posta locale, così gli agenti possono leggerli e cercarli."
+          }
         }
       }
     },
@@ -188341,6 +188654,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將已授權的 Telegram 更新保留在本機收件匣中，以便代理可以讀取和搜尋它們。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserva gli aggiornamenti Telegram autorizzati nella posta locale, così gli agenti possono leggerli e cercarli."
           }
         }
       }
@@ -188392,6 +188711,12 @@
             "state" : "translated",
             "value" : "將草稿緩存單獨保存"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni separata la cache delle bozze"
+          }
         }
       }
     },
@@ -188435,6 +188760,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "保留檔案歷史記錄"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserva la cronologia dei file"
           }
         }
       }
@@ -188551,6 +188882,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "代理運行時保持 Mac 喚醒"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni il Mac attivo mentre gli agenti lavorano"
           }
         }
       }
@@ -188843,7 +189180,16 @@
         }
       }
     },
-    "Keep the model's reasoning open while it is thinking, then collapse it once the answer begins. Useful for watching long agent tasks." : {},
+    "Keep the model's reasoning open while it is thinking, then collapse it once the answer begins. Useful for watching long agent tasks." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ragionamento del modello resta aperto mentre pensa, poi si comprime quando inizia la risposta. Utile per seguire attività lunghe degli agenti."
+          }
+        }
+      }
+    },
     "Keep the natural transcription, including filler words" : {
       "localizations" : {
         "de" : {
@@ -188955,6 +189301,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "代理工作時保持 Mac 喚醒"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Mac resta attivo mentre gli agenti lavorano"
           }
         }
       }
@@ -189184,6 +189536,12 @@
             "state" : "translated",
             "value" : "金鑰無效"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave non valida"
+          }
         }
       }
     },
@@ -189296,6 +189654,12 @@
             "state" : "translated",
             "value" : "鑰匙串鑰匙：未找到"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave nel Portachiavi: non trovata"
+          }
         }
       }
     },
@@ -189331,6 +189695,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鑰匙串鑰匙：存在"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave nel Portachiavi: presente"
           }
         }
       }
@@ -189667,6 +190037,12 @@
             "state" : "needs_review",
             "value" : "已知聊天"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat conosciute"
+          }
         }
       }
     },
@@ -189931,6 +190307,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "超過此大小的傳入媒體會被跳過（訊息仍會以佔位符形式送達），超過此大小的傳出檔案會被拒絕。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I contenuti multimediali in arrivo più grandi vengono saltati (il messaggio arriva comunque con un segnaposto) e i file in uscita più grandi vengono rifiutati."
           }
         }
       }
@@ -190215,6 +190597,12 @@
             "state" : "translated",
             "value" : "最後手段"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ultima risorsa"
+          }
         }
       }
     },
@@ -190256,6 +190644,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最後手段"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultima risorsa"
           }
         }
       }
@@ -190971,6 +191365,12 @@
             "state" : "translated",
             "value" : "留空以保留當前值"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascia vuoto per mantenere quella attuale"
+          }
         }
       }
     },
@@ -191095,6 +191495,12 @@
             "state" : "translated",
             "value" : "留空則允許在任何應用程式中使用電腦操作。添加應用程式則限制爲僅允許這些——其他所有應用程式在執行任何操作前都會被阻止。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascia vuoto per consentire Uso del computer in qualsiasi app. Aggiungi app per limitarlo SOLO a quelle: ogni altra app viene bloccata prima di qualsiasi azione."
+          }
         }
       }
     },
@@ -191128,6 +191534,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "留空則回覆僅透過輪詢取得。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascia vuoto per mantenere le risposte solo in polling."
           }
         }
       }
@@ -191168,6 +191580,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "留空以保留已儲存的密碼。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascia vuoto per mantenere la password salvata."
           }
         }
       }
@@ -191707,6 +192125,12 @@
             "state" : "translated",
             "value" : "舊版條目計數緩存"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache legacy per numero di voci"
+          }
         }
       }
     },
@@ -191947,6 +192371,12 @@
             "state" : "translated",
             "value" : "讓代理在其自己的持久會話中瀏覽網頁"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti agli agenti di navigare sul web in sessioni persistenti proprie"
+          }
         }
       }
     },
@@ -192018,6 +192448,12 @@
             "state" : "translated",
             "value" : "允許代理透過 Messages.app 向可寫允許列表中的聊天發文。需要「訊息」自動化權限；「頻道」中的全域傳送開關也必須開啟。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti agli agenti di scrivere nelle chat in lista di scrittura tramite Messaggi.app. Richiede l'automazione di Messaggi; anche l'interruttore generale Invio in Canali deve essere attivo."
+          }
         }
       }
     },
@@ -192053,6 +192489,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "允許代理透過已關聯帳號向寫入允許清單中的聊天傳送訊息。「頻道」中的全域傳送開關也必須開啟。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti agli agenti di scrivere nelle chat in lista di scrittura tramite l'account collegato. Anche l'interruttore generale Invio in Canali deve essere attivo."
           }
         }
       }
@@ -192198,6 +192640,12 @@
             "state" : "translated",
             "value" : "讓代理在您團隊已經交談的地方閱讀和回覆。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti agli agenti di leggere e rispondere dove il tuo team già parla."
+          }
         }
       }
     },
@@ -192237,7 +192685,16 @@
         }
       }
     },
-    "Let agents reply in the thread of mail they received, from the account it arrived on. Mail app accounts send through Mail; IMAP accounts need a reply server. The global Sending switch in Channels must also be on." : {},
+    "Let agents reply in the thread of mail they received, from the account it arrived on. Mail app accounts send through Mail; IMAP accounts need a reply server. The global Sending switch in Channels must also be on." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti agli agenti di rispondere nel thread delle email ricevute, dall'account su cui sono arrivate. Gli account dell'app Mail inviano tramite Mail; gli account IMAP richiedono un server di risposta. Anche l'interruttore generale Invio in Canali deve essere attivo."
+          }
+        }
+      }
+    },
     "Let Agents Use This in Code" : {
       "comment" : "Keys (credentials) UI.",
       "extractionState" : "manual",
@@ -192373,6 +192830,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "讓請求在無時間限制下運行"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascia che le richieste girino senza limite di tempo"
           }
         }
       }
@@ -192531,6 +192994,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "讓代理不經詢問就發文？"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentire all'agente di scrivere senza chiedere?"
           }
         }
       }
@@ -192778,6 +193247,12 @@
             "state" : "translated",
             "value" : "允許模型在客戶端未顯式指定 `tool_choice` 時調用工具。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti al modello di invocare strumenti senza un `tool_choice` esplicito dal client."
+          }
         }
       }
     },
@@ -192855,6 +193330,12 @@
             "state" : "translated",
             "value" : "允許伺服器在沒有正在處理的請求時釋放內存。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascia che il server liberi memoria quando non ci sono richieste in corso."
+          }
         }
       }
     },
@@ -192931,6 +193412,12 @@
             "state" : "translated",
             "value" : "讓代理讀取屏幕元素，並爲您點擊、輸入和滾動。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permette agli agenti di leggere gli elementi sullo schermo e di cliccare, digitare e scorrere per te."
+          }
         }
       }
     },
@@ -192964,6 +193451,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許本機程序透過 HTTP API 無需存取金鑰即可透過 Osaurus Router（消耗積分）路由請求。除非你信任這臺 Mac 上的所有程序，否則請保持關閉。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permette ai processi locali di instradare le richieste tramite il router cloud (consumando crediti) via API HTTP senza chiave di accesso. Tienilo disattivato a meno che tu non ti fidi di ogni processo su questo Mac."
           }
         }
       }
@@ -193099,6 +193592,12 @@
             "state" : "needs_review",
             "value" : "程式庫驗證（Library Validation）"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convalida delle librerie"
+          }
         }
       }
     },
@@ -193223,7 +193722,16 @@
         }
       }
     },
-    "Light and dark" : {},
+    "Light and dark" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiaro e scuro"
+          }
+        }
+      }
+    },
     "Light and fast — runs on any Mac." : {
       "comment" : "Description of a MLX model with a \"smallest\" use case.",
       "isCommentAutoGenerated" : true,
@@ -193266,7 +193774,16 @@
         }
       }
     },
-    "Light only" : {},
+    "Light only" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo chiaro"
+          }
+        }
+      }
+    },
     "Light Sleep After (seconds)" : {
       "localizations" : {
         "de" : {
@@ -193297,6 +193814,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "淺度休眠等待時間（秒）"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sospensione leggera dopo (secondi)"
           }
         }
       }
@@ -193584,6 +194107,12 @@
             "state" : "needs_review",
             "value" : "透過 QR 碼關聯"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega con QR"
+          }
         }
       }
     },
@@ -193623,6 +194152,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "關聯您的 WhatsApp 帳號"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega il tuo account WhatsApp"
           }
         }
       }
@@ -193691,6 +194226,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "已關聯為 %@。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegato come %@."
           }
         }
       }
@@ -193817,6 +194358,12 @@
             "state" : "translated",
             "value" : "列出所有代理及其記憶條目數"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca tutti gli agenti con il numero di ricordi"
+          }
         }
       }
     },
@@ -193856,6 +194403,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "列出可用模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca i modelli disponibili"
           }
         }
       }
@@ -193897,6 +194450,12 @@
             "state" : "translated",
             "value" : "列出可用工具"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca gli strumenti disponibili"
+          }
         }
       }
     },
@@ -193937,6 +194496,12 @@
             "state" : "translated",
             "value" : "房間清單"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca le stanze"
+          }
         }
       }
     },
@@ -193976,6 +194541,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空間清單"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca gli spazi"
           }
         }
       }
@@ -194112,6 +194683,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "監聽端口"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta di ascolto"
           }
         }
       }
@@ -194393,6 +194970,12 @@
             "state" : "translated",
             "value" : "實時活動"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attività in corso"
+          }
         }
       }
     },
@@ -194575,6 +195158,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "即時協調器策略，包括已儲存的磁碟快取大小更改。不根據未儲存的草稿推斷。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criterio live del coordinatore, incluse le modifiche salvate alla dimensione del disco. Non è dedotto dalla bozza non salvata."
           }
         }
       }
@@ -194908,6 +195497,12 @@
             "state" : "needs_review",
             "value" : "載入帳號"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica account"
+          }
         }
       }
     },
@@ -194942,6 +195537,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "載入時分配器上限"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite dell'allocatore al caricamento"
           }
         }
       }
@@ -194985,6 +195586,12 @@
             "state" : "translated",
             "value" : "從 Discord 載入"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica da Discord"
+          }
         }
       }
     },
@@ -195024,6 +195631,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "從「訊息」載入"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica da Messaggi"
           }
         }
       }
@@ -195067,6 +195680,12 @@
             "state" : "translated",
             "value" : "從 Slack 載入"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica da Slack"
+          }
         }
       }
     },
@@ -195109,6 +195728,12 @@
             "state" : "translated",
             "value" : "從 Telegram 載入"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica da Telegram"
+          }
         }
       }
     },
@@ -195149,6 +195774,12 @@
             "state" : "needs_review",
             "value" : "從 WhatsApp 載入"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica da WhatsApp"
+          }
         }
       }
     },
@@ -195188,6 +195819,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "載入已知的 WhatsApp 聊天"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica le chat WhatsApp note"
           }
         }
       }
@@ -195345,6 +195982,12 @@
             "state" : "needs_review",
             "value" : "載入最近的「訊息」聊天"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica le chat recenti di Messaggi"
+          }
         }
       }
     },
@@ -195386,6 +196029,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "載入最近的 Telegram 選項"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica le scelte recenti di Telegram"
           }
         }
       }
@@ -195543,6 +196192,12 @@
             "state" : "translated",
             "value" : "已載入 Discord 伺服器和頻道。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server e canali Discord caricati."
+          }
         }
       }
     },
@@ -195583,6 +196238,12 @@
             "state" : "needs_review",
             "value" : "已載入已知的 WhatsApp 聊天。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat WhatsApp note caricate."
+          }
         }
       }
     },
@@ -195616,6 +196277,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已加載模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli caricati"
           }
         }
       }
@@ -195807,6 +196474,12 @@
             "state" : "needs_review",
             "value" : "已載入最近的「訊息」聊天。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat recenti di Messaggi caricate."
+          }
         }
       }
     },
@@ -195848,6 +196521,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已載入最近的 Telegram 聊天和傳送者。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat e mittenti recenti di Telegram caricati."
           }
         }
       }
@@ -197212,7 +197891,16 @@
       }
     },
     "Local (on-device) subagents that may run in parallel in one wave. Shares the Server Concurrent Sessions ceiling." : {},
-    "Local API server, exposed models and API reference" : {},
+    "Local API server, exposed models and API reference" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server API locale, modelli esposti e riferimento API"
+          }
+        }
+      }
+    },
     "Local bundle ready" : {
       "localizations" : {
         "de" : {
@@ -197384,6 +198072,12 @@
             "state" : "translated",
             "value" : "Local model"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello locale"
+          }
         }
       }
     },
@@ -197493,6 +198187,12 @@
             "state" : "translated",
             "value" : "本地模型"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli locali"
+          }
         }
       }
     },
@@ -197526,6 +198226,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本機模型與記憶體"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli locali e memoria"
           }
         }
       }
@@ -197561,6 +198267,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本地模型會原樣接收此內容。啟用隱私過濾器可以在傳送到雲端前進行清理。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I modelli locali lo ricevono così com'è. Attiva il filtro privacy per ripulirlo prima degli invii al cloud."
           }
         }
       }
@@ -197734,6 +198446,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本地主機客戶端可以無需真實密鑰調用API。爲局域網、中繼或需要Bearer值的客戶端創建訪問密鑰。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I client su localhost possono chiamare l'API senza una chiave reale. Crea chiavi di accesso per LAN, relay o client che richiedono un valore Bearer."
           }
         }
       }
@@ -197945,6 +198663,12 @@
             "state" : "translated",
             "value" : "日誌級別"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livello di log"
+          }
         }
       }
     },
@@ -198013,6 +198737,12 @@
             "state" : "translated",
             "value" : "長輪詢限制"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite del long poll"
+          }
         }
       }
     },
@@ -198047,6 +198777,12 @@
             "state" : "translated",
             "value" : "長輪詢逾時秒數"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeout del long poll (secondi)"
+          }
         }
       }
     },
@@ -198080,6 +198816,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "長提示窗口乘數"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moltiplicatore della finestra per prompt lunghi"
           }
         }
       }
@@ -198323,6 +199065,12 @@
             "state" : "needs_review",
             "value" : "迴環流量不會離開這台 Mac。加密為可選；在「誰來回答？」中繫結本機代理即可加上。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il traffico loopback non lascia mai questo Mac. La cifratura è facoltativa; associare un agente locale in «Chi risponde?» la aggiunge."
+          }
         }
       }
     },
@@ -198472,7 +199220,16 @@
         }
       }
     },
-    "Low contrast" : {},
+    "Low contrast" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrasto basso"
+          }
+        }
+      }
+    },
     "Low impact" : {
       "comment" : "Label for the impact of an agent's setup on the model's working space.",
       "isCommentAutoGenerated" : true
@@ -198509,10 +199266,25 @@
             "state" : "translated",
             "value" : "數值越低，輸出越專注；數值越高，越具創造性。設爲 0 則始終選取概率最高的單個 token。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più basso = più focalizzato. Più alto = più creativo. 0 sceglie solo il token più probabile."
+          }
         }
       }
     },
-    "Lower every model's chat window. Lives under Server → Cache so there is one editor." : {},
+    "Lower every model's chat window. Lives under Server → Cache so there is one editor." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbassa la finestra di chat di ogni modello. Si trova in Server → Cache, così c'è un solo editor."
+          }
+        }
+      }
+    },
     "LSEG financial analytics and market data" : {
       "localizations" : {
         "de" : {
@@ -198806,7 +199578,16 @@
       }
     },
     "macOS has not granted: %@. Click to grant or open System Settings." : {},
-    "macOS Increase Contrast is on, so every theme uses its high-contrast colors." : {},
+    "macOS Increase Contrast is on, so every theme uses its high-contrast colors." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aumenta contrasto di macOS è attivo, quindi ogni tema usa i suoi colori ad alto contrasto."
+          }
+        }
+      }
+    },
     "macOS may ask you once." : {
       "comment" : "Text for the macOS prompt for downloading a file.",
       "isCommentAutoGenerated" : true
@@ -198841,6 +199622,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "帶有“允許”“拒絕”和“回覆”的 macOS 通知。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifiche macOS con Consenti, Nega e Rispondi."
           }
         }
       }
@@ -198939,6 +199726,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "macOS 權限"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permessi di macOS"
           }
         }
       }
@@ -199111,6 +199904,12 @@
             "state" : "needs_review",
             "value" : "郵件帳號"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account di posta"
+          }
         }
       }
     },
@@ -199163,12 +199962,27 @@
             "state" : "needs_review",
             "value" : "「郵件」App"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Mail"
+          }
         }
       }
     },
     "Mail app or IMAP accounts, allowlisted senders only" : {},
     "Mail for %@ is no longer checked." : {},
-    "Mail is checked on the interval you set; press Check Now to look right away." : {},
+    "Mail is checked on the interval you set; press Check Now to look right away." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La posta viene controllata all'intervallo impostato; premi Controlla ora per controllare subito."
+          }
+        }
+      }
+    },
     "Mail isn't open. Open Mail to check this account." : {
       "localizations" : {
         "de" : {
@@ -199389,6 +200203,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "信箱（以逗號分隔；留空 = 收件匣）"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caselle (separate da virgola; vuoto = Posta in arrivo)"
           }
         }
       }
@@ -200645,6 +201465,12 @@
             "state" : "translated",
             "value" : "在「伺服器 → 概覽」標籤頁中管理密鑰。它們存儲在 macOS 鑰匙串中，絕不會離開此設備。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci le chiavi nella scheda Server → Panoramica. Sono salvate nel Portachiavi di macOS e non lasciano mai questo dispositivo."
+          }
         }
       }
     },
@@ -200783,6 +201609,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理插件和功能的系統權限"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci i permessi di sistema per plugin e funzioni"
           }
         }
       }
@@ -201233,6 +202065,12 @@
             "state" : "translated",
             "value" : "手動端點（高級）"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoint manuali (avanzato)"
+          }
         }
       }
     },
@@ -201268,6 +202106,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未被發現返回的伺服器的手動回退。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alternativa manuale per i server non restituiti dalla ricerca."
           }
         }
       }
@@ -201305,6 +202149,12 @@
             "state" : "translated",
             "value" : "手動 ID 字段位於進階選項下，用於發現無法看到的條目。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I campi per gli ID manuali sono in Avanzate, per le voci che la ricerca non vede."
+          }
         }
       }
     },
@@ -201340,6 +202190,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "手動 ID 是發現功能未返回的聊天的後備方案。私人聊天使用 E.164 電話號碼（+15551234567）；群組使用其 JID（1203630XXXX@g.us）。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli ID manuali sono un'alternativa per le chat non restituite dalla ricerca. Le chat dirette usano numeri E.164 (+15551234567); i gruppi usano il loro JID (1203630XXXX@g.us)."
           }
         }
       }
@@ -201377,6 +202233,12 @@
             "state" : "translated",
             "value" : "手動 ID 是自動探索未返回的聊天的後備方式。請使用聊天 GUID（例如 iMessage;-;+15551234567）或直接標識。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli ID manuali sono un'alternativa per le chat non restituite dalla ricerca. Usa il GUID della chat (es. iMessage;-;+15551234567) o un handle diretto."
+          }
         }
       }
     },
@@ -201413,6 +202275,12 @@
             "state" : "translated",
             "value" : "手動 ID 是未被發現返回的聊天或傳送者的回退。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli ID manuali sono un'alternativa per chat o mittenti non restituiti dalla ricerca."
+          }
         }
       }
     },
@@ -201448,6 +202316,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "手動 ID 是受限 Slack 範圍或未被發現返回的條目的回退。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli ID manuali sono un'alternativa per ambiti Slack limitati o voci non restituite dalla ricerca."
           }
         }
       }
@@ -201629,6 +202503,12 @@
             "state" : "translated",
             "value" : "將每個標準操作對應到其執行的 HTTP 請求。使用 ${content}、{room_id} 和 ${secret:name} 佔位符。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Associa ogni azione standard alla richiesta HTTP che esegue. Usa i segnaposto ${content}, {room_id} e ${secret:name}."
+          }
         }
       }
     },
@@ -201698,6 +202578,12 @@
             "state" : "needs_review",
             "value" : "在上方將聊天標記為「讀取」即可在此選擇聯絡人，或在「進階」設定中手動新增標識。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segna una chat come Lettura qui sopra per scegliere le sue persone qui, oppure aggiungi gli handle in Avanzate."
+          }
         }
       }
     },
@@ -201733,6 +202619,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在上方將私人聊天標記為「讀取」即可在此選擇其號碼，或在「進階」中新增號碼。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segna una chat diretta come Lettura qui sopra per scegliere il suo numero qui, oppure aggiungi numeri in Avanzate."
           }
         }
       }
@@ -201776,6 +202668,12 @@
             "state" : "translated",
             "value" : "標記為已傳送"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segna come inviato"
+          }
         }
       }
     },
@@ -201812,6 +202710,12 @@
             "state" : "translated",
             "value" : "將頻道標記爲已讀，人員標記爲允許 — 無需複製數字 ID。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segna i canali come Lettura e le persone come Consenti: nessun ID numerico da copiare."
+          }
         }
       }
     },
@@ -201847,6 +202751,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在訊息儲存後於 WhatsApp 中將其標記為已讀（藍色對勾）。傳送者可以看到此狀態。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segna come letti su WhatsApp (spunte blu) i messaggi gestiti, dopo averli archiviati. I mittenti possono vederlo."
           }
         }
       }
@@ -202032,6 +202942,12 @@
             "state" : "translated",
             "value" : "僅遮罩檢測到的敏感文本"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maschera solo il testo sensibile rilevato"
+          }
         }
       }
     },
@@ -202172,6 +203088,12 @@
             "state" : "translated",
             "value" : "回覆和新訊息的總開關。代理可以向已列入可寫名單的目標傳送。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interruttore generale per risposte e nuovi messaggi. Gli agenti possono scrivere verso destinazioni in lista di scrittura."
+          }
         }
       }
     },
@@ -202207,6 +203129,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "總開關。下面的每個操作還須單獨啟用，並且每次變更操作仍需要 confirm_send。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interruttore generale. Ogni azione qui sotto deve essere abilitata singolarmente e ogni modifica richiede comunque confirm_send."
           }
         }
       }
@@ -202402,6 +203330,12 @@
             "state" : "needs_review",
             "value" : "附件大小上限（MB）"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensione massima degli allegati (MB)"
+          }
         }
       }
     },
@@ -202435,6 +203369,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最大塊數"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocchi massimi"
           }
         }
       }
