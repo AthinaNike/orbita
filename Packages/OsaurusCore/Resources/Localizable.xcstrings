@@ -309842,6 +309842,12 @@
             "state" : "translated",
             "value" : "784-YYYY-XXXXXXX-X identity number; Luhn-verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identità 784-YYYY-XXXXXXX-X; verificato con Luhn."
+          }
         }
       }
     },
@@ -309850,6 +309856,12 @@
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emirates ID"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Emirates ID"
@@ -309866,6 +309878,12 @@
             "state" : "translated",
             "value" : "Letter + 8 digits + letter personal identification number (I05101999A)."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione personale: lettera + 8 cifre + lettera (I05101999A)."
+          }
         }
       }
     },
@@ -309877,6 +309895,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Albanian NID"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NID albanese"
           }
         }
       }
@@ -309890,6 +309914,12 @@
             "state" : "translated",
             "value" : "10-digit public services number written after “social card” / “ՀԾՀ”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di 10 cifre dei servizi pubblici scritto dopo «social card» / «ՀԾՀ»."
+          }
         }
       }
     },
@@ -309901,6 +309931,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Armenian social card number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della social card armena"
           }
         }
       }
@@ -309914,6 +309950,12 @@
             "state" : "translated",
             "value" : "sk-ant-api… / sk-ant-admin… keys."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiavi sk-ant-api… / sk-ant-admin…."
+          }
         }
       }
     },
@@ -309925,6 +309967,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anthropic API key"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave API Anthropic"
           }
         }
       }
@@ -309938,6 +309986,12 @@
             "state" : "translated",
             "value" : "14-character Bilhete de Identidade number (9 digits + 2 letters + 3 digits)."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di Bilhete de Identidade di 14 caratteri (9 cifre + 2 lettere + 3 cifre)."
+          }
         }
       }
     },
@@ -309949,6 +310003,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Angolan BI"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BI angolano"
           }
         }
       }
@@ -309962,6 +310022,12 @@
             "state" : "translated",
             "value" : "11-digit tax / labour key (XX-XXXXXXXX-X); check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave fiscale / lavorativa di 11 cifre (XX-XXXXXXXX-X); cifra di controllo verificata."
+          }
         }
       }
     },
@@ -309973,6 +310039,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Argentine CUIT / CUIL"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CUIT / CUIL argentino"
           }
         }
       }
@@ -309986,6 +310058,12 @@
             "state" : "translated",
             "value" : "7–8 digit Documento Nacional de Identidad written after “DNI”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documento Nacional de Identidad di 7–8 cifre scritto dopo «DNI»."
+          }
         }
       }
     },
@@ -309997,6 +310075,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Argentine DNI"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNI argentino"
           }
         }
       }
@@ -310010,6 +310094,12 @@
             "state" : "translated",
             "value" : "10-digit SVNR (XXXX DDMMYY); check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SVNR di 10 cifre (XXXX GGMMAA); cifra di controllo verificata."
+          }
         }
       }
     },
@@ -310021,6 +310111,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Austrian Sozialversicherungsnummer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sozialversicherungsnummer austriaco"
           }
         }
       }
@@ -310034,6 +310130,12 @@
             "state" : "translated",
             "value" : "11-digit Australian Business Number (XX XXX XXX XXX); mod-89 verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Australian Business Number di 11 cifre (XX XXX XXX XXX); verificato con mod-89."
+          }
         }
       }
     },
@@ -310045,6 +310147,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Australian ABN"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ABN australiano"
           }
         }
       }
@@ -310058,6 +310166,12 @@
             "state" : "translated",
             "value" : "6-digit BSB (XXX-XXX) and optional account number written after “BSB”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BSB di 6 cifre (XXX-XXX) e numero di conto facoltativo scritto dopo «BSB»."
+          }
         }
       }
     },
@@ -310069,6 +310183,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Australian BSB + account"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BSB + conto australiano"
           }
         }
       }
@@ -310082,6 +310202,12 @@
             "state" : "translated",
             "value" : "State licence number (6–10 alphanumerics) written after “licence”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di patente statale (6–10 caratteri alfanumerici) scritto dopo «licence»."
+          }
         }
       }
     },
@@ -310093,6 +310219,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Australian driver licence number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di patente di guida australiana"
           }
         }
       }
@@ -310106,6 +310238,12 @@
             "state" : "translated",
             "value" : "10-digit Medicare number (+ IRN); check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero Medicare di 10 cifre (+ IRN); cifra di controllo verificata."
+          }
         }
       }
     },
@@ -310117,6 +310255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Australian Medicare number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero Medicare australiano"
           }
         }
       }
@@ -310130,6 +310274,12 @@
             "state" : "translated",
             "value" : "9-digit Tax File Number (XXX XXX XXX); weighted check verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax File Number di 9 cifre (XXX XXX XXX); controllo ponderato verificato."
+          }
         }
       }
     },
@@ -310141,6 +310291,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Australian TFN"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TFN australiano"
           }
         }
       }
@@ -310184,6 +310340,12 @@
             "state" : "translated",
             "value" : "AKIA / ASIA 前綴後跟 16 個 base32 字符。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefisso AKIA / ASIA seguito da 16 caratteri base32."
+          }
         }
       }
     },
@@ -310226,6 +310388,12 @@
             "state" : "translated",
             "value" : "AWS 訪問密鑰"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave di accesso AWS"
+          }
         }
       }
     },
@@ -310237,6 +310405,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "7-character identification number written after “FIN”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione di 7 caratteri scritto dopo «FIN»."
           }
         }
       }
@@ -310250,6 +310424,12 @@
             "state" : "translated",
             "value" : "Azerbaijani FIN"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FIN azero"
+          }
         }
       }
     },
@@ -310261,6 +310441,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AccountKey=… values in Azure connection strings (88-char base64)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valori AccountKey=… nelle stringhe di connessione Azure (base64 di 88 caratteri)."
           }
         }
       }
@@ -310274,6 +310460,12 @@
             "state" : "translated",
             "value" : "Azure storage account key"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave dell'account di archiviazione Azure"
+          }
         }
       }
     },
@@ -310285,6 +310477,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "13-digit unique master citizen number (region 10–19); check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero cittadino unico di 13 cifre (regione 10–19); cifra di controllo verificata."
           }
         }
       }
@@ -310298,6 +310496,12 @@
             "state" : "translated",
             "value" : "Bosnian JMBG"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JMBG bosniaco"
+          }
         }
       }
     },
@@ -310309,6 +310513,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10-, 13- or 17-digit national ID written after “NID”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documento d'identità nazionale di 10, 13 o 17 cifre scritto dopo «NID»."
           }
         }
       }
@@ -310322,6 +310532,12 @@
             "state" : "translated",
             "value" : "Bangladeshi NID"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NID bangladese"
+          }
         }
       }
     },
@@ -310333,6 +310549,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "YY.MM.DD-XXX.XX rijksregisternummer; mod-97 verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rijksregisternummer AA.MM.GG-XXX.XX; verificato con mod-97."
           }
         }
       }
@@ -310346,6 +310568,12 @@
             "state" : "translated",
             "value" : "Belgian National Register number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero del Registro nazionale belga"
+          }
         }
       }
     },
@@ -310357,6 +310585,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10-digit unified civil number; check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero civile unificato di 10 cifre; cifra di controllo verificata."
           }
         }
       }
@@ -310370,6 +310604,12 @@
             "state" : "translated",
             "value" : "Bulgarian EGN"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EGN bulgaro"
+          }
         }
       }
     },
@@ -310381,6 +310621,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "9-digit personal number written after “CPR”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero personale di 9 cifre scritto dopo «CPR»."
           }
         }
       }
@@ -310394,6 +310640,12 @@
             "state" : "translated",
             "value" : "Bahraini CPR number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero CPR del Bahrein"
+          }
         }
       }
     },
@@ -310405,6 +310657,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An 8- or 11-character bank identifier written after “SWIFT” or “BIC”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificativo bancario di 8 o 11 caratteri scritto dopo «SWIFT» o «BIC»."
           }
         }
       }
@@ -310418,6 +310676,12 @@
             "state" : "translated",
             "value" : "SWIFT / BIC code"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice SWIFT / BIC"
+          }
         }
       }
     },
@@ -310429,6 +310693,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Legacy (1…/3…) and bech32 (bc1…) wallet addresses."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzi di portafoglio legacy (1…/3…) e bech32 (bc1…)."
           }
         }
       }
@@ -310442,6 +310712,12 @@
             "state" : "translated",
             "value" : "Bitcoin address"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo Bitcoin"
+          }
         }
       }
     },
@@ -310453,6 +310729,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "8-digit identity card number (XX-XXXXXX) written after “IC”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di carta d'identità di 8 cifre (XX-XXXXXX) scritto dopo «IC»."
           }
         }
       }
@@ -310466,6 +310748,12 @@
             "state" : "translated",
             "value" : "Bruneian IC number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero IC del Brunei"
+          }
         }
       }
     },
@@ -310477,6 +310765,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "6–8 digit carnet de identidad written after “CI” or “cédula de identidad”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carnet de identidad di 6–8 cifre scritto dopo «CI» o «cédula de identidad»."
           }
         }
       }
@@ -310490,6 +310784,12 @@
             "state" : "translated",
             "value" : "Bolivian CI"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI boliviana"
+          }
         }
       }
     },
@@ -310501,6 +310801,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-digit driver's licence number written after “CNH”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di patente di 11 cifre scritto dopo «CNH»."
           }
         }
       }
@@ -310514,6 +310820,12 @@
             "state" : "translated",
             "value" : "Brazilian CNH"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CNH brasiliana"
+          }
         }
       }
     },
@@ -310525,6 +310837,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "14-digit company registration (XX.XXX.XXX/XXXX-XX); check digits verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrazione aziendale di 14 cifre (XX.XXX.XXX/XXXX-XX); cifre di controllo verificate."
           }
         }
       }
@@ -310538,6 +310856,12 @@
             "state" : "translated",
             "value" : "Brazilian CNPJ"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CNPJ brasiliano"
+          }
         }
       }
     },
@@ -310549,6 +310873,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-digit Cadastro de Pessoas Físicas (XXX.XXX.XXX-XX); both check digits verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadastro de Pessoas Físicas di 11 cifre (XXX.XXX.XXX-XX); entrambe le cifre di controllo verificate."
           }
         }
       }
@@ -310562,6 +310892,12 @@
             "state" : "translated",
             "value" : "Brazilian CPF"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPF brasiliano"
+          }
         }
       }
     },
@@ -310573,6 +310909,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-digit social programme number written after “PIS”, “PASEP”, “NIS” or “NIT”; check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di programma sociale di 11 cifre scritto dopo «PIS», «PASEP», «NIS» o «NIT»; cifra di controllo verificata."
           }
         }
       }
@@ -310586,6 +310928,12 @@
             "state" : "translated",
             "value" : "Brazilian PIS / PASEP / NIS"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIS / PASEP / NIS brasiliano"
+          }
         }
       }
     },
@@ -310597,6 +310945,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Registro Geral identity number written after “RG”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identità Registro Geral scritto dopo «RG»."
           }
         }
       }
@@ -310610,6 +310964,12 @@
             "state" : "translated",
             "value" : "Brazilian RG"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RG brasiliano"
+          }
         }
       }
     },
@@ -310621,6 +310981,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "9-digit Omang number (5th digit 1 or 2) written after “Omang” / “ID”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero Omang di 9 cifre (5ª cifra 1 o 2) scritto dopo «Omang» / «ID»."
           }
         }
       }
@@ -310634,6 +311000,12 @@
             "state" : "translated",
             "value" : "Botswana Omang number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero Omang del Botswana"
+          }
         }
       }
     },
@@ -310645,6 +311017,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "14-character identification number (3120575A001PB4)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione di 14 caratteri (3120575A001PB4)."
           }
         }
       }
@@ -310658,6 +311036,12 @@
             "state" : "translated",
             "value" : "Belarusian personal number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero personale bielorusso"
+          }
         }
       }
     },
@@ -310669,6 +311053,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health card numbers written after “health card”, “OHIP”, “RAMQ”, “MSP”, “AHCIP” or “carte d'assurance maladie”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numeri di tessera sanitaria scritti dopo «health card», «OHIP», «RAMQ», «MSP», «AHCIP» o «carte d'assurance maladie»."
           }
         }
       }
@@ -310682,6 +311072,12 @@
             "state" : "translated",
             "value" : "Canadian provincial health card"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tessera sanitaria provinciale canadese"
+          }
         }
       }
     },
@@ -310693,6 +311089,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Two letters + six digits written after “passport”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due lettere + sei cifre scritte dopo «passport»."
           }
         }
       }
@@ -310706,6 +311108,12 @@
             "state" : "translated",
             "value" : "Canadian passport number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di passaporto canadese"
+          }
         }
       }
     },
@@ -310717,6 +311125,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "9-digit Social Insurance Number (XXX XXX XXX); Luhn-verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Social Insurance Number di 9 cifre (XXX XXX XXX); verificato con Luhn."
           }
         }
       }
@@ -310730,6 +311144,12 @@
             "state" : "translated",
             "value" : "Canadian SIN"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SIN canadese"
+          }
         }
       }
     },
@@ -310741,6 +311161,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "5-digit branch transit number written after “transit”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di transito della filiale di 5 cifre scritto dopo «transit»."
           }
         }
       }
@@ -310754,6 +311180,12 @@
             "state" : "translated",
             "value" : "Canadian bank transit number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di transito bancario canadese"
+          }
         }
       }
     },
@@ -310765,6 +311197,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "756.XXXX.XXXX.XX social security number; EAN-13 check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di previdenza sociale 756.XXXX.XXXX.XX; cifra di controllo EAN-13 verificata."
           }
         }
       }
@@ -310778,6 +311216,12 @@
             "state" : "translated",
             "value" : "Swiss AHV / AVS number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero AVS / AHV svizzero"
+          }
         }
       }
     },
@@ -310789,6 +311233,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CI + 9 digits identity card number."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di carta d'identità CI + 9 cifre."
           }
         }
       }
@@ -310802,6 +311252,12 @@
             "state" : "translated",
             "value" : "Ivorian CNI"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CNI ivoriana"
+          }
         }
       }
     },
@@ -310813,6 +311269,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rol Único Tributario (XX.XXX.XXX-X); check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rol Único Tributario (XX.XXX.XXX-X); cifra di controllo verificata."
           }
         }
       }
@@ -310826,6 +311288,12 @@
             "state" : "translated",
             "value" : "Chilean RUT / RUN"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RUT / RUN cileno"
+          }
         }
       }
     },
@@ -310837,6 +311305,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Carte nationale d'identité number written after “CNI”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di carte nationale d'identité scritto dopo «CNI»."
           }
         }
       }
@@ -310850,6 +311324,12 @@
             "state" : "translated",
             "value" : "Cameroonian CNI"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CNI camerunese"
+          }
         }
       }
     },
@@ -310861,6 +311341,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "E/G + 8 characters written after “passport” / “护照”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E/G + 8 caratteri scritti dopo «passport» / «护照»."
           }
         }
       }
@@ -310874,6 +311360,12 @@
             "state" : "translated",
             "value" : "Chinese passport number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di passaporto cinese"
+          }
         }
       }
     },
@@ -310885,6 +311377,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "18-character 身份证 number; ISO 7064 MOD 11-2 check verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero 身份证 di 18 caratteri; controllo ISO 7064 MOD 11-2 verificato."
           }
         }
       }
@@ -310898,6 +311396,12 @@
             "state" : "translated",
             "value" : "Chinese Resident Identity Card number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della carta d'identità di residente cinese"
+          }
         }
       }
     },
@@ -310909,6 +311413,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "6–10 digit cédula written after “cédula” or “C.C.”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cédula di 6–10 cifre scritta dopo «cédula» o «C.C.»."
           }
         }
       }
@@ -310922,6 +311432,12 @@
             "state" : "translated",
             "value" : "Colombian cédula de ciudadanía"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cédula de ciudadanía colombiana"
+          }
         }
       }
     },
@@ -310933,6 +311449,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Número de Identificación Tributaria written after “NIT”; check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Número de Identificación Tributaria scritto dopo «NIT»; cifra di controllo verificata."
           }
         }
       }
@@ -310946,6 +311468,12 @@
             "state" : "translated",
             "value" : "Colombian NIT"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NIT colombiano"
+          }
         }
       }
     },
@@ -310957,6 +311485,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "X-XXXX-XXXX cédula written after “cédula”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cédula X-XXXX-XXXX scritta dopo «cédula»."
           }
         }
       }
@@ -310970,6 +311504,12 @@
             "state" : "translated",
             "value" : "Costa Rican cédula"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cédula costaricana"
+          }
         }
       }
     },
@@ -310981,6 +311521,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ID number written after “ID” / “identity card”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di documento scritto dopo «ID» / «identity card»."
           }
         }
       }
@@ -310994,6 +311540,12 @@
             "state" : "translated",
             "value" : "Cypriot ID number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di documento d'identità cipriota"
+          }
         }
       }
     },
@@ -311005,6 +311557,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "YYMMDD/XXXX birth number; divisible-by-11 check verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di nascita AAMMGG/XXXX; controllo di divisibilità per 11 verificato."
           }
         }
       }
@@ -311018,6 +311576,12 @@
             "state" : "translated",
             "value" : "Czech rodné číslo"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodné číslo ceco"
+          }
         }
       }
     },
@@ -311029,6 +311593,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "8-digit bank code written after “BLZ”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice bancario di 8 cifre scritto dopo «BLZ»."
           }
         }
       }
@@ -311042,6 +311612,12 @@
             "state" : "translated",
             "value" : "German Bankleitzahl"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bankleitzahl tedesca"
+          }
         }
       }
     },
@@ -311053,6 +311629,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Letter + 9 digits written after “Krankenversichertennummer” or “KVNR”; check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lettera + 9 cifre scritte dopo «Krankenversichertennummer» o «KVNR»; cifra di controllo verificata."
           }
         }
       }
@@ -311066,6 +311648,12 @@
             "state" : "translated",
             "value" : "German Krankenversichertennummer"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krankenversichertennummer tedesca"
+          }
         }
       }
     },
@@ -311077,6 +311665,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "9-character ID card number (+ check digit) written after “Personalausweis” or “Ausweisnummer”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di carta d'identità di 9 caratteri (+ cifra di controllo) scritto dopo «Personalausweis» o «Ausweisnummer»."
           }
         }
       }
@@ -311090,6 +311684,12 @@
             "state" : "translated",
             "value" : "German Personalausweis number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di Personalausweis tedesco"
+          }
         }
       }
     },
@@ -311101,6 +311701,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-digit steuerliche Identifikationsnummer; ISO 7064 check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steuerliche Identifikationsnummer di 11 cifre; cifra di controllo ISO 7064 verificata."
           }
         }
       }
@@ -311114,6 +311720,12 @@
             "state" : "translated",
             "value" : "German Steuer-ID"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steuer-ID tedesca"
+          }
         }
       }
     },
@@ -311125,6 +311737,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "12-character pension insurance number (65 170839 J 003); check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di assicurazione pensionistica di 12 caratteri (65 170839 J 003); cifra di controllo verificata."
           }
         }
       }
@@ -311138,6 +311756,12 @@
             "state" : "translated",
             "value" : "German Sozialversicherungsnummer"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sozialversicherungsnummer tedesca"
+          }
         }
       }
     },
@@ -311149,6 +311773,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Three dot-separated base64 segments issued by the Discord developer portal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tre segmenti base64 separati da punti, emessi dal portale sviluppatori Discord."
           }
         }
       }
@@ -311162,6 +311792,12 @@
             "state" : "translated",
             "value" : "Discord bot token"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token bot Discord"
+          }
         }
       }
     },
@@ -311173,6 +311809,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DDMMYY-XXXX personal number (calendar date verified)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero personale GGMMAA-XXXX (data di calendario verificata)."
           }
         }
       }
@@ -311186,6 +311828,12 @@
             "state" : "translated",
             "value" : "Danish CPR number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero CPR danese"
+          }
         }
       }
     },
@@ -311198,6 +311846,12 @@
             "state" : "translated",
             "value" : "XXX-XXXXXXX-X cédula; Luhn-verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cédula XXX-XXXXXXX-X; verificata con Luhn."
+          }
         }
       }
     },
@@ -311209,6 +311863,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dominican cédula"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cédula dominicana"
           }
         }
       }
@@ -311252,6 +311912,12 @@
             "state" : "translated",
             "value" : "以 DL 爲前綴的駕照號碼（6–12 個字母數字）。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numeri di patente con prefisso DL (6–12 caratteri alfanumerici)."
+          }
         }
       }
     },
@@ -311294,6 +311960,12 @@
             "state" : "translated",
             "value" : "美國駕照"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patente di guida USA"
+          }
         }
       }
     },
@@ -311305,6 +311977,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "18-digit national identification number written after “NIN”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione nazionale di 18 cifre scritto dopo «NIN»."
           }
         }
       }
@@ -311318,6 +311996,12 @@
             "state" : "translated",
             "value" : "Algerian NIN"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NIN algerino"
+          }
         }
       }
     },
@@ -311329,6 +312013,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10-digit cédula de identidad (province 01–24 / 30); check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cédula de identidad di 10 cifre (provincia 01–24 / 30); cifra di controllo verificata."
           }
         }
       }
@@ -311342,6 +312032,12 @@
             "state" : "translated",
             "value" : "Ecuadorian cédula"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cédula ecuadoriana"
+          }
         }
       }
     },
@@ -311353,6 +312049,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-digit personal code (GYYMMDDSSSC); check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice personale di 11 cifre (GAAMMGGSSSC); cifra di controllo verificata."
           }
         }
       }
@@ -311366,6 +312068,12 @@
             "state" : "translated",
             "value" : "Estonian isikukood"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isikukood estone"
+          }
         }
       }
     },
@@ -311377,6 +312085,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "14-digit national number (century, birth date, governorate code)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero nazionale di 14 cifre (secolo, data di nascita, codice del governatorato)."
           }
         }
       }
@@ -311390,6 +312104,12 @@
             "state" : "translated",
             "value" : "Egyptian National ID"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documento d'identità nazionale egiziano"
+          }
         }
       }
     },
@@ -311401,6 +312121,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The 20-digit card identification number written after “EHIC” or “European Health Insurance”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero identificativo della tessera di 20 cifre scritto dopo «EHIC» o «European Health Insurance»."
           }
         }
       }
@@ -311414,6 +312140,12 @@
             "state" : "translated",
             "value" : "European Health Insurance Card number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della Tessera europea di assicurazione malattia"
+          }
         }
       }
     },
@@ -311425,6 +312157,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eight digits + control letter; letter verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otto cifre + lettera di controllo; lettera verificata."
           }
         }
       }
@@ -311438,6 +312176,12 @@
             "state" : "translated",
             "value" : "Spanish DNI"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNI spagnolo"
+          }
         }
       }
     },
@@ -311449,6 +312193,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "X/Y/Z + seven digits + control letter; letter verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X/Y/Z + sette cifre + lettera di controllo; lettera verificata."
           }
         }
       }
@@ -311462,6 +312212,12 @@
             "state" : "translated",
             "value" : "Spanish NIE"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NIE spagnolo"
+          }
         }
       }
     },
@@ -311473,6 +312229,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "12-digit NSS / NUSS written after the keyword; mod-97 verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NSS / NUSS di 12 cifre scritto dopo la parola chiave; verificato con mod-97."
           }
         }
       }
@@ -311486,6 +312248,12 @@
             "state" : "translated",
             "value" : "Spanish Seguridad Social number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di Seguridad Social spagnolo"
+          }
         }
       }
     },
@@ -311497,6 +312265,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "12-digit Fayda number or kebele ID written after the keyword."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero Fayda o ID kebele di 12 cifre scritto dopo la parola chiave."
           }
         }
       }
@@ -311510,6 +312284,12 @@
             "state" : "translated",
             "value" : "Ethiopian Fayda / ID number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero Fayda / ID etiope"
+          }
         }
       }
     },
@@ -311521,6 +312301,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "0x followed by 40 hex characters."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0x seguito da 40 caratteri esadecimali."
           }
         }
       }
@@ -311534,6 +312320,12 @@
             "state" : "translated",
             "value" : "Ethereum address"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo Ethereum"
+          }
         }
       }
     },
@@ -311545,6 +312337,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VAT registration numbers with their country prefix (DE123456789, FR12345678901, GB123456789, …)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partite IVA con il prefisso del paese (DE123456789, FR12345678901, GB123456789, …)."
           }
         }
       }
@@ -311558,6 +312356,12 @@
             "state" : "translated",
             "value" : "EU / UK VAT number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partita IVA UE / Regno Unito"
+          }
         }
       }
     },
@@ -311569,6 +312373,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DDMMYY-XXXC personal identity code; control character verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice di identità personale GGMMAA-XXXC; carattere di controllo verificato."
           }
         }
       }
@@ -311582,6 +312392,12 @@
             "state" : "translated",
             "value" : "Finnish henkilötunnus"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henkilötunnus finlandese"
+          }
         }
       }
     },
@@ -311593,6 +312409,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "9-digit tax identification number written after “TIN”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione fiscale di 9 cifre scritto dopo «TIN»."
           }
         }
       }
@@ -311606,6 +312428,12 @@
             "state" : "translated",
             "value" : "Fijian TIN"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TIN delle Figi"
+          }
         }
       }
     },
@@ -311617,6 +312445,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "15-digit numéro de sécurité sociale; mod-97 key verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numéro de sécurité sociale di 15 cifre; chiave mod-97 verificata."
           }
         }
       }
@@ -311630,6 +312464,12 @@
             "state" : "translated",
             "value" : "French NIR (sécurité sociale)"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NIR francese (sécurité sociale)"
+          }
         }
       }
     },
@@ -311641,6 +312481,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Two digits, two letters, five digits written after “passeport”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due cifre, due lettere, cinque cifre scritte dopo «passeport»."
           }
         }
       }
@@ -311654,6 +312500,12 @@
             "state" : "translated",
             "value" : "French passport number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di passaporto francese"
+          }
         }
       }
     },
@@ -311665,6 +312517,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "9-digit SIREN or 14-digit SIRET written after the keyword; Luhn-verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SIREN di 9 cifre o SIRET di 14 cifre scritto dopo la parola chiave; verificato con Luhn."
           }
         }
       }
@@ -311678,6 +312536,12 @@
             "state" : "translated",
             "value" : "French SIREN / SIRET"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SIREN / SIRET francese"
+          }
         }
       }
     },
@@ -311689,6 +312553,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "16-character DVLA licence number (surname, date-of-birth digits, initials)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di patente DVLA di 16 caratteri (cognome, cifre della data di nascita, iniziali)."
           }
         }
       }
@@ -311702,6 +312572,12 @@
             "state" : "translated",
             "value" : "UK driving licence number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di patente di guida britannica"
+          }
         }
       }
     },
@@ -311713,6 +312589,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10-digit NHS number (XXX XXX XXXX); modulus-11 verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero NHS di 10 cifre (XXX XXX XXXX); verificato con modulo 11."
           }
         }
       }
@@ -311726,6 +312608,12 @@
             "state" : "translated",
             "value" : "UK NHS number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero NHS britannico"
+          }
         }
       }
     },
@@ -311737,6 +312625,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Two letters, six digits, one letter (AB 12 34 56 C); invalid prefixes excluded."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due lettere, sei cifre, una lettera (AB 12 34 56 C); prefissi non validi esclusi."
           }
         }
       }
@@ -311750,6 +312644,12 @@
             "state" : "translated",
             "value" : "UK National Insurance number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "National Insurance number britannico"
+          }
         }
       }
     },
@@ -311761,6 +312661,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "9-digit passport number written after “passport”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di passaporto di 9 cifre scritto dopo «passport»."
           }
         }
       }
@@ -311774,6 +312680,12 @@
             "state" : "translated",
             "value" : "UK passport number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passaporto britannico"
+          }
         }
       }
     },
@@ -311785,6 +312697,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "XX-XX-XX bank sort code written after “sort code”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort code bancario XX-XX-XX scritto dopo «sort code»."
           }
         }
       }
@@ -311798,6 +312716,12 @@
             "state" : "translated",
             "value" : "UK sort code"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort code britannico"
+          }
         }
       }
     },
@@ -311809,6 +312733,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10-digit UTR written after “UTR”; check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTR di 10 cifre scritto dopo «UTR»; cifra di controllo verificata."
           }
         }
       }
@@ -311822,6 +312752,12 @@
             "state" : "translated",
             "value" : "UK Unique Taxpayer Reference"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unique Taxpayer Reference britannico"
+          }
         }
       }
     },
@@ -311833,6 +312769,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "\"private_key_id\" fields from a downloaded service-account JSON."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campi \"private_key_id\" di un JSON di service account scaricato."
           }
         }
       }
@@ -311846,6 +312788,12 @@
             "state" : "translated",
             "value" : "Google Cloud service-account key id"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID chiave dell'account di servizio Google Cloud"
+          }
         }
       }
     },
@@ -311857,6 +312805,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-digit personal number written after “personal number” / “პირადი ნომერი”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero personale di 11 cifre scritto dopo «personal number» / «პირადი ნომერი»."
           }
         }
       }
@@ -311870,6 +312824,12 @@
             "state" : "translated",
             "value" : "Georgian personal number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero personale georgiano"
+          }
         }
       }
     },
@@ -311881,6 +312841,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Digits written after “account number”, “acct #”, “sort code”, “routing number”, “BSB”, “IFSC”, “CLABE”, “transit number”, “Kontonummer”, “numéro de compte” or “número de cuenta”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifre scritte dopo «account number», «acct #», «sort code», «routing number», «BSB», «IFSC», «CLABE», «transit number», «Kontonummer», «numéro de compte» o «número de cuenta»."
           }
         }
       }
@@ -311894,6 +312860,12 @@
             "state" : "translated",
             "value" : "Bank account / routing number (any country)"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conto bancario / numero di routing (qualsiasi paese)"
+          }
         }
       }
     },
@@ -311905,6 +312877,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A licence number written after “driver's licence”, “driving licence”, “permis de conduire”, “licencia de conducir”, “Führerschein”, “patente”, “carteira de habilitação”, “rijbewijs” or “prawo jazdy”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di patente scritto dopo «driver's licence», «driving licence», «permis de conduire», «licencia de conducir», «Führerschein», «patente», «carteira de habilitação», «rijbewijs» o «prawo jazdy»."
           }
         }
       }
@@ -311918,6 +312896,12 @@
             "state" : "translated",
             "value" : "Driver's licence number (any country)"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di patente di guida (qualsiasi paese)"
+          }
         }
       }
     },
@@ -311929,6 +312913,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An ID written after “national ID”, “ID card”, “ID number”, “identity card”, “cédula”, “carte d'identité”, “Personalausweis”, “carta d'identità” or “documento de identidad”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documento scritto dopo «national ID», «ID card», «ID number», «identity card», «cédula», «carte d'identité», «Personalausweis», «carta d'identità» o «documento de identidad»."
           }
         }
       }
@@ -311942,6 +312932,12 @@
             "state" : "translated",
             "value" : "National ID / ID card number (any country)"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di documento d'identità / carta d'identità (qualsiasi paese)"
+          }
         }
       }
     },
@@ -311953,6 +312949,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Any passport number written after the word “passport” in English, Spanish, Portuguese, French, German, Italian, Dutch, Polish, Turkish or Indonesian."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualsiasi numero di passaporto scritto dopo la parola «passport» in inglese, spagnolo, portoghese, francese, tedesco, italiano, olandese, polacco, turco o indonesiano."
           }
         }
       }
@@ -311966,6 +312968,12 @@
             "state" : "translated",
             "value" : "Passport number (any country)"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di passaporto (qualsiasi paese)"
+          }
         }
       }
     },
@@ -311977,6 +312985,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A number written after “tax ID”, “tax number”, “TIN”, “VAT number”, “Steuernummer”, “numéro fiscal”, “NIF”, “RFC”, “CUIT”, “RUC” or “NPWP”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero scritto dopo «tax ID», «tax number», «TIN», «VAT number», «Steuernummer», «numéro fiscal», «NIF», «RFC», «CUIT», «RUC» o «NPWP»."
           }
         }
       }
@@ -311990,6 +313004,12 @@
             "state" : "translated",
             "value" : "Tax ID / VAT number (any country)"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice fiscale / partita IVA (qualsiasi paese)"
+          }
         }
       }
     },
@@ -312001,6 +313021,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Values assigned to api_key, api_secret, secret_key, access_token, auth_token or client_secret (16+ characters)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valori assegnati a api_key, api_secret, secret_key, access_token, auth_token o client_secret (16+ caratteri)."
           }
         }
       }
@@ -312014,6 +313040,12 @@
             "state" : "translated",
             "value" : "API key / secret assignment"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assegnazione di chiave / segreto API"
+          }
         }
       }
     },
@@ -312026,6 +313058,12 @@
             "state" : "translated",
             "value" : "GHA-XXXXXXXXX-X personal identification number."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione personale GHA-XXXXXXXXX-X."
+          }
         }
       }
     },
@@ -312037,6 +313075,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ghana Card number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero Ghana Card"
           }
         }
       }
@@ -312080,6 +313124,12 @@
             "state" : "translated",
             "value" : "個人訪問 / 細粒度 / 伺服器令牌（ghp_、gho_、ghs_、…）。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token di accesso personale / a granularità fine / server (ghp_, gho_, ghs_, …)."
+          }
         }
       }
     },
@@ -312122,6 +313172,12 @@
             "state" : "translated",
             "value" : "GitHub 令牌"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token GitHub"
+          }
         }
       }
     },
@@ -312133,6 +313189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AIza prefix followed by 35 URL-safe characters."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefisso AIza seguito da 35 caratteri sicuri per URL."
           }
         }
       }
@@ -312146,6 +313208,12 @@
             "state" : "translated",
             "value" : "Google API key"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave API Google"
+          }
         }
       }
     },
@@ -312157,6 +313225,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "9-digit tax number written after “AFM” / “ΑΦΜ”; check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero fiscale di 9 cifre scritto dopo «AFM» / «ΑΦΜ»; cifra di controllo verificata."
           }
         }
       }
@@ -312170,6 +313244,12 @@
             "state" : "translated",
             "value" : "Greek AFM"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AFM greco"
+          }
         }
       }
     },
@@ -312181,6 +313261,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-digit social security number (DDMMYY + 5) written after “AMKA”; Luhn-verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di previdenza sociale di 11 cifre (GGMMAA + 5) scritto dopo «AMKA»; verificato con Luhn."
           }
         }
       }
@@ -312194,6 +313280,12 @@
             "state" : "translated",
             "value" : "Greek AMKA"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AMKA greco"
+          }
         }
       }
     },
@@ -312205,6 +313297,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "13-digit Código Único de Identificación written after “CUI” or “DPI”; check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código Único de Identificación di 13 cifre scritto dopo «CUI» o «DPI»; cifra di controllo verificata."
           }
         }
       }
@@ -312218,6 +313316,12 @@
             "state" : "translated",
             "value" : "Guatemalan CUI / DPI"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CUI / DPI guatemalteco"
+          }
         }
       }
     },
@@ -312229,6 +313333,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HKID (A123456(3)); check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HKID (A123456(3)); cifra di controllo verificata."
           }
         }
       }
@@ -312242,6 +313352,12 @@
             "state" : "translated",
             "value" : "Hong Kong Identity Card"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carta d'identità di Hong Kong"
+          }
         }
       }
     },
@@ -312253,6 +313369,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-digit personal identification number; ISO 7064 check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione personale di 11 cifre; cifra di controllo ISO 7064 verificata."
           }
         }
       }
@@ -312266,6 +313388,12 @@
             "state" : "translated",
             "value" : "Croatian OIB"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OIB croato"
+          }
         }
       }
     },
@@ -312277,6 +313405,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10-digit tax identification number starting with 8; check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione fiscale di 10 cifre che inizia con 8; cifra di controllo verificata."
           }
         }
       }
@@ -312290,6 +313424,12 @@
             "state" : "translated",
             "value" : "Hungarian adóazonosító jel"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adóazonosító jel ungherese"
+          }
         }
       }
     },
@@ -312301,6 +313441,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-digit personal identification number (G-YYMMDD-SSSC); check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione personale di 11 cifre (G-AAMMGG-SSSC); cifra di controllo verificata."
           }
         }
       }
@@ -312314,6 +313460,12 @@
             "state" : "translated",
             "value" : "Hungarian személyi szám"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Személyi szám ungherese"
+          }
         }
       }
     },
@@ -312326,6 +313478,12 @@
             "state" : "translated",
             "value" : "9-digit social security number written after “TAJ”; check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di previdenza sociale di 9 cifre scritto dopo «TAJ»; cifra di controllo verificata."
+          }
         }
       }
     },
@@ -312337,6 +313495,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hungarian TAJ"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TAJ ungherese"
           }
         }
       }
@@ -312380,6 +313544,12 @@
             "state" : "needs_review",
             "value" : "兩位國家/地區代碼 + 2 位校驗位 + 最多 30 個字母數字。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di conto bancario internazionale: codice paese di due lettere, due cifre di controllo, poi 11–30 caratteri; checksum verificato."
+          }
         }
       }
     },
@@ -312422,6 +313592,12 @@
             "state" : "translated",
             "value" : "IBAN（銀行賬戶）"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IBAN (conto bancario)"
+          }
         }
       }
     },
@@ -312433,6 +313609,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "16-digit Nomor Induk Kependudukan with a valid birth date (day +40 for women)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomor Induk Kependudukan di 16 cifre con una data di nascita valida (giorno +40 per le donne)."
           }
         }
       }
@@ -312446,6 +313628,12 @@
             "state" : "translated",
             "value" : "Indonesian NIK"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NIK indonesiano"
+          }
         }
       }
     },
@@ -312457,6 +313645,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "15-digit tax number (XX.XXX.XXX.X-XXX.XXX) written after “NPWP”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero fiscale di 15 cifre (XX.XXX.XXX.X-XXX.XXX) scritto dopo «NPWP»."
           }
         }
       }
@@ -312470,6 +313664,12 @@
             "state" : "translated",
             "value" : "Indonesian NPWP"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NPWP indonesiano"
+          }
         }
       }
     },
@@ -312481,6 +313681,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seven digits + one or two letters; modulus-23 verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sette cifre + una o due lettere; verificato con modulo 23."
           }
         }
       }
@@ -312494,6 +313700,12 @@
             "state" : "translated",
             "value" : "Irish PPS number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero PPS irlandese"
+          }
         }
       }
     },
@@ -312505,6 +313717,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "9-digit identity number; Luhn check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identità di 9 cifre; cifra di controllo Luhn verificata."
           }
         }
       }
@@ -312518,6 +313736,12 @@
             "state" : "translated",
             "value" : "Israeli Teudat Zehut"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teudat Zehut israeliano"
+          }
         }
       }
     },
@@ -312529,6 +313753,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "12-digit Aadhaar (XXXX XXXX XXXX); Verhoeff check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aadhaar di 12 cifre (XXXX XXXX XXXX); cifra di controllo Verhoeff verificata."
           }
         }
       }
@@ -312542,6 +313772,12 @@
             "state" : "translated",
             "value" : "Indian Aadhaar number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero Aadhaar indiano"
+          }
         }
       }
     },
@@ -312553,6 +313789,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "15-character GST identification number; mod-36 check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione GST di 15 caratteri; cifra di controllo mod-36 verificata."
           }
         }
       }
@@ -312566,6 +313808,12 @@
             "state" : "translated",
             "value" : "Indian GSTIN"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GSTIN indiano"
+          }
         }
       }
     },
@@ -312577,6 +313825,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-character bank branch code (SBIN0001234)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice di filiale bancaria di 11 caratteri (SBIN0001234)."
           }
         }
       }
@@ -312590,6 +313844,12 @@
             "state" : "translated",
             "value" : "Indian IFSC code"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice IFSC indiano"
+          }
         }
       }
     },
@@ -312601,6 +313861,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10-character Permanent Account Number (ABCDE1234F)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permanent Account Number di 10 caratteri (ABCDE1234F)."
           }
         }
       }
@@ -312614,6 +313880,12 @@
             "state" : "translated",
             "value" : "Indian PAN"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PAN indiano"
+          }
         }
       }
     },
@@ -312625,6 +313897,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Three letters + seven digits electoral photo ID number."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della carta elettorale con foto: tre lettere + sette cifre."
           }
         }
       }
@@ -312638,6 +313916,12 @@
             "state" : "translated",
             "value" : "Indian Voter ID (EPIC)"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voter ID indiano (EPIC)"
+          }
         }
       }
     },
@@ -312649,6 +313933,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dotted-quad addresses like 192.168.1.20."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzi in quattro gruppi puntati come 192.168.1.20."
           }
         }
       }
@@ -312662,6 +313952,12 @@
             "state" : "translated",
             "value" : "IPv4 address"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo IPv4"
+          }
         }
       }
     },
@@ -312673,6 +313969,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Colon-hex addresses like 2001:db8::8a2e:370:7334."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzi esadecimali con due punti come 2001:db8::8a2e:370:7334."
           }
         }
       }
@@ -312686,6 +313988,12 @@
             "state" : "translated",
             "value" : "IPv6 address"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo IPv6"
+          }
         }
       }
     },
@@ -312697,6 +314005,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "12-digit unified national card number written after “national card” / “البطاقة الوطنية”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di carta nazionale unificata di 12 cifre scritto dopo «national card» / «البطاقة الوطنية»."
           }
         }
       }
@@ -312710,6 +314024,12 @@
             "state" : "translated",
             "value" : "Iraqi national card number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della carta nazionale irachena"
+          }
         }
       }
     },
@@ -312721,6 +314041,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10-digit national code; check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice nazionale di 10 cifre; cifra di controllo verificata."
           }
         }
       }
@@ -312734,6 +314060,12 @@
             "state" : "translated",
             "value" : "Iranian کد ملی (Melli code)"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کد ملی iraniano (codice Melli)"
+          }
         }
       }
     },
@@ -312745,6 +314077,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DDMMYY-XXXX identification number; check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione GGMMAA-XXXX; cifra di controllo verificata."
           }
         }
       }
@@ -312758,6 +314096,12 @@
             "state" : "translated",
             "value" : "Icelandic kennitala"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kennitala islandese"
+          }
         }
       }
     },
@@ -312769,6 +314113,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "16-character tax code; control character verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice fiscale di 16 caratteri; carattere di controllo verificato."
           }
         }
       }
@@ -312782,6 +314132,12 @@
             "state" : "translated",
             "value" : "Italian codice fiscale"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice fiscale italiano"
+          }
         }
       }
     },
@@ -312793,6 +314149,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "11-digit VAT number written after “Partita IVA” or “P.IVA”; Luhn-verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partita IVA di 11 cifre scritta dopo «Partita IVA» o «P.IVA»; verificata con Luhn."
           }
         }
       }
@@ -312806,6 +314168,12 @@
             "state" : "translated",
             "value" : "Italian Partita IVA"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partita IVA italiana"
+          }
         }
       }
     },
@@ -312817,6 +314185,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10-digit national number written after “national number” / “الرقم الوطني”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero nazionale di 10 cifre scritto dopo «national number» / «الرقم الوطني»."
           }
         }
       }
@@ -312830,6 +314204,12 @@
             "state" : "translated",
             "value" : "Jordanian national number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero nazionale giordano"
+          }
         }
       }
     },
@@ -312841,6 +314221,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Branch code + 7-digit account number written after “口座番号”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice di filiale + numero di conto di 7 cifre scritto dopo «口座番号»."
           }
         }
       }
@@ -312854,6 +314240,12 @@
             "state" : "translated",
             "value" : "Japanese bank account"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conto bancario giapponese"
+          }
         }
       }
     },
@@ -312865,6 +314257,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "12-digit 運転免許証 number written after the keyword."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero 運転免許証 di 12 cifre scritto dopo la parola chiave."
           }
         }
       }
@@ -312878,6 +314276,12 @@
             "state" : "translated",
             "value" : "Japanese driver's licence number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di patente di guida giapponese"
+          }
         }
       }
     },
@@ -312889,6 +314293,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "12-digit 個人番号 (XXXX XXXX XXXX); check digit verified."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人番号 di 12 cifre (XXXX XXXX XXXX); cifra di controllo verificata."
           }
         }
       }
@@ -312902,6 +314312,12 @@
             "state" : "translated",
             "value" : "Japanese My Number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My Number giapponese"
+          }
         }
       }
     },
@@ -312913,6 +314329,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Two letters + seven digits written after “passport” / “旅券”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due lettere + sette cifre scritte dopo «passport» / «旅券»."
           }
         }
       }
@@ -312926,6 +314348,12 @@
             "state" : "translated",
             "value" : "Japanese passport number"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di passaporto giapponese"
+          }
         }
       }
     },
@@ -312938,6 +314366,12 @@
             "state" : "translated",
             "value" : "Three base64url segments starting with eyJ (header.payload.signature)."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tre segmenti base64url che iniziano con eyJ (header.payload.signature)."
+          }
         }
       }
     },
@@ -312946,6 +314380,12 @@
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON Web Token"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "JSON Web Token"
@@ -312962,6 +314402,12 @@
             "state" : "translated",
             "value" : "7- or 8-digit national ID number written after “ID” / “Huduma”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di documento nazionale di 7 o 8 cifre scritto dopo «ID» / «Huduma»."
+          }
         }
       }
     },
@@ -312973,6 +314419,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kenyan ID / Huduma number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID / numero Huduma keniota"
           }
         }
       }
@@ -312986,6 +314438,12 @@
             "state" : "translated",
             "value" : "A/P + 9 digits + letter tax PIN (A123456789B)."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN fiscale A/P + 9 cifre + lettera (A123456789B)."
+          }
         }
       }
     },
@@ -312997,6 +314455,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kenyan KRA PIN"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN KRA keniota"
           }
         }
       }
@@ -313010,6 +314474,12 @@
             "state" : "translated",
             "value" : "14-digit personal identification number written after “PIN” / “ПИН”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione personale di 14 cifre scritto dopo «PIN» / «ПИН»."
+          }
         }
       }
     },
@@ -313021,6 +314491,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kyrgyz PIN"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN kirghiso"
           }
         }
       }
@@ -313034,6 +314510,12 @@
             "state" : "translated",
             "value" : "9-digit identity card number written after “ID”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di carta d'identità di 9 cifre scritto dopo «ID»."
+          }
         }
       }
     },
@@ -313045,6 +314527,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambodian ID card number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della carta d'identità cambogiana"
           }
         }
       }
@@ -313058,6 +314546,12 @@
             "state" : "translated",
             "value" : "13-digit 외국인등록번호 (YYMMDD-5/6/7/8XXXXXX) written after the keyword."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "외국인등록번호 di 13 cifre (AAMMGG-5/6/7/8XXXXXX) scritto dopo la parola chiave."
+          }
         }
       }
     },
@@ -313069,6 +314563,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Korean Alien Registration Number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di registrazione straniero coreano"
           }
         }
       }
@@ -313082,6 +314582,12 @@
             "state" : "translated",
             "value" : "M/S/R/D + 8 characters written after “passport” / “여권”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "M/S/R/D + 8 caratteri scritti dopo «passport» / «여권»."
+          }
         }
       }
     },
@@ -313093,6 +314599,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Korean passport number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di passaporto coreano"
           }
         }
       }
@@ -313106,6 +314618,12 @@
             "state" : "translated",
             "value" : "13-digit 주민등록번호 (YYMMDD-XXXXXXX); check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주민등록번호 di 13 cifre (AAMMGG-XXXXXXX); cifra di controllo verificata."
+          }
         }
       }
     },
@@ -313117,6 +314635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Korean Resident Registration Number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di registrazione di residente coreano"
           }
         }
       }
@@ -313130,6 +314654,12 @@
             "state" : "translated",
             "value" : "12-digit civil number; check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero civile di 12 cifre; cifra di controllo verificata."
+          }
         }
       }
     },
@@ -313141,6 +314671,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kuwaiti Civil ID"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Civil ID kuwaitiano"
           }
         }
       }
@@ -313154,6 +314690,12 @@
             "state" : "translated",
             "value" : "12-digit individual or business identification number; check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione individuale o aziendale di 12 cifre; cifra di controllo verificata."
+          }
         }
       }
     },
@@ -313165,6 +314707,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kazakh IIN / BIN"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IIN / BIN kazako"
           }
         }
       }
@@ -313178,6 +314726,12 @@
             "state" : "translated",
             "value" : "Identity card number written after “ID”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di carta d'identità scritto dopo «ID»."
+          }
         }
       }
     },
@@ -313189,6 +314743,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lao ID card number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della carta d'identità laotiana"
           }
         }
       }
@@ -313202,6 +314762,12 @@
             "state" : "translated",
             "value" : "Identity card / register number written after “ID” / “سجل”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di carta d'identità / registro scritto dopo «ID» / «سجل»."
+          }
         }
       }
     },
@@ -313213,6 +314779,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lebanese ID number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di documento libanese"
           }
         }
       }
@@ -313226,6 +314798,12 @@
             "state" : "translated",
             "value" : "Personenidentifikationsnummer written after “PEID”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personenidentifikationsnummer scritto dopo «PEID»."
+          }
         }
       }
     },
@@ -313237,6 +314815,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liechtenstein PEID"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PEID del Liechtenstein"
           }
         }
       }
@@ -313250,6 +314834,12 @@
             "state" : "translated",
             "value" : "Old 9-digit + V/X or new 12-digit national identity card number; day-of-year verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vecchio numero di 9 cifre + V/X o nuovo numero di 12 cifre della carta d'identità nazionale; giorno dell'anno verificato."
+          }
         }
       }
     },
@@ -313261,6 +314851,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sri Lankan NIC"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NIC dello Sri Lanka"
           }
         }
       }
@@ -313274,6 +314870,12 @@
             "state" : "translated",
             "value" : "11-digit personal code (GYYMMDDSSSC); check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice personale di 11 cifre (GAAMMGGSSSC); cifra di controllo verificata."
+          }
         }
       }
     },
@@ -313285,6 +314887,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lithuanian asmens kodas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asmens kodas lituano"
           }
         }
       }
@@ -313298,6 +314906,12 @@
             "state" : "translated",
             "value" : "13-digit matricule (YYYYMMDD + 5); Luhn and Verhoeff check digits verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matricule di 13 cifre (AAAAMMGG + 5); cifre di controllo Luhn e Verhoeff verificate."
+          }
         }
       }
     },
@@ -313309,6 +314923,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Luxembourg national identification number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di identificazione nazionale lussemburghese"
           }
         }
       }
@@ -313322,6 +314942,12 @@
             "state" : "translated",
             "value" : "DDMMYY-XNNNC personal code (or new 32XXXXXXXXX form); check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice personale GGMMAA-XNNNC (o nuova forma 32XXXXXXXXX); cifra di controllo verificata."
+          }
         }
       }
     },
@@ -313333,6 +314959,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Latvian personas kods"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personas kods lettone"
           }
         }
       }
@@ -313346,6 +314978,12 @@
             "state" : "translated",
             "value" : "12-digit national number written after “national number” / “الرقم الوطني”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero nazionale di 12 cifre scritto dopo «national number» / «الرقم الوطني»."
+          }
         }
       }
     },
@@ -313357,6 +314995,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Libyan national number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero nazionale libico"
           }
         }
       }
@@ -313370,6 +315014,12 @@
             "state" : "translated",
             "value" : "One or two letters + 5–7 digits written after “CIN” / “CNIE”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una o due lettere + 5–7 cifre scritte dopo «CIN» / «CNIE»."
+          }
         }
       }
     },
@@ -313381,6 +315031,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moroccan CIN"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CIN marocchino"
           }
         }
       }
@@ -313394,6 +315050,12 @@
             "state" : "translated",
             "value" : "Six hex pairs separated by colons or dashes."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sei coppie esadecimali separate da due punti o trattini."
+          }
         }
       }
     },
@@ -313405,6 +315067,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MAC address"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo MAC"
           }
         }
       }
@@ -313418,6 +315086,12 @@
             "state" : "translated",
             "value" : "13-digit personal number written after “IDNP”; check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero personale di 13 cifre scritto dopo «IDNP»; cifra di controllo verificata."
+          }
         }
       }
     },
@@ -313429,6 +315103,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moldovan IDNP"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IDNP moldavo"
           }
         }
       }
@@ -313442,6 +315122,12 @@
             "state" : "translated",
             "value" : "13-digit unique master citizen number (region 20–29); check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero cittadino unico di 13 cifre (regione 20–29); cifra di controllo verificata."
+          }
         }
       }
     },
@@ -313453,6 +315139,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Montenegrin JMBG"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JMBG montenegrino"
           }
         }
       }
@@ -313466,6 +315158,12 @@
             "state" : "translated",
             "value" : "13-digit unique master citizen number (region 41–49); check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero cittadino unico di 13 cifre (regione 41–49); cifra di controllo verificata."
+          }
         }
       }
     },
@@ -313477,6 +315175,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "North Macedonian JMBG / EMBG"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JMBG / EMBG macedone del Nord"
           }
         }
       }
@@ -313490,6 +315194,12 @@
             "state" : "translated",
             "value" : "National Registration Card number (12/ABC(N)123456) written after “NRC”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della National Registration Card (12/ABC(N)123456) scritto dopo «NRC»."
+          }
         }
       }
     },
@@ -313501,6 +315211,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Myanmar NRC number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero NRC del Myanmar"
           }
         }
       }
@@ -313514,6 +315230,12 @@
             "state" : "translated",
             "value" : "Two Cyrillic letters + eight digits (УБ12345678)."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due lettere cirilliche + otto cifre (УБ12345678)."
+          }
         }
       }
     },
@@ -313525,6 +315247,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mongolian register number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di registro mongolo"
           }
         }
       }
@@ -313538,6 +315266,12 @@
             "state" : "translated",
             "value" : "Resident identity card number written after “BIR” / “居民身份證”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della carta d'identità di residente scritto dopo «BIR» / «居民身份證»."
+          }
         }
       }
     },
@@ -313549,6 +315283,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Macao BIR number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero BIR di Macao"
           }
         }
       }
@@ -313562,6 +315302,12 @@
             "state" : "translated",
             "value" : "Seven digits followed by a letter (M, G, A, P, L, H, B, Z)."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sette cifre seguite da una lettera (M, G, A, P, L, H, B, Z)."
+          }
         }
       }
     },
@@ -313573,6 +315319,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maltese ID card number"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della carta d'identità maltese"
           }
         }
       }
@@ -313586,6 +315338,12 @@
             "state" : "translated",
             "value" : "14-character National Identity Card number (letter + DDMMYY + 6 digits + check character)."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero della National Identity Card di 14 caratteri (lettera + GGMMAA + 6 cifre + carattere di controllo)."
+          }
         }
       }
     },
@@ -313597,6 +315355,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mauritian NIC"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NIC mauriziano"
           }
         }
       }
@@ -313610,6 +315374,12 @@
             "state" : "translated",
             "value" : "8-character national ID written after “ID” / “national ID”."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documento nazionale di 8 caratteri scritto dopo «ID» / «national ID»."
+          }
         }
       }
     },
@@ -313621,6 +315391,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Malawian national ID"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documento nazionale del Malawi"
           }
         }
       }
@@ -313634,6 +315410,12 @@
             "state" : "translated",
             "value" : "18-digit interbank account number; check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero di conto interbancario di 18 cifre; cifra di controllo verificata."
+          }
         }
       }
     },
@@ -313645,6 +315427,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mexican CLABE"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLABE messicana"
           }
         }
       }
@@ -313658,6 +315446,12 @@
             "state" : "translated",
             "value" : "18-character Clave Única de Registro de Población; check digit verified."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave Única de Registro de Población di 18 caratteri; cifra di controllo verificata."
+          }
         }
       }
     },
@@ -313669,6 +315463,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mexican CURP"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CURP messicano"
           }
         }
       }
