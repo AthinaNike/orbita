@@ -72,8 +72,9 @@ enum HomeAddWidgetModel {
             var items = widgets.map { widget in
                 let title = widget.title.trimmingCharacters(in: .whitespacesAndNewlines)
                 return HomeAddWidgetItem(
-                    workflowID: workflow.id, widgetID: widget.id, title: title.isEmpty ? workflow.name : title,
-                    summary: widget.summary, kind: widget.kind, size: widget.size,
+                    workflowID: workflow.id, widgetID: widget.id,
+                    title: title.isEmpty ? workflow.name : WidgetCopy.localized(title),
+                    summary: widget.summary.map(WidgetCopy.localized), kind: widget.kind, size: widget.size,
                     isOnBoard: onBoard.contains("\(workflow.id.uuidString)/\(widget.id)"))
             }
             if items.isEmpty {

@@ -162,7 +162,7 @@ struct WidgetEmptyText: View {
 
     var body: some View {
         if let text, !text.isEmpty {
-            Text(verbatim: text)
+            Text(verbatim: WidgetCopy.localized(text))
                 .textStyle(.caption)
                 .foregroundStyle(theme.text.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -301,7 +301,7 @@ struct WidgetSectionView: View {
     var body: some View {
         let children = WidgetChildList.make(component.children, resolver: resolver)
         VStack(alignment: .leading, spacing: theme.space.s6) {
-            let heading = resolver.text(component["heading"])
+            let heading = resolver.label(component["heading"])
             if !heading.isEmpty {
                 Text(verbatim: heading)
                     .textStyle(.labelEmphasis)
@@ -325,7 +325,7 @@ struct WidgetTextView: View {
     let resolver: WidgetResolver
 
     var body: some View {
-        let text = resolver.text(component["text"])
+        let text = resolver.label(component["text"])
         let style = component.string("style")
         if !text.isEmpty {
             Text(verbatim: text)
@@ -571,7 +571,7 @@ struct WidgetStatView: View {
         let value = WidgetStatFormat.value(
             resolver.resolve(component["value"]), format: format, currency: resolver.text(component["currency"]).nilIfEmpty,
             resolver: resolver)
-        let label = resolver.text(component["label"])
+        let label = resolver.label(component["label"])
         let detail = resolver.text(component["detail"])
         let changeValue = resolver.resolve(component["change"])
         let change = WidgetStatFormat.change(changeValue, format: format, resolver: resolver)
@@ -641,13 +641,13 @@ struct WidgetKeyValueView: View {
         case .array(let list)?:
             return list.prefix(20).compactMap { item in
                 guard case .object(let o) = item else { return nil }
-                return (resolver.text(o["label"]), resolver.text(o["value"]), o["label"])
+                return (resolver.label(o["label"]), resolver.text(o["value"]), o["label"])
             }
         case .object(let o)?:
             let rows = o["path"]?.stringValue.flatMap(resolver.array(atPath:)) ?? []
             return rows.prefix(20).map { row in
                 let item = resolver.reading(row)
-                return (item.text(o["label"]), item.text(o["value"]), o["label"])
+                return (item.label(o["label"]), item.text(o["value"]), o["label"])
             }
         default:
             return []
@@ -797,7 +797,7 @@ struct WidgetTableView: View {
                 Grid(alignment: .leading, horizontalSpacing: theme.space.s16, verticalSpacing: theme.space.s8) {
                     GridRow {
                         ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
-                            Text(verbatim: column.title)
+                            Text(verbatim: WidgetCopy.localized(column.title))
                                 .textStyle(.caption)
                                 .foregroundStyle(theme.text.secondary)
                                 .unredacted()
@@ -840,7 +840,7 @@ struct WidgetProgressView: View {
     var body: some View {
         let value = resolver.number(component["value"])
         let total = resolver.number(component["total"])
-        let label = resolver.text(component["label"])
+        let label = resolver.label(component["label"])
         let fraction: Double? = value.map { v in
             guard let total else { return min(max(v > 1 ? v / 100 : v, 0), 1) }
             return total > 0 ? min(max(v / total, 0), 1) : 0
@@ -998,7 +998,7 @@ struct WidgetFileChipView: View {
     var body: some View {
         let path = resolver.text(component["file"]).trimmingCharacters(in: .whitespacesAndNewlines)
         if !path.isEmpty, !path.contains("://") {
-            let label = resolver.text(component["label"])
+            let label = resolver.label(component["label"])
             let name = label.isEmpty ? (path as NSString).lastPathComponent : label
             if context.locateFile(path) != nil {
                 Button { context.perform(.openFile(path)) } label: { chip(name) }
@@ -1038,7 +1038,7 @@ struct WidgetButtonView: View {
     @State private var showsForm = false
 
     var body: some View {
-        let title = resolver.text(component["label"])
+        let title = resolver.label(component["label"])
         if !title.isEmpty, let action = context.action(component["action"], resolver) {
             if case .run(let input, let fields) = action,
                 let field = WidgetAskField.field(fields, inputSchema: context.inputSchema)
@@ -1115,7 +1115,7 @@ struct WidgetLinkView: View {
     let context: WidgetContext
 
     var body: some View {
-        let title = resolver.text(component["label"])
+        let title = resolver.label(component["label"])
         if !title.isEmpty, let action = context.action(component["action"], resolver) {
             WorkflowTextLink(title: title) { context.perform(action) }
                 .accessibilityHint(Text(verbatim: action.accessibilityHint))

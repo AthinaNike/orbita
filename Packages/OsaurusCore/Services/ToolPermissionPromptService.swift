@@ -971,7 +971,12 @@ enum ToolPermissionPromptService {
         )
         .environment(\.theme, themeManager.currentTheme)
 
-        let handles = makePanel(view: permissionView, onAllow: onAllow, onDeny: onDeny)
+        let handles = makePanel(
+            view: permissionView,
+            agentName: request.agentChoice?.agentName ?? "VEGA",
+            onAllow: onAllow,
+            onDeny: onDeny
+        )
         slot = .presented(id, handles)
         showPresentedPanel(handles.panel)
     }
@@ -996,6 +1001,7 @@ enum ToolPermissionPromptService {
     /// static, so a second panel can never orphan the first.
     private static func makePanel<V: View>(
         view: V,
+        agentName: String = "VEGA",
         onAllow: @escaping () -> Void,
         onDeny: @escaping () -> Void
     ) -> PanelHandles {
@@ -1006,7 +1012,7 @@ enum ToolPermissionPromptService {
         // shows as a scribbled outline. Track the rendered size instead and
         // keep the window glued to it.
         // ORBITA: every request card wears the amber access-request frame.
-        let sizedView = OrbitaAccessRequestFrame { view }.onGeometryChange(for: CGSize.self, of: \.size) { size in
+        let sizedView = OrbitaAccessRequestFrame(agentName: agentName) { view }.onGeometryChange(for: CGSize.self, of: \.size) { size in
             // The first report arrives during the sizing layout pass, before
             // the panel is registered; stash it so presentation can apply it.
             lastRenderedCardSize = size
