@@ -96,6 +96,14 @@ public struct WidgetResolver: Sendable {
     /// The text a value shows; empty when it does not resolve.
     public func text(_ value: JSONValue?) -> String { display(resolve(value)) }
 
+    /// Text the widget's author wrote as a label: a literal string is shown
+    /// in the interface language (`WidgetCopy`); a path or a function shows
+    /// its value as is, since that is the user's own data.
+    public func label(_ value: JSONValue?) -> String {
+        if case .string(let literal)? = value { return display(.string(WidgetCopy.localized(literal))) }
+        return text(value)
+    }
+
     public func number(_ value: JSONValue?) -> Double? { Self.number(resolve(value)) }
 
     /// Whether a `visible` value shows its component: false, empty text,
@@ -233,7 +241,13 @@ public struct WidgetResolver: Sendable {
                 form = args["other"]
             }
             guard let chosen = resolve(form) else { return nil }
-            let text = interpolate(display(chosen)).replacingOccurrences(of: "{count}", with: formatNumber(count))
+            let shown: String
+            if case .string? = form {
+                shown = WidgetCopy.localized(display(chosen))
+            } else {
+                shown = display(chosen)
+            }
+            let text = interpolate(shown).replacingOccurrences(of: "{count}", with: formatNumber(count))
             return .string(text)
         case "and":
             return .bool((args["values"]?.arrayValue ?? []).allSatisfy { Self.isTruthy(resolve($0)) })

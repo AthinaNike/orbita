@@ -6,7 +6,7 @@
   "version": 1,
   "changelog": "Built-in template",
   "name": "Email Reply",
-  "summary": "Paste an email and say what you want to tell them; get a reply in your tone that answers every question.",
+  "summary": "Incolla un'email e di' cosa vuoi rispondere: ottieni una risposta nel tuo tono che risponde a ogni domanda.",
   "author": {
     "name": "ORBITA"
   },
@@ -18,29 +18,29 @@
       "properties": {
         "email": {
           "type": "string",
-          "title": "Email you received",
-          "description": "Paste the whole message.",
+          "title": "Email ricevuta",
+          "description": "Incolla il messaggio intero.",
           "maxLength": 20000
         },
         "goal": {
           "type": "string",
-          "title": "What you want to say",
-          "description": "For example: yes to Tuesday, but no later than 3pm."
+          "title": "Cosa vuoi dire",
+          "description": "Per esempio: sì a martedì, ma non oltre le 15."
         },
         "tone": {
           "type": "string",
-          "title": "Tone",
+          "title": "Tono",
           "enum": [
-            "Warm",
-            "Neutral",
-            "Formal"
+            "Cordiale",
+            "Neutro",
+            "Formale"
           ],
-          "default": "Warm"
+          "default": "Cordiale"
         },
         "sign_off": {
           "type": "string",
-          "title": "Sign as",
-          "description": "Your name for the sign-off. Leave empty to skip it."
+          "title": "Firma come",
+          "description": "Il tuo nome per la firma. Lascia vuoto per non firmare."
         }
       },
       "required": [
@@ -60,15 +60,15 @@
       "properties": {
         "subject": {
           "type": "string",
-          "title": "Subject"
+          "title": "Oggetto"
         },
         "reply": {
           "type": "string",
-          "title": "Reply"
+          "title": "Risposta"
         },
         "gist": {
           "type": "string",
-          "title": "What they asked"
+          "title": "Cosa ti hanno chiesto"
         }
       },
       "required": [
@@ -80,13 +80,13 @@
     "nodes": [
       {
         "id": "read",
-        "name": "Read the email",
+        "name": "Leggi l'email",
         "kind": "inference",
         "inference": {
           "model_slot": "writer",
           "mode": "generate",
           "temperature": 0.2,
-          "instructions": "Read the email. In one sentence, say what the sender wants. List each question or request in it that a reply should address."
+          "instructions": "Leggi l'email. In una frase, di' cosa vuole il mittente. Elenca ogni domanda o richiesta contenuta a cui la risposta deve rispondere."
         },
         "input": {
           "email": "{{input.email}}"
@@ -96,11 +96,11 @@
           "properties": {
             "gist": {
               "type": "string",
-              "title": "What they're asking"
+              "title": "Cosa chiedono"
             },
             "questions": {
               "type": "array",
-              "title": "Questions to answer",
+              "title": "Domande a cui rispondere",
               "items": {
                 "type": "string"
               }
@@ -119,13 +119,13 @@
       },
       {
         "id": "reply",
-        "name": "Write the reply",
+        "name": "Scrivi la risposta",
         "kind": "inference",
         "inference": {
           "model_slot": "writer",
           "mode": "generate",
           "temperature": 0.2,
-          "instructions": "Write a reply email in the given tone that says what the user wants to say and addresses every listed question. Keep it brief. Do not promise anything the user did not say. End with the sign-off name when one is given. Return a subject line starting with 'Re: ' and the reply body."
+          "instructions": "Scrivi un'email di risposta nel tono indicato che dica ciò che l'utente vuole dire e risponda a ogni domanda elencata. Sii breve. Non promettere nulla che l'utente non abbia detto. Chiudi con il nome per la firma, se indicato. Restituisci un oggetto che inizi con 'Re: ' e il testo della risposta."
         },
         "input": {
           "email": "{{input.email}}",
@@ -139,11 +139,11 @@
           "properties": {
             "subject": {
               "type": "string",
-              "title": "Subject"
+              "title": "Oggetto"
             },
             "reply": {
               "type": "string",
-              "title": "Reply"
+              "title": "Risposta"
             }
           },
           "required": [
@@ -181,11 +181,11 @@
     "requirement_notes": {},
     "examples": [
       {
-        "name": "Scheduling",
+        "name": "Appuntamento",
         "input": {
-          "email": "Hi! Could we move our call to next week? Tuesday or Wednesday afternoon would work for me. Also, could you send the deck beforehand? Thanks, Sam",
-          "goal": "Tuesday at 2pm works; I'll send the deck Monday.",
-          "tone": "Warm",
+          "email": "Ciao! Possiamo spostare la nostra call alla prossima settimana? Martedì o mercoledì pomeriggio andrebbero bene per me. Mi mandi anche le slide prima? Grazie, Sam",
+          "goal": "Martedì alle 14 va bene; mando le slide lunedì.",
+          "tone": "Cordiale",
           "sign_off": "Alex"
         }
       }
