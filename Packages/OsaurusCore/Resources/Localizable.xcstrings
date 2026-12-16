@@ -147720,6 +147720,12 @@
             "state" : "translated",
             "value" : "將工作委派給你的代理"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delega il lavoro ai tuoi agenti"
+          }
         }
       }
     },
@@ -148735,6 +148741,12 @@
             "state" : "translated",
             "value" : "删除事件？"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminare l'evento?"
+          }
         }
       }
     },
@@ -149139,6 +149151,12 @@
             "state" : "translated",
             "value" : "刪除密鑰"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina segreto"
+          }
         }
       }
     },
@@ -149327,6 +149345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除磁盤上的模型捆綁包。若要再次使用隱私過濾器，你需要通過“安裝”按鈕重新下載它。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina il bundle del modello dal disco. Dovrai riscaricarlo con il pulsante Installa per usare di nuovo il Filtro Privacy."
           }
         }
       }
@@ -149721,6 +149745,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除此工作區"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina questo spazio di lavoro"
           }
         }
       }
@@ -151049,6 +151079,12 @@
             "state" : "translated",
             "value" : "依賴項：%@"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dipendenze: %@"
+          }
         }
       }
     },
@@ -151730,6 +151766,12 @@
             "state" : "translated",
             "value" : "桌面通知"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifica sul desktop"
+          }
         }
       }
     },
@@ -151856,6 +151898,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一旦已連接的頻道允許機器人在至少一個房間發文，並選擇了負責回覆的代理，目標就會自動出現在這裡。代理隨後可以主動發起話題——傳送前總會先詢問您。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le destinazioni compaiono qui automaticamente quando un canale connesso consente al bot di scrivere in almeno una stanza e viene scelto un agente che risponde lì. L'agente può quindi proporre cose di sua iniziativa, e ti chiede sempre prima di inviare."
           }
         }
       }
@@ -152271,6 +152319,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "檢測模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello di rilevamento"
           }
         }
       }
@@ -153832,6 +153886,12 @@
             "state" : "translated",
             "value" : "禁用預檢搜索。僅使用明確的工具調用。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva la ricerca preliminare. Vengono usate solo le chiamate esplicite agli strumenti."
+          }
         }
       }
     },
@@ -154033,6 +154093,12 @@
             "state" : "translated",
             "value" : "禁用工具"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva strumenti"
+          }
         }
       }
     },
@@ -154067,6 +154133,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "禁用語音檢測"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva rilevamento vocale"
           }
         }
       }
@@ -154544,6 +154616,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discord 社區"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Community Discord"
           }
         }
       }
@@ -157792,6 +157870,12 @@
             "state" : "translated",
             "value" : "下載圖片模型"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica modelli di immagini"
+          }
         }
       }
     },
@@ -158784,6 +158868,12 @@
             "state" : "translated",
             "value" : "正在下載主題…"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scaricamento del tema…"
+          }
         }
       }
     },
@@ -159387,6 +159477,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每步草案 Token 數"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token bozza per passo"
           }
         }
       }
@@ -161793,6 +161889,12 @@
             "state" : "needs_review",
             "value" : "每封郵件只會執行此自動化一次，重新啟動後也是如此。新的自動化從下一封到達的郵件開始。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni messaggio esegue questa automazione una volta, anche dopo un riavvio. Una nuova automazione parte dal messaggio successivo."
+          }
         }
       }
     },
@@ -162665,6 +162767,12 @@
             "state" : "translated",
             "value" : "編輯連接"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica connessione"
+          }
         }
       }
     },
@@ -162733,6 +162841,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑事件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica evento"
           }
         }
       }
@@ -162892,6 +163006,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯資料夾檔案"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica file della cartella"
           }
         }
       }
@@ -163092,6 +163212,12 @@
             "state" : "translated",
             "value" : "編輯指令…"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica istruzioni…"
+          }
         }
       }
     },
@@ -163214,6 +163340,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯 MCP 提供商"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica provider MCP"
           }
         }
       }
@@ -163345,6 +163477,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica modello"
           }
         }
       }
@@ -163561,6 +163699,12 @@
             "state" : "translated",
             "value" : "編輯插件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica plugin"
+          }
         }
       }
     },
@@ -163691,6 +163835,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯排程"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica pianificazione"
           }
         }
       }
@@ -164176,6 +164326,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯監視器"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica osservatore"
           }
         }
       }
@@ -165034,6 +165190,12 @@
             "state" : "translated",
             "value" : "高效"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efficiente"
+          }
         }
       }
     },
@@ -165299,6 +165461,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電子郵件地址"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzi email"
           }
         }
       }
@@ -165871,6 +166039,12 @@
             "state" : "translated",
             "value" : "啓用工作文件夾、沙盒、插件或遠程提供程序以添加工具"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita una cartella di lavoro, una sandbox, un plugin o un provider remoto per aggiungere strumenti"
+          }
         }
       }
     },
@@ -166080,6 +166254,12 @@
             "state" : "translated",
             "value" : "啓用剪貼板監控"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita il monitoraggio degli appunti"
+          }
         }
       }
     },
@@ -166217,6 +166397,12 @@
             "state" : "translated",
             "value" : "啓用玻璃背景？"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilitare lo sfondo vetro?"
+          }
         }
       }
     },
@@ -166344,6 +166530,12 @@
             "state" : "translated",
             "value" : "啟用長輪詢"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita long polling"
+          }
         }
       }
     },
@@ -166378,6 +166570,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啓用記憶"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita memoria"
           }
         }
       }
@@ -166496,6 +166694,12 @@
             "state" : "translated",
             "value" : "在聊天輸入區域啓用麥克風按鈕"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita il pulsante del microfono nell'area di input della chat"
+          }
         }
       }
     },
@@ -166576,6 +166780,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在「沙盒」標籤頁啓用中繼以獲取公開 URL。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita il relay nella scheda Sandbox per ottenere un URL pubblico."
           }
         }
       }
@@ -167028,6 +167238,12 @@
             "state" : "translated",
             "value" : "啓用中繼隧道，以便其他人可以訪問此代理。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita il tunnel relay perché altri possano raggiungere questo agente."
+          }
         }
       }
     },
@@ -167157,6 +167373,12 @@
             "state" : "translated",
             "value" : "啓用工具"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita strumenti"
+          }
         }
       }
     },
@@ -167234,6 +167456,12 @@
             "state" : "translated",
             "value" : "啓用隧道"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita tunnel"
+          }
         }
       }
     },
@@ -167271,6 +167499,12 @@
             "state" : "translated",
             "value" : "啓用語音活動檢測模式"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita modalità VAD"
+          }
         }
       }
     },
@@ -167305,6 +167539,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啓用語音檢測"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita rilevamento vocale"
           }
         }
       }
@@ -167342,6 +167582,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啓用語音輸入"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita input vocale"
           }
         }
       }
@@ -168386,6 +168632,12 @@
             "state" : "translated",
             "value" : "一天總結"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fine giornata"
+          }
         }
       }
     },
@@ -169205,6 +169457,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入代碼"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci un codice"
           }
         }
       }
@@ -170070,6 +170328,12 @@
             "state" : "translated",
             "value" : "輸入邀請或啟用代碼"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci un invito o un codice di attivazione"
+          }
         }
       }
     },
@@ -170145,6 +170409,12 @@
             "state" : "translated",
             "value" : "輸入適用於所有聊天的指令..."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci le istruzioni per tutte le chat..."
+          }
         }
       }
     },
@@ -170219,6 +170489,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "爲此代理輸入指令…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci le istruzioni per questo agente…"
           }
         }
       }
@@ -171455,6 +171731,12 @@
             "state" : "translated",
             "value" : "情節：%1$@。%2$lld 個詞元，%3$@"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodio: %@. %lld token, %@"
+          }
         }
       }
     },
@@ -171828,6 +172110,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錯誤：授權成功但獲取失敗：%@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ERRORE: autorizzato ma recupero non riuscito: %@"
           }
         }
       }
@@ -172229,6 +172517,12 @@
             "state" : "translated",
             "value" : "在 %2$.0f GB 的 Mac 上預估爲 %1$@ —— 關閉其他應用程式以獲得最佳效果"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimati %@ su un Mac da %.0f GB: chiudi le altre app per risultati migliori"
+          }
         }
       }
     },
@@ -172269,6 +172563,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已使用預估的 %@（共 %.0f GB 統一內存）"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimati %@ usati su %.0f GB di memoria unificata"
           }
         }
       }
@@ -172436,6 +172736,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "事件 %1$@ 由 %2$@ 触发 — %3$@。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento %@ attivato da %@ — %@."
           }
         }
       }
@@ -172848,6 +173154,12 @@
             "state" : "translated",
             "value" : "此代理攜帶的每項能力都會爲每個新聊天新增指令或工具模式。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni abilità che l'agente possiede aggiunge istruzioni o schemi degli strumenti a ogni nuova chat."
+          }
         }
       }
     },
@@ -173027,6 +173339,12 @@
             "state" : "translated",
             "value" : "按顺序列出每次更改及其涉及的文件和差异"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni modifica in ordine, con i file e le differenze coinvolti"
+          }
         }
       }
     },
@@ -173154,6 +173472,12 @@
             "state" : "translated",
             "value" : "每個聊天都從編排器開始"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni chat inizia con l'Orchestratore"
+          }
         }
       }
     },
@@ -173182,6 +173506,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有自定义智能体都已在此"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti gli agenti personalizzati sono già qui"
           }
         }
       }
@@ -173283,6 +173613,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每個文件都有類別（type）"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni documento ha una categoria (tipo)"
           }
         }
       }
@@ -173530,6 +173866,12 @@
             "state" : "translated",
             "value" : "這裡的每個模型都在您的 Mac 上私密運行。不確定？保留我們根據您的 Mac 配置挑選的模型即可——您可以隨時切換。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni modello qui gira in privato sul tuo Mac. Non sei sicuro? Tieni quello scelto per le specifiche del tuo Mac: puoi cambiarlo quando vuoi."
+          }
         }
       }
     },
@@ -173564,6 +173906,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這裏的每個模型都在您的 Mac 上私密運行。不確定？先從推薦的開始——您可以隨時切換。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni modello qui gira in privato sul tuo Mac. Non sei sicuro? Parti da quello consigliato: puoi cambiarlo quando vuoi."
           }
         }
       }
@@ -173783,6 +174131,12 @@
             "state" : "translated",
             "value" : "启用自动回复时，每个可读的 iMessage 聊天也必须可写。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni chat iMessage leggibile deve essere anche scrivibile quando le risposte automatiche sono abilitate."
+          }
         }
       }
     },
@@ -173819,6 +174173,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啟用自動回覆時，每個可讀的 Slack 頻道也必須可寫。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni canale Slack leggibile deve essere anche scrivibile quando le risposte automatiche sono abilitate."
           }
         }
       }
@@ -173857,6 +174217,12 @@
             "state" : "translated",
             "value" : "啟用自動回覆時，每個可讀的 Telegram 聊天也必須可寫。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni chat Telegram leggibile deve essere anche scrivibile quando le risposte automatiche sono abilitate."
+          }
         }
       }
     },
@@ -173885,6 +174251,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启用自动回复时，每个可读的 WhatsApp 聊天也必须可写。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni chat WhatsApp leggibile deve essere anche scrivibile quando le risposte automatiche sono abilitate."
           }
         }
       }
@@ -174264,6 +174636,12 @@
             "state" : "needs_review",
             "value" : "所有工具呼叫都將立即執行而無需請求核准，包括可以執行程式碼、修改檔案或傳送資料的工具。您可以隨時在聊天設定中關閉此選項。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni chiamata a uno strumento verrà eseguita subito senza chiedere approvazione, compresi gli strumenti che possono eseguire codice, modificare file o inviare dati. Puoi disattivarlo in qualsiasi momento nelle impostazioni della chat."
+          }
         }
       }
     },
@@ -174301,6 +174679,12 @@
             "state" : "translated",
             "value" : "所有工具呼叫都將立即執行而不再請求批准，包括可以執行程式碼、修改檔案或傳送資料的工具。你可以隨時在「工具與 MCP → 所有工具」中關閉此選項。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni chiamata a uno strumento verrà eseguita subito senza chiedere approvazione, compresi gli strumenti che possono eseguire codice, modificare file o inviare dati. Puoi disattivarlo in qualsiasi momento in Strumenti e MCP → Tutti gli strumenti."
+          }
         }
       }
     },
@@ -174331,6 +174715,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every workflow in this tab"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti i workflow di questa scheda"
           }
         }
       }
@@ -174388,6 +174778,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每個工作空間都附帶每月共享信用池。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni spazio di lavoro include un pool di crediti mensile condiviso."
           }
         }
       }
@@ -175179,6 +175575,12 @@
             "state" : "translated",
             "value" : "入站请求示例（替换 SECRET）"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esempio di richiesta in ingresso (sostituisci SECRET)"
+          }
         }
       }
     },
@@ -175942,6 +176344,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "實驗性功能：從每個代理自己的基礎映像寫時複製複製啟動，使系統套件在每個代理之間獨立保留"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sperimentale: avvia dal clone copy-on-write dell'immagine di base di ogni agente, così i pacchetti di sistema restano per agente"
           }
         }
       }
@@ -177715,6 +178123,12 @@
             "state" : "translated",
             "value" : "已导出 %lld 个事件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld eventi esportati"
+          }
         }
       }
     },
@@ -178127,6 +178541,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將代理暴露到互聯網？"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esporre l'agente a Internet?"
           }
         }
       }
@@ -178597,6 +179017,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "外部模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli esterni"
           }
         }
       }
@@ -179186,6 +179612,12 @@
             "state" : "translated",
             "value" : "恢復出廠設定…"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristino di fabbrica…"
+          }
         }
       }
     },
@@ -179512,6 +179944,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "失敗 - 點擊重試"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non riuscito - tocca per riprovare"
           }
         }
       }
@@ -180040,6 +180478,12 @@
             "state" : "translated",
             "value" : "加載主題失敗"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare i temi"
+          }
         }
       }
     },
@@ -180509,6 +180953,12 @@
             "state" : "translated",
             "value" : "用聊天模型快速讀取"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letture rapide sul modello della chat"
+          }
         }
       }
     },
@@ -180583,6 +181033,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更快的模型下載"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download dei modelli più rapidi"
           }
         }
       }
@@ -180664,6 +181120,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "特性"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funzionalità"
           }
         }
       }
@@ -181137,6 +181599,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "檔案更改"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiche ai file"
           }
         }
       }
@@ -185291,6 +185759,12 @@
             "state" : "needs_review",
             "value" : "Flash Next 默认关闭推测解码。你可以手动选择自动模式或 1–3 的最大深度。你配置的采样设置仍然生效。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flash Next parte con la decodifica speculativa disattivata. Puoi selezionare Auto o una profondità massima da 1 a 3. Il campionamento configurato resta in vigore."
+          }
         }
       }
     },
@@ -185678,6 +186152,12 @@
             "state" : "translated",
             "value" : "資料夾工具權限"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permessi degli strumenti per cartella"
+          }
         }
       }
     },
@@ -186008,6 +186488,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "註腳"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota a piè di pagina"
           }
         }
       }
@@ -186382,6 +186868,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要獲得更快、更高品質的結果，請在新的搜尋標籤頁中連線 Tavily 或 Exa 等供應商 — 大多數供應商都有免費方案。供應商依您的順序依次嘗試，免費來源作為備選，您可以直接在設定中測試任意查詢。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per risultati più rapidi e di qualità superiore, collega un provider come Tavily o Exa nella nuova scheda Ricerca: la maggior parte ha piani gratuiti. I provider vengono provati nell'ordine scelto, con fonti gratuite come riserva, e puoi provare qualsiasi query direttamente dalle impostazioni."
           }
         }
       }
@@ -187449,6 +187941,12 @@
             "state" : "translated",
             "value" : "免費試用——現在即享完整信用池；試用結束後轉為付費訂閱"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova gratuita: pool di crediti completo subito; passa a un abbonamento a pagamento alla fine della prova"
+          }
         }
       }
     },
@@ -187801,6 +188299,12 @@
             "state" : "translated",
             "value" : "頻率"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequenza"
+          }
         }
       }
     },
@@ -188121,6 +188625,12 @@
             "state" : "translated",
             "value" : "从网络中的其他机器调用时，请确认已允许明文，或者调用通过 Secure Channel 进行。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da un'altra macchina della rete, verifica che il testo in chiaro sia consentito o che la chiamata passi dal Canale sicuro."
+          }
         }
       }
     },
@@ -188197,6 +188707,12 @@
             "state" : "translated",
             "value" : "來自文件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da file"
+          }
         }
       }
     },
@@ -188232,6 +188748,12 @@
             "state" : "translated",
             "value" : "從文件…"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da file…"
+          }
         }
       }
     },
@@ -188266,6 +188788,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來自 GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da GitHub"
           }
         }
       }
@@ -188321,6 +188849,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從鏈接或 ID…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da link o ID…"
           }
         }
       }
@@ -188390,6 +188924,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "来自 Docker Desktop 中的 n8n"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da n8n in Docker Desktop"
           }
         }
       }
@@ -188508,6 +189048,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來自插件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai plugin"
           }
         }
       }
@@ -188687,6 +189233,12 @@
             "state" : "translated",
             "value" : "来自这台 Mac"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da questo Mac"
+          }
         }
       }
     },
@@ -188715,6 +189267,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "来自你的网络"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalla tua rete"
           }
         }
       }
@@ -189646,6 +190204,12 @@
             "state" : "translated",
             "value" : "每次打開空白聊天時，都會用您的核心模型生成新的 AI 問候語和快捷操作。關閉後則使用您的自定義問候語。首次生成在 Foundation 等小模型上可能感覺較慢。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genera un nuovo saluto AI e azioni rapide con il tuo Modello principale ogni volta che apri una chat vuota. Disattivato usa il tuo saluto personalizzato. La prima generazione può risultare lenta con modelli piccoli come Foundation."
+          }
         }
       }
     },
@@ -190118,6 +190682,12 @@
             "state" : "translated",
             "value" : "使用設備端模型生成和編輯圖像"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genera e modifica immagini con modelli sul dispositivo"
+          }
         }
       }
     },
@@ -190155,6 +190725,12 @@
             "state" : "translated",
             "value" : "使用設備上的模型生成和編輯圖像 • %lld 在設備上"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genera e modifica immagini con modelli sul dispositivo • %lld sul dispositivo"
+          }
         }
       }
     },
@@ -190189,6 +190765,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生成身份"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genera identità"
           }
         }
       }
@@ -190266,6 +190848,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按排程生成洞察"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genera approfondimenti con una pianificazione"
           }
         }
       }
@@ -191349,6 +191937,12 @@
             "state" : "translated",
             "value" : "從 console.x.ai 獲取密鑰。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni una chiave da console.x.ai."
+          }
         }
       }
     },
@@ -191571,6 +192165,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始使用"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inizia"
           }
         }
       }
@@ -192232,6 +192832,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "賦予代理 spawn / local_delegate / image_generate / image_edit 工具——它可以將有界任務卸載給子代理角色或本地模型，並生成或編輯圖片。默認模型、內存安全和權限在“設定 → 生成”中配置。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai all'agente gli strumenti spawn / local_delegate / image_generate / image_edit: può delegare attività circoscritte a una persona subagente o a un modello locale, e generare o modificare immagini. Modelli predefiniti, sicurezza della RAM e permessi si configurano in Impostazioni → Spawn."
           }
         }
       }
@@ -194303,6 +194909,12 @@
             "state" : "translated",
             "value" : "授予一個 macOS 檔案夾的訪問權限，包括通過認證的遠程代理運行。寫入保留在檔案夾內；shell 和 git 保持停用。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concedi l'accesso a una cartella di macOS, anche durante le esecuzioni remote autenticate dell'agente. Le scritture restano dentro la cartella; shell e git restano disattivati."
+          }
         }
       }
     },
@@ -195781,6 +196393,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "引导式设置——面向 n8n 工作流、经密钥验证的 Webhook 桥接"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurazione guidata: ponte webhook con verifica del segreto per i workflow n8n"
           }
         }
       }
@@ -197535,6 +198153,12 @@
             "state" : "translated",
             "value" : "從聊天回合啟動的輔助執行"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esecuzione di supporto avviata da un turno della chat"
+          }
         }
       }
     },
@@ -198758,6 +199382,12 @@
             "state" : "translated",
             "value" : "隱藏過大的項"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi quelli troppo grandi"
+          }
         }
       }
     },
@@ -198814,6 +199444,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隱藏值"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi valore"
           }
         }
       }
@@ -199084,6 +199720,12 @@
             "state" : "translated",
             "value" : "高精度"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alta precisione"
+          }
         }
       }
     },
@@ -199130,6 +199772,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "活動峯值"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soglia massima attiva"
           }
         }
       }
@@ -199997,6 +200645,12 @@
             "state" : "translated",
             "value" : "主機文件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File dell'host"
+          }
         }
       }
     },
@@ -200833,6 +201487,12 @@
             "state" : "translated",
             "value" : "n8n 如何调用 ORBITA"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come n8n chiama ORBITA"
+          }
         }
       }
     },
@@ -201571,6 +202231,12 @@
             "state" : "translated",
             "value" : "此已設定頻道的 HTTP 或 HTTPS 來源。在執行器通過安全審查之前，執行功能保持停用狀態。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origine HTTP o HTTPS di questo canale configurato. L'esecuzione resta disattivata finché non arriva il runner verificato per la sicurezza."
+          }
         }
       }
     },
@@ -202129,6 +202795,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已連接 Hugging Face 令牌"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token Hugging Face collegato"
           }
         }
       }
@@ -202899,6 +203571,12 @@
             "state" : "translated",
             "value" : "我已保存"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'ho salvato"
+          }
         }
       }
     },
@@ -203054,6 +203732,12 @@
             "state" : "translated",
             "value" : "身分與復原"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identità e recupero"
+          }
         }
       }
     },
@@ -203088,6 +203772,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "身份 →"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identità →"
           }
         }
       }
@@ -204040,6 +204730,12 @@
             "state" : "translated",
             "value" : "插圖"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "illustrazione"
+          }
         }
       }
     },
@@ -204465,6 +205161,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "圖像生成和編輯模型位於「圖像」設定中。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I modelli di generazione e modifica immagini si trovano nelle impostazioni Immagini."
           }
         }
       }
@@ -204939,6 +205641,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "圖片模型將顯示在此處"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I modelli di immagini compariranno qui"
           }
         }
       }
@@ -205920,6 +206628,12 @@
             "state" : "translated",
             "value" : "將 CSV、TSV、JSON 或 JSONL 文件導入到所選表格或新表格中。您也可以將文件拖拽到此標籤頁上。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa un file CSV, TSV, JSON o JSONL nella tabella selezionata o in una nuova. Puoi anche trascinare un file su questa scheda."
+          }
         }
       }
     },
@@ -205998,6 +206712,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從 JSON 檔案匯入自訂工具"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa uno strumento personalizzato da un file JSON"
           }
         }
       }
@@ -206141,6 +206861,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從 Hugging Face 導入 MLX 模型"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa un modello MLX da Hugging Face"
           }
         }
       }
@@ -206822,6 +207548,12 @@
             "state" : "translated",
             "value" : "匯入技能"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa skill"
+          }
         }
       }
     },
@@ -207300,6 +208032,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已导入 %lld 个事件"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld eventi importati"
           }
         }
       }
@@ -208557,6 +209295,12 @@
             "state" : "translated",
             "value" : "工具關閉時處於非活躍狀態"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inattivo finché Strumenti è disattivato"
+          }
         }
       }
     },
@@ -208713,6 +209457,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "传入消息"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggi in ingresso"
           }
         }
       }
@@ -208960,6 +209710,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收件箱，1 项需要你处理"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posta in arrivo, 1 elemento ti aspetta"
           }
         }
       }
@@ -209371,6 +210127,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收到的消息"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggi in arrivo"
           }
         }
       }
@@ -210024,6 +210786,12 @@
             "state" : "translated",
             "value" : "继承将保留现有模型和服务器默认值。自定义值仅保存到此智能体。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eredita mantiene il modello esistente e i predefiniti del server. I valori personalizzati vengono salvati solo per questo agente."
+          }
         }
       }
     },
@@ -210163,6 +210931,12 @@
             "state" : "translated",
             "value" : "繼承自「設定 → 聊天」中的全局個性。可編輯以賦予此代理獨有的風格。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eredita dalla personalità globale in Impostazioni → Chat. Modifica per dare a questo agente una voce propria."
+          }
         }
       }
     },
@@ -210278,6 +211052,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將持久化記憶（身份、固定事實、情節）注入聊天。相關性門控會逐輪判斷是否需要記憶，需要時使用約 800 個 token 的單次預算。對於受益於長期上下文的代理，請啓用此項。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisce nella chat la memoria persistente (identità, fatti fissati, episodi). Un filtro di pertinenza decide a ogni turno se serve la memoria, con un budget unico di circa 800 token quando serve. Abilitala per gli agenti che beneficiano del contesto a lungo termine."
           }
         }
       }
@@ -211860,6 +212640,12 @@
             "state" : "translated",
             "value" : "安裝 %lld 個工具"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa %lld strumenti"
+          }
         }
       }
     },
@@ -211907,6 +212693,12 @@
             "state" : "translated",
             "value" : "安裝 1 個工具"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa 1 strumento"
+          }
         }
       }
     },
@@ -211941,6 +212733,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在下方安裝模型以開啟此功能。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa un modello qui sotto per attivarlo."
           }
         }
       }
@@ -212018,6 +212816,12 @@
             "state" : "needs_review",
             "value" : "在「模型」標籤中安裝一個模型以啟用此功能。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa un modello nella scheda Modelli per attivarlo."
+          }
         }
       }
     },
@@ -212053,6 +212857,12 @@
             "state" : "translated",
             "value" : "安裝插件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa un plugin"
+          }
         }
       }
     },
@@ -212087,6 +212897,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安裝插件、新增連線或建立自訂工具以開始使用"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa un plugin, aggiungi una connessione o crea uno strumento personalizzato per iniziare"
           }
         }
       }
@@ -212264,6 +213080,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安裝內置主題"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa i temi integrati"
           }
         }
       }
@@ -212823,6 +213645,12 @@
             "state" : "translated",
             "value" : "將 `osaurus` CLI 安裝到 PATH，以便在終端中訪問。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa la CLI `osaurus` nel tuo PATH per l'accesso da terminale."
+          }
         }
       }
     },
@@ -212901,6 +213729,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安裝約 2.8 GB 的設備端模型，可額外捕捉姓名、地址、日期及密鑰。規則標籤頁中的正則規則不依賴此模型，已可獨立運行。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa il modello sul dispositivo da circa 2,8 GB per rilevare anche nomi, indirizzi, date e segreti. Le regole a schema nella scheda Regole funzionano già senza."
           }
         }
       }
@@ -213523,6 +214357,12 @@
             "state" : "translated",
             "value" : "已在沙盒中安裝 npm 包"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pacchetti npm installati nella sandbox"
+          }
         }
       }
     },
@@ -213605,6 +214445,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在沙盒中安裝 Python 包"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pacchetti Python installati nella sandbox"
           }
         }
       }
@@ -213927,6 +214773,12 @@
             "state" : "translated",
             "value" : "正在沙盒中安裝 npm 包"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installazione dei pacchetti npm nella sandbox"
+          }
         }
       }
     },
@@ -213961,6 +214813,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在沙盒中安裝 Python 包"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installazione dei pacchetti Python nella sandbox"
           }
         }
       }
@@ -214449,6 +215307,12 @@
             "state" : "translated",
             "value" : "指令"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istruzioni"
+          }
         }
       }
     },
@@ -214540,6 +215404,12 @@
             "state" : "translated",
             "value" : "指令"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISTRUZIONI"
+          }
         }
       }
     },
@@ -214574,6 +215444,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "必須填寫指令"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le istruzioni sono obbligatorie"
           }
         }
       }
@@ -215962,6 +216838,12 @@
             "state" : "translated",
             "value" : "邀請鏈接"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link di invito"
+          }
         }
       }
     },
@@ -216385,6 +217267,12 @@
             "state" : "translated",
             "value" : "透過連結邀請"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invita con un link"
+          }
         }
       }
     },
@@ -216749,6 +217637,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已發出的邀請"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviti emessi"
           }
         }
       }
@@ -219070,6 +219964,12 @@
             "state" : "translated",
             "value" : "保留"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni"
+          }
         }
       }
     },
@@ -219866,6 +220766,12 @@
             "state" : "translated",
             "value" : "繼續運行"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua l'esecuzione"
+          }
         }
       }
     },
@@ -220412,6 +221318,12 @@
             "state" : "translated",
             "value" : "鍵盤快捷鍵"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorciatoie da tastiera"
+          }
         }
       }
     },
@@ -220849,6 +221761,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "知識庫"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base di conoscenza"
           }
         }
       }
@@ -221861,6 +222779,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上次上線 %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultimo accesso %@"
           }
         }
       }
@@ -222910,6 +223834,12 @@
             "state" : "translated",
             "value" : "留空則使用全局設定中的默認值。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascia vuoto per usare i valori predefiniti delle impostazioni globali."
+          }
         }
       }
     },
@@ -223156,6 +224086,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "帳目"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REGISTRO"
           }
         }
       }
@@ -224537,6 +225473,12 @@
             "state" : "translated",
             "value" : "讓代理自行安排後續運行並通知您。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti all'agente di pianificare le proprie esecuzioni di follow-up e di inviarti notifiche."
+          }
         }
       }
     },
@@ -224571,6 +225513,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許代理搜尋和閱讀下方授權的知識集合：精選指南、範本和規範。與記憶不同，知識由你編輯，代理絕不會改寫。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti all'agente di cercare e leggere le raccolte di conoscenza concesse qui sotto: guide, modelli e standard curati. Separata dalla memoria, la conoscenza è tua da modificare e non viene mai scritta dall'agente."
           }
         }
       }
@@ -224885,6 +225833,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許此代理生成輔助任務和子代理。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti a questo agente di avviare job di supporto e subagenti."
           }
         }
       }
@@ -227168,6 +228122,12 @@
             "state" : "translated",
             "value" : "實時測試"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test dal vivo"
+          }
         }
       }
     },
@@ -227791,6 +228751,12 @@
             "state" : "translated",
             "value" : "載入策略"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criterio di caricamento"
+          }
         }
       }
     },
@@ -228270,6 +229236,12 @@
             "state" : "translated",
             "value" : "從你分配的集合中按需載入。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricato su richiesta dal tuo insieme assegnato."
+          }
         }
       }
     },
@@ -228306,6 +229278,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從您已啓用的配置中按需加載。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricato su richiesta dal tuo insieme abilitato."
           }
         }
       }
@@ -229365,6 +230343,12 @@
             "state" : "translated",
             "value" : "正在加載推薦工具…"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento degli strumenti consigliati…"
+          }
         }
       }
     },
@@ -229479,6 +230463,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在加載架構…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento dello schema…"
           }
         }
       }
@@ -230496,6 +231486,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本地編排移交已關閉（設定 → 子代理）。嘗試生成/啓動模型與當前對話模型不同的本地代理或模型將被拒絕 — 僅允許運行遠程目標和已加載的模型。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il passaggio all'Orchestratore locale è disattivato (Impostazioni → Subagenti). L'avvio di un agente o modello locale con un modello diverso da quello della chat attuale verrà rifiutato: vengono eseguiti solo i target remoti e il modello caricato."
           }
         }
       }
@@ -231993,6 +232989,12 @@
             "state" : "translated",
             "value" : "带有批准、拒绝和回复的 macOS 通知。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifiche macOS con Approva, Nega e Rispondi."
+          }
         }
       }
     },
@@ -232021,6 +233023,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "带有批准、拒绝和回复操作的 macOS 通知。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifiche macOS con azioni Approva, Nega e Rispondi."
           }
         }
       }
@@ -233146,6 +234154,12 @@
             "state" : "translated",
             "value" : "維護"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manutenzione"
+          }
         }
       }
     },
@@ -233940,6 +234954,12 @@
             "state" : "translated",
             "value" : "管理和發現工具"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci e scopri strumenti"
+          }
         }
       }
     },
@@ -233968,6 +234988,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理自动化…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci automazioni…"
           }
         }
       }
@@ -234709,6 +235735,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestione"
           }
         }
       }
@@ -235839,6 +236871,12 @@
             "state" : "translated",
             "value" : "僅遮罩檢測到的敏感文本"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oscura solo il testo sensibile rilevato"
+          }
         }
       }
     },
@@ -235954,6 +236992,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主位址"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo principale"
           }
         }
       }
@@ -236402,6 +237446,12 @@
             "state" : "translated",
             "value" : "最大請求主體大小"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensione massima del corpo"
+          }
         }
       }
     },
@@ -236822,6 +237872,12 @@
             "state" : "translated",
             "value" : "最大秒數"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secondi massimi"
+          }
         }
       }
     },
@@ -236866,6 +237922,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每批最大子代理數"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagenti massimi per batch"
           }
         }
       }
@@ -237025,6 +238087,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最大輪數"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turni massimi"
           }
         }
       }
@@ -237673,6 +238741,12 @@
             "state" : "translated",
             "value" : "MCP 提供商"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider MCP"
+          }
         }
       }
     },
@@ -237815,6 +238889,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MCP 伺服器中心"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub dei server MCP"
           }
         }
       }
@@ -238769,6 +239849,12 @@
             "state" : "translated",
             "value" : "成員"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MEMBRI"
+          }
         }
       }
     },
@@ -238803,6 +239889,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "成員可以使用共享代理、共享自己的代理，並從資金池中消費。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I membri possono usare gli agenti condivisi, condividere i propri e attingere dal pool."
           }
         }
       }
@@ -239774,6 +240866,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "記憶狀態"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La memoria è"
           }
         }
       }
@@ -241327,6 +242425,12 @@
             "state" : "translated",
             "value" : "来自 Slack、Discord、Telegram、iMessage、WhatsApp、电子邮件和其他参与者的消息。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggi da Slack, Discord, Telegram, iMessage, WhatsApp, email e altri partecipanti."
+          }
         }
       }
     },
@@ -241355,6 +242459,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "来自 Slack、Discord、Telegram、iMessage、WhatsApp、电子邮件和队友的消息。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggi da Slack, Discord, Telegram, iMessage, WhatsApp, email e colleghi."
           }
         }
       }
@@ -241737,6 +242847,12 @@
             "state" : "translated",
             "value" : "元數據"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "METADATI"
+          }
         }
       }
     },
@@ -242011,6 +243127,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "方法"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "METODO"
           }
         }
       }
@@ -242520,6 +243642,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "兩次傳送之間至少 %lld 秒"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Min %llds tra un invio e l'altro"
           }
         }
       }
@@ -243767,6 +244895,12 @@
             "state" : "translated",
             "value" : "模型存取"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesso ai modelli"
+          }
         }
       }
     },
@@ -244203,6 +245337,12 @@
             "state" : "translated",
             "value" : "模型下載將使用您帳戶更高的速率限制和受限存儲庫存取權限。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I download dei modelli usano i limiti di frequenza più alti del tuo account e l'accesso ai repository ad accesso limitato."
+          }
         }
       }
     },
@@ -244330,6 +245470,12 @@
             "state" : "translated",
             "value" : "模型 ID"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID modello"
+          }
         }
       }
     },
@@ -244407,6 +245553,12 @@
             "state" : "translated",
             "value" : "已安裝模型"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello installato"
+          }
         }
       }
     },
@@ -244482,6 +245634,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型已加載"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello caricato"
           }
         }
       }
@@ -244673,6 +245831,12 @@
             "state" : "translated",
             "value" : "模型名称或提供商"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome del modello o del provider"
+          }
         }
       }
     },
@@ -244764,6 +245928,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型未加載"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello non caricato"
           }
         }
       }
@@ -245116,6 +246286,12 @@
             "state" : "translated",
             "value" : "模型就緒狀態"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponibilità del modello"
+          }
         }
       }
     },
@@ -245326,6 +246502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型駐留"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Residenza del modello"
           }
         }
       }
