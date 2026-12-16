@@ -41,7 +41,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		F0BB3C262E51FBCC00895593 /* osaurus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = osaurus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0BB3C262E51FBCC00895593 /* ORBITA.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ORBITA.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F0BB3C342E51FBCD00895593 /* osaurusTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = osaurusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F0BB3C3E2E51FBCD00895593 /* osaurusUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = osaurusUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -112,7 +112,7 @@
 		F0BB3C272E51FBCC00895593 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				F0BB3C262E51FBCC00895593 /* osaurus.app */,
+				F0BB3C262E51FBCC00895593 /* ORBITA.app */,
 				F0BB3C342E51FBCD00895593 /* osaurusTests.xctest */,
 				F0BB3C3E2E51FBCD00895593 /* osaurusUITests.xctest */,
 			);
@@ -151,7 +151,7 @@
 				05576F742F72E7D800EF3CD3 /* OsaurusCore */,
 			);
 			productName = osaurus;
-			productReference = F0BB3C262E51FBCC00895593 /* osaurus.app */;
+			productReference = F0BB3C262E51FBCC00895593 /* ORBITA.app */;
 			productType = "com.apple.product-type.application";
 		};
 		F0BB3C332E51FBCD00895593 /* osaurusTests */ = {
@@ -509,7 +509,9 @@
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = it.orbita.app;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				EXECUTABLE_NAME = osaurus;
+				PRODUCT_MODULE_NAME = osaurus;
+				PRODUCT_NAME = ORBITA;
 				REGISTER_APP_GROUPS = YES;
 				RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES = NO;
 				RUNTIME_EXCEPTION_ALLOW_JIT = NO;
@@ -566,7 +568,9 @@
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = it.orbita.app;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				EXECUTABLE_NAME = osaurus;
+				PRODUCT_MODULE_NAME = osaurus;
+				PRODUCT_NAME = ORBITA;
 				REGISTER_APP_GROUPS = YES;
 				RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES = NO;
 				RUNTIME_EXCEPTION_ALLOW_JIT = NO;
@@ -598,7 +602,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.2;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/osaurus.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/osaurus";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ORBITA.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/osaurus";
 			};
 			name = Debug;
 		};
@@ -618,7 +622,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.2;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/osaurus.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/osaurus";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ORBITA.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/osaurus";
 			};
 			name = Release;
 		};

@@ -53,7 +53,7 @@ if [[ ! "$BUNDLE_ID" =~ ^com\.dinoki\.osaurus\.[A-Za-z0-9][A-Za-z0-9.-]*$ ]]; th
 fi
 DERIVED_DATA="${FIRSTRUN_DERIVED_DATA:-$ROOT/build/firstrun-derived}"
 RAPTOR_SOURCE="${FIRSTRUN_RAPTOR_SOURCE:-$HOME/MLXModels/OsaurusAI/Raptor-0.7-4B-JANG_6M}"
-APP="$DERIVED_DATA/Build/Products/Release/osaurus.app"
+APP="$DERIVED_DATA/Build/Products/Release/ORBITA.app"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 TEST_ROOT="/tmp/osaurus-firstrun-$VARIANT-$STAMP"
 

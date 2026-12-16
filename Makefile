@@ -66,26 +66,26 @@ app: cli
 	@echo "Building app ($(SCHEME_APP))…"
 	xcodebuild -workspace $(WORKSPACE) -scheme $(SCHEME_APP) -configuration $(CONFIG) -derivedDataPath $(DERIVED) build -quiet $(XCODEBUILD_RELEASE_FLAGS) $(XCODEBUILD_FLAGS)
 	@echo "Embedding CLI into App Bundle (Helpers)…"
-	# Copy osaurus-cli to osaurus.app/Contents/Helpers/osaurus
-	mkdir -p "$(DERIVED)/Build/Products/$(CONFIG)/osaurus.app/Contents/Helpers"
-	cp "$(DERIVED)/Build/Products/$(CONFIG)/osaurus-cli" "$(DERIVED)/Build/Products/$(CONFIG)/osaurus.app/Contents/Helpers/osaurus"
-	chmod +x "$(DERIVED)/Build/Products/$(CONFIG)/osaurus.app/Contents/Helpers/osaurus"
+	# Copy osaurus-cli to ORBITA.app/Contents/Helpers/osaurus
+	mkdir -p "$(DERIVED)/Build/Products/$(CONFIG)/ORBITA.app/Contents/Helpers"
+	cp "$(DERIVED)/Build/Products/$(CONFIG)/osaurus-cli" "$(DERIVED)/Build/Products/$(CONFIG)/ORBITA.app/Contents/Helpers/osaurus"
+	chmod +x "$(DERIVED)/Build/Products/$(CONFIG)/ORBITA.app/Contents/Helpers/osaurus"
 	@echo "Building plugin host helper (osaurus-plugin-host)…"
 	xcodebuild -workspace $(WORKSPACE) -scheme osaurus-plugin-host -configuration $(CONFIG) -derivedDataPath $(DERIVED) build -quiet $(XCODEBUILD_RELEASE_FLAGS) $(XCODEBUILD_FLAGS)
 	@echo "Embedding plugin host helper into App Bundle (Helpers)…"
 	# Killable out-of-process native plugin host (see PluginProcessHost.swift).
-	cp "$(DERIVED)/Build/Products/$(CONFIG)/osaurus-plugin-host" "$(DERIVED)/Build/Products/$(CONFIG)/osaurus.app/Contents/Helpers/osaurus-plugin-host"
-	chmod +x "$(DERIVED)/Build/Products/$(CONFIG)/osaurus.app/Contents/Helpers/osaurus-plugin-host"
+	cp "$(DERIVED)/Build/Products/$(CONFIG)/osaurus-plugin-host" "$(DERIVED)/Build/Products/$(CONFIG)/ORBITA.app/Contents/Helpers/osaurus-plugin-host"
+	chmod +x "$(DERIVED)/Build/Products/$(CONFIG)/ORBITA.app/Contents/Helpers/osaurus-plugin-host"
 	@echo "Building workflow code-node helper (osaurus-js-host)…"
 	xcodebuild -workspace $(WORKSPACE) -scheme osaurus-js-host -configuration $(CONFIG) -derivedDataPath $(DERIVED) build -quiet $(XCODEBUILD_RELEASE_FLAGS) $(XCODEBUILD_FLAGS)
 	@echo "Embedding code-node helper into App Bundle (Helpers)…"
 	# JavaScriptCore runner for workflow code nodes (see CodeNodeExecutor.swift).
-	cp "$(DERIVED)/Build/Products/$(CONFIG)/osaurus-js-host" "$(DERIVED)/Build/Products/$(CONFIG)/osaurus.app/Contents/Helpers/osaurus-js-host"
-	chmod +x "$(DERIVED)/Build/Products/$(CONFIG)/osaurus.app/Contents/Helpers/osaurus-js-host"
+	cp "$(DERIVED)/Build/Products/$(CONFIG)/osaurus-js-host" "$(DERIVED)/Build/Products/$(CONFIG)/ORBITA.app/Contents/Helpers/osaurus-js-host"
+	chmod +x "$(DERIVED)/Build/Products/$(CONFIG)/ORBITA.app/Contents/Helpers/osaurus-js-host"
 	@echo "Bundling sandbox kernel (Resources/SandboxRuntime)…"
-	./scripts/build/fetch_sandbox_kernel.sh "$(DERIVED)/Build/Products/$(CONFIG)/osaurus.app/Contents/Resources/SandboxRuntime"
+	./scripts/build/fetch_sandbox_kernel.sh "$(DERIVED)/Build/Products/$(CONFIG)/ORBITA.app/Contents/Resources/SandboxRuntime"
 	@echo "Stripping unused GPL LuxTTS G2P data…"
-	./scripts/build/strip_luxtts_g2p.sh "$(DERIVED)/Build/Products/$(CONFIG)/osaurus.app"
+	./scripts/build/strip_luxtts_g2p.sh "$(DERIVED)/Build/Products/$(CONFIG)/ORBITA.app"
 
 install-cli: cli
 	@echo "Installing CLI symlink…"

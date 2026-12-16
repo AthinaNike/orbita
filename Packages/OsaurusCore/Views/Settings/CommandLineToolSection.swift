@@ -128,7 +128,7 @@ extension CommandLineToolSection {
         // 4. Check inside Release app bundle's Helpers folder
         let releaseAppHelpers =
             releaseDir
-            .appendingPathComponent("osaurus.app/Contents/Helpers/osaurus", isDirectory: false)
+            .appendingPathComponent("ORBITA.app/Contents/Helpers/osaurus", isDirectory: false)
         if fm.fileExists(atPath: releaseAppHelpers.path), fm.isExecutableFile(atPath: releaseAppHelpers.path) {
             return releaseAppHelpers
         }
@@ -136,7 +136,7 @@ extension CommandLineToolSection {
         // 5. Check inside Release app bundle's MacOS folder
         let releaseAppMacOS =
             releaseDir
-            .appendingPathComponent("osaurus.app/Contents/MacOS/osaurus", isDirectory: false)
+            .appendingPathComponent("ORBITA.app/Contents/MacOS/osaurus", isDirectory: false)
         if fm.fileExists(atPath: releaseAppMacOS.path), fm.isExecutableFile(atPath: releaseAppMacOS.path) {
             return releaseAppMacOS
         }

@@ -65,8 +65,8 @@ find_metallib_source() {
   local cands=(
     "${REPO_ROOT}"/build/*/Build/Products/*/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib
     "${HOME}"/Library/Developer/Xcode/DerivedData/osaurus-*/Build/Products/*/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib
-    "${REPO_ROOT}"/build/*/Build/Products/*/osaurus.app/Contents/Resources/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib
-    "${HOME}"/Library/Developer/Xcode/DerivedData/osaurus-*/Build/Products/*/osaurus.app/Contents/Resources/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib
+    "${REPO_ROOT}"/build/*/Build/Products/*/ORBITA.app/Contents/Resources/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib
+    "${HOME}"/Library/Developer/Xcode/DerivedData/osaurus-*/Build/Products/*/ORBITA.app/Contents/Resources/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib
   )
   local c
   for c in "${cands[@]-}"; do

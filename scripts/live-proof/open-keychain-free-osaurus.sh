@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -lt 3 || $# -gt 4 ]]; then
-  echo "usage: $0 /path/to/osaurus.app com.dinoki.osaurus.uniqueproofid /absolute/models-dir [fresh-test-root]" >&2
+  echo "usage: $0 /path/to/ORBITA.app com.dinoki.osaurus.uniqueproofid /absolute/models-dir [fresh-test-root]" >&2
   exit 64
 fi
 

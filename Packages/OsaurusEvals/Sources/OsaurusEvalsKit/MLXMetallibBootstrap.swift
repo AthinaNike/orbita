@@ -92,7 +92,7 @@ public enum MLXMetallibBootstrap {
         let relativeCandidates = [
             "Build/Products/Debug/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib",
             "Build/Products/Release/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib",
-            "Build/Products/Debug/osaurus.app/Contents/Resources/default.metallib",
+            "Build/Products/Debug/ORBITA.app/Contents/Resources/default.metallib",
         ]
         if let entries = try? fm.contentsOfDirectory(
             at: derived,
