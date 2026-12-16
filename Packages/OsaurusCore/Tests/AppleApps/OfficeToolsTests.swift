@@ -120,12 +120,6 @@ struct OfficeFilesTests {
         for bad in ["0", "6", "3-2", "a", "1-2-3"] {
             #expect(throws: AppleToolError.self) { _ = try PDFSplitTool.parse(bad, count: 5) }
         }
-        let markdown = try PowerPointCreateTool.markdown(fromSlides: [
-            ["title": "Introduzione", "bullets": ["Uno", "  Sotto-punto"]],
-            ["bullets": ["Senza titolo"]],
-        ])
-        #expect(markdown.contains("## Introduzione\n- Uno\n  - Sotto-punto"))
-        #expect(markdown.contains("## Slide 2\n- Senza titolo"))
         #expect(EmailComposeTool.looksLikeAddress("vera@example.com"))
         #expect(!EmailComposeTool.looksLikeAddress("vera"))
         #expect(!EmailComposeTool.looksLikeAddress("vera @example.com"))
@@ -191,6 +185,56 @@ struct OfficeToolsRunTests {
             let again = try result(
                 await WordCreateTool().execute(argumentsJSON: json(["file_name": "Relazione", "content": "Altro"])))
             #expect(again["file_name"] as? String == "Relazione (2).docx", "never overwrites")
+        }
+    }
+
+    @Test("designed decks and documents: layouts, themes, icons, charts, pictures and warnings")
+    func designed() async throws {
+        try await withRoot { root in
+            try officeTestPNG.write(to: root.appendingPathComponent("logo.png"))
+            let deck = try result(
+                await PowerPointCreateTool().execute(argumentsJSON: json([
+                    "file_name": "Piano",
+                    "theme": ["preset": "blu", "accent_color": "#E36414"],
+                    "footer": "ORBITA",
+                    "slides": [
+                        ["layout": "cover", "title": "Piano 2027", "subtitle": "Strategia", "image": "logo.png"],
+                        ["layout": "cards", "title": "Forze", "items": [["title": "Team", "text": "Esperti", "icon": "team"], ["title": "Idee", "icon": "lampadina"]]],
+                        ["layout": "stats", "title": "Numeri", "items": [["value": "+24%", "title": "Ricavi"]]],
+                        ["layout": "chart", "title": "Ricavi", "chart": ["type": "doughnut", "categories": ["A", "B"], "series": [["name": "Quota", "values": [60, 40]]]]],
+                        ["title": "Senza layout", "bullets": ["uno"], "icon": "drago"],
+                        ["layout": "closing", "title": "Grazie"],
+                    ],
+                ])))
+            #expect(deck["slides"] as? Int == 6)
+            #expect(deck["theme"] as? String == "blu")
+            #expect(deck["layouts"] as? [String] == ["cover", "cards", "stats", "chart", "bullets", "closing"])
+            let env = try #require(
+                JSONSerialization.jsonObject(with: Data(
+                    await PowerPointCreateTool().execute(argumentsJSON: json([
+                        "file_name": "Avvisi", "slides": [["title": "X", "icon": "drago", "image": "manca.png"]],
+                    ])).utf8)) as? [String: Any])
+            #expect(env["ok"] as? Bool == true)
+            #expect("\(env)".contains("drago"), "unknown icons are reported, not fatal")
+
+            let bad = try failureKind(
+                await PowerPointCreateTool().execute(argumentsJSON: json([
+                    "file_name": "Rotto", "slides": [["title": "X", "chart": ["type": "column", "categories": ["a"], "series": [] as [Any]]]],
+                ])))
+            #expect(bad == "invalid_args")
+
+            let word = try result(
+                await WordCreateTool().execute(argumentsJSON: json([
+                    "file_name": "Relazione designed",
+                    "content": "## Sintesi\n\n```stats\n[{\"value\": \"+24%\", \"label\": \"Ricavi\"}]\n```\n\n![Logo](logo.png)\n\n```chart\n{\"type\": \"bar\", \"categories\": [\"A\"], \"series\": [{\"values\": [1]}]}\n```",
+                    "cover": ["title": "Relazione", "author": "Vera"],
+                    "table_of_contents": true,
+                    "theme": ["preset": "classico"],
+                ])))
+            #expect(word["charts"] as? Int == 1)
+            #expect(word["images"] as? Int == 1)
+            #expect(word["theme"] as? String == "classico")
+            #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("Relazione designed.docx").path))
         }
     }
 

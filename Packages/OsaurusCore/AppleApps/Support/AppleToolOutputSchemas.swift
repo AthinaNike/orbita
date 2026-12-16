@@ -37,10 +37,15 @@ enum AppleToolOutputSchemas {
     private static let office: [String: JSONValue] = [
         "word_create": officeObject([
             "format": S.string("`docx`."), "characters": S.integer("Characters of input."),
+            "theme": S.string("Theme preset the document is based on."),
+            "headings": S.integer("Headings written."), "tables": S.integer("Tables written."),
+            "images": S.integer("Pictures embedded."), "charts": S.integer("Native charts written."),
         ]),
         "powerpoint_create": officeObject([
             "format": S.string("`pptx`."), "slides": S.integer("Slides written."),
+            "theme": S.string("Theme preset the deck is based on."),
             "slide_titles": S.array(S.string("Slide title."), "Titles of the first slides."),
+            "layouts": S.array(S.string("Layout of one slide."), "Layout of each of the first slides."),
         ]),
         "pdf_create": officeObject([
             "format": S.string("`pdf`."), "characters": S.integer("Characters of input."),
