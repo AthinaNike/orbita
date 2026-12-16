@@ -219,7 +219,8 @@ struct OfficeToolsRunTests {
 
             let rotated = try result(
                 await PDFRotateTool().execute(argumentsJSON: json(["file": "Unito.pdf", "degrees": 90, "pages": [1]])))
-            let rotatedDoc = try #require(PDFDocument(url: URL(fileURLWithPath: try #require(rotated["path"] as? String))))
+            let rotatedPath = try #require(rotated["path"] as? String)
+            let rotatedDoc = try #require(PDFDocument(url: URL(fileURLWithPath: rotatedPath)))
             #expect(rotatedDoc.page(at: 0)?.rotation == 90)
             #expect(rotatedDoc.page(at: 1)?.rotation == 0)
             #expect(PDFDocument(url: root.appendingPathComponent("Unito.pdf"))?.page(at: 0)?.rotation == 0, "input unchanged")
@@ -232,7 +233,8 @@ struct OfficeToolsRunTests {
 
             let stamped = try result(
                 await PDFWatermarkTool().execute(argumentsJSON: json(["file": rotated["path"] as Any, "text": "BOZZA"])))
-            let stampedDoc = try #require(PDFDocument(url: URL(fileURLWithPath: try #require(stamped["path"] as? String))))
+            let stampedPath = try #require(stamped["path"] as? String)
+            let stampedDoc = try #require(PDFDocument(url: URL(fileURLWithPath: stampedPath)))
             #expect(stampedDoc.pageCount == 2)
             #expect(stampedDoc.string?.contains("BOZZA") == true)
             let firstBounds = try #require(stampedDoc.page(at: 0)).bounds(for: .mediaBox)
