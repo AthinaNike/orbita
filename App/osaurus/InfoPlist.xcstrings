@@ -17,6 +17,12 @@
             "value" : "ORBITA"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54,6 +60,12 @@
           }
         },
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA"
@@ -101,6 +113,12 @@
             "value" : "ORBITA uses automation to control other apps on your behalf — the built-in Notes, Mail, Messages, and Music tools you enable per agent, and plugins that use automation."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA usa l'automazione per controllare altre app per conto tuo: gli strumenti integrati di Note, Mail, Messaggi e Musica che attivi per ogni agente, e i plugin che usano l'automazione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -141,6 +159,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "ORBITA reads, creates, and updates Calendar events only for agents you have given Calendar access to."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA legge, crea e aggiorna gli eventi di Calendario solo per gli agenti a cui hai dato accesso a Calendario."
           }
         },
         "ko" : {
@@ -185,6 +209,12 @@
             "value" : "ORBITA reads, creates, and updates Calendar events only for agents you have given Calendar access to."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA legge, crea e aggiorna gli eventi di Calendario solo per gli agenti a cui hai dato accesso a Calendario."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -225,6 +255,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "ORBITA looks up, creates, and updates contacts only for agents you have given Contacts access to."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA cerca, crea e aggiorna i contatti solo per gli agenti a cui hai dato accesso a Contatti."
           }
         },
         "ko" : {
@@ -281,6 +317,12 @@
             "value" : "ORBITA uses the local network to sync your chats with your other devices and to connect to agents running on them."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA usa la rete locale per sincronizzare le tue chat con gli altri tuoi dispositivi e per collegarsi agli agenti che vi sono in esecuzione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -321,6 +363,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "ORBITA uses your location for nearby places and directions only for agents you have given Maps & Location access to."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA usa la tua posizione per luoghi vicini e indicazioni stradali solo per gli agenti a cui hai dato accesso a Mappe e Posizione."
           }
         },
         "ko" : {
@@ -365,6 +413,12 @@
             "value" : "ORBITA uses your location for nearby places and directions only for agents you have given Maps & Location access to."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA usa la tua posizione per luoghi vicini e indicazioni stradali solo per gli agenti a cui hai dato accesso a Mappe e Posizione."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -407,6 +461,12 @@
             "value" : "ORBITA uses the microphone for on-device voice transcription with FluidAudio."
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA usa il microfono per la trascrizione vocale sul dispositivo con FluidAudio."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -442,6 +502,12 @@
             "state" : "new",
             "value" : "ORBITA reads, creates, and completes reminders only for agents you have given Reminders access to."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA legge, crea e completa i promemoria solo per gli agenti a cui hai dato accesso a Promemoria."
+          }
         }
       }
     },
@@ -459,6 +525,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "ORBITA reads, creates, and completes reminders only for agents you have given Reminders access to."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA legge, crea e completa i promemoria solo per gli agenti a cui hai dato accesso a Promemoria."
           }
         },
         "ko" : {
@@ -501,6 +573,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "ORBITA can capture screenshots and system audio only when you grant Screen Recording access."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA può catturare schermate e audio di sistema solo se concedi l'accesso a Registrazione schermo."
           }
         },
         "ko" : {

@@ -63,7 +63,7 @@ struct WidgetFrame: View {
 
     private var title: String {
         let title = widget?.title.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return title.isEmpty ? workflow.name : title
+        return title.isEmpty ? workflow.name : WidgetCopy.localized(title)
     }
 
     /// The placed widget's id, which the runs it starts carry.

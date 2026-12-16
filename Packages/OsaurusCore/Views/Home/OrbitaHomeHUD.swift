@@ -202,6 +202,34 @@ final class OrbitaLocalServersMonitor: ObservableObject {
         let listing = try? JSONDecoder().decode(Listing.self, from: data)
         return listing?.data?.map(\.id) ?? []
     }
+
+    /// Whether a saved provider already points at this server's port on this
+    /// Mac, so its models are in the chat's model picker.
+    static func isLinked(_ server: Server, providers: [RemoteProvider]) -> Bool {
+        let loopback: Set<String> = ["localhost", "127.0.0.1", "::1", "[::1]"]
+        return providers.contains { provider in
+            let url = provider.baseURL
+            guard let host = url?.host?.lowercased(), loopback.contains(host) else { return false }
+            return url?.port == server.port
+        }
+    }
+
+    /// Saves this server as an OpenAI-compatible provider (no key) and
+    /// connects it, the same as adding it by hand in Settings → Providers.
+    static func link(_ server: Server) {
+        let provider = RemoteProvider(
+            name: server.name,
+            host: "localhost",
+            providerProtocol: .http,
+            port: server.port,
+            basePath: "/v1",
+            authType: .none,
+            providerType: .openaiLegacy,
+            enabled: true,
+            autoConnect: true
+        )
+        RemoteProviderManager.shared.addProvider(provider, apiKey: nil)
+    }
 }
 
 // MARK: - VEGA nebula
@@ -285,6 +313,7 @@ struct OrbitaHomeHUD: View {
     var onCustomize: () -> Void = {}
 
     @ObservedObject private var servers = OrbitaLocalServersMonitor.shared
+    @ObservedObject private var providerManager = RemoteProviderManager.shared
     @ObservedObject private var agentManager = AgentManager.shared
     @ObservedObject private var projects = ProjectManager.shared
     @ObservedObject private var needsYou = HomeNeedsYouModel.shared
@@ -387,10 +416,20 @@ struct OrbitaHomeHUD: View {
         } else {
             detail = "in linea"
         }
-        return OrbitaStatusChip(
-            text: "\(server.name.uppercased()) :\(server.port) · \(detail)",
-            dot: server.online ? OrbitaHUDColor.ok : OrbitaHUDColor.idle,
-            tint: server.online ? OrbitaPalette.text : OrbitaPalette.textMuted)
+        let linked = OrbitaLocalServersMonitor.isLinked(
+            server, providers: providerManager.configuration.providers)
+        return HStack(spacing: 8) {
+            OrbitaStatusChip(
+                text: "\(server.name.uppercased()) :\(server.port) · \(detail)",
+                dot: server.online ? OrbitaHUDColor.ok : OrbitaHUDColor.idle,
+                tint: server.online ? OrbitaPalette.text : OrbitaPalette.textMuted)
+            if server.online && !linked {
+                OrbitaHUDLinkButton(title: "Collega") {
+                    OrbitaLocalServersMonitor.link(server)
+                }
+                .help(Text(verbatim: "Aggiunge \(server.name) ai provider: i suoi modelli compaiono nel selettore della chat."))
+            }
+        }
     }
 
     // MARK: VEGA

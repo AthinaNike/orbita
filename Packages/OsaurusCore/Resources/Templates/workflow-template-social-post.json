@@ -6,7 +6,7 @@
   "version": 1,
   "changelog": "Built-in template",
   "name": "Social Post",
-  "summary": "Turns a topic into a ready-to-share post for the platform you pick, with hashtags.",
+  "summary": "Trasforma un argomento in un post pronto da pubblicare sulla piattaforma che scegli, con gli hashtag.",
   "author": {
     "name": "ORBITA"
   },
@@ -18,14 +18,14 @@
       "properties": {
         "topic": {
           "type": "string",
-          "title": "Topic",
-          "description": "What the post is about, in a sentence or two.",
+          "title": "Argomento",
+          "description": "Di cosa parla il post, in una o due frasi.",
           "maxLength": 2000
         },
         "platform": {
           "type": "string",
-          "title": "Platform",
-          "description": "Where it will be posted.",
+          "title": "Piattaforma",
+          "description": "Dove verrà pubblicato.",
           "enum": [
             "LinkedIn",
             "X",
@@ -35,18 +35,18 @@
         },
         "tone": {
           "type": "string",
-          "title": "Tone",
+          "title": "Tono",
           "enum": [
-            "Friendly",
-            "Professional",
-            "Playful"
+            "Amichevole",
+            "Professionale",
+            "Scherzoso"
           ],
-          "default": "Friendly"
+          "default": "Amichevole"
         },
         "audience": {
           "type": "string",
-          "title": "Audience",
-          "description": "Who you want to reach. Leave empty for a general audience."
+          "title": "Pubblico",
+          "description": "Chi vuoi raggiungere. Lascia vuoto per un pubblico generico."
         }
       },
       "required": [
@@ -70,7 +70,7 @@
         },
         "hashtags": {
           "type": "array",
-          "title": "Hashtags",
+          "title": "Hashtag",
           "items": {
             "type": "string"
           }
@@ -84,13 +84,13 @@
     "nodes": [
       {
         "id": "angle",
-        "name": "Pick an angle",
+        "name": "Scegli un taglio",
         "kind": "inference",
         "inference": {
           "model_slot": "writer",
           "mode": "generate",
           "temperature": 0.7,
-          "instructions": "Choose one strong angle for a social post about the topic for the audience. Return an attention-grabbing opening line as hook and two to four short key points the post should make. Stay faithful to the topic; do not invent facts, numbers, or quotes."
+          "instructions": "Scegli un taglio forte per un post social sull'argomento, pensato per il pubblico. Restituisci come hook una frase d'apertura che catturi l'attenzione e da due a quattro brevi punti chiave che il post deve toccare. Resta fedele all'argomento; non inventare fatti, numeri o citazioni."
         },
         "input": {
           "topic": "{{input.topic}}",
@@ -102,11 +102,11 @@
           "properties": {
             "hook": {
               "type": "string",
-              "title": "Hook"
+              "title": "Frase d'apertura"
             },
             "points": {
               "type": "array",
-              "title": "Key points",
+              "title": "Punti chiave",
               "items": {
                 "type": "string"
               }
@@ -125,13 +125,13 @@
       },
       {
         "id": "write",
-        "name": "Write the post",
+        "name": "Scrivi il post",
         "kind": "inference",
         "inference": {
           "model_slot": "writer",
           "mode": "generate",
           "temperature": 0.7,
-          "instructions": "Write one post for the platform in the given tone, opening with the hook and covering the key points. Respect the platform: X posts stay under 280 characters; LinkedIn may use short paragraphs; Instagram reads like a caption. Leave out hashtags."
+          "instructions": "Scrivi un post per la piattaforma nel tono indicato, aprendo con l'hook e toccando i punti chiave. Rispetta la piattaforma: i post su X restano sotto i 280 caratteri; su LinkedIn puoi usare paragrafi brevi; su Instagram deve sembrare una didascalia. Non includere hashtag."
         },
         "input": {
           "platform": "{{input.platform}}",
@@ -159,13 +159,13 @@
       },
       {
         "id": "tags",
-        "name": "Pick the hashtags",
+        "name": "Scegli gli hashtag",
         "kind": "inference",
         "inference": {
           "model_slot": "writer",
           "mode": "generate",
           "temperature": 0.2,
-          "instructions": "Give three to five hashtags that fit this post on the platform. Each starts with # and has no spaces."
+          "instructions": "Dai da tre a cinque hashtag adatti a questo post sulla piattaforma. Ognuno inizia con # e non contiene spazi."
         },
         "input": {
           "platform": "{{input.platform}}",
@@ -176,7 +176,7 @@
           "properties": {
             "hashtags": {
               "type": "array",
-              "title": "Hashtags",
+              "title": "Hashtag",
               "items": {
                 "type": "string"
               }
@@ -219,12 +219,12 @@
     "requirement_notes": {},
     "examples": [
       {
-        "name": "Product launch",
+        "name": "Lancio di un prodotto",
         "input": {
-          "topic": "We just launched offline mode in our notes app: everything syncs once you're back online.",
+          "topic": "Abbiamo appena lanciato la modalità offline nella nostra app di note: tutto si sincronizza appena torni online.",
           "platform": "LinkedIn",
-          "tone": "Friendly",
-          "audience": "Busy professionals who travel"
+          "tone": "Amichevole",
+          "audience": "Professionisti impegnati che viaggiano"
         }
       }
     ]

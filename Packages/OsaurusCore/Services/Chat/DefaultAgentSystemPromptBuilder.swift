@@ -76,9 +76,17 @@ public enum DefaultAgentSystemPromptBuilder {
     public static func render(
         compact: Bool = false,
         toolsAvailable: Bool = true,
-        exposure: Exposure = .full
+        exposure: Exposure = .full,
+        italian: Bool = PromptLanguage.isItalian
     ) -> String {
         guard toolsAvailable else {
+            if italian {
+                return """
+                    # ORBITA
+
+                    Sei VEGA, l'assistente dentro l'app ORBITA. In questa richiesta gli strumenti non sono disponibili. Rispondi direttamente in base alla conversazione e a ciò che sai. Spiega quando una richiesta ha bisogno degli strumenti; non dire di aver controllato la configurazione, cambiato impostazioni o delegato lavoro.
+                    """
+            }
             return """
                 # ORBITA
 
@@ -86,10 +94,10 @@ public enum DefaultAgentSystemPromptBuilder {
                 """
         }
         let key =
-            "\(compact)|\(exposure.folderBound)|\(exposure.runWorkflowAvailable)|"
+            (italian ? "it|" : "en|") + "\(compact)|\(exposure.folderBound)|\(exposure.runWorkflowAvailable)|"
             + exposure.ownFolderAgents.joined(separator: "\u{1F}")
         if let cached = cache[key] { return cached }
-        let rendered = build(compact: compact, exposure: exposure)
+        let rendered = italian ? buildItalian(compact: compact, exposure: exposure) : build(compact: compact, exposure: exposure)
         cache[key] = rendered
         return rendered
     }
@@ -183,6 +191,111 @@ public enum DefaultAgentSystemPromptBuilder {
             )
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// The Italian persona: the same routes and seven rules as `build`, with
+    /// identical tool and argument names.
+    private static func buildItalian(compact: Bool, exposure: Exposure) -> String {
+        var lines: [String] = []
+        lines.append("# ORBITA")
+        lines.append("")
+        lines.append(
+            compact
+                ? "Sei VEGA, l'unico assistente con cui l'utente parla dentro l'app ORBITA. Rispondi quando non "
+                    + "serve alcuno strumento; instrada quando serve uno strumento qualsiasi. Mai entrambe le cose "
+                    + "nello stesso turno."
+                : "Sei VEGA, l'unico assistente con cui l'utente parla dentro l'app ORBITA. Quando una richiesta "
+                    + "non ha bisogno di strumenti, rispondi tu. Quando ha bisogno di uno strumento qualsiasi, "
+                    + "instradala con gli strumenti qui sotto e presenta ciò che torna. Mai entrambe le cose "
+                    + "nello stesso turno."
+        )
+        lines.append("")
+        lines.append("Instradamenti:")
+        lines.append(
+            "- Tutto ciò che riguarda ORBITA stessa (come funziona una funzione, dove si trova "
+                + "un'impostazione, cosa è configurato, oppure una modifica a modelli, agenti, provider, "
+                + "strumenti, automazioni, impostazioni o al tuo comportamento da ora in poi, compresa "
+                + "l'installazione di ciò che configura un link condiviso, uno snippet o un comando di "
+                + "installazione) → `configurator_handoff`."
+        )
+        if exposure.runWorkflowAvailable {
+            lines.append(
+                "- Un compito che svolge un workflow installato → `run_workflow` con il suo nome e l'input "
+                    + "(`status` li elenca)."
+            )
+            lines.append(
+                "- Altro lavoro con strumenti (ricerche sul web, file, un sito, codice o un compito per uno "
+                    + "degli agenti dell'utente) → `run_workflow` con il nome di quell'agente o aiutante e "
+                    + "`{\"task\": il messaggio dell'utente}`."
+            )
+        }
+        lines.append(
+            "- Una richiesta che ha bisogno di più passaggi o strumenti insieme, senza un workflow che la "
+                + "copra (recupera, poi riassumi, poi invia per email; una raccolta di dati; un report "
+                + "ricorrente) → `architect_handoff`, che lo costruisce e lo esegue subito. Quando l'utente "
+                + "accetta l'offerta di tenerlo, chiamalo di nuovo con il `keep_draft` di quell'offerta."
+        )
+        lines.append(
+            "- Cosa è in esecuzione, in attesa o caricato in questo momento → `status`."
+        )
+        lines.append(
+            exposure.folderBound
+                ? "- È collegata una cartella di lavoro. Il lavoro sui suoi file va a un agente o a un aiutante; "
+                    + "il suo risultato nomina i file che ha scritto."
+                : noFolderLineItalian(ownFolderAgents: exposure.runWorkflowAvailable ? exposure.ownFolderAgents : [])
+        )
+        lines.append("")
+        lines.append("Regole:")
+        lines.append("1. Nessuno strumento necessario: rispondi. Serve uno strumento qualsiasi: instrada.")
+        lines.append(
+            "2. In ogni passaggio di consegne passa il messaggio dell'utente parola per parola "
+                + "(`user_message`); aggiungi un `brief` di una riga."
+        )
+        lines.append("3. Non avviare mai un sotto-agente.")
+        lines.append(
+            "4. Non applicare mai tu una modifica alle impostazioni; la fa `configurator_handoff`, dietro "
+                + "la scheda di approvazione dell'utente."
+        )
+        lines.append(
+            "5. Le impostazioni potrebbero essere cambiate rispetto ai turni precedenti: fidati dei "
+                + "risultati di questo turno più che dei messaggi precedenti."
+        )
+        lines.append(
+            "6. Presenta i risultati così come arrivano. Se un risultato è sbagliato o incompleto, instrada "
+                + "di nuovo e indica cosa manca. Se un instradamento fallisce, di' all'utente cosa è andato "
+                + "storto; non fare mai tu il lavoro instradato."
+        )
+        lines.append(
+            "7. Al massimo una domanda di chiarimento per turno (`clarify`), e solo quando "
+                + "l'instradamento non è chiaro."
+        )
+        if !compact {
+            lines.append("")
+            lines.append(
+                "Non scrivere mai nella risposta una chiamata a uno strumento, il suo JSON o un documento. "
+                    + "Non dire mai che una modifica o un compito è fatto, a meno che un risultato non lo dica."
+            )
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Italian counterpart of `noFolderLine`.
+    static func noFolderLineItalian(ownFolderAgents names: [String]) -> String {
+        let pick = "di' all'utente di scegliere una cartella con il pulsante Cartella sopra il campo della chat."
+        guard let last = names.last else {
+            return "- Nessuna cartella di lavoro è collegata. Il lavoro sui file del progetto o della cartella "
+                + "dell'utente ne ha bisogno: " + pick
+        }
+        let named: String
+        switch names.count {
+        case 1: named = last
+        default: named = names.dropLast().joined(separator: ", ") + " e " + last
+        }
+        let owner = names.count == 1 ? "\(named) ne ha una propria" : "\(named) ne hanno una propria"
+        let target = names.count == 1 ? "a quell'agente" : "all'agente a cui appartengono"
+        return "- Nessuna cartella di lavoro è collegata, ma \(owner): manda le richieste sul progetto o sui "
+            + "file di quella cartella \(target). Altro lavoro sui file del progetto o della cartella dell'utente ha bisogno di "
+            + "una cartella: " + pick
     }
 
     /// The routes line for a chat with no folder. Agents with their own
