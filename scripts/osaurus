@@ -36,8 +36,8 @@ resolve_app_path() {
   local candidates=(
     "/Applications/Osaurus.app"
     "$HOME/Applications/Osaurus.app"
-    "/Applications/osaurus.app"
-    "$HOME/Applications/osaurus.app"
+    "/Applications/ORBITA.app"
+    "$HOME/Applications/ORBITA.app"
   )
   for c in "${candidates[@]}"; do
     if [[ -d "$c" ]]; then
@@ -72,8 +72,8 @@ resolve_cli_from_dev() {
   local candidates=(
     "$base/Release/osaurus"
     "$base/Release/osaurus-cli"
-    "$base/Release/osaurus.app/Contents/Helpers/osaurus"
-    "$base/Release/osaurus.app/Contents/MacOS/osaurus"
+    "$base/Release/ORBITA.app/Contents/Helpers/osaurus"
+    "$base/Release/ORBITA.app/Contents/MacOS/osaurus"
     "$base/Debug/osaurus"
     "$base/Debug/osaurus-cli"
   )

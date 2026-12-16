@@ -815,6 +815,7 @@ struct SettingsSearchSelfFindProbe {
             ("Maps & Location", "agents.appleApps.maps"),
             ("Music", "agents.appleApps.music"),
             ("Shortcuts", "agents.appleApps.shortcuts"),
+            ("Documenti ed email", "agents.appleApps.office"),
             ("imessage", "agents.appleApps.messages"),
             ("apple_apps", "agents.appleApps"),
             // Agents → Abilities → Workflows: the per-agent Workflows tab.

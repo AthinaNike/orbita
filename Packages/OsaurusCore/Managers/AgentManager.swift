@@ -206,6 +206,8 @@ public final class AgentManager: ObservableObject {
         Task { @MainActor [weak self] in
             self?.migrateClaudeCodeModelsToHarness()
             self?.reassignDuplicateAddressesInBackground()
+            // ORBITA: the ready-made "Ufficio" agent (documents + email), once.
+            if let self { OfficeAgentSeeder.seedIfNeeded(manager: self) }
         }
 
         // Load saved active agent

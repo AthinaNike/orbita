@@ -88,7 +88,7 @@ def main():
     repo, work = args.repo.resolve(), args.work_dir.resolve()
     profile = work / "Profile"
     build = work / "Build"
-    app = build / "Build/Products/Release/osaurus.app"
+    app = build / "Build/Products/Release/ORBITA.app"
     binary = app / "Contents/MacOS/osaurus"
     log = work / "build.log"
     try:

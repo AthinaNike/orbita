@@ -64,12 +64,12 @@ resolve_cli_from_dev() {
   for candidate in \
     "$base/osaurus" \
     "$base/osaurus-cli" \
-    "$base/osaurus.app/Contents/Helpers/osaurus" \
-    "$base/osaurus.app/Contents/MacOS/osaurus" \
+    "$base/ORBITA.app/Contents/Helpers/osaurus" \
+    "$base/ORBITA.app/Contents/MacOS/osaurus" \
     "$REPO_ROOT/build/DerivedData/Build/Products/Debug/osaurus" \
     "$REPO_ROOT/build/DerivedData/Build/Products/Debug/osaurus-cli" \
-    "$REPO_ROOT/build/DerivedData/Build/Products/Debug/osaurus.app/Contents/Helpers/osaurus" \
-    "$REPO_ROOT/build/DerivedData/Build/Products/Debug/osaurus.app/Contents/MacOS/osaurus"
+    "$REPO_ROOT/build/DerivedData/Build/Products/Debug/ORBITA.app/Contents/Helpers/osaurus" \
+    "$REPO_ROOT/build/DerivedData/Build/Products/Debug/ORBITA.app/Contents/MacOS/osaurus"
   do
     if [[ -x "$candidate" ]]; then
       echo "$candidate"
@@ -112,8 +112,8 @@ else
     CANDIDATES=(
       "/Applications/Osaurus.app"
       "$HOME/Applications/Osaurus.app"
-      "/Applications/osaurus.app"
-      "$HOME/Applications/osaurus.app"
+      "/Applications/ORBITA.app"
+      "$HOME/Applications/ORBITA.app"
     )
     for c in "${CANDIDATES[@]}"; do
       if CLI_SRC="$(resolve_cli_from_app "$c")"; then

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Live first-launch proof of a 1.x app on an Osaurus Classic data root.
 #
-#   scripts/live-proof/run-classic-upgrade-proof.sh /path/to/osaurus.app [proof-dir]
+#   scripts/live-proof/run-classic-upgrade-proof.sh /path/to/ORBITA.app [proof-dir]
 #
 # Build the app with build-keychain-free-osaurus.sh and a unique bundle id
 # (the script refuses com.dinoki.osaurus, so the real install's UserDefaults
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-APP="${1:?usage: $0 /path/to/osaurus.app [proof-dir]}"
+APP="${1:?usage: $0 /path/to/ORBITA.app [proof-dir]}"
 PROOF="${2:-/tmp/osaurus-classic-upgrade-proof-$(date +%Y%m%d-%H%M%S)}"
 CLASSIC_ROOT="${CLASSIC_ROOT:-$ROOT/Packages/OsaurusCore/Tests/Upgrade/ClassicRootFixture}"
 SETTLE_SECONDS="${SETTLE_SECONDS:-25}"

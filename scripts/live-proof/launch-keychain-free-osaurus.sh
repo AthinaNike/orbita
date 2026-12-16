@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
-  echo "usage: $0 /path/to/osaurus.app [test-root]" >&2
+  echo "usage: $0 /path/to/ORBITA.app [test-root]" >&2
   exit 64
 fi
 

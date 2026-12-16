@@ -298,7 +298,7 @@ struct AppleAppsSettingsCodableTests {
         let afterRemoval = try JSONDecoder().decode(AgentSettings.self, from: JSONSerialization.data(withJSONObject: removed))
         #expect(afterRemoval.enabledAppleApps == [.calendar])
         #expect(AppleApp(rawValue: "weather") == nil)
-        #expect(AppleApp.allCases.count == 9)
+        #expect(AppleApp.allCases.count == 10)
     }
 
     @Test("an Agent with enabled apps survives a full encode/decode")

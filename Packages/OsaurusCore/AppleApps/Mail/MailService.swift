@@ -132,6 +132,9 @@ struct MailDraft: Sendable, Equatable {
     var subject: String
     var body: String
     var send: Bool = false
+    /// Absolute paths of files to attach (resolved and checked by the
+    /// caller; see `OfficeFiles.inputURL`).
+    var attachments: [String] = []
 }
 
 struct MailStatusPatch: Sendable, Equatable {
@@ -1065,6 +1068,16 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
     }
 
     func compose(_ draft: MailDraft) async throws -> (sent: Bool, subject: String) {
+        // Attachments go after the body's last paragraph; Mail loads them
+        // asynchronously, so a send waits a moment first or it can go out
+        // without them.
+        func attachmentLines(_ paths: [String]) -> String {
+            guard !paths.isEmpty else { return "" }
+            let lines = paths.map {
+                "make new attachment with properties {file name:((POSIX file \(AppleScriptBridge.literal($0))) as alias)} at after the last paragraph"
+            }
+            return "tell content\n" + lines.joined(separator: "\n") + "\nend tell"
+        }
         func recipients(_ kind: String, _ list: [String]) -> String {
             list.map { "make new \(kind) at end of \(kind)s with properties {address:\(AppleScriptBridge.literal($0))}" }
                 .joined(separator: "\n")
@@ -1081,7 +1094,9 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
                     \(recipients("to recipient", draft.to))
                     \(recipients("cc recipient", draft.cc))
                     \(recipients("bcc recipient", draft.bcc))
+                    \(attachmentLines(draft.attachments))
                 end tell
+                \(draft.send && !draft.attachments.isEmpty ? "delay 2" : "")
                 \(draft.send ? "set ok to send newMsg\nif ok is false then error \"Mail refused to send the message.\" number -10000\nreturn \"sent\"" : "return \"draft\"")
             end tell
             """,

@@ -66,7 +66,7 @@ env \
     PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
     build
 
-APP="$DERIVED_DATA/Build/Products/Release/osaurus.app"
+APP="$DERIVED_DATA/Build/Products/Release/ORBITA.app"
 BIN="$APP/Contents/MacOS/osaurus"
 
 if [[ ! -x "$BIN" ]]; then

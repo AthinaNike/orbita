@@ -132,6 +132,8 @@ public struct AppControl {
 
     private static func commonAppBundlePaths() -> [String] {
         [
+            "/Applications/ORBITA.app",
+            "\(NSHomeDirectory())/Applications/ORBITA.app",
             "/Applications/Osaurus.app",
             "\(NSHomeDirectory())/Applications/Osaurus.app",
             "/Applications/osaurus.app",

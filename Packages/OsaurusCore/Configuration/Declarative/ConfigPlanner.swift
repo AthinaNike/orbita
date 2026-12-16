@@ -66,12 +66,13 @@ enum ConfigRisk {
     /// (send mail / iMessages, run arbitrary Shortcuts). Reads and the
     /// organiser apps stay risk-free; the model still gets a per-call
     /// approval prompt for each send.
-    static let riskyAppleApps: Set<AppleApp> = [.mail, .messages, .shortcuts]
+    static let riskyAppleApps: Set<AppleApp> = [.mail, .messages, .shortcuts, .office]
     static func appleApp(_ agent: String, _ app: AppleApp) -> String {
         switch app {
         case .mail: return "Lets agent `\(agent)` read and send email as the user (Mail)."
         case .messages: return "Lets agent `\(agent)` read and send iMessages/SMS as the user (Messages)."
         case .shortcuts: return "Lets agent `\(agent)` run the user's Shortcuts (arbitrary automations)."
+        case .office: return "Lets agent `\(agent)` create documents in ~/Documents/ORBITA and send email with attachments as the user (Mail)."
         default: return "Gives agent `\(agent)` access to \(app.displayName)."
         }
     }

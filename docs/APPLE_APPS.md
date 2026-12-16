@@ -21,6 +21,7 @@ Turning an app on asks macOS for its permission right away:
 | Maps & Location | Location | `location_current` waits for the dialog (up to 120 s) instead of failing while it is on screen |
 | Music | Automation → Music | AppleScript |
 | Shortcuts | none | `/usr/bin/shortcuts` CLI; individual shortcuts may prompt on their own |
+| Documenti ed email (ORBITA, `office`) | Automation → Mail | Only `email_compose` needs it; the document tools need no grant |
 
 A denied grant does **not** flip the switch back. The group header shows a **Permission needed** badge; clicking it re-asks for any grant macOS can still prompt for and then opens the System Settings pane for whatever is still missing (Full Disk Access, or an Automation grant that was previously denied). The same grants are listed under Settings → Privacy & Security → Permissions.
 
@@ -47,7 +48,7 @@ Writes follow the normal per-tool permission policy (`ask` by default; **Allow f
 
 `notes_open` activates Notes and steals focus, so it is treated as a write; the other `*_open` tools only open a deep link. `music_play`, `music_playback`, and `music_set_volume` are writes.
 
-Enabling Mail, Messages, or Shortcuts on an agent adds a risk line to the `osaurus_config` plan card: these apps can act on the user's behalf (send mail or messages, run arbitrary shortcuts).
+Enabling Mail, Messages, Shortcuts, or Documenti ed email on an agent adds a risk line to the `osaurus_config` plan card: these apps can act on the user's behalf (send mail or messages, run arbitrary shortcuts).
 
 ## Tool families
 
@@ -62,6 +63,7 @@ Enabling Mail, Messages, or Shortcuts on an agent adds a risk line to the `osaur
 | Maps & Location | `location_current`, `location_geocode`, `location_reverse_geocode`, `maps_search`, `maps_explore`, `maps_directions`, `maps_eta`, `maps_open` |
 | Music | `music_now_playing`, `music_playback`, `music_set_volume`, `music_playlists`, `music_search`, `music_play` |
 | Shortcuts | `shortcuts_list`, `shortcuts_run` |
+| Documenti ed email | `word_create`, `powerpoint_create`, `pdf_create`, `pdf_info`, `pdf_merge`, `pdf_split`, `pdf_rotate`, `pdf_fill_form`, `pdf_add_text`, `pdf_watermark`, `email_compose` |
 
 `AppleApp.toolNames` in `AppleApp.swift` is the source of truth; the composer strip, the execution gate, and the deny list all derive from it.
 
@@ -122,3 +124,14 @@ Installed copies of the superseded plugins are skipped at load (`PluginManager.e
 - `Packages/OsaurusCore/AppleApps/AppleAppsPluginMigration.swift` — the one-time migration and notice.
 - Gating: `Services/Chat/SystemPromptComposer.swift`, `Managers/AgentManager.swift`, `Tools/ToolRegistry.swift`, `Tools/CapabilityTools.swift`.
 - Tests: `Packages/OsaurusCore/Tests/AppleApps/`.
+
+## Documenti ed email (ORBITA)
+
+`AppleApp.office` is not an Apple app, but it reuses the same per-agent switch, gating, approval rules and external-surface deny list. Code: `Packages/OsaurusCore/AppleApps/Office/`.
+
+- **Where files go.** Every new file is written to `~/Documents/ORBITA` (`OfficeFiles.outputRoot`; `ORBITA_DOCUMENTS_DIR` overrides it for tests). `file_name` may hold subfolders but no `..`, hidden components or absolute paths. An existing file is never overwritten (` (2)`, ` (3)`, …).
+- **Inputs** (a PDF to edit, an attachment) are a name inside that folder or an absolute / `~/` path inside the user's home; hidden folders (`~/.ssh`, `~/.orbita`, …) are refused.
+- **Creation** reuses the `file_write` emitters: `word_create` and `pdf_create` take Markdown or HTML, `powerpoint_create` takes `slides` (title + bullets) or Markdown with one heading per slide.
+- **PDF edits** reuse `PDFEditor` (the engine behind `file_edit` for PDFs) and always save a new copy: `pdf_rotate`, `pdf_fill_form`, `pdf_add_text`. `pdf_merge` and `pdf_split` use PDFKit directly; `pdf_watermark` redraws each page with a diagonal text (`PDFWatermarker`), which also flattens filled form fields. `pdf_info` lists pages and form fields.
+- **Approval.** The document tools default to **Auto** because they only add files to that folder; the user can set them to Ask or Deny under Tools. `email_compose` is a write (Ask) and, with `send: true`, an argument-aware per-call approval exactly like `mail_compose`: the card with the full draft appears on every send. Attachments are added through Mail's AppleScript `make new attachment`, capped at 25 MB in total.
+- **Default agent.** `OfficeAgentSeeder` creates one custom agent, **Ufficio**, with this group on, the first time ORBITA launches with this code. It runs once (a `UserDefaults` flag), so deleting or editing the agent sticks.

@@ -1010,6 +1010,14 @@ public enum SystemPromptTemplates {
                 "- Calendar/Reminders: when the user names a calendar or list, resolve it with `calendar_list` / `reminders_lists` first; otherwise the default is used and reported."
             )
         }
+        if apps.contains(.office) {
+            lines.append(
+                "- Documenti ed email: `word_create`, `powerpoint_create` and `pdf_create` write new files in \(OfficeFiles.outputRootDisplay); tell the user the `display_path` returned. PDF edits (`pdf_merge`, `pdf_split`, `pdf_rotate`, `pdf_fill_form`, `pdf_add_text`, `pdf_watermark`) always save a new copy; call `pdf_info` first to read a PDF's pages and form field names."
+            )
+            lines.append(
+                "- Email: before `email_compose` with `send: true`, write the complete draft in chat (to, cc, subject, full body, attachments) and wait for the user's explicit yes; then the send shows its approval card. Without a yes, call it with `send: false` so the draft opens in Mail."
+            )
+        }
         if apps.contains(.shortcuts) {
             lines.append(
                 "- Shortcuts: list first with `shortcuts_list`; `shortcuts_run` passes `input` as text and returns the shortcut's text output."

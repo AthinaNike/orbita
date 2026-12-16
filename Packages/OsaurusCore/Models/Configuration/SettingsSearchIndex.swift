@@ -2166,7 +2166,7 @@ public enum SettingsSearchIndex {
                 "reply server", "reply server security", "reply server port", "from address",
                 "watch", "mailboxes", "receive mail", "allowed senders", "@domain", "only unread mail",
                 "include the message text", "message length limit", "check every",
-                "mail that arrived while osaurus was closed", "default read limit",
+                "mail that arrived while orbita was closed", "mail that arrived while osaurus was closed", "default read limit",
                 "allow sending email", "open unsent replies as drafts", "mail drafts", "check now",
                 "verify incoming message",
             ],
@@ -5271,7 +5271,7 @@ public enum SettingsSearchIndex {
             tab: .automations,
             title: "Run when",
             keywords: [
-                "app event", "on launch", "osaurus starts", "startup automation", "activation trigger",
+                "app event", "on launch", "orbita starts", "osaurus starts", "startup automation", "activation trigger",
                 "this automation is turned on", "this automation is changed",
             ],
             disambiguation:
@@ -5372,7 +5372,7 @@ public enum SettingsSearchIndex {
             title: "Activity",
             keywords: [
                 "everything your workflows did", "workflow history", "run history", "all runs", "failed runs", "what happened",
-                "needs attention", "ran on their own", "run by me", "run again", "ask osaurus to fix it", "technical details",
+                "needs attention", "ran on their own", "run by me", "run again", "ask orbita to fix it", "ask osaurus to fix it", "technical details",
                 "one workflow", "more filters", "issues",
             ],
             subTab: "workflows.activity",
@@ -6292,6 +6292,12 @@ public enum SettingsSearchIndex {
         case .maps: words += ["maps & location", "location", "directions", "geocode", "eta", "places", "nearby", "current location"]
         case .music: words += ["apple music", "now playing", "playlist", "play", "pause", "volume", "itunes"]
         case .shortcuts: words += ["shortcut", "run shortcut", "automation", "workflow"]
+        case .office:
+            words += [
+                "documenti", "documents", "word", "docx", "powerpoint", "pptx", "presentazione", "pdf",
+                "unire pdf", "dividere pdf", "ruotare pdf", "modulo pdf", "filigrana", "watermark", "email",
+                "allegati", "attachments", "office",
+            ]
         }
         return words
     }
