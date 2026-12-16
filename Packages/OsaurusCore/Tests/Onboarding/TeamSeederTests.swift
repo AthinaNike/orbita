@@ -482,7 +482,7 @@ struct TeamSeedingTests {
             @MainActor func schema(_ teammate: Teammate) throws -> Set<String> {
                 Self.wrapperSchema(try #require(created.first { $0.teammate == teammate }), folder: folder)
             }
-            let baseline: Set<String> = ["capabilities", "get_current_time"]
+            let baseline = Set(["capabilities", "get_current_time"])
                 .union(ToolRegistry.documentSearchToolNames)
             let domain: [Teammate: Set<String>] = [
                 .planner: AppleApp.toolNames(for: [.calendar, .reminders]),
