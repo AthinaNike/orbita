@@ -468528,6 +468528,12 @@
             "state" : "translated",
             "value" : "工作代理工具"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti worker"
+          }
         }
       }
     },
@@ -468758,6 +468764,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作流输入"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input del workflow"
           }
         }
       }
@@ -469638,6 +469650,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作資料夾"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartella di lavoro"
           }
         }
       }
@@ -470529,6 +470547,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作空間額度池"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pool dello spazio di lavoro"
           }
         }
       }
@@ -471888,6 +471912,12 @@
             "state" : "translated",
             "value" : "撰寫於"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scritture attive"
+          }
         }
       }
     },
@@ -473212,6 +473242,12 @@
             "state" : "translated",
             "value" : "你批准了 %2$@ 上的 %1$@"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai approvato %@ su %@"
+          }
         }
       }
     },
@@ -473240,6 +473276,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你也可以在通知或已配对的手机上答复。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi rispondere anche dalla notifica o dal telefono associato."
           }
         }
       }
@@ -473401,6 +473443,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你可以在邀請清單中再次複製或撤銷它。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "puoi copiarlo di nuovo o revocarlo dall'elenco Inviti."
           }
         }
       }
@@ -473712,6 +473760,12 @@
             "state" : "translated",
             "value" : "登入後即可使用 Claude Code 模型。更新 Claude Code 後可在此畫面進行狀態檢查和瀏覽器登入。"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potrai usare i modelli Claude Code dopo l'accesso. Aggiornare Claude Code abilita i controlli di stato e l'accesso dal browser da questa schermata."
+          }
         }
       }
     },
@@ -473947,6 +474001,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你拒绝了 %2$@ 上的 %1$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai rifiutato %@ su %@"
           }
         }
       }
@@ -476215,6 +476275,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的代理 — 在這台 Mac 上執行"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo agente — gira su questo Mac"
           }
         }
       }
@@ -478812,6 +478878,12 @@
             "state" : "translated",
             "value" : "你的編排器 — 負責設定 ORBITA 並將工作委派給你的代理"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo orchestratore — configura ORBITA e delega il lavoro ai tuoi agenti"
+          }
         }
       }
     },
@@ -479361,6 +479433,12 @@
             "state" : "translated",
             "value" : "您的密鑰"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua chiave"
+          }
         }
       }
     },
@@ -479695,6 +479773,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的復原碼"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo codice di recupero"
           }
         }
       }
@@ -480169,6 +480253,12 @@
                 }
               }
             }
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo team è pronto. %lld cose per iniziare."
           }
         }
       }
