@@ -26872,6 +26872,12 @@
             "state" : "translated",
             "value" : "複製"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " Copia"
+          }
         }
       }
     },
@@ -64897,6 +64903,12 @@
             "state" : "translated",
             "value" : "已接受"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accettata"
+          }
         }
       }
     },
@@ -65079,6 +65091,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "訪問密鑰"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave di accesso"
           }
         }
       }
@@ -75316,6 +75334,12 @@
             "state" : "translated",
             "value" : "AI"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IA"
+          }
         }
       }
     },
@@ -75609,6 +75633,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TUTTI"
           }
         }
       }
@@ -76942,6 +76972,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分配器"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allocatore"
           }
         }
       }
@@ -80114,6 +80150,12 @@
             "state" : "translated",
             "value" : "允许名单"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowlist"
+          }
         }
       }
     },
@@ -82356,6 +82398,12 @@
             "state" : "translated",
             "value" : "一个事件"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un evento"
+          }
         }
       }
     },
@@ -82584,6 +82632,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "動畫"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animazione"
           }
         }
       }
@@ -91623,6 +91677,12 @@
             "state" : "translated",
             "value" : "稽核"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registro"
+          }
         }
       }
     },
@@ -93764,6 +93824,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自动化"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatizza"
           }
         }
       }
@@ -96870,6 +96936,12 @@
             "state" : "translated",
             "value" : "背景"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfondo"
+          }
         }
       }
     },
@@ -97343,6 +97415,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "基礎 URL"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL di base"
           }
         }
       }
@@ -98502,6 +98580,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由工作空間額度池計費"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Addebita al pool dello spazio di lavoro"
           }
         }
       }
@@ -102611,6 +102695,12 @@
             "state" : "translated",
             "value" : "內置"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "integrato"
+          }
         }
       }
     },
@@ -102858,6 +102948,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "內置源"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonti integrate"
           }
         }
       }
@@ -120235,6 +120331,12 @@
             "state" : "needs_review",
             "value" : "雲端模型"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelli cloud"
+          }
         }
       }
     },
@@ -121519,6 +121621,12 @@
             "state" : "translated",
             "value" : "顏色"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colore"
+          }
         }
       }
     },
@@ -121553,6 +121661,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顏色"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colori"
           }
         }
       }
@@ -122995,6 +123109,12 @@
             "state" : "translated",
             "value" : "補全"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completamento"
+          }
         }
       }
     },
@@ -123922,6 +124042,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "配置"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurazione"
           }
         }
       }
@@ -140094,6 +140220,12 @@
             "state" : "translated",
             "value" : "創意"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "creativo"
+          }
         }
       }
     },
@@ -140168,6 +140300,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "憑證"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenziali"
           }
         }
       }
@@ -141244,6 +141382,12 @@
             "state" : "translated",
             "value" : "光標"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cursore"
+          }
         }
       }
     },
@@ -141981,6 +142125,12 @@
             "state" : "translated",
             "value" : "自定義提供商"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider personalizzato"
+          }
         }
       }
     },
@@ -142055,6 +142205,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自訂供應商"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider personalizzati"
           }
         }
       }
@@ -144827,6 +144983,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預設代理"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agente predefinito"
           }
         }
       }
@@ -148035,6 +148197,12 @@
             "state" : "translated",
             "value" : "刪除主題"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina tema"
+          }
         }
       }
     },
@@ -151172,6 +151340,12 @@
             "state" : "translated",
             "value" : "開發者工具和 API 參考"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti per sviluppatori e riferimento API"
+          }
         }
       }
     },
@@ -153059,6 +153233,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discord 機器人令牌"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token del bot Discord"
           }
         }
       }
@@ -156553,6 +156733,12 @@
             "state" : "translated",
             "value" : "下載模型"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica modello"
+          }
         }
       }
     },
@@ -158438,6 +158624,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拖放"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rilascia"
           }
         }
       }
@@ -164380,6 +164572,12 @@
             "state" : "translated",
             "value" : "英文"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IT"
+          }
         }
       }
     },
@@ -168882,6 +169080,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inseriscilo"
           }
         }
       }
@@ -174717,6 +174921,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "到期時間"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scade"
           }
         }
       }
@@ -180962,6 +181172,12 @@
             "state" : "translated",
             "value" : "填充"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riempi"
+          }
         }
       }
     },
@@ -183340,6 +183556,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "適應"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adatta"
           }
         }
       }
@@ -192628,6 +192850,12 @@
             "state" : "translated",
             "value" : "漸變"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gradiente"
+          }
         }
       }
     },
@@ -200241,6 +200469,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HTTP Request 配方"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricetta HTTP Request"
           }
         }
       }
@@ -227862,6 +228096,12 @@
             "state" : "translated",
             "value" : "正在加載模型..."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento del modello..."
+          }
         }
       }
     },
@@ -252560,6 +252800,12 @@
             "state" : "translated",
             "value" : "新建窗口"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova finestra"
+          }
         }
       }
     },
@@ -273039,6 +273285,12 @@
             "state" : "translated",
             "value" : "所在频道"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sui canali"
+          }
         }
       }
     },
@@ -282099,6 +282351,12 @@
             "state" : "translated",
             "value" : "可選 — 啟用 Socket Mode 接收"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo: abilita la ricezione Socket Mode"
+          }
         }
       }
     },
@@ -283568,6 +283826,12 @@
           }
         },
         "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA"
@@ -332431,6 +332695,12 @@
             "state" : "translated",
             "value" : "重新命名專案"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinomina progetto"
+          }
         }
       }
     },
@@ -334775,6 +335045,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回覆已關閉"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risposte disattivate"
           }
         }
       }
