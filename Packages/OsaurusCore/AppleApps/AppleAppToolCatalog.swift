@@ -23,6 +23,7 @@ enum AppleAppToolCatalog {
         tools += MapsToolFactory.makeTools()
         tools += MusicToolFactory.makeTools()
         tools += ShortcutsToolFactory.makeTools()
+        tools += OfficeToolFactory.makeTools()
         return tools
     }
 

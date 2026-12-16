@@ -6292,6 +6292,12 @@ public enum SettingsSearchIndex {
         case .maps: words += ["maps & location", "location", "directions", "geocode", "eta", "places", "nearby", "current location"]
         case .music: words += ["apple music", "now playing", "playlist", "play", "pause", "volume", "itunes"]
         case .shortcuts: words += ["shortcut", "run shortcut", "automation", "workflow"]
+        case .office:
+            words += [
+                "documenti", "documents", "word", "docx", "powerpoint", "pptx", "presentazione", "pdf",
+                "unire pdf", "dividere pdf", "ruotare pdf", "modulo pdf", "filigrana", "watermark", "email",
+                "allegati", "attachments", "office",
+            ]
         }
         return words
     }

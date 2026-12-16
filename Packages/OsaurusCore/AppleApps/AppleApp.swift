@@ -27,6 +27,10 @@ public enum AppleApp: String, CaseIterable, Codable, Sendable, Hashable {
     case maps
     case music
     case shortcuts
+    /// ORBITA: Word / PowerPoint / PDF files and emails with attachments.
+    /// Not an Apple app, but the same per-agent opt-in, gating, approval
+    /// and external-surface deny list fit it exactly (see `OfficeTools`).
+    case office
 
     /// Human-readable name shown on the Tools picker group and in plan cards.
     public var displayName: String {
@@ -40,6 +44,7 @@ public enum AppleApp: String, CaseIterable, Codable, Sendable, Hashable {
         case .maps: return L("Maps & Location")
         case .music: return L("Music")
         case .shortcuts: return L("Shortcuts")
+        case .office: return "Documenti ed email"
         }
     }
 
@@ -55,6 +60,7 @@ public enum AppleApp: String, CaseIterable, Codable, Sendable, Hashable {
         case .maps: return "map"
         case .music: return "music.note"
         case .shortcuts: return "square.stack.3d.up"
+        case .office: return "doc.richtext"
         }
     }
 
@@ -73,6 +79,9 @@ public enum AppleApp: String, CaseIterable, Codable, Sendable, Hashable {
         case .maps: return [.location]
         case .music: return [.automationMusic]
         case .shortcuts: return []
+        // The document tools need none (they override to `[]`); only
+        // `email_compose` drives Mail.
+        case .office: return [.automationMail]
         }
     }
 
@@ -122,6 +131,11 @@ public enum AppleApp: String, CaseIterable, Codable, Sendable, Hashable {
             ]
         case .shortcuts:
             return ["shortcuts_list", "shortcuts_run"]
+        case .office:
+            return [
+                "word_create", "powerpoint_create", "pdf_create", "pdf_info", "pdf_merge", "pdf_split",
+                "pdf_rotate", "pdf_fill_form", "pdf_add_text", "pdf_watermark", "email_compose",
+            ]
         }
     }
 
@@ -156,6 +170,7 @@ public enum AppleApp: String, CaseIterable, Codable, Sendable, Hashable {
         case "imessage": return .messages
         case "apple notes": return .notes
         case "apple music": return .music
+        case "documents", "documenti", "documenti ed email", "documents and email": return .office
         default: return nil
         }
     }
@@ -176,7 +191,7 @@ public enum AppleApp: String, CaseIterable, Codable, Sendable, Hashable {
         case .messages: return "osaurus.messages"
         case .maps: return "osaurus.maps"
         case .music: return "osaurus.music"
-        case .shortcuts: return nil
+        case .shortcuts, .office: return nil
         }
     }
 

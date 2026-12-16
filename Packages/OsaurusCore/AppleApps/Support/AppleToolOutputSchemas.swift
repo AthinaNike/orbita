@@ -19,6 +19,74 @@ enum AppleToolOutputSchemas {
         .merging(maps) { a, _ in a }
         .merging(music) { a, _ in a }
         .merging(shortcuts) { a, _ in a }
+        .merging(office) { a, _ in a }
+
+    // MARK: Documenti ed email (ORBITA)
+
+    private static let officeFile: [String: JSONValue] = [
+        "path": S.string("Absolute path of the new file."),
+        "display_path": S.string("The same path with `~` for the home folder; show this to the user."),
+        "file_name": S.string("File name with extension."),
+        "bytes": S.integer("File size in bytes."),
+    ]
+
+    private static func officeObject(_ extra: [String: JSONValue]) -> JSONValue {
+        S.object(officeFile.merging(extra) { a, _ in a })
+    }
+
+    private static let office: [String: JSONValue] = [
+        "word_create": officeObject([
+            "format": S.string("`docx`."), "characters": S.integer("Characters of input."),
+        ]),
+        "powerpoint_create": officeObject([
+            "format": S.string("`pptx`."), "slides": S.integer("Slides written."),
+            "slide_titles": S.array(S.string("Slide title."), "Titles of the first slides."),
+        ]),
+        "pdf_create": officeObject([
+            "format": S.string("`pdf`."), "characters": S.integer("Characters of input."),
+            "estimated_pages": S.integer("Estimated pages before rendering."),
+            "pages": S.integer("Pages in the written PDF."),
+        ]),
+        "pdf_info": officeObject([
+            "pages": S.integer("Page count."),
+            "page_sizes": S.array(S.string("Size and rotation of one page."), "First 50 pages."),
+            "text_preview": S.string("Start of the PDF's text."),
+            "has_text": S.boolean("False for scans without a text layer."),
+            "form_fields": S.array(S.anyObject("A form field: name, type, page, value, options."), "Fillable fields."),
+        ]),
+        "pdf_merge": officeObject([
+            "pages": S.integer("Pages in the merged PDF."),
+            "sources": S.array(S.anyObject("One input file and its page count."), "The joined files, in order."),
+        ]),
+        "pdf_split": S.object([
+            "source": S.string("The PDF that was split."),
+            "files": S.array(S.anyObject("One new PDF: path, display_path, file_name, bytes, pages."), "The new PDFs."),
+            "count": R.count,
+        ]),
+        "pdf_rotate": officeObject([
+            "source": S.string("The input PDF (unchanged)."), "pages": S.integer("Page count."),
+            "changes": S.array(S.string("What changed."), "Summary of the edit."),
+        ]),
+        "pdf_fill_form": officeObject([
+            "source": S.string("The input PDF (unchanged)."), "pages": S.integer("Page count."),
+            "changes": S.array(S.string("What changed."), "Summary of the edit."),
+        ]),
+        "pdf_add_text": officeObject([
+            "source": S.string("The input PDF (unchanged)."), "pages": S.integer("Page count."),
+            "changes": S.array(S.string("What changed."), "Summary of the edit."),
+        ]),
+        "pdf_watermark": officeObject([
+            "source": S.string("The input PDF (unchanged)."), "pages": S.integer("Page count."),
+            "stamped_pages": S.integer("Pages that got the watermark."),
+        ]),
+        "email_compose": S.object([
+            "sent": S.boolean("True when sent; false when left as a draft."),
+            "draft_open_in_mail": S.boolean("True when the draft is open in Mail."),
+            "subject": S.string("The subject."),
+            "to": R.addresses("To"), "cc": R.addresses("Cc"), "bcc": R.addresses("Bcc"),
+            "attachments": S.array(S.string("Attached file name."), "Attached files."),
+        ]),
+    ]
 
     private static let span = S.string("`this_event` or `future_events`.")
 

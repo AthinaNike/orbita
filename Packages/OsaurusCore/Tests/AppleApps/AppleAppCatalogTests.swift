@@ -36,6 +36,7 @@ struct AppleAppCatalogTests {
                 let prefixes: [String]
                 switch app {
                 case .maps: prefixes = ["maps_", "location_"]
+                case .office: prefixes = ["word_", "powerpoint_", "pdf_", "email_"]
                 default: prefixes = ["\(app.rawValue)_"]
                 }
                 #expect(prefixes.contains { name.hasPrefix($0) }, "\(name) lacks the \(app.rawValue) prefix")
@@ -114,7 +115,8 @@ struct AppleAppCatalogTests {
             }
             let appPerms = Set(apple.app.systemPermissions.map(\.rawValue))
             #expect(Set(apple.requirements).isSubset(of: appPerms), "\(tool.name) requires permissions outside its app")
-            let expectedPolicy: ToolPermissionPolicy = apple.isWrite ? .ask : .auto
+            // ORBITA's document tools only add new files to ~/Documents/ORBITA.
+            let expectedPolicy: ToolPermissionPolicy = apple is OfficeDocumentTool ? .auto : (apple.isWrite ? .ask : .auto)
             #expect(apple.defaultPermissionPolicy == expectedPolicy, "\(tool.name) policy")
         }
         // Deletes are per-call approvals.
