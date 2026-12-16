@@ -483,6 +483,7 @@ struct TeamSeedingTests {
                 Self.wrapperSchema(try #require(created.first { $0.teammate == teammate }), folder: folder)
             }
             let baseline: Set<String> = ["capabilities", "get_current_time"]
+                .union(ToolRegistry.documentSearchToolNames)
             let domain: [Teammate: Set<String>] = [
                 .planner: AppleApp.toolNames(for: [.calendar, .reminders]),
                 .courier: AppleApp.toolNames(for: [.mail]),
@@ -496,7 +497,7 @@ struct TeamSeedingTests {
                 #expect(real == tools.union(baseline), "\(teammate): \(real.sorted())")
                 #expect(real.subtracting(baseline).count <= 13, "\(teammate) is over the day-one budget")
             }
-            #expect(try schema(.planner).count == 15, "Planner's real schema")
+            #expect(try schema(.planner).count == 17, "Planner's real schema")
             #expect(!(try schema(.keeper)).contains { ToolRegistry.redactionToolNames.contains($0) })
             #expect(!(try schema(.courier)).contains { $0.hasPrefix("messages_") }, "Messages starts off")
 

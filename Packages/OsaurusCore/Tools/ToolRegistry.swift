@@ -403,6 +403,11 @@ public final class ToolRegistry: ObservableObject {
             // Deterministic math (`calculate`). Models get multi-digit
             // arithmetic wrong in their heads; always loaded, no side effects.
             CalculatorTool(),
+            // ORBITA: Spotlight document search + open, for every custom
+            // agent (no working folder needed). Read-only apart from
+            // opening the chosen file in its default app.
+            FindDocumentsTool(),
+            OpenDocumentTool(),
             // Native local image generation/editing (one `image` tool; source_paths
             // → edit). Tool body enforces the separate Agent Delegation permission
             // defaults and low-RAM unload policy.
@@ -4177,6 +4182,13 @@ extension ToolRegistry {
     // not even a ticked manual name or a session load leaks one into the
     // Orchestrator's schema.
     .union(AppleApp.allToolNames)
+
+    /// ORBITA: the Spotlight document pair every custom agent carries
+    /// (`find_documents`, `open_document`). Not on the Orchestrator's
+    /// routing surface: it hands "find my file" to a worker.
+    nonisolated static let documentSearchToolNames: Set<String> = [
+        FindDocumentsTool.toolName, OpenDocumentTool.toolName,
+    ]
 
     /// Baseline names an agent-target spawned worker carries: time for
     /// grounding, `calculate` for exact math (when the target agent has the
