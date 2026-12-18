@@ -50,6 +50,10 @@ On a **custom agent**, the folder selector on the chat input bar grants the curr
 
 The same formats work on `/workspace/...` paths in the sandbox.
 
+### Finding a document anywhere on the Mac
+
+Every custom agent also has `find_documents` and `open_document`, which need no working folder. `find_documents` searches your home folder with Spotlight, by words in a file's name or text (accents and case do not matter), and you can narrow it to one folder: "Documenti", "Scrivania", "Download", "iCloud", or a path such as `~/Documents/Assicurazioni`. Naming the folder is the quickest way to the right file. It can also keep only one kind of file (PDF, Word, Excel, PowerPoint, images, text) and only files changed in the last N days. Results are ranked (all words found first, then words in the file name, then the newest) and show the date, size and a short excerpt of the matching text. When Spotlight finds nothing, it looks for similar file names, so a small typo still finds the file. When exactly one document is found it opens in its default app; with several, the agent picks one (or asks you) and opens it with `open_document`. The agent always tells you the file's path. Hidden folders and `~/Library` are never searched, except iCloud Drive. The Orchestrator does not carry these tools: it hands the search to a teammate. You can set each tool to Auto, Ask or Deny like any other tool.
+
 ### Reviewing and undoing file changes
 
 Every file a chat creates, edits, or deletes is snapshotted before and after the change, so nothing the agent does to your files is final. Two ways in:

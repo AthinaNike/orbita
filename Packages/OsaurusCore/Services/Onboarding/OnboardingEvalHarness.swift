@@ -260,7 +260,8 @@ public enum OnboardingEvalHarness {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    static let baseline: Set<String> = ["capabilities", "get_current_time"]
+    static let baseline: Set<String> = Set(["capabilities", "get_current_time"])
+        .union(ToolRegistry.documentSearchToolNames)
 
     @MainActor
     static func toolBudget(_ probe: inout Probe) async {

@@ -452,6 +452,8 @@ enum ToolDisplayName {
         "remember": ToolLabel(L("Saving to memory"), L("Saved to memory")),
         "render_chart": ToolLabel(L("Rendering a chart"), L("Rendered a chart")),
         "calculate": ToolLabel(L("Calculating"), L("Calculated")),
+        "find_documents": ToolLabel(L("Searching documents"), L("Searched documents")),
+        "open_document": ToolLabel(L("Opening a document"), L("Opened a document")),
         // `image` is handled by `imageLabel` (mode-aware: generate vs edit).
         "share_artifact": ToolLabel(L("Sharing a file"), L("Shared a file")),
         "speak": ToolLabel(L("Speaking"), L("Spoke")),

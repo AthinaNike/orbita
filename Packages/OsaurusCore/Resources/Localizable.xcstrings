@@ -104660,6 +104660,46 @@
         }
       }
     },
+    "Searching documents" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca dei documenti"
+          }
+        }
+      }
+    },
+    "Searched documents" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documenti cercati"
+          }
+        }
+      }
+    },
+    "Opening a document" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apertura del documento"
+          }
+        }
+      }
+    },
+    "Opened a document" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documento aperto"
+          }
+        }
+      }
+    },
     "Calculating" : {
       "localizations" : {
         "de" : {

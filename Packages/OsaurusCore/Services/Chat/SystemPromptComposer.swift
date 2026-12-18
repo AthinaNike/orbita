@@ -3294,6 +3294,11 @@ public struct SystemPromptComposer: Sendable {
             // stable schema. Query wording never adds or removes it.
             allowed.insert("get_current_time")
             allowed.insert(CalculatorTool.toolName)
+            // ORBITA: finding and opening a document works with no folder
+            // attached, so every custom agent carries the pair. Coding
+            // surfaces (code-only folder, Code Mode sandbox) stay lean and
+            // load it through `capabilities` when asked.
+            if !defersWebTools { allowed.formUnion(ToolRegistry.documentSearchToolNames) }
             // The folder ask is a chat-surface affordance, not an agent
             // capability: if it survived the attended/folder-less strip
             // above it stays, in auto and manual mode alike.
