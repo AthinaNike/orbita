@@ -31,6 +31,8 @@ enum DocumentSearch {
     /// Test seam: Spotlight. Given a folder and a plain Spotlight query,
     /// returns matching paths. nil means Spotlight is unavailable.
     nonisolated(unsafe) static var spotlight: @Sendable (URL, String) async -> [String]? = runMdfind
+    /// Test seam: the extraction cache snippets read through.
+    nonisolated(unsafe) static var extractionCache: DocumentTextExtractionCache = .shared
     /// Test seam: opening a document in its default app.
     nonisolated(unsafe) static var opener: @Sendable (URL) async -> Bool = { await AppleURLOpener.open($0) }
 
@@ -122,7 +124,9 @@ enum DocumentSearch {
         guard let root = FolderToolHelpers.resolveRoot(fixed: nil) else { return nil }
         let resolved = root.standardizedFileURL.resolvingSymlinksInPath()
         let homePath = home.resolvingSymlinksInPath().path
-        guard resolved.path == homePath || !isExcluded(path: resolved.path, homePath: homePath) else { return nil }
+        guard canonicalPath(resolved.path) == canonicalPath(homePath)
+            || !isExcluded(path: resolved.path, homePath: homePath)
+        else { return nil }
         return resolved
     }
 
@@ -174,7 +178,8 @@ enum DocumentSearch {
 
     private static func check(_ candidate: URL, homePath: String) -> Result<URL, FolderError> {
         let url = candidate.standardizedFileURL.resolvingSymlinksInPath()
-        let path = url.path
+        let path = canonicalPath(url.path)
+        let homePath = canonicalPath(homePath)
         guard path == homePath || path.hasPrefix(homePath + "/") else { return .failure(.outsideHome) }
         if path != homePath, isExcluded(path: path, homePath: homePath) { return .failure(.hidden) }
         var isDirectory: ObjCBool = false
@@ -212,9 +217,21 @@ enum DocumentSearch {
         return nil
     }
 
+    /// One spelling for paths under macOS's `/private` firmlinks: Foundation
+    /// returns `/private/var/…` from directory listings but `/var/…` from
+    /// `resolvingSymlinksInPath`, and the two must compare equal.
+    static func canonicalPath(_ path: String) -> String {
+        for prefix in ["/private/var/", "/private/tmp/", "/private/etc/"] where path.hasPrefix(prefix) {
+            return String(path.dropFirst("/private".count))
+        }
+        return path
+    }
+
     /// Hidden components, `~/Library` (except iCloud Drive) and the inside
     /// of packages such as `.app` are never searched or returned.
-    static func isExcluded(path: String, homePath: String) -> Bool {
+    static func isExcluded(path rawPath: String, homePath rawHomePath: String) -> Bool {
+        let path = canonicalPath(rawPath)
+        let homePath = canonicalPath(rawHomePath)
         guard path.hasPrefix(homePath + "/") else { return true }
         let relative = path.dropFirst(homePath.count + 1)
         let components = relative.split(separator: "/")
@@ -490,7 +507,7 @@ enum DocumentSearch {
         let ext = url.pathExtension.lowercased()
         var units: [DocumentSearchUnit] = []
         if DocumentTextExtractionCache.isSearchableDocument(extension: ext) {
-            guard let extracted = try? await DocumentTextExtractionCache.shared.units(for: url) else { return nil }
+            guard let extracted = try? await extractionCache.units(for: url) else { return nil }
             units = extracted.units
         } else if ["txt", "md", "markdown", "csv"].contains(ext) {
             guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
@@ -523,8 +540,8 @@ enum DocumentSearch {
     // MARK: Display
 
     static func displayPath(_ url: URL) -> String {
-        let home = homeDirectory.resolvingSymlinksInPath().path
-        let path = url.path
+        let home = canonicalPath(homeDirectory.resolvingSymlinksInPath().path)
+        let path = canonicalPath(url.path)
         if path == home { return "~" }
         return path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
     }

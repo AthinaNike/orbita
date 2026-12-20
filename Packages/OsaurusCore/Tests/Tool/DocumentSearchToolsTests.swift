@@ -6,7 +6,8 @@
 //  boundary, accent and typo tolerance, ranking, type and date filters, the
 //  name-only fallback when Spotlight finds nothing, snippets, and opening a
 //  single result. Spotlight and the opener are stubbed, and the home folder
-//  is a temp dir (`ORBITA_SEARCH_HOME`), so nothing touches the real Mac.
+//  is a temp dir (`ORBITA_SEARCH_HOME`, under `/private/var` on macOS, which
+//  also pins the `/private` path spelling), so nothing touches the real Mac.
 //
 
 import Foundation
@@ -26,6 +27,7 @@ struct DocumentSearchToolsTests {
         private let previousHome: String?
         private let previousSpotlight = DocumentSearch.spotlight
         private let previousOpener = DocumentSearch.opener
+        private let previousCache = DocumentSearch.extractionCache
 
         init() throws {
             let base = FileManager.default.temporaryDirectory
@@ -34,6 +36,8 @@ struct DocumentSearchToolsTests {
             home = base.resolvingSymlinksInPath()
             previousHome = ProcessInfo.processInfo.environment["ORBITA_SEARCH_HOME"]
             setenv("ORBITA_SEARCH_HOME", home.path, 1)
+            // Own cache: `FileSearchDocumentsTests` counts the shared one.
+            DocumentSearch.extractionCache = DocumentTextExtractionCache()
             DocumentSearch.opener = { [weak self] url in
                 self?.opened.append(url)
                 return true
@@ -44,6 +48,7 @@ struct DocumentSearchToolsTests {
             if let previousHome { setenv("ORBITA_SEARCH_HOME", previousHome, 1) } else { unsetenv("ORBITA_SEARCH_HOME") }
             DocumentSearch.spotlight = previousSpotlight
             DocumentSearch.opener = previousOpener
+            DocumentSearch.extractionCache = previousCache
             try? FileManager.default.removeItem(at: home)
         }
 
