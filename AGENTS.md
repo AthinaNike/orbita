@@ -15,10 +15,12 @@ ORBITA non segue più Osaurus funzione per funzione. Si tiene il motore che
 serve (agenti e VEGA, memoria, tool, MCP, sandbox, browser, app Apple,
 documenti ed email, server locale sulla porta 1338) e si toglie il resto.
 
-- **Backend dei modelli:** Ollama in locale è il backend predefinito. LM Studio
+- **Backend dei modelli:** Ollama in locale è il backend dei modelli locali. LM Studio
   e server compatibili OpenAI su localhost restano possibili. I provider cloud
   si usano solo se Veronica li aggiunge a mano.
-- **Da togliere, un pezzo per PR:** funzioni che ORBITA non usa (canali
+- **Da togliere, un pezzo per PR:** il runtime MLX interno (vMLX, cache,
+  download dei modelli da Hugging Face e relative impostazioni), perché i
+  modelli locali passano da Ollama; poi le funzioni che ORBITA non usa (canali
   esterni come Discord, Telegram, Slack, WhatsApp e iMessage; abbinamento
   iPhone; Sparkle; Aptabase; Sentry; documenti e script di prova delle release
   di Osaurus). Ogni rimozione toglie anche impostazioni, righe del catalogo,
