@@ -28,20 +28,15 @@ private func json(_ args: [String: Any]) -> String {
     String(decoding: try! JSONSerialization.data(withJSONObject: args), as: UTF8.self)
 }
 
-// Tests that set `ORBITA_DOCUMENTS_DIR` join the serialized "Office tools"
-// suite: the variable is process-wide, so parallel suites would race on it.
+// Part of the serialized "Office tools" suite, like the other tests that
+// write into a temporary `OfficeFiles.rootOverride`.
 extension OfficeToolsRunTests {
     private func withReadEditRoot(_ body: (URL) async throws -> Void) async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("orbita-office-rw-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let previous = ProcessInfo.processInfo.environment["ORBITA_DOCUMENTS_DIR"]
-        setenv("ORBITA_DOCUMENTS_DIR", root.path, 1)
-        defer {
-            if let previous { setenv("ORBITA_DOCUMENTS_DIR", previous, 1) } else { unsetenv("ORBITA_DOCUMENTS_DIR") }
-            try? FileManager.default.removeItem(at: root)
-        }
+        defer { try? FileManager.default.removeItem(at: root) }
         DocumentAdaptersBootstrap.registerBuiltIns()
-        try await body(root)
+        try await OfficeFiles.$rootOverride.withValue(root) { try await body(root) }
     }
 
     private func makeWord(named name: String, content: String) async throws -> String {

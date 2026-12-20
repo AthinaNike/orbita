@@ -5,7 +5,7 @@
 //  ORBITA's "Documenti ed email" tools (`AppleApp.office`): output/input
 //  path rules, Word / PowerPoint / PDF creation, the PDF edits, and the
 //  email draft/send contract (attachments, per-call approval on send).
-//  Files are written to a temporary `ORBITA_DOCUMENTS_DIR`; Mail is faked.
+//  Files are written to a temporary `OfficeFiles.rootOverride`; Mail is faked.
 //
 
 import Foundation
@@ -139,14 +139,9 @@ struct OfficeToolsRunTests {
     private func withRoot(_ body: (URL) async throws -> Void) async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("orbita-office-run-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let previous = ProcessInfo.processInfo.environment["ORBITA_DOCUMENTS_DIR"]
-        setenv("ORBITA_DOCUMENTS_DIR", root.path, 1)
-        defer {
-            if let previous { setenv("ORBITA_DOCUMENTS_DIR", previous, 1) } else { unsetenv("ORBITA_DOCUMENTS_DIR") }
-            try? FileManager.default.removeItem(at: root)
-        }
+        defer { try? FileManager.default.removeItem(at: root) }
         DocumentAdaptersBootstrap.registerBuiltIns()
-        try await body(root)
+        try await OfficeFiles.$rootOverride.withValue(root) { try await body(root) }
     }
 
     @Test("every office tool is registered under the office app with the expected approval")
