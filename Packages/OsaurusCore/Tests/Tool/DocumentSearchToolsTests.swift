@@ -208,6 +208,51 @@ struct DocumentSearchToolsTests {
         #expect(italian["ok"] as? Bool == true)
     }
 
+    // MARK: Nested folders
+
+    @Test func folderNameIsFoundAtAnyDepth() throws {
+        let fixture = try Fixture()
+        try fixture.file("Documents/Casa/Contratti/2025/Assicurazioni/polizza.pdf")
+        let home = fixture.home
+        let documents = home.appendingPathComponent("Documents")
+        let found = try DocumentSearch.resolveFolder("assicurazioni", home: home, base: documents).get()
+        #expect(found.path.hasSuffix("Documents/Casa/Contratti/2025/Assicurazioni"))
+        // Without a working folder the name is looked up from the home.
+        #expect(try DocumentSearch.resolveFolder("Assicurazioni", home: home).get().lastPathComponent == "Assicurazioni")
+    }
+
+    @Test func deeplyNestedFileIsFoundFromTheWorkingFolder() async throws {
+        let fixture = try Fixture()
+        let deep = try fixture.file(
+            "Documents/Casa/Contratti/2025/Assicurazioni/Drone/Polizza DJI Mini 4.txt", "Polizza RC drone")
+        let elsewhere = try fixture.file("Downloads/Polizza DJI Mini 4.txt", "Polizza RC drone")
+        fixture.stubSpotlight([deep, elsewhere])
+        let documents = fixture.home.appendingPathComponent("Documents")
+
+        // No `folder`: the chat's working folder (Documenti) is searched,
+        // every subfolder included, and nothing outside it.
+        let dict = try await ChatExecutionContext.$currentFolderRoot.withValue(documents) {
+            try await find(["query": "polizza drone"])
+        }
+        let result = try #require(dict["result"] as? [String: Any])
+        #expect(result["folder"] as? String == "~/Documents")
+        let paths = try #require(result["results"] as? [[String: Any]]).compactMap { $0["path"] as? String }
+        #expect(paths == ["~/Documents/Casa/Contratti/2025/Assicurazioni/Drone/Polizza DJI Mini 4.txt"])
+        #expect(result["opened"] as? String == paths.first)
+    }
+
+    @Test func deeplyNestedFileIsFoundByNameWithoutSpotlight() async throws {
+        let fixture = try Fixture()
+        try fixture.file("Documents/a/b/c/d/e/Polizza_Drone.pdf")
+        DocumentSearch.spotlight = { _, _ in nil }
+
+        let dict = try await find(["query": "polizza drone", "folder": "Documenti"])
+        let result = try #require(dict["result"] as? [String: Any])
+        let paths = try #require(result["results"] as? [[String: Any]]).compactMap { $0["path"] as? String }
+        #expect(paths == ["~/Documents/a/b/c/d/e/Polizza_Drone.pdf"])
+        #expect(result["note"] != nil, "says Spotlight was not available")
+    }
+
     // MARK: open_document
 
     @Test func openDocumentOpensHomeFilesOnly() async throws {
@@ -234,5 +279,39 @@ struct DocumentSearchToolsTests {
         let registry = ToolRegistry.shared
         #expect(registry.builtInToolNames.isSuperset(of: ToolRegistry.documentSearchToolNames))
         #expect(ToolRegistry.orchestratorAllowedToolNames.isDisjoint(with: ToolRegistry.documentSearchToolNames))
+    }
+}
+
+@Suite
+@MainActor
+struct KeeperPromptUpgradeTests {
+    private func keeper(prompt: String, description: String) -> Agent {
+        Agent(
+            id: UUID(), name: "Keeper", description: description, systemPrompt: prompt,
+            sourceTemplateID: Teammate.keeper.templateID)
+    }
+
+    @Test func bundledKeeperSearchesTheWholeAssignedFolder() throws {
+        let entry = try #require(TeamSeeder.template(for: .keeper)?.agentPayload?.agent)
+        let prompt = try #require(entry.systemPrompt)
+        #expect(prompt.contains("find_documents"))
+        #expect(prompt.contains("sottocartelle"))
+        #expect(prompt != KeeperPromptUpgrade.originalSystemPrompt)
+    }
+
+    @Test func uneditedKeeperIsUpgradedEditedOneIsLeftAlone() throws {
+        let entry = try #require(TeamSeeder.template(for: .keeper)?.agentPayload?.agent)
+        let original = keeper(
+            prompt: KeeperPromptUpgrade.originalSystemPrompt, description: KeeperPromptUpgrade.originalDescription)
+        let next = try #require(KeeperPromptUpgrade.upgraded(original, bundled: entry))
+        #expect(next.systemPrompt == entry.systemPrompt)
+        #expect(next.description == entry.description)
+
+        let edited = keeper(prompt: "Le mie istruzioni", description: KeeperPromptUpgrade.originalDescription)
+        #expect(KeeperPromptUpgrade.upgraded(edited, bundled: entry) == nil)
+
+        var other = original
+        other.sourceTemplateID = nil
+        #expect(KeeperPromptUpgrade.upgraded(other, bundled: entry) == nil)
     }
 }

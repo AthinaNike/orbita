@@ -116,28 +116,64 @@ enum DocumentSearch {
         case notFound
     }
 
+    /// The chat's working folder, when one is attached and inside the home:
+    /// the default place to search and the base for relative folder names.
+    static func workingFolder(home: URL = homeDirectory) -> URL? {
+        guard let root = FolderToolHelpers.resolveRoot(fixed: nil) else { return nil }
+        let resolved = root.standardizedFileURL.resolvingSymlinksInPath()
+        let homePath = home.resolvingSymlinksInPath().path
+        guard resolved.path == homePath || !isExcluded(path: resolved.path, homePath: homePath) else { return nil }
+        return resolved
+    }
+
     /// Resolve the model's `folder` to a directory inside the home folder.
-    static func resolveFolder(_ raw: String?, home: URL = homeDirectory) -> Result<URL, FolderError> {
+    /// No `folder` means the working folder (or the whole home without one).
+    /// A plain name such as "Assicurazioni" is tried inside the working
+    /// folder, then the home, and then looked up by name in every subfolder,
+    /// however deep, so the model never has to walk the tree level by level.
+    static func resolveFolder(
+        _ raw: String?, home: URL = homeDirectory, base: URL? = nil
+    ) -> Result<URL, FolderError> {
         let trimmed = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let folded = fold(trimmed)
-        var url: URL
-        if let alias = aliasFolder(folded, home: home) {
-            url = alias
+        var candidates: [URL] = []
+        var byNameUnder: [URL] = []
+        if trimmed.isEmpty {
+            candidates = [base ?? home]
+        } else if let alias = aliasFolder(folded, home: home) {
+            candidates = [alias]
         } else if trimmed.hasPrefix("/") {
-            url = URL(fileURLWithPath: trimmed, isDirectory: true)
+            candidates = [URL(fileURLWithPath: trimmed, isDirectory: true)]
         } else if trimmed.hasPrefix("~/") {
-            url = home.appendingPathComponent(String(trimmed.dropFirst(2)), isDirectory: true)
+            candidates = [home.appendingPathComponent(String(trimmed.dropFirst(2)), isDirectory: true)]
         } else {
             // "Documenti/Assicurazioni" → alias for the first component.
             let parts = trimmed.split(separator: "/", maxSplits: 1).map(String.init)
-            if parts.count == 2, let base = aliasFolder(fold(parts[0]), home: home) {
-                url = base.appendingPathComponent(parts[1], isDirectory: true)
+            if parts.count == 2, let aliasBase = aliasFolder(fold(parts[0]), home: home) {
+                candidates = [aliasBase.appendingPathComponent(parts[1], isDirectory: true)]
             } else {
-                url = home.appendingPathComponent(trimmed, isDirectory: true)
+                if let base { candidates.append(base.appendingPathComponent(trimmed, isDirectory: true)) }
+                candidates.append(home.appendingPathComponent(trimmed, isDirectory: true))
+                if !trimmed.contains("/") { byNameUnder = [base, home].compactMap { $0 } }
             }
         }
-        url = url.standardizedFileURL.resolvingSymlinksInPath()
         let homePath = home.resolvingSymlinksInPath().path
+        var firstError: FolderError = .notFound
+        for candidate in candidates {
+            switch check(candidate, homePath: homePath) {
+            case .success(let url): return .success(url)
+            case .failure(let error): if error != .notFound, firstError == .notFound { firstError = error }
+            }
+        }
+        if firstError != .notFound { return .failure(firstError) }
+        for root in byNameUnder {
+            if let found = findFolder(named: folded, under: root, homePath: homePath) { return .success(found) }
+        }
+        return .failure(.notFound)
+    }
+
+    private static func check(_ candidate: URL, homePath: String) -> Result<URL, FolderError> {
+        let url = candidate.standardizedFileURL.resolvingSymlinksInPath()
         let path = url.path
         guard path == homePath || path.hasPrefix(homePath + "/") else { return .failure(.outsideHome) }
         if path != homePath, isExcluded(path: path, homePath: homePath) { return .failure(.hidden) }
@@ -146,6 +182,34 @@ enum DocumentSearch {
             return .failure(.notFound)
         }
         return .success(url)
+    }
+
+    /// The shallowest subfolder whose name matches `foldedName` (accents and
+    /// case ignored), breadth first and bounded.
+    static func findFolder(named foldedName: String, under root: URL, homePath: String) -> URL? {
+        var queue: [URL] = [root.standardizedFileURL.resolvingSymlinksInPath()]
+        var visited = 0
+        var index = 0
+        while index < queue.count {
+            let folder = queue[index]
+            index += 1
+            guard
+                let children = try? FileManager.default.contentsOfDirectory(
+                    at: folder, includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey],
+                    options: [.skipsHiddenFiles])
+            else { continue }
+            for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                visited += 1
+                if visited > maxWalkEntries { return nil }
+                let values = try? child.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+                guard values?.isDirectory == true, values?.isPackage != true,
+                    !isExcluded(path: child.path, homePath: homePath)
+                else { continue }
+                if fold(child.lastPathComponent) == foldedName { return child }
+                queue.append(child)
+            }
+        }
+        return nil
     }
 
     /// Hidden components, `~/Library` (except iCloud Drive) and the inside
@@ -490,7 +554,8 @@ final class FindDocumentsTool: OsaurusTool, @unchecked Sendable {
     let description =
         "Find a document on this Mac with Spotlight, by words in its name or text "
         + "(e.g. {\"query\": \"polizza drone DJI Mini\", \"folder\": \"Documenti\"}). "
-        + "Pass `folder` whenever the user names one: a narrow folder finds the right file. "
+        + "It searches every subfolder, however deep, so never browse folders one level at a time to find a file. "
+        + "Pass `folder` whenever the user names one (a plain name like \"Assicurazioni\" is found at any depth). "
         + "Results are ranked, newest first on ties, with date, size and a text snippet. "
         + "If exactly one document is found it is opened for the user. "
         + "Always tell the user the `path` of the document you mean."
@@ -510,7 +575,8 @@ final class FindDocumentsTool: OsaurusTool, @unchecked Sendable {
                 "type": .string("string"),
                 "description": .string(
                     "Where to search: \"Documenti\", \"Scrivania\", \"Download\", \"iCloud\", or a path "
-                        + "such as \"~/Documents/Assicurazioni\". Default: the whole home folder."
+                        + "such as \"~/Documents/Assicurazioni\", or just a folder name. Default: the chat's working folder, "
+                        + "else the whole home folder."
                 ),
             ]),
             "type": .object([
@@ -572,7 +638,7 @@ final class FindDocumentsTool: OsaurusTool, @unchecked Sendable {
         }
 
         let folder: URL
-        switch DocumentSearch.resolveFolder(folderArg) {
+        switch DocumentSearch.resolveFolder(folderArg, base: DocumentSearch.workingFolder()) {
         case .success(let url):
             folder = url
         case .failure(let error):
@@ -640,9 +706,9 @@ final class FindDocumentsTool: OsaurusTool, @unchecked Sendable {
             }
         } else if shown.isEmpty {
             payload["next"] =
-                folderArg == nil
+                folder.path == DocumentSearch.homeDirectory.resolvingSymlinksInPath().path
                 ? "Nothing found. Try fewer or different words, or ask the user which folder it is in."
-                : "Nothing found in this folder. Try fewer words, another folder, or no `folder`."
+                : "Nothing found in this folder. Try fewer words, another folder, or `folder: \"home\"` for the whole home."
         } else {
             payload["next"] =
                 "Pick the document the user wants (ask if unsure), call `open_document` with its `path`, "
