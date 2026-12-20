@@ -28,9 +28,10 @@ private func json(_ args: [String: Any]) -> String {
     String(decoding: try! JSONSerialization.data(withJSONObject: args), as: UTF8.self)
 }
 
-@Suite("Office read and edit tools", .serialized)
-struct OfficeReadEditToolsTests {
-    private func withRoot(_ body: (URL) async throws -> Void) async throws {
+// Tests that set `ORBITA_DOCUMENTS_DIR` join the serialized "Office tools"
+// suite: the variable is process-wide, so parallel suites would race on it.
+extension OfficeToolsRunTests {
+    private func withReadEditRoot(_ body: (URL) async throws -> Void) async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("orbita-office-rw-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let previous = ProcessInfo.processInfo.environment["ORBITA_DOCUMENTS_DIR"]
@@ -50,7 +51,7 @@ struct OfficeReadEditToolsTests {
     }
 
     @Test("both tools are office tools that run without a card and need no macOS permission")
-    func catalog() {
+    func readEditCatalog() {
         let tools = OfficeReadEditTools.makeTools()
         #expect(tools.map(\.name) == ["document_read", "document_edit"])
         for tool in tools {
@@ -65,7 +66,7 @@ struct OfficeReadEditToolsTests {
 
     @Test("document_read returns the text and the numbered structure of a .docx")
     func readWord() async throws {
-        try await withRoot { _ in
+        try await withReadEditRoot { _ in
             let file = try await makeWord(
                 named: "Contratto", content: "# Contratto di servizio\n\nIl canone per il 2025 è di 100 euro.\n\nSeconda clausola.")
             let content = try result(await DocumentReadTool().execute(argumentsJSON: json(["file": file])))
@@ -86,7 +87,7 @@ struct OfficeReadEditToolsTests {
 
     @Test("document_edit saves a new copy and never touches the original")
     func editWordIntoCopy() async throws {
-        try await withRoot { root in
+        try await withReadEditRoot { root in
             let file = try await makeWord(named: "Offerta", content: "Prezzo valido per il 2025.\n\nFirma.")
             let original = root.appendingPathComponent(file)
             let before = try Data(contentsOf: original)
@@ -118,7 +119,7 @@ struct OfficeReadEditToolsTests {
 
     @Test("a failing edit leaves no file behind and reports the operation")
     func failedEditCleansUp() async throws {
-        try await withRoot { root in
+        try await withReadEditRoot { root in
             let file = try await makeWord(named: "Lettera", content: "Gentile cliente.")
             let before = try FileManager.default.contentsOfDirectory(atPath: root.path).sorted()
             let raw = try await DocumentEditTool().execute(argumentsJSON: json([
@@ -137,7 +138,7 @@ struct OfficeReadEditToolsTests {
 
     @Test("PDF pages can be deleted into a copy")
     func editPDF() async throws {
-        try await withRoot { root in
+        try await withReadEditRoot { root in
             let document = PDFDocument()
             for index in 0..<3 { document.insert(PDFPage(), at: index) }
             let source = root.appendingPathComponent("Pagine.pdf")
@@ -157,7 +158,7 @@ struct OfficeReadEditToolsTests {
 
     @Test("inputs outside the home, in hidden folders or of other types are refused")
     func refusedInputs() async throws {
-        try await withRoot { root in
+        try await withReadEditRoot { root in
             FileManager.default.createFile(atPath: root.appendingPathComponent("note.txt").path, contents: Data("x".utf8))
             for file in ["note.txt", "/etc/hosts", "~/.ssh/id_rsa.docx", "manca.docx"] {
                 let env = try envelope(await DocumentReadTool().execute(argumentsJSON: json(["file": file])))
