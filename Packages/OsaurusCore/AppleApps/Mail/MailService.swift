@@ -160,10 +160,26 @@ protocol MailServicing: Sendable {
     /// How many accounts Mail has, or nil when the service cannot tell.
     /// Asked only after an empty listing, to tell "no mail" from "no account".
     func accountCount() async throws -> Int?
+    /// Saves attachments of message `id` (by 1-based position in
+    /// `MailMessageContent.attachments`) to the given absolute paths.
+    /// Returns one entry per target: nil when saved, else Mail's error.
+    func saveAttachments(id: String, mailboxPath: String?, targets: [MailAttachmentSaveTarget]) async throws
+        -> [String?]
 }
 
 extension MailServicing {
     func accountCount() async throws -> Int? { nil }
+    func saveAttachments(id: String, mailboxPath: String?, targets: [MailAttachmentSaveTarget]) async throws
+        -> [String?]
+    {
+        throw AppleToolError.unavailable("Saving attachments isn't supported by this Mail service.")
+    }
+}
+
+/// One attachment to save: its 1-based position in the message and where.
+struct MailAttachmentSaveTarget: Sendable, Equatable {
+    let position: Int
+    let path: String
 }
 
 enum MailAccountCheck {
@@ -267,6 +283,45 @@ enum MailScripts {
     /// A message whose RFC id is not cached is looked for among this many of
     /// the mailbox's newest messages, never the whole mailbox.
     static let resolveScanCap = 2_000
+
+    /// Script that saves attachments of the resolved `msg`, one result
+    /// per target separated by ASCII RS: `ok`, or `err:` + Mail's message.
+    static func saveAttachments(resolve: String, targets: [MailAttachmentSaveTarget]) -> String {
+        let steps = targets.map { target in
+            """
+                    try
+                        save (item \(target.position) of atts) in (POSIX file \(AppleScriptBridge.literal(target.path)))
+                        set end of results to "ok"
+                    on error errMsg
+                        set end of results to "err:" & errMsg
+                    end try
+            """
+        }.joined(separator: "\n")
+        return """
+            tell application "Mail"
+                \(resolve)
+                set atts to mail attachments of msg
+                set results to {}
+            \(steps)
+                set AppleScript's text item delimiters to (character id 30)
+                set outText to results as text
+                set AppleScript's text item delimiters to ""
+                return outText
+            end tell
+            """
+    }
+
+    /// Per-target errors from `saveAttachments` output (nil = saved).
+    static func parseSaveResults(_ out: String, count: Int) -> [String?] {
+        let parts = out.trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(separator: "\u{1E}", omittingEmptySubsequences: false).map(String.init)
+        return (0..<count).map { index in
+            guard index < parts.count else { return "Mail returned no result for this attachment." }
+            let part = parts[index]
+            if part == "ok" { return nil }
+            return part.hasPrefix("err:") ? String(part.dropFirst(4)) : part
+        }
+    }
 
     /// Raised by `resolve` when no message matched; Swift tells this apart
     /// from other -1728s the script body raises.
@@ -1065,6 +1120,19 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
             isJunk: meta.count > 3 ? AppleScriptBridge.bool(meta[3]) : false,
             mailboxPath: s.mailboxPath, content: body, attachments: attachments
         )
+    }
+
+    /// Downloading a large attachment can take a while.
+    static let saveAttachmentsTimeout: TimeInterval = 120
+
+    func saveAttachments(id: String, mailboxPath: String?, targets: [MailAttachmentSaveTarget]) async throws
+        -> [String?]
+    {
+        guard !targets.isEmpty else { return [] }
+        let (out, _) = try await runResolved(id, mailboxPath, timeout: Self.saveAttachmentsTimeout) { resolve in
+            MailScripts.saveAttachments(resolve: resolve, targets: targets)
+        }
+        return MailScripts.parseSaveResults(out, count: targets.count)
     }
 
     func compose(_ draft: MailDraft) async throws -> (sent: Bool, subject: String) {

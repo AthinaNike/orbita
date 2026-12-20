@@ -19,6 +19,7 @@ enum MailToolFactory {
             MailMoveTool(service: service),
             MailSetStatusTool(service: service),
             MailThreadTool(service: service),
+            MailSaveAttachmentsTool(service: service),
         ]
     }
 
@@ -319,4 +320,128 @@ extension MailComposeTool {
 
 extension MailReplyTool {
     func requiresApprovalEveryCall(argumentsJSON: String) -> Bool { MailSendApproval.sends(argumentsJSON: argumentsJSON) }
+}
+
+// MARK: - Attachments (ORBITA)
+
+/// Saves a message's attachments as new files in the ORBITA documents
+/// folder (`OfficeFiles.outputRoot/Allegati`), so the office tools
+/// (`document_read`, `document_edit`, `pdf_*`) can open them. Never
+/// overwrites: a clash gets ` (2)`, ` (3)`, … Only adds files, so it runs
+/// without a card like the other document tools.
+final class MailSaveAttachmentsTool: AppleToolBase, @unchecked Sendable {
+    private let service: MailServicing
+    static let subfolder = "Allegati"
+
+    init(service: MailServicing) {
+        self.service = service
+        super.init(
+            app: .mail, name: "mail_save_attachments",
+            description: "Save the attachments of one message (by `id`) as files in \(OfficeFiles.outputRootDisplay)/\(Self.subfolder), to open them afterwards with document_read, document_edit or the pdf_* tools. Pass `names` (from mail_read) to save only some; existing files are never overwritten. Returns each saved file's path.",
+            parameters: AppleSchema.object(
+                [
+                    "id": MailToolFactory.idSchema,
+                    "mailbox_path": MailToolFactory.mailboxPathSchema,
+                    "names": AppleSchema.stringArray("Attachment names to save, as listed by mail_read. Omit to save them all."),
+                ],
+                required: ["id"]
+            ),
+            isWrite: true
+        )
+    }
+
+    override var defaultPermissionPolicy: ToolPermissionPolicy { .auto }
+
+    override func run(args: [String: Any]) async throws -> AppleToolPayload {
+        let id = try AppleArgs.requiredString(args, "id", expected: "a message id")
+        let path = try AppleArgs.string(args, "mailbox_path")
+        let wanted = try AppleArgs.stringArray(args, "names") ?? []
+        let message = try await service.read(id: id, mailboxPath: path)
+        guard !message.attachments.isEmpty else {
+            throw AppleToolError.notFound("The message \"\(message.subject)\" has no attachments.")
+        }
+        let chosen = try Self.select(message.attachments, names: wanted)
+
+        var targets: [MailAttachmentSaveTarget] = []
+        var urls: [URL] = []
+        for (position, attachment) in chosen {
+            let (stem, ext) = Self.fileName(for: attachment.name, position: position)
+            let url = try OfficeFiles.outputURL(name: "\(Self.subfolder)/\(stem)", ext: ext)
+            // Reserve the name so two attachments called the same don't collide.
+            FileManager.default.createFile(atPath: url.path, contents: nil)
+            urls.append(url)
+            targets.append(MailAttachmentSaveTarget(position: position, path: url.path))
+        }
+
+        let errors: [String?]
+        do {
+            for url in urls { try? FileManager.default.removeItem(at: url) }
+            errors = try await service.saveAttachments(id: id, mailboxPath: path, targets: targets)
+        } catch {
+            for url in urls { try? FileManager.default.removeItem(at: url) }
+            throw error
+        }
+
+        var saved: [[String: Any]] = []
+        var failed: [[String: Any]] = []
+        for (index, (_, attachment)) in chosen.enumerated() {
+            let url = urls[index]
+            let error = index < errors.count ? errors[index] : "No result from Mail."
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            if error == nil, FileManager.default.fileExists(atPath: url.path), size > 0 {
+                var entry = OfficeFiles.describe(url)
+                entry["attachment"] = attachment.name
+                saved.append(entry)
+            } else {
+                try? FileManager.default.removeItem(at: url)
+                failed.append(["attachment": attachment.name, "error": error ?? "Mail saved an empty file."])
+            }
+        }
+        guard !saved.isEmpty else {
+            let reason = failed.compactMap { $0["error"] as? String }.first ?? "unknown error"
+            throw AppleToolError.execution(
+                "Mail couldn't save the attachments (\(reason)). If they aren't downloaded yet, open the message in Mail once and try again.")
+        }
+        var payload: [String: Any] = ["subject": message.subject, "saved": saved, "count": saved.count]
+        if !failed.isEmpty { payload["failed"] = failed }
+        return AppleToolPayload(
+            payload,
+            warnings: failed.isEmpty ? nil : ["\(failed.count) attachment(s) couldn't be saved; see `failed`."])
+    }
+
+    /// The attachments to save with their 1-based positions. Unknown names
+    /// are an argument error that lists the real ones.
+    static func select(_ attachments: [MailAttachmentInfo], names: [String]) throws -> [(Int, MailAttachmentInfo)] {
+        let all = attachments.enumerated().map { ($0.offset + 1, $0.element) }
+        guard !names.isEmpty else { return all }
+        var out: [(Int, MailAttachmentInfo)] = []
+        for name in names {
+            let key = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let matches = all.filter { $0.1.name.lowercased() == key }
+            guard !matches.isEmpty else {
+                throw AppleToolError.invalidArgs(
+                    "The message has no attachment called `\(name)`.", field: "names",
+                    expected: "names from: " + attachments.map(\.name).joined(separator: ", "))
+            }
+            for match in matches where !out.contains(where: { $0.0 == match.0 }) { out.append(match) }
+        }
+        return out
+    }
+
+    /// A safe stem and extension for `OfficeFiles.outputURL`: no `/`, `:`
+    /// or leading dots; `bin` when the attachment has no extension.
+    static func fileName(for raw: String, position: Int) -> (stem: String, ext: String) {
+        var name = raw.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        while name.hasPrefix(".") { name.removeFirst() }
+        let url = URL(fileURLWithPath: name)
+        var ext = url.pathExtension
+        var stem = ext.isEmpty ? name : url.deletingPathExtension().lastPathComponent
+        if ext.isEmpty || ext.count > 10 || ext.contains(" ") {
+            ext = "bin"
+            stem = name
+        }
+        if stem.trimmingCharacters(in: .whitespaces).isEmpty { stem = "Allegato \(position)" }
+        return (stem, ext)
+    }
 }

@@ -999,6 +999,14 @@ public enum SystemPromptTemplates {
             lines.append(
                 "- Mail: `mail_compose` creates a draft unless `send: true`; quote the recipient, subject, and first line back before sending."
             )
+            lines.append(
+                "- Mail attachments: `mail_save_attachments` saves a message's attachments (names from `mail_read`) as new files in \(OfficeFiles.outputRootDisplay)/Allegati and returns their paths; open them with the document tools when those are on."
+            )
+            if apps.contains(.office) {
+                lines.append(
+                    "- Replies follow the email rule: before `mail_reply` or `mail_compose` with `send: true`, write the complete reply in chat and wait for the user's explicit yes; otherwise leave it as a draft (`send: false`)."
+                )
+            }
         }
         if apps.contains(.messages) {
             lines.append(

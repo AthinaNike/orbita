@@ -280,7 +280,7 @@ struct OfficeAgentSeederTests {
         #expect(agent.id == OfficeAgentSeeder.agentId)
         #expect(!agent.isBuiltIn)
         #expect(agent.toolsEnabled)
-        #expect(agent.settings.enabledAppleApps == [.office])
+        #expect(agent.settings.enabledAppleApps == [.office, .mail])
         #expect(agent.name == "Ufficio")
         #expect(agent.systemPrompt.contains("send: true"))
         #expect(agent.systemPrompt.contains("conferma"))
