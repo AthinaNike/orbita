@@ -36,7 +36,7 @@ struct AppleAppCatalogTests {
                 let prefixes: [String]
                 switch app {
                 case .maps: prefixes = ["maps_", "location_"]
-                case .office: prefixes = ["word_", "powerpoint_", "pdf_", "email_"]
+                case .office: prefixes = ["word_", "powerpoint_", "pdf_", "email_", "document_"]
                 default: prefixes = ["\(app.rawValue)_"]
                 }
                 #expect(prefixes.contains { name.hasPrefix($0) }, "\(name) lacks the \(app.rawValue) prefix")

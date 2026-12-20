@@ -1017,6 +1017,9 @@ public enum SystemPromptTemplates {
             lines.append(
                 "- Email: before `email_compose` with `send: true`, write the complete draft in chat (to, cc, subject, full body, attachments) and wait for the user's explicit yes; then the send shows its approval card. Without a yes, call it with `send: false` so the draft opens in Mail."
             )
+            lines.append(
+                "- Existing documents: `document_read` reads any .docx/.pptx/.xlsx/.pdf in the user's home; `document_edit` changes one and always saves a new copy (the original is untouched). Before editing, call `document_read` with `mode: \"structure\"` for the paragraph, table, slide, sheet and page numbers, then send all the changes in one `document_edit` call."
+            )
         }
         if apps.contains(.shortcuts) {
             lines.append(

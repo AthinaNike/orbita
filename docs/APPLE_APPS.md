@@ -63,7 +63,7 @@ Enabling Mail, Messages, Shortcuts, or Documenti ed email on an agent adds a ris
 | Maps & Location | `location_current`, `location_geocode`, `location_reverse_geocode`, `maps_search`, `maps_explore`, `maps_directions`, `maps_eta`, `maps_open` |
 | Music | `music_now_playing`, `music_playback`, `music_set_volume`, `music_playlists`, `music_search`, `music_play` |
 | Shortcuts | `shortcuts_list`, `shortcuts_run` |
-| Documenti ed email | `word_create`, `powerpoint_create`, `pdf_create`, `pdf_info`, `pdf_merge`, `pdf_split`, `pdf_rotate`, `pdf_fill_form`, `pdf_add_text`, `pdf_watermark`, `email_compose` |
+| Documenti ed email | `word_create`, `powerpoint_create`, `pdf_create`, `pdf_info`, `pdf_merge`, `pdf_split`, `pdf_rotate`, `pdf_fill_form`, `pdf_add_text`, `pdf_watermark`, `email_compose`, `document_read`, `document_edit` |
 
 `AppleApp.toolNames` in `AppleApp.swift` is the source of truth; the composer strip, the execution gate, and the deny list all derive from it.
 
@@ -135,3 +135,4 @@ Installed copies of the superseded plugins are skipped at load (`PluginManager.e
 - **PDF edits** reuse `PDFEditor` (the engine behind `file_edit` for PDFs) and always save a new copy: `pdf_rotate`, `pdf_fill_form`, `pdf_add_text`. `pdf_merge` and `pdf_split` use PDFKit directly; `pdf_watermark` redraws each page with a diagonal text (`PDFWatermarker`), which also flattens filled form fields. `pdf_info` lists pages and form fields.
 - **Approval.** The document tools default to **Auto** because they only add files to that folder; the user can set them to Ask or Deny under Tools. `email_compose` is a write (Ask) and, with `send: true`, an argument-aware per-call approval exactly like `mail_compose`: the card with the full draft appears on every send. Attachments are added through Mail's AppleScript `make new attachment`, capped at 25 MB in total.
 - **Default agent.** `OfficeAgentSeeder` creates one custom agent, **Ufficio**, with this group on, the first time ORBITA launches with this code. It runs once (a `UserDefaults` flag), so deleting or editing the agent sticks.
+- **Existing documents.** `document_read` and `document_edit` work on any .docx, .pptx, .xlsx or .pdf in the home folder, with no working folder. `document_read` runs `FileReadTool.readResolved` (the `file_read` reader: numbered text, PDF `pages`, OCR for scans) and, with `mode: "structure"`, `DocumentEditService.structure`. `document_edit` copies the input to a new file in `~/Documents/ORBITA` and applies `DocumentEditService` operations to the copy (validated by re-opening it; the copy is deleted if anything fails), so the input is never written. Both default to **Auto** like the other document tools (`OfficeReadEditTools.swift`).

@@ -1533,8 +1533,9 @@ struct FileReadTool: OsaurusTool {
 
     /// Everything after path resolution: listing, workbook preview, image
     /// attach/OCR, document extraction, and the `N|` rendering contract.
-    /// Shared by the host route and the `/workspace` share route.
-    private func readResolved(
+    /// Shared by the host route, the `/workspace` share route and the
+    /// office `document_read` tool.
+    func readResolved(
         fileURL: URL,
         relativePath: String,
         isDirectory isDirectoryFlag: Bool,

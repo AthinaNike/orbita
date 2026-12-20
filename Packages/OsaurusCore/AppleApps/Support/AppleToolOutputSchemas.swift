@@ -20,6 +20,7 @@ enum AppleToolOutputSchemas {
         .merging(music) { a, _ in a }
         .merging(shortcuts) { a, _ in a }
         .merging(office) { a, _ in a }
+        .merging(OfficeReadEditTools.outputSchemas) { a, _ in a }
 
     // MARK: Documenti ed email (ORBITA)
 
