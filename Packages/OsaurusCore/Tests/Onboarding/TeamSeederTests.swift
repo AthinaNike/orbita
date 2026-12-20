@@ -107,14 +107,16 @@ struct BundledTeamTests {
 
     @Test
     func routingLines_openWithTheDomain_andSayWhatTheyAreNotFor() throws {
-        #expect(try entry(.keeper).description?.hasPrefix("Files in Downloads and the Notes app.") == true)
-        #expect(try entry(.keeper).description?.contains("Not for writing, editing, or moving files") == true)
-        #expect(try entry(.planner).description?.hasPrefix("Calendar and reminders.") == true)
+        // ORBITA ships the routing lines in Italian; Keeper works on whatever
+        // folder it is given, not only Downloads.
+        #expect(try entry(.keeper).description?.hasPrefix("File nella cartella assegnata") == true)
+        #expect(try entry(.keeper).description?.contains("Non per scrivere, modificare o spostare file") == true)
+        #expect(try entry(.planner).description?.hasPrefix("Calendario e promemoria.") == true)
         #expect(try entry(.courier).description?.hasPrefix("Email in Mail") == true)
-        #expect(try entry(.scout).description?.hasPrefix("The web.") == true)
-        #expect(try entry(.builder).description?.hasPrefix("Code in a project folder.") == true)
+        #expect(try entry(.scout).description?.hasPrefix("Il web.") == true)
+        #expect(try entry(.builder).description?.hasPrefix("Codice in una cartella di progetto.") == true)
         for teammate in Teammate.allCases {
-            #expect(try entry(teammate).description?.contains("Not for") == true, "\(teammate)")
+            #expect(try entry(teammate).description?.contains("Non per") == true, "\(teammate)")
         }
     }
 
