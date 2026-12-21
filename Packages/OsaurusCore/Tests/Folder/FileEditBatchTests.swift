@@ -342,6 +342,29 @@ struct FileEditBatchTests {
         #expect(fileContent(url) == "\tfoo(1)\n\tbar\n\tfoo(1)\n")
     }
 
+    @Test func exactAmbiguity_quotesEachMatchWithItsLine() async throws {
+        let root = tmpRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = try write("# Changelog\n\n## v1.0\n- initial release\n\n## v0.9\n- beta\n", name: "CHANGELOG.md", root: root)
+
+        let output = try await FileEditTool(rootPath: root).execute(
+            argumentsJSON: #"{"path":"CHANGELOG.md","old_string":"\n\n## v","new_string":"\n\n## w"}"#
+        )
+        #expect(ToolEnvelope.successPayload(output) == nil)
+        let message = failureMessage(output)
+        #expect(message.contains("Found 2 matches"))
+        #expect(message.contains("line 1: # Changelog"), "\(message)")
+        #expect(message.contains("line 4: - initial release"), "\(message)")
+        #expect(fileContent(url) == "# Changelog\n\n## v1.0\n- initial release\n\n## v0.9\n- beta\n")
+    }
+
+    @Test func matchLocations_capsAndCounts() {
+        let content = (1...8).map { "item \($0) x" }.joined(separator: "\n")
+        let rows = FileEditTool.matchLocations(of: " x", in: content, limit: 3)
+        #expect(rows == "line 1: item 1 x\nline 2: item 2 x\nline 3: item 3 x\n… and 5 more")
+        #expect(FileEditTool.matchLocations(of: "missing", in: content) == "")
+    }
+
     @Test func crlfFile_keepsCRLFAfterEdit() async throws {
         let root = tmpRoot()
         defer { try? FileManager.default.removeItem(at: root) }

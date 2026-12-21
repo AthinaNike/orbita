@@ -112,7 +112,7 @@ public enum AppleApp: String, CaseIterable, Codable, Sendable, Hashable {
         case .mail:
             return [
                 "mail_mailboxes", "mail_list", "mail_read", "mail_search", "mail_compose",
-                "mail_reply", "mail_move", "mail_set_status", "mail_thread",
+                "mail_reply", "mail_move", "mail_set_status", "mail_thread", "mail_save_attachments",
             ]
         case .messages:
             return [
@@ -135,6 +135,7 @@ public enum AppleApp: String, CaseIterable, Codable, Sendable, Hashable {
             return [
                 "word_create", "powerpoint_create", "pdf_create", "pdf_info", "pdf_merge", "pdf_split",
                 "pdf_rotate", "pdf_fill_form", "pdf_add_text", "pdf_watermark", "email_compose",
+                "document_read", "document_edit",
             ]
         }
     }
