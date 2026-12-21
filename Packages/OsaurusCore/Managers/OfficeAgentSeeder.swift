@@ -89,6 +89,7 @@ enum OfficeAgentSeeder {
     static func seedIfNeeded(manager: AgentManager, defaults: UserDefaults = .standard) {
         guard !RuntimeEnvironment.isUnderTests else { return }
         OfficeAgentMailUpgrade.runIfNeeded(manager: manager, defaults: defaults)
+        upgradeIfNeeded(manager: manager, defaults: defaults)
         guard !defaults.bool(forKey: seededKey) else { return }
         defaults.set(true, forKey: seededKey)
         guard manager.agent(for: agentId) == nil else { return }
