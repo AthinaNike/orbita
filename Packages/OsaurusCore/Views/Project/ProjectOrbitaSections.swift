@@ -261,8 +261,8 @@ struct ProjectArchiveSection: View {
             panel.canChooseFiles = true
             panel.canChooseDirectories = false
             panel.allowsMultipleSelection = true
-            panel.title = "Aggiungi documenti al progetto"
-            panel.prompt = "Aggiungi"
+            panel.title = L("Add documents to the project")
+            panel.prompt = L("Add")
             guard await panel.beginModal() == .OK else { return }
             fileAll(panel.urls)
         }

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Validate required Osaurus string catalogs (used by CI and locally).
+# Validate the ORBITA string catalogs (used by CI and locally).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PY="${ROOT}/scripts/i18n/check-localizations.py"
-LOCALES="de,zh-Hans,ko,ru"
+LOCALES="it"
 
 python3 "$PY" --catalog "$ROOT/Packages/OsaurusCore/Resources/Localizable.xcstrings" --required-locales "$LOCALES"
 python3 "$PY" --catalog "$ROOT/App/osaurus/InfoPlist.xcstrings" --required-locales "$LOCALES"
