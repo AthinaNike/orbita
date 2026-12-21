@@ -35,7 +35,7 @@ enum OfficeToolFactory {
             PDFAddTextTool(),
             PDFWatermarkTool(),
             EmailComposeTool(service: mail),
-        ]
+        ] + OfficeReadEditTools.makeTools()
     }
 
     static var fileNameSchema: JSONValue {

@@ -16,8 +16,15 @@ import Foundation
 enum OfficeFiles {
     static let outputFolderName = "ORBITA"
 
+    /// Test-only root, scoped to the current task. Tests use this instead of
+    /// setting `ORBITA_DOCUMENTS_DIR`: the environment is process-wide, so a
+    /// suite changing it raced with suites that render tool descriptions
+    /// (which name this folder) and broke their byte-stability checks.
+    @TaskLocal static var rootOverride: URL?
+
     /// The folder every office tool writes into.
     static var outputRoot: URL {
+        if let rootOverride { return rootOverride }
         if let override = ProcessInfo.processInfo.environment["ORBITA_DOCUMENTS_DIR"], !override.isEmpty {
             return URL(fileURLWithPath: (override as NSString).expandingTildeInPath, isDirectory: true)
         }
