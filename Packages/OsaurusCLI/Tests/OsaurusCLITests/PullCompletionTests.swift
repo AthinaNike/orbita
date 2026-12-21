@@ -17,7 +17,7 @@ final class PullCompletionTests: XCTestCase {
                 payloads.append(payload)
             }
             XCTAssertTrue(result)
-            XCTAssertEqual(names, ["com.dinoki.osaurus.control.modelsReload"])
+            XCTAssertEqual(names, ["it.orbita.control.modelsReload"])
             XCTAssertEqual(payloads.count, 1)
             XCTAssertTrue(payloads[0].isEmpty)
         }

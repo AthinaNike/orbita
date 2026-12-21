@@ -127,7 +127,7 @@ final class AppIdentityTests: XCTestCase {
     func testStandaloneCLIFallsBackToStable() {
         XCTAssertEqual(
             AppIdentity.resolveBundleIdentifier(environment: [:], executablePath: "/usr/local/bin/osaurus-dev"),
-            "com.dinoki.osaurus"
+            "it.orbita.app"
         )
     }
 }
