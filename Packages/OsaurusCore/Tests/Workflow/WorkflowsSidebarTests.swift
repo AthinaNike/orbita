@@ -106,7 +106,7 @@ struct AutomationSentenceTests {
 
         let app = event(.app(AppEventsSourceConfig()))
         #expect(AutomationSentence.short(app, style: us) == "When Osaurus opens")
-        #expect(AutomationSentence.long(app, style: us) == "runs when Osaurus opens")
+        #expect(AutomationSentence.long(app, style: us) == "runs when ORBITA opens")
 
         var github = WebhookSourceConfig()
         github.provider = .github

@@ -95,7 +95,10 @@ struct ThemeGeneratorTests {
 
     @Test
     func osaurusPresetMatchesBundledLibrary() throws {
-        let compiled = try ThemeCompiler.compile(ThemePresets.osaurus, highContrast: false)
+        // ORBITA's default preset is its own HUD look; the bundled library is
+        // still what default preferences compile to.
+        let neutral = ThemeDocument(id: ThemePresets.osaurusID, name: "Osaurus", preferences: .default)
+        let compiled = try ThemeCompiler.compile(neutral, highContrast: false)
         let bundled = try #require(DesignLibraryRuntime.bundledSnapshot())
         for (key, token) in bundled.document.tokens where key.hasPrefix("color.") {
             for mode in ["light", "dark"] {

@@ -98,6 +98,14 @@ jobs:
           path: ~/Library/Developer/Xcode/DerivedData
           key: dd-${{ env.CACHE_SALT }}-xcode${{ env.XCODE_VERSION }}-${{ hashFiles('osaurus.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Packages/**/Package.swift', 'Packages/**/*.c', 'Packages/**/*.h') }}
 
+      # In locale `swift test` crea Packages/OsaurusCore/Package.resolved
+      # (in .gitignore); alcuni test lo leggono. Qui si usa quello del
+      # workspace, che ha gli stessi pin.
+      - name: Package.resolved di OsaurusCore
+        run: |
+          [ -f Packages/OsaurusCore/Package.resolved ] || \
+            cp osaurus.xcworkspace/xcshareddata/swiftpm/Package.resolved Packages/OsaurusCore/Package.resolved
+
       - name: Lascia riusare la DerivedData ripristinata
         run: defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
 

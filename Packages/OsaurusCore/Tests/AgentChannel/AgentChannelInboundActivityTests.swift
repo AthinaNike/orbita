@@ -114,7 +114,7 @@ struct AgentChannelInboundActivityTests {
             stage: .dispatchSuppressed,
             reason: "mention_required"
         )
-        #expect(guidance?.contains("not the Osaurus agent name") == true)
+        #expect(guidance?.contains("not the ORBITA agent name") == true)
     }
 
     @Test func failedStageFallsBackToTheRecordedFailureMessage() {

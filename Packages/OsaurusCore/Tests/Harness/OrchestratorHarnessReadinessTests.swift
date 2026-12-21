@@ -31,14 +31,14 @@ struct OrchestratorHarnessReadinessTests {
     @Test func theDefaultsDelegateButCannotChangeSettings() {
         let verdict = Verdict.make(harness: claudeCode, claudeCode: .default)
         #expect(verdict.tools == .limited)
-        #expect(verdict.hint?.contains("Allow Osaurus configuration changes") == true)
+        #expect(verdict.hint?.contains("Allow ORBITA configuration changes") == true)
         #expect(verdict.modelName?.hasSuffix("· Sonnet") == true)
     }
 
     @Test func osaurusToolsOffIsLimitedAndNamesTheSwitch() {
         let verdict = Verdict.make(harness: claudeCode, claudeCode: ClaudeCodeAgentConfig(osaurusTools: false))
         #expect(verdict.tools == .limited)
-        #expect(verdict.hint?.contains("Use Osaurus Tools") == true)
+        #expect(verdict.hint?.contains("Use ORBITA Tools") == true)
     }
 
     @Test func textOnlyHasNoTools() {
