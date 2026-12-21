@@ -7,9 +7,11 @@ name: CI
 # Lavori:
 # - controlli (Linux, pochi minuti): catalogo delle traduzioni, SwiftLint,
 #   ShellCheck.
-# - test-core (macOS): compila e lancia i test di OsaurusCore con xcodebuild.
-# - app (macOS): compila ORBITA.app (Debug, senza firma) e la CLI.
-# - test-pacchetti (macOS): test della CLI e dei pacchetti piccoli.
+# - macos: compila e lancia i test di OsaurusCore con xcodebuild, compila
+#   ORBITA.app (Debug, senza firma) con CLI e helper, poi i test della CLI e
+#   dei pacchetti piccoli. Un solo lavoro macOS di proposito: i runner macOS
+#   arm64 di GitHub sono pochi e con più lavori in parallelo alcuni restavano
+#   in coda fino a essere annullati ("not acquired by Runner").
 #
 # Il repository è pubblico, quindi i minuti dei runner macOS di GitHub sono
 # gratuiti. Una compilazione da zero di OsaurusCore richiede 40–50 minuti; la
@@ -62,9 +64,9 @@ jobs:
       - name: SwiftLint
         run: swiftlint lint --reporter github-actions-logging
 
-  test-core:
+  macos:
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       XCRESULT_PATH: build/Tests.xcresult
     steps:
@@ -108,6 +110,7 @@ jobs:
           -quiet
 
       - name: Compila i test di OsaurusCore
+        id: build-tests
         run: |
           set -o pipefail
           mkdir -p build
@@ -123,7 +126,47 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             | xcbeautify --renderer github-actions --is-ci
 
+      # Stessi passi di `make app` (app, CLI e helper), in Debug e senza
+      # firma, sulla stessa DerivedData dei test: qui conta solo che compili.
+      - name: Compila ORBITA.app e la CLI
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          for scheme in osaurus-cli osaurus osaurus-plugin-host osaurus-js-host; do
+            echo "::group::$scheme"
+            xcodebuild build \
+              -workspace "$WORKSPACE" \
+              -scheme "$scheme" \
+              -configuration Debug \
+              -destination 'platform=macOS' \
+              -clonedSourcePackagesDirPath "$SPM_CACHE" \
+              -skipPackagePluginValidation \
+              -skipMacroValidation \
+              COMPILER_INDEX_STORE_ENABLE=NO \
+              CODE_SIGN_IDENTITY=- \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              -quiet
+            echo "::endgroup::"
+          done
+          ls -d "$HOME"/Library/Developer/Xcode/DerivedData/*/Build/Products/Debug/ORBITA.app
+
+      - name: Test della CLI
+        if: ${{ !cancelled() }}
+        run: swift test --package-path Packages/OsaurusCLI --parallel
+
+      - name: Test di OsaurusRepository e OsaurusPluginTestKit
+        if: ${{ !cancelled() }}
+        env:
+          # Niente portachiavi nei test di questi pacchetti: i wrapper diventano no-op.
+          OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS: "1"
+        run: |
+          swift test --package-path Packages/OsaurusRepository --parallel
+          swift test --package-path Packages/OsaurusPluginTestKit --parallel
+
+      # Gli altri passi girano anche se uno fallisce, così un giro dice tutto.
       - name: Lancia i test di OsaurusCore
+        if: ${{ !cancelled() && steps.build-tests.outcome == 'success' }}
         run: |
           set -o pipefail
           xcodebuild test-without-building \
@@ -177,69 +220,3 @@ jobs:
           path: ~/Library/Developer/Xcode/DerivedData
           key: ${{ steps.dd-cache.outputs.cache-primary-key }}
 
-  app:
-    runs-on: macos-26
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          lfs: true
-
-      - name: Xcode ${{ env.XCODE_VERSION }}
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: ${{ env.XCODE_VERSION }}
-
-      - name: Ripristina i pacchetti SwiftPM
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ env.SPM_CACHE }}
-          key: spm-${{ env.CACHE_SALT }}-xcode${{ env.XCODE_VERSION }}-${{ hashFiles('osaurus.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: spm-${{ env.CACHE_SALT }}-xcode${{ env.XCODE_VERSION }}-
-
-      # Stessi passi di `make app` (app, CLI e helper), in Debug e senza
-      # firma: qui conta solo che compili.
-      - name: Compila ORBITA.app e la CLI
-        run: |
-          set -o pipefail
-          for scheme in osaurus-cli osaurus osaurus-plugin-host osaurus-js-host; do
-            echo "::group::$scheme"
-            xcodebuild build \
-              -workspace "$WORKSPACE" \
-              -scheme "$scheme" \
-              -configuration Debug \
-              -destination 'platform=macOS' \
-              -derivedDataPath build/DerivedData \
-              -clonedSourcePackagesDirPath "$SPM_CACHE" \
-              -skipPackagePluginValidation \
-              -skipMacroValidation \
-              COMPILER_INDEX_STORE_ENABLE=NO \
-              CODE_SIGN_IDENTITY=- \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGNING_ALLOWED=NO \
-              -quiet
-            echo "::endgroup::"
-          done
-          test -d build/DerivedData/Build/Products/Debug/ORBITA.app
-
-  test-pacchetti:
-    runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Xcode ${{ env.XCODE_VERSION }}
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: ${{ env.XCODE_VERSION }}
-
-      - name: Test della CLI
-        run: swift test --package-path Packages/OsaurusCLI --parallel
-
-      - name: Test di OsaurusRepository e OsaurusPluginTestKit
-        env:
-          # Niente portachiavi sui runner: i wrapper diventano no-op.
-          OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS: "1"
-        run: |
-          swift test --package-path Packages/OsaurusRepository --parallel
-          swift test --package-path Packages/OsaurusPluginTestKit --parallel
