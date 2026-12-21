@@ -208,6 +208,8 @@ public final class AgentManager: ObservableObject {
             self?.reassignDuplicateAddressesInBackground()
             // ORBITA: the ready-made "Ufficio" agent (documents + email), once.
             if let self { OfficeAgentSeeder.seedIfNeeded(manager: self) }
+            // ORBITA: Keeper's original Downloads-only instructions, once.
+            if let self { KeeperPromptUpgrade.upgradeIfNeeded(manager: self) }
         }
 
         // Load saved active agent

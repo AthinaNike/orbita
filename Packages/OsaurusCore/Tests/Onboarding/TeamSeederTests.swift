@@ -107,14 +107,16 @@ struct BundledTeamTests {
 
     @Test
     func routingLines_openWithTheDomain_andSayWhatTheyAreNotFor() throws {
-        #expect(try entry(.keeper).description?.hasPrefix("Files in Downloads and the Notes app.") == true)
-        #expect(try entry(.keeper).description?.contains("Not for writing, editing, or moving files") == true)
-        #expect(try entry(.planner).description?.hasPrefix("Calendar and reminders.") == true)
+        // ORBITA ships the routing lines in Italian; Keeper works on whatever
+        // folder it is given, not only Downloads.
+        #expect(try entry(.keeper).description?.hasPrefix("File nella cartella assegnata") == true)
+        #expect(try entry(.keeper).description?.contains("Non per scrivere, modificare o spostare file") == true)
+        #expect(try entry(.planner).description?.hasPrefix("Calendario e promemoria.") == true)
         #expect(try entry(.courier).description?.hasPrefix("Email in Mail") == true)
-        #expect(try entry(.scout).description?.hasPrefix("The web.") == true)
-        #expect(try entry(.builder).description?.hasPrefix("Code in a project folder.") == true)
+        #expect(try entry(.scout).description?.hasPrefix("Il web.") == true)
+        #expect(try entry(.builder).description?.hasPrefix("Codice in una cartella di progetto.") == true)
         for teammate in Teammate.allCases {
-            #expect(try entry(teammate).description?.contains("Not for") == true, "\(teammate)")
+            #expect(try entry(teammate).description?.contains("Non per") == true, "\(teammate)")
         }
     }
 
@@ -482,7 +484,8 @@ struct TeamSeedingTests {
             @MainActor func schema(_ teammate: Teammate) throws -> Set<String> {
                 Self.wrapperSchema(try #require(created.first { $0.teammate == teammate }), folder: folder)
             }
-            let baseline: Set<String> = ["capabilities", "get_current_time"]
+            let baseline = Set(["capabilities", "get_current_time"])
+                .union(ToolRegistry.documentSearchToolNames)
             let domain: [Teammate: Set<String>] = [
                 .planner: AppleApp.toolNames(for: [.calendar, .reminders]),
                 .courier: AppleApp.toolNames(for: [.mail]),
@@ -496,7 +499,7 @@ struct TeamSeedingTests {
                 #expect(real == tools.union(baseline), "\(teammate): \(real.sorted())")
                 #expect(real.subtracting(baseline).count <= 13, "\(teammate) is over the day-one budget")
             }
-            #expect(try schema(.planner).count == 15, "Planner's real schema")
+            #expect(try schema(.planner).count == 17, "Planner's real schema")
             #expect(!(try schema(.keeper)).contains { ToolRegistry.redactionToolNames.contains($0) })
             #expect(!(try schema(.courier)).contains { $0.hasPrefix("messages_") }, "Messages starts off")
 
