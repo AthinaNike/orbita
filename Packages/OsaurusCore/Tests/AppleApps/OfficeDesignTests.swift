@@ -331,6 +331,7 @@ struct OfficeDocxTests {
 }
 
 @Suite("Ufficio agent prompt")
+@MainActor
 struct OfficeAgentPromptTests {
     @Test("the new prompt teaches layouts and themes; only an unedited old prompt is upgraded")
     func upgrade() {
