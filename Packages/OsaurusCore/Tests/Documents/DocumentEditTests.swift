@@ -548,6 +548,8 @@ struct DocumentEditTests {
                 ],
             ])
         #expect(ToolEnvelope.isSuccess(result), "\(result)")
+        // The change summary names the slide by its title.
+        #expect(result.contains(#"slide 2 (titled \"Beta\")"#), "\(result)")
 
         let structure = try await DocumentEditService.structure(of: url)
         let slides = try #require(structure["slides"] as? [[String: Any]])

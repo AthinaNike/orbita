@@ -30,6 +30,8 @@ enum OfficeAgentSeeder {
         Cosa sai fare con i tuoi strumenti:
         - Presentazioni PowerPoint con `powerpoint_create`, documenti Word con `word_create` e PDF nuovi con `pdf_create`.
         - PDF esistenti: `pdf_info` per leggere pagine e campi di un modulo, poi `pdf_merge` per unire, `pdf_split` per dividere, `pdf_rotate` per ruotare, `pdf_fill_form` per compilare un modulo, `pdf_add_text` per aggiungere testo su una pagina e `pdf_watermark` per una filigrana. Ogni modifica salva una copia nuova: l'originale non cambia mai.
+        - Documenti già esistenti (.docx, .pptx, .xlsx, .pdf) nella home: `document_read` per leggerli e `document_edit` per modificarli; ogni modifica salva una copia nuova.
+        - Posta: `mail_list`, `mail_search`, `mail_read` e `mail_thread` per leggere i messaggi, `mail_save_attachments` per salvare gli allegati.
         - Email con `email_compose`, anche con allegati (per esempio i file che hai appena creato).
 
         Presentazioni curate (`powerpoint_create`):
@@ -86,6 +88,7 @@ enum OfficeAgentSeeder {
 
     static func seedIfNeeded(manager: AgentManager, defaults: UserDefaults = .standard) {
         guard !RuntimeEnvironment.isUnderTests else { return }
+        OfficeAgentMailUpgrade.runIfNeeded(manager: manager, defaults: defaults)
         guard !defaults.bool(forKey: seededKey) else { return }
         defaults.set(true, forKey: seededKey)
         guard manager.agent(for: agentId) == nil else { return }
@@ -111,7 +114,7 @@ enum OfficeAgentSeeder {
 
     static func record(now: Date = Date()) -> Agent {
         var settings = AgentSettings.defaultDisabled
-        settings.enabledAppleApps = [.office]
+        settings.enabledAppleApps = [.office, .mail]
         settings.calculatorEnabled = true
         return Agent(
             id: agentId,

@@ -207,7 +207,13 @@ struct PPTXEditor {
         let isBody = !(["title", "ctrTitle", "subTitle"].contains(Self.placeholderType(shape) ?? ""))
         setText(text, in: shape, bulletLevels: isBody)
         package.markDirty(info.part)
-        summaries.append("Set the \(label) text on slide \(number)")
+        // Name the slide by its title so a wrong slide number shows up in
+        // the result (observed live: a small model set slide 1 when the
+        // user meant the "Risks" slide 3, then reported success).
+        let titleShape = shapes.first { Self.placeholderType($0).map(["title", "ctrTitle"].contains) ?? false }
+        let title = titleShape.map { OOXMLText.preview(Self.shapeText($0), max: 60) } ?? ""
+        summaries.append(
+            "Set the \(label) text on slide \(number)" + (title.isEmpty || titleShape === shape ? "" : " (titled \"\(title)\")"))
     }
 
     private func setText(_ text: String, in shape: XMLElement, bulletLevels: Bool) {

@@ -20,6 +20,7 @@ enum AppleToolOutputSchemas {
         .merging(music) { a, _ in a }
         .merging(shortcuts) { a, _ in a }
         .merging(office) { a, _ in a }
+        .merging(OfficeReadEditTools.outputSchemas) { a, _ in a }
 
     // MARK: Documenti ed email (ORBITA)
 
@@ -222,6 +223,13 @@ enum AppleToolOutputSchemas {
             "messages": S.array(R.mailSummary, "The thread's messages."), "count": R.count,
             "root_id": S.string("The message the thread was built from."), "truncated": R.truncated,
             "matched": R.mailMatched, "scanned": R.mailScanned,
+        ]),
+        "mail_save_attachments": S.object([
+            "subject": S.string("Subject of the message."),
+            "saved": S.array(
+                S.anyObject("One saved file: path, display_path, file_name, bytes, attachment."), "The files written."),
+            "count": R.count,
+            "failed": S.array(S.anyObject("An attachment that couldn't be saved: attachment, error."), "Failures."),
         ]),
     ]
 

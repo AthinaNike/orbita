@@ -1533,8 +1533,9 @@ struct FileReadTool: OsaurusTool {
 
     /// Everything after path resolution: listing, workbook preview, image
     /// attach/OCR, document extraction, and the `N|` rendering contract.
-    /// Shared by the host route and the `/workspace` share route.
-    private func readResolved(
+    /// Shared by the host route, the `/workspace` share route and the
+    /// office `document_read` tool.
+    func readResolved(
         fileURL: URL,
         relativePath: String,
         isDirectory isDirectoryFlag: Bool,
@@ -4342,6 +4343,7 @@ struct FileEditTool: OsaurusTool, PermissionedTool {
                 // replace_all...") buried mid-sentence, retried with
                 // `dry_run: true` instead, and abandoned the task.
                 let how = strategy.isRelaxed ? " (matching \(strategy.explanation))" : ""
+                let locations = Self.matchLocations(of: edit.old, in: working)
                 return .failureEnvelope(
                     ToolEnvelope.failure(
                         kind: .invalidArgs,
@@ -4350,7 +4352,8 @@ struct FileEditTool: OsaurusTool, PermissionedTool {
                             + "To replace EVERY occurrence, retry the same call with the added "
                             + "argument \"replace_all\": true. To replace only one occurrence, "
                             + "include more surrounding context in `old_string`. Do NOT add "
-                            + "dry_run - it only previews and changes nothing.\(atomicNote)",
+                            + "dry_run - it only previews and changes nothing.\(atomicNote)"
+                            + (locations.isEmpty ? "" : " The matches, as they are in the file:\n" + locations),
                         field: "old_string",
                         expected: "the same call plus \"replace_all\": true (or a uniquely matching old_string)",
                         tool: tool,
@@ -4456,6 +4459,32 @@ struct FileEditTool: OsaurusTool, PermissionedTool {
 
     /// Cap a quoted file excerpt so a pathological match can't inflate the
     /// error envelope. Quotes are verbatim up to the cap.
+    /// Where an ambiguous `old_string` occurs, one `line N: <that line>`
+    /// row per exact match (at most `limit`), quoting the file verbatim so
+    /// the model can widen `old_string` with real neighbouring text instead
+    /// of guessing (observed live: ministral-3 8B re-sent near-identical
+    /// ambiguous edits until it ran out of steps). Empty when the match was
+    /// only relaxed (no exact occurrence to point at).
+    static func matchLocations(of needle: String, in content: String, limit: Int = 5) -> String {
+        guard !needle.isEmpty else { return "" }
+        let lines = content.components(separatedBy: "\n")
+        var rows: [String] = []
+        var total = 0
+        var searchStart = content.startIndex
+        while let range = content.range(of: needle, range: searchStart..<content.endIndex) {
+            total += 1
+            if rows.count < limit {
+                let lineNumber = content[content.startIndex..<range.lowerBound].reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
+                let text = lineNumber - 1 < lines.count ? lines[lineNumber - 1] : ""
+                rows.append("line \(lineNumber): \(boundedQuote(text, cap: 160))")
+            }
+            searchStart = range.upperBound
+            if searchStart == content.endIndex { break }
+        }
+        if total > rows.count { rows.append("… and \(total - rows.count) more") }
+        return rows.joined(separator: "\n")
+    }
+
     private static func boundedQuote(_ text: String, cap: Int = 600) -> String {
         guard text.count > cap else { return text }
         return String(text.prefix(cap)) + "… (excerpt truncated)"
