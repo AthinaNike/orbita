@@ -132,6 +132,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
+          # Il progetto dell'app legge App/osaurus/Secrets.xcconfig, che non è
+          # nel repository: qui basta vuoto (niente telemetria).
+          [ -f App/osaurus/Secrets.xcconfig ] || : > App/osaurus/Secrets.xcconfig
           for scheme in osaurus-cli osaurus osaurus-plugin-host osaurus-js-host; do
             echo "::group::$scheme"
             xcodebuild build \
