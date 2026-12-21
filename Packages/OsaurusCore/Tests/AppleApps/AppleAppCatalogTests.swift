@@ -143,13 +143,15 @@ struct AppleAppCatalogTests {
 
         // Every `type` in schema positions is a plain string; every property
         // has a description (the model relies on them for date contracts).
+        // A `properties` map is skipped: its keys are property names, so a
+        // property called `type` (like a chart's) is not a schema `type`.
         var failures: [String] = []
         func walk(_ value: Any, path: String) {
             if let dict = value as? [String: Any] {
                 if !path.hasSuffix(".properties"), let type = dict["type"], !(type is String) {
                     failures.append("\(path).type=\(type)")
                 }
-                if path.contains(".properties."), !path.hasSuffix(".items"), dict["description"] == nil, dict["type"] != nil {
+                if path.contains(".properties."), !path.hasSuffix(".items"), !path.hasSuffix(".properties"), dict["description"] == nil, dict["type"] != nil {
                     failures.append("\(path) has no description")
                 }
                 for (key, child) in dict { walk(child, path: path + "." + key) }
