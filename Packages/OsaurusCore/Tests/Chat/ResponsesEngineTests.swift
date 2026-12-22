@@ -57,27 +57,35 @@ struct ResponsesEngineTests {
             requestedModel: String?
         ) async throws -> AsyncThrowingStream<ResponsesGenerationEvent, Error> {
             await capture.native(messages, parameters, tools, toolChoice)
-            let events = AsyncThrowingStream<ModelRuntimeEvent, Error> { c in
-                c.yield(.inputTokenCount(517))
-                c.yield(.reasoning("plan"))
-                c.yield(.tokens("answer"))
-                if !tools.isEmpty {
-                    c.yield(.toolInvocation(name: "lookup", argsJSON: #"{"key":"a"}"#))
-                    c.yield(.toolInvocation(name: "lookup", argsJSON: #"{"key":"b"}"#))
+            let calls = tools.isEmpty
+                ? []
+                : ["a", "b"].map {
+                    ResponsesFunctionCall(
+                        id: "fc_\($0)", callID: "call_\($0)", name: "lookup", arguments: "{\"key\":\"\($0)\"}")
                 }
+            return AsyncThrowingStream { c in
+                c.yield(.inputTokenCount(517))
+                c.yield(.reasoningDelta("plan"))
+                c.yield(.outputTextDelta("answer"))
+                for call in calls { c.yield(.functionCallAdded(call)) }
                 c.yield(
-                    .completionInfo(
-                        tokenCount: 42,
-                        tokensPerSecond: 21.123456789,
-                        unclosedReasoning: false,
-                        stopReason: tools.isEmpty ? "stop" : "tool_calls",
-                        promptTokensPerSecond: 1024.987654321,
-                        mtp: nil
+                    .responseCompleted(
+                        .init(
+                            responseID: "resp_fixture",
+                            status: .completed,
+                            functionCalls: calls,
+                            tokenCount: 42,
+                            tokensPerSecond: 21.123456789,
+                            unclosedReasoning: false,
+                            stopReason: tools.isEmpty ? "stop" : "tool_calls",
+                            promptTokensPerSecond: 1024.987654321,
+                            inputTokenCount: 517
+                        )
                     )
                 )
+                c.yield(.drained)
                 c.finish()
             }
-            return ResponsesGenerationStream.native(events, responseID: "resp_fixture")
         }
     }
 

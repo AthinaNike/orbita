@@ -2,8 +2,8 @@
 //  PairingHardeningTests.swift
 //  OsaurusCoreTests
 //
-//  Covers the pairing and relay hardening work: per-IP rate limiting, HPKE
-//  key envelopes, the multi-agent audience validator, and route-level agent
+//  Covers access-key hardening: per-IP rate limiting,
+//  the multi-agent audience validator, and route-level agent
 //  scoping.
 //
 

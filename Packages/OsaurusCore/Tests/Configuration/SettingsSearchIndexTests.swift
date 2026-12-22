@@ -60,15 +60,8 @@ struct SettingsSearchIndexTests {
     }
 
     @Test func searchFindsRelocatedStorageEntries() {
-        // The standalone Storage tab is gone: model folders and sources live
-        // on Local Models → Sources, encryption and file history on Privacy &
-        // Security → Data & Storage. General holds none of them.
-        let directoryHits = SettingsSearchIndex.search("models directory")
-        #expect(directoryHits.contains { $0.id == "storage.location" && $0.tab == .models })
-
-        let externalHits = SettingsSearchIndex.search("lm studio")
-        #expect(externalHits.contains { $0.id == "storage.externalModels" && $0.tab == .models })
-
+        // The standalone Storage tab is gone: encryption and file history
+        // live on Privacy & Security → Data & Storage.
         let storage = PrivacyTab.storage.rawValue
         let encryptionHits = SettingsSearchIndex.search("sqlcipher")
         #expect(encryptionHits.contains { $0.id == "storage.encryption" && $0.tab == .privacy && $0.subTab == storage })
@@ -163,15 +156,6 @@ struct SettingsSearchIndexTests {
         let integrationHits = SettingsSearchIndex.search("integrations")
         #expect(integrationHits.contains { $0.id == "agentChannels.overview" && $0.tab == .agentChannels })
 
-        let slackHits = SettingsSearchIndex.search("slack signing secret")
-        #expect(slackHits.contains { $0.id == "agentChannels.slack" && $0.tab == .agentChannels })
-
-        let telegramHits = SettingsSearchIndex.search("telegram bot token")
-        #expect(telegramHits.contains { $0.id == "agentChannels.telegram" && $0.tab == .agentChannels })
-
-        let whatsappHits = SettingsSearchIndex.search("whatsapp qr code")
-        #expect(whatsappHits.contains { $0.id == "agentChannels.whatsapp" && $0.tab == .agentChannels })
-
         let killSwitchHits = SettingsSearchIndex.search("kill switch")
         #expect(killSwitchHits.contains { $0.id == "agentChannels.globalWrites" && $0.tab == .agentChannels })
 
@@ -179,33 +163,6 @@ struct SettingsSearchIndexTests {
         #expect(n8nHits.contains { $0.id == "agentChannels.n8n" && $0.tab == .agentChannels })
         let dockerHits = SettingsSearchIndex.search("host.docker.internal")
         #expect(dockerHits.contains { $0.id == "agentChannels.n8n" })
-    }
-
-    /// Searching "sampler" returned ZERO results in the live app, even though
-    /// Settings has a "Sampling Defaults" section and Live Activity renders a
-    /// row literally labelled "Sampler last used". The matcher is substring /
-    /// token based with `allowFuzzy: false`, so "sampler" can never reach
-    /// "sampling" — no stemming bridges the two. A user who types the word
-    /// printed on screen found nothing.
-    ///
-    /// Both entries now carry the token explicitly. This test fails against
-    /// the old keyword lists.
-    @Test func searchFindsSamplerByTheWordShownOnScreen() {
-        let hits = SettingsSearchIndex.search("sampler")
-        #expect(hits.contains { $0.id == "server.generation" && $0.tab == .server })
-        #expect(hits.contains { $0.id == "server.liveActivity" && $0.tab == .server })
-
-        // The pre-existing spelling must keep working — this is an addition,
-        // not a replacement.
-        let sampling = SettingsSearchIndex.search("sampling")
-        #expect(sampling.contains { $0.id == "server.generation" })
-
-        // The other sampler knobs the Sampling Defaults panel exposes.
-        for term in ["top k", "min p", "temperature"] {
-            #expect(
-                SettingsSearchIndex.search(term).contains { $0.id == "server.generation" },
-                "\"\(term)\" should reach Sampling Defaults")
-        }
     }
 
     @Test func everyVisibleTabHasAnIndexRow() {
@@ -235,8 +192,6 @@ struct SettingsSearchIndexTests {
             SettingsSearchIndex.search("context length").contains {
                 $0.id == "settings.chat.contextLength"
             })
-        #expect(
-            SettingsSearchIndex.search("max tokens").contains { $0.id == "server.generation" })
     }
 
     @Test func permissionsTitleIsNotToolCatalog() {

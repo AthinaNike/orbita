@@ -29,12 +29,6 @@ struct RemoteOneShotStreamingTests {
         )
     }
 
-    /// Router one-shots (compaction, session state, workflow steps, the core
-    /// model) take the streaming path, which is the one that encrypts.
-    @Test func osaurusRouterStreamsOneShot() {
-        #expect(RemoteProviderService.oneShotRequiresStreaming(providerType: .osaurusRouter, authType: .none))
-    }
-
     @Test func codexOAuthStreamsOneShotOnAnyWireType() {
         for providerType in RemoteProviderType.allCases {
             #expect(
@@ -43,17 +37,6 @@ struct RemoteOneShotStreamingTests {
                     authType: .openAICodexOAuth
                 ),
                 "\(providerType) with Codex sign-in must stream"
-            )
-        }
-    }
-
-    @Test func osaurusAndRouterStreamOneShot() {
-        for providerType in [RemoteProviderType.osaurus, .osaurusRouter] {
-            #expect(
-                RemoteProviderService.oneShotRequiresStreaming(
-                    providerType: providerType,
-                    authType: .apiKey
-                )
             )
         }
     }

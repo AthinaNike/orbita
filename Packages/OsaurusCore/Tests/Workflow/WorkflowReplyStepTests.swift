@@ -150,7 +150,6 @@ struct WorkflowReplyStepTests {
                 await log.text(text)
             },
             markReplied: { await log.mark($0) })
-        replier.sendAttachmentThroughConnection = { _, path, _ in await log.file(path) }
         replier.replyCount = { _ in replyCount }
         return replier
     }

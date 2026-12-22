@@ -1,5 +1,4 @@
 import Foundation
-import MLXLMCommon
 import Testing
 
 @testable import OsaurusCore
@@ -101,15 +100,18 @@ struct ReasoningBudgetRequestTests {
         ) async throws -> AsyncThrowingStream<ResponsesGenerationEvent, Error> {
             await capture.record(parameters)
             let report = report
-            let events = AsyncThrowingStream<ModelRuntimeEvent, Error> { c in
+            var completion = ResponsesGenerationCompletion(
+                responseID: "resp_budget", status: .completed, functionCalls: [], tokenCount: 3, tokensPerSecond: 10,
+                unclosedReasoning: false, stopReason: "stop", promptTokensPerSecond: 100, inputTokenCount: 12)
+            completion.reasoningBudget = report
+            let done = completion
+            return AsyncThrowingStream { c in
                 c.yield(.inputTokenCount(12))
-                if let report { c.yield(.reasoningBudget(report)) }
-                c.yield(.tokens("answer"))
-                c.yield(.completionInfo(tokenCount: 3, tokensPerSecond: 10, unclosedReasoning: false,
-                    stopReason: "stop", promptTokensPerSecond: 100, mtp: nil))
+                c.yield(.outputTextDelta("answer"))
+                c.yield(.responseCompleted(done))
+                c.yield(.drained)
                 c.finish()
             }
-            return ResponsesGenerationStream.native(events, responseID: "resp_budget")
         }
     }
 
@@ -153,7 +155,7 @@ struct ReasoningBudgetRequestTests {
         try accumulator.consume(.outputTextDelta("answer"))
         try accumulator.consume(.responseCompleted(.init(responseID: "resp_remote", status: .completed,
             functionCalls: [], tokenCount: 3, tokensPerSecond: 10, unclosedReasoning: false,
-            stopReason: "stop", promptTokensPerSecond: nil, mtp: nil, inputTokenCount: 5)))
+            stopReason: "stop", promptTokensPerSecond: nil, inputTokenCount: 5)))
         let result = try accumulator.result()
         #expect(result.reasoningBudgetReport(requestedTokens: nil) == nil)
         #expect(result.reasoningBudgetReport(requestedTokens: 300)
@@ -164,24 +166,6 @@ struct ReasoningBudgetRequestTests {
         #expect(result.openResponsesResponse(responseID: "r", model: "m").generation_metrics == nil)
         #expect(result.openResponsesResponse(responseID: "r", model: "m", requestedReasoningBudget: 300)
             .generation_metrics?["reasoning_budget"] != nil)
-    }
-
-    // MARK: - vmlx arm check
-
-    private struct VocabTokenizer: MLXLMCommon.Tokenizer {
-        let vocab: [String: Int]
-        let tail: String
-        func encode(text: String, addSpecialTokens: Bool) -> [Int] { [] }
-        func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String { tail }
-        func convertTokenToId(_ token: String) -> Int? { vocab[token] ?? 0 }
-        func convertIdToToken(_ id: Int) -> String? { vocab.first { $0.value == id }?.key ?? "<unk>" }
-        var bosToken: String? { nil }
-        var eosToken: String? { nil }
-        var unknownToken: String? { "<unk>" }
-        func applyChatTemplate(
-            messages: [[String: any Sendable]], tools: [[String: any Sendable]]?,
-            additionalContext: [String: any Sendable]?
-        ) throws -> [Int] { [] }
     }
 
 }
@@ -212,7 +196,7 @@ struct ReasoningBudgetHTTPTests {
     private static func events(report: ReasoningBudgetReport?) -> [ResponsesGenerationEvent] {
         var completion = ResponsesGenerationCompletion(responseID: "resp_engine", status: .completed,
             functionCalls: [], tokenCount: 17, tokensPerSecond: 40, unclosedReasoning: false,
-            stopReason: "stop", promptTokensPerSecond: nil, mtp: nil, inputTokenCount: 113)
+            stopReason: "stop", promptTokensPerSecond: nil, inputTokenCount: 113)
         completion.reasoningBudget = report
         return [.inputTokenCount(113), .reasoningDelta("brief"), .outputTextDelta("answer"),
             .responseCompleted(completion)]

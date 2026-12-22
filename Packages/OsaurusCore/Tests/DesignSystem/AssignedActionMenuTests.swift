@@ -96,10 +96,9 @@ struct AssignedActionMenuTests {
     }
 
     /// The Review menu's items as `NSHostingMenu` builds them.
-    private static func reviewMenuItems(encrypted: Bool, overridden: Bool) -> [NSMenuItem] {
+    private static func reviewMenuItems(overridden: Bool) -> [NSMenuItem] {
         let content = PrivacyComposerMenuContent(
             policy: .ask, defaultPolicy: overridden ? .autoRedact : nil,
-            encryptedSummary: encrypted ? "Encrypted summary" : nil,
             redactionCount: 0, canForget: false,
             setPolicy: { _ in }, showRedactions: {}, forget: {}, openSettings: {})
         let menu = NSHostingMenu.fresh(AnyView(content.environment(\.theme, ThemeManager.shared.currentTheme)))
@@ -137,17 +136,15 @@ struct AssignedActionMenuTests {
         let forget = L("Forget Redactions in This Conversation")
         let settings = L("Privacy Filter Settings…")
         let useDefault = L("Use Default (\(ConversationPrivacyPolicy.autoRedact.menuTitle))")
-        let cases: [(encrypted: Bool, overridden: Bool, expected: [String])] = [
-            (false, false, policies + ["—", redactions, forget, "—", settings]),
-            (false, true, policies + [useDefault, "—", redactions, forget, "—", settings]),
-            (true, false, policies
-                + ["—", redactions, forget, "—", "#" + L("Encrypted Model"), "Encrypted summary", "—", settings]),
+        let cases: [(overridden: Bool, expected: [String])] = [
+            (false, policies + ["—", redactions, forget, "—", settings]),
+            (true, policies + [useDefault, "—", redactions, forget, "—", settings]),
         ]
         for testCase in cases {
-            let items = Self.reviewMenuItems(encrypted: testCase.encrypted, overridden: testCase.overridden)
+            let items = Self.reviewMenuItems(overridden: testCase.overridden)
             #expect(Self.renderedTokens(items) == testCase.expected,
-                    "encrypted=\(testCase.encrypted) overridden=\(testCase.overridden)")
-            let actions = items.filter { !$0.isSeparatorItem && !$0.isSectionHeader && $0.title != "Encrypted summary" }
+                    "overridden=\(testCase.overridden)")
+            let actions = items.filter { !$0.isSeparatorItem && !$0.isSectionHeader }
             #expect(actions.allSatisfy { $0.image != nil }, "every action row carries an icon")
         }
     }

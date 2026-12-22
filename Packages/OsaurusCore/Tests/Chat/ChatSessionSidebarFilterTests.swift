@@ -152,35 +152,6 @@ struct ChatSessionSidebarFilterTests {
         #expect(ChatSessionSidebar.pinnedSessions(sessions).map(\.title) == ["Pinned"])
     }
 
-    private static let teamAgent = "0xabc"
-
-    private func teamChat(_ title: String, workspace: String, pinned: Bool = false, archived: Bool = false)
-        -> ChatSessionData
-    {
-        ChatSessionData(
-            title: title, updatedAt: Date(), archived: archived, pinned: pinned,
-            workspace: WorkspaceSessionContext(workspaceId: workspace, agentAddress: Self.teamAgent))
-    }
-
-    private func servedChat(_ title: String, agentId: UUID, workspace: String, pinned: Bool = false)
-        -> ChatSessionData
-    {
-        ChatSessionData(
-            title: title, updatedAt: Date(), agentId: agentId, pinned: pinned,
-            workspace: WorkspaceSessionContext(
-                workspaceId: workspace, agentAddress: "0xmine", callerWallet: "0xteammate", callerName: "Sam"))
-    }
-
-    @Test("pinned workspace chats join the Pinned group")
-    func pinnedWorkspaceChatsArePinned() {
-        let sessions = [
-            teamChat("Team pin", workspace: "w1", pinned: true),
-            servedChat("Served pin", agentId: UUID(), workspace: "w1", pinned: true),
-            teamChat("Unpinned", workspace: "w1"),
-        ]
-
-        #expect(Set(ChatSessionSidebar.pinnedSessions(sessions).map(\.title)) == ["Team pin", "Served pin"])
-    }
 
     private struct Chat: Identifiable { let id = UUID() }
 

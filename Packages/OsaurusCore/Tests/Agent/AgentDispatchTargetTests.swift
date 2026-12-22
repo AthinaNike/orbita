@@ -2,7 +2,7 @@
 //  AgentDispatchTargetTests.swift
 //  osaurusTests
 //
-//  `AgentDispatchTarget` / `WorkspaceAgentRef`: the durable identity a
+//  `AgentDispatchTarget`: the durable identity a
 //  trigger stores for "who runs this", its legacy-UUID decode path, and the
 //  resolver that turns caller identifiers (uuid, address, name, key) into a
 //  target — including the `localOnly` scope the HTTP API relies on.
@@ -17,11 +17,6 @@ import Testing
 @MainActor
 struct AgentDispatchTargetTests {
 
-    private static let sharedAddress = "0xAAAA000000000000000000000000000000000001"
-    private static let otherSharedAddress = "0xBBBB000000000000000000000000000000000002"
-    private static let ref = WorkspaceAgentRef(workspaceId: "ws-1", agentAddress: sharedAddress)
-
-    // MARK: - WorkspaceAgentRef
 
     // MARK: - Codable
 
@@ -33,16 +28,9 @@ struct AgentDispatchTargetTests {
     }
 
     @Test func target_taggedFormRoundTrips() throws {
-        for target in [AgentDispatchTarget.local(UUID()), .workspace(Self.ref)] {
-            let data = try JSONEncoder().encode(target)
-            let decoded = try JSONDecoder().decode(AgentDispatchTarget.self, from: data)
-            #expect(decoded == target)
-        }
-        let json = try JSONSerialization.jsonObject(
-            with: JSONEncoder().encode(AgentDispatchTarget.workspace(Self.ref))
-        ) as? [String: Any]
-        #expect(json?["kind"] as? String == "workspace")
-        #expect((json?["workspace"] as? [String: Any])?["agent_address"] as? String == Self.ref.agentAddress)
+        let target = AgentDispatchTarget.local(UUID())
+        let decoded = try JSONDecoder().decode(AgentDispatchTarget.self, from: JSONEncoder().encode(target))
+        #expect(decoded == target)
     }
 
     @Test func watcher_decodesLegacyAgentIdAndRoundTripsWorkspaceTarget() throws {

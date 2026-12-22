@@ -70,7 +70,7 @@ struct CancelStampSurvivesTrimTests {
         // send before the run task appended its assistant turn (handshake
         // window, or a Stop that simply wins the race to the first append),
         // stop() itself must leave the record.
-        #expect(stopWindow.contains("wasAwaitingPreSendHandshake"))
+        #expect(stopWindow.contains("if preservesCancelledMarker, hadActiveSend,"))
         #expect(stopWindow.contains("cancelledTurn.terminalStopReason = \"cancelled\""))
         #expect(stopWindow.contains("turns.append(cancelledTurn)"))
     }

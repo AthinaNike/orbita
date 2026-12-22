@@ -15,7 +15,7 @@ import Testing
 
 @Suite
 struct ChannelAgentRosterTests {
-    private let slack = AgentChannelConnection.nativeSlackConnectionId
+    private let slack = "slack"
 
     private func binding(
         agent: UUID, room: String, mode: AgentChannelBindingOutboundMode, connection: String? = nil,

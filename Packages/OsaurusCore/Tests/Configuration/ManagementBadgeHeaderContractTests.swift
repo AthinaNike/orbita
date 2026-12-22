@@ -23,7 +23,6 @@ struct ManagementBadgeHeaderContractTests {
 
     /// Page whose root header shows each badged tab, and that header's title.
     static let headers: [ManagementTab: (file: String, title: String)] = [
-        .models: ("Views/Model/Catalog/LocalModelsCatalogPage.swift", "Local Models"),
         .providers: ("Views/Settings/RemoteProvidersView.swift", "Providers"),
         .tools: ("Views/Plugin/ToolsManagerView.swift", "Tools & MCP"),
         .skills: ("Views/Skill/SkillsView.swift", "Skills"),
@@ -34,7 +33,6 @@ struct ManagementBadgeHeaderContractTests {
         .tasks: ("Views/Task/TasksView.swift", "Tasks"),
         .knowledge: ("Views/Knowledge/KnowledgeView.swift", "Knowledge"),
         .memory: ("Views/Memory/MemoryView.swift", "Memory"),
-        .workspaces: ("Views/Workspaces/WorkspacesView.swift", "Workspaces"),
         .agentChannels: ("Views/Settings/AgentChannelConnectionCenterView.swift", "Channels"),
         .keys: ("Views/Credentials/KeysView.swift", "Vault"),
     ]

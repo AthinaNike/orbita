@@ -139,12 +139,4 @@ struct ModelPickerTabTests {
         #expect(tabs[0].models.map(\.id) == ["foundation"])
     }
 
-    // MARK: - Committed tab key resolution
-
-    // MARK: - Local source filter
-
-    private func externalModel(id: String, name: String, source: String) -> ModelPickerItem {
-        ModelPickerItem(id: id, displayName: name, source: .local, externalSource: source)
-    }
-
 }

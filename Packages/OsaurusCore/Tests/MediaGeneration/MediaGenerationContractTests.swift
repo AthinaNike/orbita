@@ -507,7 +507,7 @@ struct MediaGenerationContractTests {
 
     private static func videoRequest(duration: String) -> MediaVideoGenerationRequest {
         MediaVideoGenerationRequest(
-            target: MediaModelTarget(backend: .osaurusCloud, modelID: "video-model"),
+            target: MediaModelTarget(backend: .remoteProvider(UUID()), modelID: "video-model"),
             prompt: "Ocean waves",
             negativePrompt: nil,
             sourceImage: nil,

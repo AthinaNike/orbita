@@ -109,14 +109,6 @@ struct LessonCatalogTests {
         #expect(catalog.problems().isEmpty)
     }
 
-    @Test func theEncryptedLessonPointsAtTheLockAndLinksOut() throws {
-        let lesson = try #require(LessonCatalog.bundled.lesson("private-cloud-chats"))
-        #expect(lesson.steps.first?.completeWhen == .model(.encrypted))
-        #expect(lesson.steps.contains { $0.highlight == "lessons.encryptedChip" })
-        #expect(lesson.steps.contains { $0.go == .privacy && $0.highlight == "privacy.filter.encrypted" })
-        #expect(lesson.steps.contains { $0.learnMore?.url.host == "docs.near.ai" })
-    }
-
     @Test func aDirectoryOverridesTheBundle() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lessons-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

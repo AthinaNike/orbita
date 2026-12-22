@@ -255,14 +255,14 @@ struct WorkflowFailureTests {
             output: .object([:]))
     }
 
-    static func run(_ def: WorkflowDefinition, seen: ParentLog) async -> WorkflowRun {
+    static func run(_ def: WorkflowDefinition, seen: InputLog) async -> WorkflowRun {
         let template = WF.template(def)
         return await WorkflowRunner(
             request: WorkflowRunner.Request(
                 workflowID: UUID(), workflowName: template.name, template: template,
                 caller: WorkflowCaller(kind: .user), input: .object([:]), workspace: WF.tempDir()),
             executor: ClosureExecutor { ctx, _ in
-                await seen.record(ctx.node.id, parent: ctx.residentParentModel, input: ctx.input)
+                await seen.record(ctx.node.id, input: ctx.input)
                 switch ctx.node.id {
                 case "write": return WorkflowNodeOutcome(output: .object(["text": .string("hi")]), model: "qwen3.8-27b")
                 case "img": throw SubagentError.unavailable("Another model is loaded for an API request.")
@@ -272,18 +272,16 @@ struct WorkflowFailureTests {
         ).execute()
     }
 
-    actor ParentLog {
-        var parents: [String: String?] = [:]
+    actor InputLog {
         var inputs: [String: JSONValue] = [:]
-        func record(_ id: String, parent: String?, input: JSONValue) {
-            parents[id] = parent
+        func record(_ id: String, input: JSONValue) {
             inputs[id] = input
         }
     }
 
     @Test
-    func runner_recordsTheFailureOnTheStepAndTheRun_andHandsOnTheModel() async {
-        let seen = ParentLog()
+    func runner_recordsTheFailureOnTheStepAndTheRun() async {
+        let seen = InputLog()
         let run = await Self.run(Self.chain(onError: .fail), seen: seen)
         #expect(run.status == .failed)
         #expect(run.error?.reason == "Another model is loaded for an API request.")
@@ -291,19 +289,15 @@ struct WorkflowFailureTests {
         #expect(run.node("img")?.failure?.kind == "unavailable")
         #expect(run.node("img")?.error == "Another model is loaded for an API request.")
         #expect(run.primaryFailure?.errorType == "SubagentError.unavailable")
-        #expect(await seen.parents["write"] == .some(nil))
-        #expect(await seen.parents["img"] == .some("qwen3.8-27b"))
     }
 
     @Test
     func runner_onErrorContinue_bindsWhereTheFixBelongs() async {
-        let seen = ParentLog()
+        let seen = InputLog()
         let run = await Self.run(Self.chain(onError: .continue), seen: seen)
         #expect(run.status == .completed, "\(run.error?.reason ?? "")")
         #expect(run.node("img")?.failure?.fixIn == .settings)
         #expect(await seen.inputs["after"]?.value(atPath: "fix") == .string("settings"))
     }
-
-    // MARK: - Who owns the model loads
 
 }

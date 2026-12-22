@@ -319,31 +319,4 @@ struct HTTPHandlerEndpointTests {
         return try await URLSession.shared.data(for: request)
     }
 
-    private func makeTempDirectory() throws -> URL {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(
-            "osaurus-runtime-settings-endpoint-\(UUID().uuidString)",
-            isDirectory: true
-        )
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
-    }
-
-    @MainActor
-    private func withOverriddenRuntimeSettingsDirectory(
-        _ dir: URL,
-        _ body: @MainActor @Sendable () async throws -> Void
-    ) async throws {
-        try await ServerConfigStoreTestLock.shared.run {
-            let previous = ServerRuntimeSettingsStore.overrideDirectory
-            ServerRuntimeSettingsStore.overrideDirectory = dir
-            ServerRuntimeSettingsStore.invalidateSnapshot()
-            defer {
-                ServerRuntimeSettingsStore.overrideDirectory = previous
-                ServerRuntimeSettingsStore.invalidateSnapshot()
-                try? FileManager.default.removeItem(at: dir)
-            }
-            try await body()
-
-        }
-    }
 }

@@ -18,7 +18,6 @@
 
 import Foundation
 import Testing
-import VMLXTokenizers
 
 @testable import OsaurusCore
 

@@ -353,21 +353,6 @@ private actor RegistryToolProbe {
     }
 }
 
-private actor ResidencyRestoreProbe {
-    private(set) var childStarted = false
-    private(set) var restoredModels: [String] = []
-    private(set) var restoreTaskWasCancelled: Bool?
-
-    func markChildStarted() {
-        childStarted = true
-    }
-
-    func recordRestore(lease: ChatResidencyLease, taskWasCancelled: Bool) {
-        restoredModels = lease.unloadedModelNames
-        restoreTaskWasCancelled = taskWasCancelled
-    }
-}
-
 private struct UnsupportedRegistryTool: OsaurusTool {
     let name = "test_spawned_unsupported_operation_\(UUID().uuidString.prefix(12))"
     let description = "Cancellation ownership rejection fixture."

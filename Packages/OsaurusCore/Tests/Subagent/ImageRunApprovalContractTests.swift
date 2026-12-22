@@ -9,13 +9,11 @@ private final class ImageRunApprovalProbe {
     var commits = 0
     var ids: [UUID] = []
     var resolution: ToolPermissionPromptService.PromptResolution = .allowForRun
-    var offers: [Bool] = []
     var presenter: ToolPermissionPromptService.TestPresenter {
         { [self] id, _, _ in
             Task { @MainActor in
                 count += 1
                 ids.append(id)
-                offers.append(ToolPermissionPromptService.remotePrompts.first { $0.id == id }?.offersRunLease == true)
                 ToolPermissionPromptService.resolveForTesting(id: id, outcome: resolution)
             }
         }

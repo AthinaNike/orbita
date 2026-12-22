@@ -435,27 +435,10 @@ struct RemoteChatRequestEncodingTests {
     @Test func requestsStreamUsageOptions_truthTable() {
         #expect(RemoteProviderService.requestsStreamUsageOptions(providerType: .openaiLegacy))
         #expect(RemoteProviderService.requestsStreamUsageOptions(providerType: .azureOpenAI))
-        #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .osaurus))
-        #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .osaurusRouter))
         #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .anthropic))
         #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .gemini))
         #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .openResponses))
         #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .openAICodex))
-    }
-
-    @Test func routerImplicitMaxTokens_forwardsChatDefaultToAvoidUpstream1024Cap() {
-        let params = GenerationParameters(
-            temperature: nil,
-            maxTokens: 16_384,
-            maxTokensExplicit: false
-        )
-
-        #expect(
-            RemoteProviderService.remoteChatMaxTokens(
-                providerType: .osaurusRouter,
-                parameters: params
-            ) == 16_384
-        )
     }
 
     @Test func nonRouterImplicitMaxTokens_preservesProviderDefault() {
@@ -2804,7 +2787,7 @@ struct RemoteChatRequestEncodingTests {
     }
 
     @Test func echoesReasoningContent_falseForNonOpenAICompatProviders() throws {
-        for providerType: RemoteProviderType in [.anthropic, .openResponses, .openAICodex, .gemini, .osaurus] {
+        for providerType: RemoteProviderType in [.anthropic, .openResponses, .openAICodex, .gemini] {
             #expect(
                 RemoteProviderService.echoesReasoningContent(
                     providerType: providerType,
@@ -2884,24 +2867,6 @@ struct RemoteChatRequestEncodingTests {
         #expect(!body.contains("internal trace"))
     }
 
-    @Test func wireBody_routerExplicitlyRejectsClampToBalance() throws {
-        let routerBody = try Self.encodedWireBody(
-            providerType: .osaurusRouter,
-            host: "router.osaurus.ai",
-            model: "venice/minimax-m3",
-            assistantReasoning: "hidden trace"
-        )
-        let openAICompatBody = try Self.encodedWireBody(
-            providerType: .openaiLegacy,
-            host: "api.openai.com",
-            model: "gpt-5",
-            assistantReasoning: "hidden trace"
-        )
-
-        #expect(routerBody.contains("\"clamp_to_balance\":false"))
-        #expect(!openAICompatBody.contains("\"clamp_to_balance\""))
-    }
-
     // MARK: - prompt_cache_key (session-scoped OpenAI prompt-cache routing)
 
     @Test func supportsPromptCacheKey_allowlistsKeyedCacheTargets() throws {
@@ -2921,20 +2886,6 @@ struct RemoteChatRequestEncodingTests {
             RemoteProviderService.supportsPromptCacheKey(
                 providerType: .openResponses,
                 host: "api.openai.com"
-            )
-        )
-        // Osaurus Router validates and forwards the key upstream (OpenAI,
-        // xAI) so cached turns bill at the discounted rate — any host.
-        #expect(
-            RemoteProviderService.supportsPromptCacheKey(
-                providerType: .osaurusRouter,
-                host: "router.osaurus.ai"
-            )
-        )
-        #expect(
-            RemoteProviderService.supportsPromptCacheKey(
-                providerType: .osaurusRouter,
-                host: "staging-router.example.com"
             )
         )
         // Azure OpenAI Foundry shares OpenAI's request schema.
@@ -2978,12 +2929,6 @@ struct RemoteChatRequestEncodingTests {
             !RemoteProviderService.supportsPromptCacheKey(
                 providerType: .gemini,
                 host: "generativelanguage.googleapis.com"
-            )
-        )
-        #expect(
-            !RemoteProviderService.supportsPromptCacheKey(
-                providerType: .osaurus,
-                host: "127.0.0.1"
             )
         )
         #expect(
@@ -3079,146 +3024,6 @@ struct RemoteChatRequestEncodingTests {
         #expect(payload["prompt_cache_key"] as? String == "osaurus-session-ABC")
     }
 
-    /// Surfaces that don't derive a key (subagent runner, plugin
-    /// completions) still get a synthesized per-request `auto-` key on the
-    /// Router path, so `connectWithRetry` re-POSTs can be deduped
-    /// server-side instead of double-billing. Non-router upstreams must
-    /// keep omitting the field (some 422 on unknown keys).
-    @Test func buildChatRequest_synthesizesRouterIdempotencyKeyWhenNil() async throws {
-        func service(host: String, providerType: RemoteProviderType) -> RemoteProviderService {
-            RemoteProviderService(
-                provider: RemoteProvider(
-                    name: "p",
-                    host: host,
-                    providerProtocol: .https,
-                    port: nil,
-                    basePath: "/v1",
-                    authType: .none,
-                    providerType: providerType
-                ),
-                models: ["osaurus/minimax-m3"],
-                resolvedHeaders: [:]
-            )
-        }
-        let params = GenerationParameters(temperature: 0.7, maxTokens: 256)
-
-        let routerReq = await service(host: "router.osaurus.ai", providerType: .osaurusRouter)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: params,
-                model: "osaurus/minimax-m3",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        let synthesized = try #require(routerReq.idempotencyKey)
-        #expect(synthesized.hasPrefix("auto-"))
-        #expect(synthesized.count > "auto-".count)
-
-        // A surface-supplied key is passed through untouched.
-        let suppliedReq = await service(host: "router.osaurus.ai", providerType: .osaurusRouter)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: GenerationParameters(
-                    temperature: 0.7,
-                    maxTokens: 256,
-                    idempotencyKey: "run-abc:2:deadbeef"
-                ),
-                model: "osaurus/minimax-m3",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(suppliedReq.idempotencyKey == "run-abc:2:deadbeef")
-
-        // Non-router: still no key, even with none supplied.
-        let compatReq = await service(host: "api.x.ai", providerType: .openaiLegacy)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: params,
-                model: "grok-4",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(compatReq.idempotencyKey == nil)
-    }
-
-    @Test func wireBody_routerMatchesVeniceToolRequest_exceptRouterOnlyFields() throws {
-        let priorCall = ToolCall(
-            id: "call_write_1",
-            type: "function",
-            function: ToolCallFunction(
-                name: "sandbox_write_file",
-                arguments: #"{"path":"tetris.html","content":"<html></html>"}"#
-            )
-        )
-        let messages = [
-            ChatMessage(role: "user", content: "build me a game of tetris"),
-            ChatMessage(
-                role: "assistant",
-                content: nil,
-                tool_calls: [priorCall],
-                tool_call_id: nil
-            ),
-            ChatMessage(
-                role: "tool",
-                content: #"{"ok":true,"path":"tetris.html"}"#,
-                tool_calls: nil,
-                tool_call_id: "call_write_1"
-            ),
-        ]
-
-        let veniceBody = try Self.encodedWireBody(
-            providerType: .openaiLegacy,
-            host: "api.venice.ai",
-            model: "minimax-m3",
-            assistantReasoning: "hidden trace",
-            tools: [Self.topLevelAnyOfTool],
-            messages: messages,
-            toolChoice: .auto
-        )
-        let routerBody = try Self.encodedWireBody(
-            providerType: .osaurusRouter,
-            host: "router.osaurus.ai",
-            model: "venice/minimax-m3",
-            assistantReasoning: "hidden trace",
-            tools: [Self.topLevelAnyOfTool],
-            messages: messages,
-            toolChoice: .auto,
-            idempotencyKey: "run-abc:1"
-        )
-
-        let venice = try Self.decodeAsDictionary(Data(veniceBody.utf8))
-        let router = try Self.decodeAsDictionary(Data(routerBody.utf8))
-
-        #expect(venice["tool_choice"] as? String == "auto")
-        #expect(router["tool_choice"] as? String == "auto")
-        #expect(venice["clamp_to_balance"] == nil)
-        #expect(router["clamp_to_balance"] as? Bool == false)
-        #expect(venice["idempotency_key"] == nil)
-        #expect(router["idempotency_key"] as? String == "run-abc:1")
-
-        let veniceMessages = try #require(venice["messages"] as? [[String: Any]])
-        let routerMessages = try #require(router["messages"] as? [[String: Any]])
-        #expect(veniceMessages[1]["content"] == nil)
-        #expect(routerMessages[1]["content"] as? String == "")
-        #expect(veniceMessages[1]["tool_calls"] != nil)
-        #expect(routerMessages[1]["tool_calls"] != nil)
-
-        let veniceTools = try #require(venice["tools"] as? [[String: Any]])
-        let routerTools = try #require(router["tools"] as? [[String: Any]])
-        let veniceFunction = try #require(veniceTools.first?["function"] as? [String: Any])
-        let routerFunction = try #require(routerTools.first?["function"] as? [String: Any])
-        #expect(veniceFunction["name"] as? String == "share_artifact")
-        #expect(routerFunction["name"] as? String == "share_artifact")
-
-        let veniceParams = try #require(veniceFunction["parameters"] as? [String: Any])
-        let routerParams = try #require(routerFunction["parameters"] as? [String: Any])
-        #expect(veniceParams["anyOf"] != nil)
-        #expect(routerParams["anyOf"] == nil)
-    }
-
     /// Mirrors the strip-or-echo branch in `buildURLRequest`, then encodes
     /// with the canonical encoder. Returns the wire body as a string.
     private static func encodedWireBody(
@@ -3280,17 +3085,12 @@ struct RemoteChatRequestEncodingTests {
         ) {
             outbound.messages = RemoteProviderService.strippingReasoningContent(from: outbound.messages)
         }
-        if providerType == .osaurusRouter {
-            outbound.messages = RemoteProviderService.routerWireCompatibleMessages(outbound.messages)
-            outbound.clamp_to_balance = false
-        } else {
-            // Mirror buildURLRequest: plain OpenAI-compat upstreams run the
-            // dedupe + pairing backstop so a trimmed half-pair can't 400.
-            outbound.messages = RemoteProviderService.enforcingToolUseResultPairing(
-                RemoteProviderService.mergingDuplicateToolResults(outbound.messages),
-                provider: String(describing: providerType)
-            )
-        }
+        // Mirror buildURLRequest: plain OpenAI-compat upstreams run the
+        // dedupe + pairing backstop so a trimmed half-pair can't 400.
+        outbound.messages = RemoteProviderService.enforcingToolUseResultPairing(
+            RemoteProviderService.mergingDuplicateToolResults(outbound.messages),
+            provider: String(describing: providerType)
+        )
         let data = try JSONEncoder.osaurusCanonical().encode(outbound)
         return String(decoding: data, as: UTF8.self)
     }
@@ -3878,26 +3678,6 @@ struct RemoteChatRequestEncodingTests {
         #expect(mode["anyOf"] != nil, "nested anyOf must survive")
     }
 
-    @Test func routerWireBody_stripsTopLevelToolCombinatorsOnly() throws {
-        let body = try Self.encodedWireBody(
-            providerType: .osaurusRouter,
-            host: "router.osaurus.ai",
-            model: "claude-opus-4-8",
-            assistantReasoning: "hidden trace",
-            tools: [Self.topLevelAnyOfTool]
-        )
-        let payload = try Self.decodeAsDictionary(Data(body.utf8))
-        let tools = try #require(payload["tools"] as? [[String: Any]])
-        let function = try #require(tools.first?["function"] as? [String: Any])
-        let params = try #require(function["parameters"] as? [String: Any])
-
-        #expect(params["anyOf"] == nil, "router wire schema must drop top-level anyOf")
-        #expect(params["type"] as? String == "object")
-        let properties = try #require(params["properties"] as? [String: Any])
-        let mode = try #require(properties["mode"] as? [String: Any])
-        #expect(mode["anyOf"] != nil, "nested anyOf must survive for provider-side guidance")
-    }
-
     @Test func nonStrictOpenAICompatWireBody_keepsTopLevelToolCombinators() throws {
         let body = try Self.encodedWireBody(
             providerType: .openaiLegacy,
@@ -3930,12 +3710,6 @@ struct RemoteChatRequestEncodingTests {
             RemoteProviderService.enforcesTopLevelParameterSchemaRestrictions(
                 providerType: .azureOpenAI,
                 host: "myorg.example.azure.com"
-            )
-        )
-        #expect(
-            RemoteProviderService.enforcesTopLevelParameterSchemaRestrictions(
-                providerType: .osaurusRouter,
-                host: "router.osaurus.ai"
             )
         )
         #expect(

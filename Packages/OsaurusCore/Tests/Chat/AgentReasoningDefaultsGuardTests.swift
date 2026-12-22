@@ -53,7 +53,6 @@ struct AgentReasoningDefaultsGuardTests {
                 await capture.fetchedRemoteServices()
                 return remote
             },
-            reasoningCapabilityProvider: { _ in .none },
             agentModelOptionsProvider: { _ in [:] },
             agentReasoningChoicesProvider: { model, _ in
                 await capture.resolved(model)

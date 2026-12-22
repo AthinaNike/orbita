@@ -16,32 +16,29 @@ import Testing
 struct SpawnTargetAvailabilityTests {
     private let researcherID = UUID(uuidString: "11111111-1111-4111-8111-111111111111")!
 
-    private func localModel(_ id: String) -> MLXModel {
-        MLXModel(
-            id: id,
-            name: id.split(separator: "/").last.map(String.init) ?? id,
-            description: "availability fixture",
-            downloadURL: "https://example.invalid/\(id)"
-        )
+    private static let ollama = UUID(uuidString: "0A0A0A0A-0000-4000-8000-000000000001")!
+
+    /// A model the connected local provider lists; `id` is its picker id.
+    private static func target(_ id: String) -> RemoteProviderManager.ConnectedSpawnModelTarget {
+        let bare = String(id.split(separator: "/", maxSplits: 1).last ?? "")
+        return .init(
+            id: SpawnRemoteModelIdentity.make(providerId: ollama, modelId: bare) ?? id, providerId: ollama,
+            providerName: "Local", modelId: bare, pickerModelId: id)
     }
 
     private func resolve(
         agents: [UUID] = [],
         sources: [SpawnDescriptors.AgentSource] = [],
-        locals: [MLXModel] = [],
-        localAuthoritative: Bool,
+        connected: [String] = [],
         pickerItems: [ModelPickerItem] = [],
-        remoteTargets: [RemoteProviderManager.ConnectedSpawnModelTarget] = [],
         remoteProviderNames: [UUID: String] = [:],
         launcherOverride: String? = nil
     ) -> SpawnTargetAvailabilitySnapshot {
         SpawnDescriptors.resolve(
             agentIDs: agents,
             agentSources: sources,
-            localModels: locals,
-            localCatalogIsAuthoritative: localAuthoritative,
             pickerItems: pickerItems,
-            connectedRemoteTargets: .init(targets: remoteTargets),
+            connectedRemoteTargets: .init(targets: connected.map(Self.target)),
             remoteProviderNames: remoteProviderNames,
             foundationAvailable: false,
             launcherModelOverride: launcherOverride
@@ -59,8 +56,7 @@ struct SpawnTargetAvailabilityTests {
 
         let missingOwnModel = resolve(
             agents: [researcherID],
-            sources: [source],
-            localAuthoritative: true
+            sources: [source]
         )
         #expect(missingOwnModel.agentTargets.first?.state == .missing)
         #expect(missingOwnModel.agents.isEmpty)
@@ -69,8 +65,7 @@ struct SpawnTargetAvailabilityTests {
         let runnableOverride = resolve(
             agents: [researcherID],
             sources: [source],
-            locals: [localModel(overrideId)],
-            localAuthoritative: true,
+            connected: [overrideId],
             launcherOverride: overrideId
         )
         #expect(runnableOverride.agentTargets.first?.state == .runnable)
@@ -80,7 +75,6 @@ struct SpawnTargetAvailabilityTests {
         let missingOverride = resolve(
             agents: [researcherID],
             sources: [source],
-            localAuthoritative: true,
             launcherOverride: "local/removed-override"
         )
         #expect(missingOverride.agentTargets.first?.state == .missing)
@@ -107,8 +101,7 @@ struct SpawnTargetAvailabilityTests {
                     modelId: ownModel
                 )
             ],
-            locals: [localModel(ownModel)],
-            localAuthoritative: true,
+            connected: [ownModel],
             remoteProviderNames: [providerId: "Disconnected Cloud"],
             launcherOverride: disconnectedOverride
         )
@@ -195,8 +188,7 @@ struct SpawnTargetAvailabilityTests {
             let snapshot = resolve(
                 agents: [builtIn.id, harnessed.id],
                 sources: sources,
-                locals: [localModel(modelId)],
-                localAuthoritative: true
+                connected: [modelId]
             )
             #expect(snapshot.agentTargets.first { $0.descriptor.id == builtIn.id }?.state == .runnable)
             #expect(snapshot.agentTargets.first { $0.descriptor.id == harnessed.id }?.state == .harness)
@@ -229,8 +221,7 @@ struct SpawnTargetAvailabilityTests {
     func missingAgentIsRetainedForRepair() {
         let deletedID = UUID(uuidString: "44444444-4444-4444-8444-444444444444")!
         let snapshot = resolve(
-            agents: [deletedID],
-            localAuthoritative: true
+            agents: [deletedID]
         )
         #expect(snapshot.agentTargets.first?.descriptor.id == deletedID)
         #expect(snapshot.agentTargets.first?.descriptor.name == deletedID.uuidString)
@@ -257,11 +248,10 @@ struct SpawnTargetAvailabilityTests {
         let snapshot = resolve(
             agents: [lowerID, upperID],
             sources: [upper, lower],
-            locals: [
-                localModel("local/helper-read"),
-                localModel("local/helper-write"),
-            ],
-            localAuthoritative: true
+            connected: [
+                "local/helper-read",
+                "local/helper-write",
+            ]
         )
 
         #expect(snapshot.runnableAgentIDs == [lowerID, upperID])

@@ -58,7 +58,7 @@ struct RemoteReasoningPolicyTests {
     }
 
     @Test func resolve_nonOpenAICompatProviders_alwaysStrip() {
-        for providerType: RemoteProviderType in [.anthropic, .openResponses, .openAICodex, .gemini, .osaurus] {
+        for providerType: RemoteProviderType in [.anthropic, .openResponses, .openAICodex, .gemini] {
             let policy = RemoteReasoningPolicy.resolve(
                 providerType: providerType,
                 host: "api.deepseek.com",
@@ -257,7 +257,7 @@ struct RemoteReasoningPolicyTests {
     }
 
     @Test func sanitizedToolChoice_nonOpenAICompatProviders_passThrough() {
-        for providerType: RemoteProviderType in [.anthropic, .openResponses, .openAICodex, .gemini, .osaurus, .osaurusRouter] {
+        for providerType: RemoteProviderType in [.anthropic, .openResponses, .openAICodex, .gemini] {
             let policy = RemoteReasoningPolicy.resolve(
                 providerType: providerType,
                 host: "api.deepseek.com",

@@ -100,18 +100,11 @@ struct ManagementTabTests {
 
     @Test func groupedCategories() {
         #expect(ManagementSection.general.tabs == [.settings, .chat, .keys, .identity, .privacy])
-        #expect(ManagementSection.sharing.tabs == [.workspaces, .access, .connect])
-        #expect(ManagementSection.sharing.title == "Sharing")
-        #expect(ManagementSection.models.tabs == [.models, .providers, .modelDefaults])
-        #expect(ManagementTab.identity.children == [.credits])
-        #expect(ManagementTab.workspaces.parent == nil)
-        #expect(ManagementTab.workspaces.section == .sharing)
+        #expect(ManagementSection.models.tabs == [.providers, .modelDefaults])
         #expect(ManagementTab.privacy.children == [.permissions])
         #expect(ManagementSection.capabilities.tabs.prefix(2) == [.browser, .computerUse])
         #expect(ManagementTab.browser.parent == nil)
         #expect(ManagementTab.computerUse.children.isEmpty)
-        #expect(ManagementTab.connect.section == .sharing)
-        #expect(ManagementTab.connect.label == "Mobile")
         #expect(ManagementTab.chat.children == [.commands])
         #expect(ManagementSection.context.tabs == [.memory, .projects, .knowledge, .skills])
         #expect(ManagementTab.projects.parent == nil)
@@ -121,7 +114,6 @@ struct ManagementTabTests {
     // MARK: - Legacy raw-value resolution
 
     @Test func resolvedMapsLegacyRawValues() {
-        #expect(ManagementTab.resolved(from: "dashboard") == .credits)
         #expect(ManagementTab.resolved(from: "channels") == .agentChannels)
         #expect(ManagementTab.resolved(from: "integrations") == .agentChannels)
         #expect(ManagementTab.resolved(from: "agent-channels") == .agentChannels)
@@ -132,17 +124,12 @@ struct ManagementTabTests {
         // The old Themes tab is General → Themes.
         #expect(ManagementTab.resolved(from: "themes") == .settings)
         #expect(ManagementTab.legacySubTab(from: "themes") == GeneralSubPage.themes.rawValue)
-        #expect(ManagementTab.resolved(from: "teams") == .workspaces)
         #expect(ManagementTab.resolved(from: "schedules") == .automations)
         #expect(ManagementTab.resolved(from: "watchers") == .automations)
         #expect(ManagementTab.resolved(from: "events") == .automations)
         #expect(ManagementTab.resolved(from: "model-defaults") == .modelDefaults)
-        // Sync merged into Devices and Mobile is its child page (kept for one
-        // release); Server's Relays moved to Access.
-        #expect(ManagementTab.resolved(from: "sync") == .connect)
-        #expect(ManagementTab.resolved(from: "connect") == .connect)
-        #expect(ManagementTab.resolved(from: "mobile") == .connect)
-        #expect(ManagementTab.resolved(from: "relays") == .access)
+        // Local models come from Ollama or LM Studio, added in Providers.
+        #expect(ManagementTab.resolved(from: "models") == .providers)
     }
 
     @Test func resolvedRoundTripsCurrentRawValues() {
@@ -157,8 +144,6 @@ struct ManagementTabTests {
         #expect(ManagementTab.settings.label == "General")
         #expect(ManagementTab.chat.rawValue == "chat")
         #expect(ManagementTab.chat.label == "Chat")
-        #expect(ManagementTab.models.rawValue == "models")
-        #expect(ManagementTab.models.label == "Local Models")
         #expect(ManagementTab.identity.label == "ORBITA ID")
         #expect(ManagementTab.privacy.label == "Privacy & Security")
         #expect(ManagementTab.keys.rawValue == "keys")

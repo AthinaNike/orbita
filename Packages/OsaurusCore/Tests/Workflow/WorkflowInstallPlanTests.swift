@@ -35,73 +35,6 @@ struct WorkflowInstallPlanTests {
             template: t, bindings: bindings, report: SetupReport(subjectId: t.id, items: items), inputs: inputs)
     }
 
-    private func chat(_ repo: String, size: Int64? = nil) -> WorkflowInstallPlan.Inputs {
-        var inputs = WorkflowInstallPlan.Inputs()
-        inputs.chatSource = { _ in .init(repoId: repo, sizeBytes: size) }
-        return inputs
-    }
-
-    private let qwen = MediaModelSource(
-        id: "Qwen-Image-2.1-mflux-4bit", repoId: "OsaurusAI/Qwen-Image-2.1-mflux-4bit", displayName: "Qwen Image",
-        family: "qwen-image-2.1", sizeBytes: 12_000_000_000)
-
-    // MARK: - Chat models
-
-    @Test
-    func requiredChatModelIsInstalledAndCoversItsSlot() {
-        let t = template { $0.models = [ModelRequirement(slot: "write", preferred: "mlx-community/Qwen3-8B-4bit", strictness: .always)] }
-        let missing = item(.model, "write")
-        let p = plan(t, [missing], inputs: chat("mlx-community/Qwen3-8B-4bit", size: 4_000))
-
-        #expect(p.items.map(\.work) == [.chatModel(repoId: "mlx-community/Qwen3-8B-4bit")])
-        #expect(p.items.first?.covers == [missing.id])
-        #expect(p.items.first?.title == "Text model")
-        #expect(p.questions.isEmpty)
-        #expect(p.totalBytes == 4_000)
-    }
-
-    @Test
-    func suggestedModelWithADefaultIsOfferedNotInstalled() {
-        let t = template { $0.models = [ModelRequirement(slot: "write", preferred: "mlx-community/Qwen3-8B-4bit")] }
-        let p = plan(t, [], inputs: chat("mlx-community/Qwen3-8B-4bit"))
-
-        #expect(p.items.isEmpty)
-        #expect(p.optional.map(\.id) == ["chat:mlx-community/qwen3-8b-4bit"])
-        #expect(p.needsNothing)
-
-        let chosen = p.including("chat:mlx-community/qwen3-8b-4bit")
-        #expect(chosen.optional.isEmpty)
-        #expect(chosen.items.map(\.id) == ["chat:mlx-community/qwen3-8b-4bit"])
-    }
-
-    @Test
-    func aSlotThePersonBoundKeepsItsChoice() {
-        let t = template { $0.models = [ModelRequirement(slot: "write", preferred: "mlx-community/Qwen3-8B-4bit", strictness: .always)] }
-        var bindings = InstallBindings()
-        bindings.models["write"] = "openai/gpt-5"
-        let mismatch = item(.model, "write")
-        let p = plan(t, [mismatch], bindings: bindings, inputs: chat("mlx-community/Qwen3-8B-4bit"))
-
-        #expect(p.items.isEmpty)
-        #expect(p.questions == [mismatch])
-        #expect(p.questionSteps() == [.models])
-    }
-
-    @Test
-    func twoSlotsOnOneRepoAreOneDownload() {
-        let t = template {
-            $0.models = [
-                ModelRequirement(slot: "a", preferred: "org/m", strictness: .always),
-                ModelRequirement(slot: "b", preferred: "org/m", strictness: .always),
-            ]
-        }
-        let p = plan(t, [item(.model, "a"), item(.model, "b")], inputs: chat("org/m"))
-        #expect(p.items.count == 1)
-        #expect(p.items.first?.covers == ["model:a", "model:b"])
-    }
-
-    // MARK: - Media models
-
     // MARK: - Sandbox and packages
 
     @Test
@@ -148,13 +81,8 @@ struct WorkflowInstallPlanTests {
         let pip = WorkflowDependency(manager: .pip, packages: ["yt-dlp"])
         let items = [
             WorkflowInstallPlan.Item(
-                id: "media:q", work: .mediaModel(qwen), title: "Image model", detail: qwen.repoId, activity: "",
-                sizeBytes: qwen.sizeBytes, covers: ["mediaModel:x"]),
-            WorkflowInstallPlan.Item(
-                id: "packages", work: .packages([pip]), title: "Tools", detail: "pip: yt-dlp", activity: "", sizeBytes: nil,
-                covers: []),
-            WorkflowInstallPlan.Item(id: "sandbox", work: .sandbox, title: "Sandbox", detail: "", activity: "", sizeBytes: nil,
-                covers: []),
+                id: "packages", work: .packages([pip]), title: "Tools", detail: "pip: yt-dlp", activity: "", covers: []),
+            WorkflowInstallPlan.Item(id: "sandbox", work: .sandbox, title: "Sandbox", detail: "", activity: "", covers: []),
         ]
         let data = try JSONEncoder().encode(items)
         #expect(try JSONDecoder().decode([WorkflowInstallPlan.Item].self, from: data) == items)

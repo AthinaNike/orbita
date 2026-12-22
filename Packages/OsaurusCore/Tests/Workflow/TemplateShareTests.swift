@@ -89,7 +89,7 @@ struct TemplateShareTests {
         #expect(TemplateSigner.status(of: signed, knownAgent: { _ in nil }) == .signed(address: alice, knownAgentID: nil))
         #expect(
             TemplateSigner.status(of: signed, knownAgent: { _ in nil }).label
-                == "Signed by \(SharedAgentIdentity.shortAddress(alice))")
+                == "Signed by \(ParticipantFormatter.shortAddress(alice))")
         // A signed template is the signer's content: the sanitizer leaves it alone.
         #expect(TemplateExportSanitizer.sanitized(signed) == signed)
 

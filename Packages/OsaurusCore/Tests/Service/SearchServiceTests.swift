@@ -158,26 +158,4 @@ struct SearchServiceTests {
 
     // MARK: - Helpers
 
-    private func createTestModels() -> [MLXModel] {
-        [
-            MLXModel(
-                id: "mlx-community/Llama-3-8B",
-                name: "Llama-3-8B",
-                description: "Meta's Llama 3 language model with 8 billion parameters",
-                downloadURL: "https://huggingface.co/mlx-community/Llama-3-8B"
-            ),
-            MLXModel(
-                id: "mlx-community/Llama-3-70B",
-                name: "Llama-3-70B",
-                description: "Meta's Llama 3 language model with 70 billion parameters",
-                downloadURL: "https://huggingface.co/mlx-community/Llama-3-70B"
-            ),
-            MLXModel(
-                id: "mlx-community/Mistral-7B",
-                name: "Mistral-7B",
-                description: "Mistral AI's 7B parameter language model",
-                downloadURL: "https://huggingface.co/mlx-community/Mistral-7B"
-            ),
-        ]
-    }
 }

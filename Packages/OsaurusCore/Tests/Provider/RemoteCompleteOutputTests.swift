@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Complete remote summaries preserve provider termination")
 struct RemoteCompleteOutputTests {
-    @Test(arguments: [RemoteProviderType.openaiLegacy, .osaurusRouter, .openAICodex, .gemini])
+    @Test(arguments: [RemoteProviderType.openaiLegacy, .openAICodex, .gemini])
     func truncatedStreamWithoutUsageCannotBecomeSummary(provider: RemoteProviderType) async throws {
         let (stream, continuation) = AsyncThrowingStream<String, Error>.makeStream()
         var state = RemoteProviderService.StreamingState(stopSequences: [], trackContent: false)

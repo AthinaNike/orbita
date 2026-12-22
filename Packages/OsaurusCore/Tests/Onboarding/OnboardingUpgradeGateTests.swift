@@ -5,7 +5,6 @@
 //  An in-place update keeps the UserDefaults domain, so someone who
 //  finished onboarding on 0.25.x must not see it again, and must not be
 //  treated as a fresh install (which seeds starter teammates and workflows).
-//  Instead the window opens once on the Classic upgrade screen.
 //
 
 import Foundation
@@ -16,13 +15,12 @@ import Testing
 @Suite("Onboarding gate across updates")
 struct OnboardingUpgradeGateTests {
     private func defaults(
-        completed: Bool?, version: Int?, seeded: Bool = false, choice: String? = nil
+        completed: Bool?, version: Int?, seeded: Bool = false
     ) throws -> UserDefaults {
         let defaults = try #require(UserDefaults(suiteName: "onboarding-gate-\(UUID().uuidString)"))
         if let completed { defaults.set(completed, forKey: OnboardingService.hasCompletedOnboardingKey) }
         if let version { defaults.set(version, forKey: OnboardingService.onboardingVersionKey) }
         if seeded { defaults.set(true, forKey: TeamSeeder.seededDefaultsKey) }
-        if let choice { defaults.set(choice, forKey: OnboardingService.classicUpgradeChoiceKey) }
         return defaults
     }
 
@@ -51,7 +49,5 @@ struct OnboardingUpgradeGateTests {
         #expect(OnboardingService.shouldShowOnboarding(in: defaults))
         #expect(!OnboardingService.isFreshInstall(in: defaults))
     }
-
-    // MARK: Classic upgrade screen
 
 }

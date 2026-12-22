@@ -32,7 +32,7 @@ struct ChatSessionOfflineFallbackTests {
             displayName: "Cloud Model",
             source: .remote(
                 providerName: "Osaurus",
-                providerId: RemoteProviderManager.osaurusRouterProviderId
+                providerId: UUID()
             )
         )
     }

@@ -2,7 +2,7 @@
 //  SubagentModelPickerTests.swift
 //  osaurusTests
 //
-//  Ensures agent-delegation settings only select compatible downloaded models.
+//  Ensures agent-delegation settings only select compatible models.
 //
 
 import Foundation
@@ -15,9 +15,14 @@ struct SubagentModelPickerTests {
 
     @Test("subagentChatModelCandidate matches a stored chat id, else nil")
     func chatCandidateLookup() {
+        let provider = UUID()
         let items: [ModelPickerItem] = [
-            ModelPickerItem(id: "local-chat", displayName: "Local Chat", source: .local),
-            imageModel(id: "flux", textToImage: true),
+            .fromRemoteModel(modelId: "local-chat", providerName: "Ollama", providerId: provider),
+            ModelPickerItem(
+                id: "flux", displayName: "Flux", source: .remote(providerName: "Venice", providerId: provider),
+                mediaModel: MediaModelInfo(
+                    target: MediaModelTarget(backend: .remoteProvider(provider), modelID: "flux"), displayName: "Flux",
+                    providerName: "Venice", kind: .image, constraints: MediaModelConstraints(), offline: false)),
         ]
 
         #expect(items.subagentChatModelCandidate(id: "local-chat")?.id == "local-chat")
@@ -28,22 +33,4 @@ struct SubagentModelPickerTests {
         #expect(items.subagentChatModelCandidate(id: "missing") == nil)
     }
 
-    private func imageModel(
-        id: String,
-        ready: Bool = true,
-        textToImage: Bool = false,
-        imageEdit: Bool = false
-    ) -> ModelPickerItem {
-        ModelPickerItem(
-            id: id,
-            displayName: id,
-            source: .imageGeneration,
-            imageCapabilities: ImageModelCapabilities(
-                textToImage: textToImage,
-                imageEdit: imageEdit,
-                negativePrompt: textToImage || imageEdit
-            ),
-            imageReady: ready
-        )
-    }
 }

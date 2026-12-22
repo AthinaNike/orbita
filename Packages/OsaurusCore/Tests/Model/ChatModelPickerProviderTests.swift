@@ -17,25 +17,13 @@ struct ChatModelPickerProviderTests {
         ModelPickerItem(id: id, displayName: id, source: .remote(providerName: name, providerId: providerID))
     }
 
-    private func cloud(_ id: String) -> ModelPickerItem {
-        remote(id, providerID: RemoteProviderManager.osaurusRouterProviderId, name: "Osaurus")
-    }
-
-    private func encryptedCloud(_ id: String) -> ModelPickerItem {
-        ModelPickerItem(
-            id: id, displayName: id,
-            source: .remote(providerName: "Osaurus", providerId: RemoteProviderManager.osaurusRouterProviderId),
-            privacyLevel: .e2ee, supportsEncryptedChat: true, encryptedUpstreamModel: "upstream/\(id)")
-    }
-
     @Test func activeBuiltInsLeadAndConnectionsKeepTheirIncomingOrder() {
         let groups = ChatModelPickerProvider.groups(from: [
             remote("b/model", providerID: providerB, name: "Provider B"),
-            cloud("osaurus/model"),
             remote("a/model", providerID: providerA, name: "Provider A"),
             .foundation(),
         ])
-        #expect(groups.map(\.title) == ["Local", "Osaurus Cloud", "Provider B", "Provider A"])
+        #expect(groups.map(\.title) == ["Local", "Provider B", "Provider A"])
         #expect(groups.allSatisfy { $0.isActive })
     }
 

@@ -12,32 +12,6 @@ import Testing
 @testable import OsaurusCore
 
 struct ChatRunOutcomeTests {
-    private static let gib: UInt64 = 1 << 30
-
-    private static func stableRefusal(pressure: String = "warning") -> String {
-        ToolEnvelope.failure(
-            kind: .rejected,
-            message: "configurator_handoff did not run: there is not enough free memory.",
-            tool: "configurator_handoff",
-            retryable: false,
-            metadata: [
-                "admission": "stable_memory_refusal",
-                "refreshed_capacity": 0,
-                "memory_decision": [
-                    "canonical_model": "raptor-0.7-4b-jang_6m",
-                    "target_already_resident": true,
-                    "target_load_bytes": 4 * gib,
-                    "per_child_bytes": 2 * gib,
-                    "reclaimable_bytes": 3 * gib,
-                    "os_reserve_bytes": 3 * gib,
-                    "memory_pressure": pressure,
-                    "limited_by": ["memoryCapacity"],
-                ] as [String: Any],
-                "setting_id": ChatRunOutcome.delegationMemoryCheckSettingId,
-            ]
-        )
-    }
-
     @Test func unrelatedFailuresAndSuccessesAreNotOutcomes() {
         #expect(ChatRunOutcome.classify(envelope: ToolEnvelope.failure(kind: .invalidArgs, message: "bad")) == nil)
         #expect(ChatRunOutcome.classify(envelope: ToolEnvelope.success(result: "ok")) == nil)

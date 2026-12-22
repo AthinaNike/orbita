@@ -88,18 +88,6 @@ struct ChannelAccountTests {
 
     // MARK: - Migration plan
 
-    private static let slackWithWorkspaces = SlackConnectionConfiguration(
-        configuredTeamIds: ["TPRIMARY", "TSECOND"],
-        readableChannelIds: ["CPRIMARY"],
-        writableChannelIds: ["WPRIMARY"],
-        senderAllowlist: ["UPRIMARY"],
-        writeEnabled: true,
-        workspaceAccounts: [
-            SlackWorkspaceAccountConfiguration(
-                teamId: "TSECOND", teamName: "Second", readableChannelIds: ["CSECOND"],
-                writableChannelIds: ["WSECOND"], senderAllowlist: ["USECOND"], botUserId: "UB2", botId: "BB2")
-        ])
-
     private static let twoMailAccounts = EmailChannelConfiguration(accounts: [
         EmailChannelAccount(connectionId: "c1"), EmailChannelAccount(connectionId: "c2", name: "Home"),
     ])
@@ -131,39 +119,6 @@ struct ChannelAccountTests {
         #expect(try store.messageCount(connectionId: "email-c2", roomId: "c2/INBOX") == 1)
         #expect(try store.reassign(from: "slack", to: "slack-tsecond", roomIds: ["CSECOND"]) == 0, "idempotent")
     }
-
-    // MARK: - Bots
-
-    /// Holds the locks every suite that points the channel stores at a temp
-    /// directory takes, in the same order.
-    private func withIsolatedChannelFiles(_ body: @escaping @MainActor @Sendable (URL) async throws -> Void)
-        async throws
-    {
-        try await StoragePathsTestLock.shared.run {
-            try await AgentChannelConfigurationTestLock.shared.run {
-                try await Self.inIsolatedChannelFiles(body)
-            }
-        }
-    }
-
-    @MainActor
-    private static func inIsolatedChannelFiles(_ body: @MainActor (URL) async throws -> Void) async throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("osaurus-channel-accounts-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let previousDiscord = DiscordConnectionConfigurationStore.overrideDirectory
-        let previousSlack = SlackConnectionConfigurationStore.overrideDirectory
-        DiscordConnectionConfigurationStore.overrideDirectory = directory
-        SlackConnectionConfigurationStore.overrideDirectory = directory
-        defer {
-            DiscordConnectionConfigurationStore.overrideDirectory = previousDiscord
-            SlackConnectionConfigurationStore.overrideDirectory = previousSlack
-            try? FileManager.default.removeItem(at: directory)
-        }
-        try await body(directory)
-    }
-
-    // MARK: - Slack workspaces
 
     // MARK: - Declarative accounts[]
 

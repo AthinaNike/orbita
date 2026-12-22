@@ -488,11 +488,6 @@ struct PrivacyRuleConfigTests {
         #expect(config.isPresetEnabled(PrivacyRulePresets.awsKey.id) == false)
     }
 
-    /// A fresh install (no on-disk file -> `.default`) runs regex-only:
-    /// the ~2.8 GB model is opt-in, so AI detection starts OFF.
-    @Test func config_default_aiDetectionDisabledForFreshInstall() {
-    }
-
     /// Old custom rules (pre rule-builder) carry only the regex fields.
     /// A single missing key must decode to defaults, never throw —
     /// otherwise `PrivacyFilterStore.load` would discard the whole

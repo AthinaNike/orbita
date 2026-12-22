@@ -252,13 +252,8 @@ struct HTTPAuthGateTests {
     // MARK: - Agent-Scoped Key Confinement (by key origin)
 
     /// Builds a validator that knows Alice's master + one derived agent, and an
-    /// agent-scoped token for that agent. With `workspaceMinted`, the token's
-    /// nonce is registered in the host's workspace-key index (what the
-    /// Workspaces redeem does) so the gate applies the strict allowlist;
-    /// otherwise it is classified as a legacy `/pair` / invite key.
-    private static func agentScopedFixture(
-        workspaceMinted: Bool = false
-    ) throws -> (validator: APIKeyValidator, token: String, agent: String, nonce: String) {
+    /// agent-scoped token for that agent.
+    private static func agentScopedFixture() throws -> (validator: APIKeyValidator, token: String, agent: String, nonce: String) {
         let agent = try AgentKey.deriveAddress(masterKey: TestKeys.alicePrivateKey, index: 3)
         let agentKey = AgentKey.derive(masterKey: TestKeys.alicePrivateKey, index: 3)
         let validator = APIKeyValidator(
@@ -270,9 +265,6 @@ struct HTTPAuthGateTests {
         )
         let nonce = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         let token = try TokenBuilder.build(privateKey: agentKey, iss: agent, aud: agent, nonce: nonce)
-        if workspaceMinted {
-            WorkspaceAgentAccessHost.shared.nonceIndex.insert(nonce)
-        }
         return (validator, token, agent, nonce)
     }
 
@@ -298,7 +290,7 @@ struct HTTPAuthGateTests {
     /// inference routes — including raw `/chat/completions` (Mode 1) — are
     /// closed as `peer_inference_disabled` until the owner shares.
     @Test func legacyPairingKey_keepsItsAgentSurfaceExceptServerAdministration() async throws {
-        let fixture = try Self.agentScopedFixture(workspaceMinted: false)
+        let fixture = try Self.agentScopedFixture()
         let server = try await startAuthTestServer(validator: fixture.validator)
         defer { Task { await server.shutdown() } }
 
@@ -348,7 +340,7 @@ struct HTTPAuthGateTests {
     /// Owner opted in: a legacy key regains raw inference (`/chat/completions`,
     /// `/embeddings` reach their handlers) while `/admin/*` stays closed.
     @Test func legacyPairingKey_regainsInferenceWhenOwnerShares() async throws {
-        let fixture = try Self.agentScopedFixture(workspaceMinted: false)
+        let fixture = try Self.agentScopedFixture()
         let server = try await startAuthTestServer(validator: fixture.validator, peerInferenceSharing: true)
         defer { Task { await server.shutdown() } }
 
@@ -375,7 +367,7 @@ struct HTTPAuthGateTests {
         func catalog(_ body: String) throws -> [String] {
             try JSONDecoder().decode(ModelsResponse.self, from: Data(body.utf8)).data.map(\.id)
         }
-        let fixture = try Self.agentScopedFixture(workspaceMinted: false)
+        let fixture = try Self.agentScopedFixture()
 
         let trusted = try await startAuthTestServer(validator: fixture.validator, trustLoopback: true)
         let (loopbackData, loopbackResp) = try await URLSession.shared.data(
@@ -406,7 +398,7 @@ struct HTTPAuthGateTests {
     /// owner sharing inference so `/chat/completions` reaches the header check
     /// rather than the (earlier) `peer_inference_disabled` gate.
     @Test func agentScopedKey_cannotNameAnotherAgentInHeader() async throws {
-        let fixture = try Self.agentScopedFixture(workspaceMinted: false)
+        let fixture = try Self.agentScopedFixture()
         let mine = UUID()
         let theirs = UUID()
         let theirAddress = try AgentKey.deriveAddress(masterKey: TestKeys.alicePrivateKey, index: 4)

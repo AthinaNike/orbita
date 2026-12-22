@@ -3,15 +3,11 @@
 //  osaurus
 //
 //  Agent steps: hand the rendered task to another agent and take its final
-//  answer. The step runs a `TextSubagentKind` on `SubagentSession`, so memory
-//  admission, the local model swap and restore, and the launcher's turn and
-//  token budgets apply to every delegation, wrapper or installed workflow.
+//  answer. The step runs a `TextSubagentKind` on `SubagentSession`, so the
+//  launcher's turn and token budgets apply to every delegation, wrapper or installed workflow.
 //  A built-in helper runs on `BuiltInWorkerRunner` instead. A local agent
 //  runs as a real chat session of that agent on this Mac, on its own model,
-//  in its own Working Folder or else the launcher's; a teammate's shared
-//  agent runs on their Mac over the workspace relay (liveness is probed
-//  before anything is sent, and the host bills its own run), and only the
-//  task text travels. The step's output is the answer (`text`), `agent` and
+//  in its own Working Folder or else the launcher's. The step's output is the answer (`text`), `agent` and
 //  `needs_input`, plus for an agent its `session_id` (for `continue`) and the
 //  `model` it answered on.
 //

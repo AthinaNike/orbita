@@ -224,15 +224,10 @@ struct StructuredOutputCapabilityTests {
 
     @Test
     func cloudProvidersAreSupported_agentsAndCLIsAreNot() {
-        for type in [RemoteProviderType.openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex, .gemini, .osaurusRouter] {
+        for type in [RemoteProviderType.openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex, .gemini] {
             #expect(
                 StructuredOutputCapability.support(
                     for: "p/model", providerType: type, isLocalMLX: false, foundationAvailable: false) == .supported)
-        }
-        if case .supported = StructuredOutputCapability.support(
-            for: "coco/agent", providerType: .osaurus, isLocalMLX: false, foundationAvailable: false)
-        {
-            Issue.record("a remote Osaurus agent cannot enforce a schema")
         }
         if case .supported = StructuredOutputCapability.support(
             for: "claude-code/sonnet", providerType: nil, isLocalMLX: false, foundationAvailable: false)
@@ -248,7 +243,7 @@ struct StructuredOutputCapabilityTests {
             "properties": .object(["counts": .object(["type": .string("object"), "additionalProperties": .object(["type": .string("number")])])]),
             "required": .array([.string("counts")]),
         ])
-        for type in [RemoteProviderType.openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex, .osaurusRouter] {
+        for type in [RemoteProviderType.openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex] {
             if case .supported = StructuredOutputCapability.support(
                 for: "p/model", providerType: type, isLocalMLX: false, foundationAvailable: false, schemas: [map])
             {
@@ -332,8 +327,8 @@ struct StructuredOutputWireTests {
             models: ["m"], resolvedHeaders: [:])
     }
 
-    static func params(schema: JSONValue? = Self.schema, agentRun: Bool = false) -> GenerationParameters {
-        var p = GenerationParameters(temperature: nil, maxTokens: 256, runAsRemoteAgent: agentRun)
+    static func params(schema: JSONValue? = Self.schema) -> GenerationParameters {
+        var p = GenerationParameters(temperature: nil, maxTokens: 256)
         p.responseSchema = schema
         return p
     }
@@ -393,20 +388,6 @@ struct StructuredOutputWireTests {
         #expect(format["type"] as? String == "json_schema")
         #expect(format["strict"] as? Bool == true)
         #expect(format["schema"] is [String: Any])
-    }
-
-    @Test
-    func remoteAgentRuns_neverCarryASchema() async throws {
-        let body = try Self.dict(await Self.request(.osaurus, params: Self.params(agentRun: true)))
-        #expect(body["response_format"] == nil)
-    }
-
-    @Test
-    func osaurusAgentProvider_refusesBeforeAnyRequest() async {
-        await #expect(throws: StructuredOutputError.self) {
-            _ = try await Self.service(.osaurus).generateOneShot(
-                messages: [ChatMessage(role: "user", content: "hi")], parameters: Self.params(), requestedModel: "p/m")
-        }
     }
 
 }

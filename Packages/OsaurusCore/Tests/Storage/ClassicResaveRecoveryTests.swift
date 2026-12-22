@@ -126,7 +126,6 @@ struct ClassicResaveRecoveryTests {
 
     private static func agentWithEveryClassicUnknownField() -> Agent {
         var agent = Agent(name: "Builder")
-        agent.sharedToolApproval = SharedToolApprovalPolicy(mode: .askOwner, timeoutSeconds: 120)
         agent.pluginId = "acme-plugin"
         agent.modelLocked = true
         agent.autonomousExec = AutonomousExecConfig(enabled: true, hostServicesEnabled: true)

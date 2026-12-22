@@ -60,11 +60,8 @@ struct ThemeLintTests {
         "Utils/MockChatData.swift",
     ]
 
-    /// Seasonal, full-window branded art with a fixed look in every theme:
-    /// its own type scale, spacing, colors and glass over photo backdrops.
-    /// Its share card also leaves the app as an image. No rule applies.
+    /// Surfaces with a fixed look in every theme. No rule applies.
     static let fixedLookSurfaces: Set<String> = [
-        "Views/Wrapped/",
         // ORBITA's own HUD look (dark HUD, cyan and amber) on every theme:
         // the Home HUD, the amber access-request frame, the project panels
         // and the onboarding visuals, like the SettingsKit allowlist.
@@ -159,10 +156,7 @@ struct ThemeLintTests {
             Rule(
                 id: "fixedFont",
                 fix: "a theme type role (.textStyle(_:), SettingsFont, theme.font)",
-                allowedFiles: inspectorChrome.union(offscreenRenderers).union([
-                    // The share card renders to an image at a fixed poster size.
-                    "Views/Template/WorkflowShareCardView.swift"
-                ]),
+                allowedFiles: inspectorChrome.union(offscreenRenderers),
                 hints: ["ize:"]
             ) { line in
                 line.contains(

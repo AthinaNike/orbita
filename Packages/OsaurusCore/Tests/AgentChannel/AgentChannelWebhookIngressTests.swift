@@ -168,7 +168,6 @@ struct AgentChannelWebhookIngressTests {
         kind: String = "n8n",
         connectionId: String = connectionId,
         isLoopback: Bool = true,
-        isSecureChannel: Bool = false,
         source: String = "127.0.0.1"
     ) -> AgentChannelWebhookIngressRequest {
         AgentChannelWebhookIngressRequest(
@@ -177,8 +176,7 @@ struct AgentChannelWebhookIngressTests {
             headers: headers ?? ["X-Osaurus-Channel-Secret": secret, "Content-Type": "application/json"],
             body: body,
             sourceAddress: source,
-            isLoopback: isLoopback,
-            isSecureChannel: isSecureChannel
+            isLoopback: isLoopback
         )
     }
 

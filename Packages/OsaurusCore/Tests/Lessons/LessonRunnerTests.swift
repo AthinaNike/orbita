@@ -290,17 +290,17 @@ struct LessonRunnerTests {
         coordinator.hold("spaces.new")
         #expect(coordinator.held == "spaces.new")
         #expect(coordinator.pending == "spaces.new")
-        coordinator.release("models.kind")
+        coordinator.release("modelDefaults.imageGeneration")
         #expect(coordinator.held == "spaces.new", "only its own id lets it go")
         coordinator.release("spaces.new")
         #expect(coordinator.held == nil)
         #expect(coordinator.pending == nil)
 
         coordinator.hold("spaces.new")
-        coordinator.request("models.kind")
+        coordinator.request("modelDefaults.imageGeneration")
         coordinator.release("spaces.new")
         #expect(coordinator.held == nil)
-        #expect(coordinator.pending == "models.kind")
+        #expect(coordinator.pending == "modelDefaults.imageGeneration")
         coordinator.pending = nil
     }
 

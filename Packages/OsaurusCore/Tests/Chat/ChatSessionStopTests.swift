@@ -576,10 +576,6 @@ private actor PostToolEmptyExhaustionChatEngine: ChatEngineProtocol {
     private var emptyResponseContinuation: CheckedContinuation<Void, Never>?
 
     func streamChat(request: ChatCompletionRequest) async throws -> AsyncThrowingStream<String, Error> {
-        if request.warmupPrefill == true {
-            return AsyncThrowingStream { $0.finish() }
-        }
-
         regularRequestCount += 1
         exposedToolNames.append(request.tools?.map(\.function.name) ?? [])
 
@@ -681,55 +677,6 @@ private actor ReasoningRetryChatEngine: ChatEngineProtocol {
 }
 
 
-private actor PreSendHandshakeRecordingEngine: ChatEngineProtocol {
-    private(set) var regularRequestCount = 0
-    private(set) var warmupRequestCount = 0
-
-    func streamChat(request: ChatCompletionRequest) async throws -> AsyncThrowingStream<String, Error> {
-        if request.warmupPrefill == true {
-            warmupRequestCount += 1
-        } else {
-            regularRequestCount += 1
-        }
-        return AsyncThrowingStream { continuation in
-            continuation.yield("unexpected stale dispatch")
-            continuation.finish()
-        }
-    }
-
-    func completeChat(request _: ChatCompletionRequest) async throws -> ChatCompletionResponse {
-        throw NSError(domain: "ChatSessionStopTests", code: 5)
-    }
-}
-
-@MainActor
-private final class IncomingWarmupSession: ChatWarmupSessionContext {
-    let selectedModel: String? = "incoming-warmup-model"
-    let selectedModelIsLocal = true
-    let isRemoteAgentTarget = false
-    let isStreaming = false
-    private let engine: any ChatEngineProtocol
-
-    init(engine: any ChatEngineProtocol) {
-        self.engine = engine
-    }
-
-    func isImageGenerationModel(_: String?) -> Bool { false }
-}
-
-
-private actor IncomingWarmupRecordingEngine: ChatEngineProtocol {
-    private(set) var requestCount = 0
-
-    func streamChat(request _: ChatCompletionRequest) async throws -> AsyncThrowingStream<String, Error> {
-        requestCount += 1
-        return AsyncThrowingStream { $0.finish() }
-    }
-
-    func completeChat(request _: ChatCompletionRequest) async throws -> ChatCompletionResponse {
-        throw NSError(domain: "ChatSessionStopTests", code: 6)
-    }
-}
 
 private func waitUntil(
     timeout: Duration,

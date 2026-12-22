@@ -31,16 +31,6 @@ private func permissions(_ url: URL) throws -> Int? {
 
 // MARK: - Caller client
 
-@Suite("Shared agent caller client", .serialized)
-struct SharedAgentCallerClientTests {
-    init() { RemoteAgentHostHistory.resetForTesting() }
-
-    private let system = ChatMessage(role: "system", content: "sys")
-    private func user(_ text: String) -> ChatMessage { ChatMessage(role: "user", content: text) }
-    private func assistant(_ text: String) -> ChatMessage { ChatMessage(role: "assistant", content: text) }
-
-}
-
 // MARK: - Stores on disk
 
 @Suite("Attention stores", .serialized)
@@ -107,59 +97,6 @@ struct AttentionStoreTests {
         #expect(try quarantined(url))
         NotificationPreferencesStore.save(.default)
         #expect(NotificationPreferencesStore.load() == .default)
-    }
-
-}
-
-// MARK: - ask_owner
-
-@Suite("ask_owner", .serialized)
-@MainActor
-struct AskOwnerToolTests {
-    init() {
-        OwnerApprovalService.shared.resetForTesting(leasesFileURL: tempURL("leases"))
-    }
-
-    private func route() -> OwnerApprovalRoute {
-        OwnerApprovalRoute(
-            agentId: UUID(), agentName: "Research Agent", agentAddress: scoutAddress,
-            caller: Participant(kind: .teammate, handle: "alice", wallet: "0x\(UUID().uuidString.prefix(8))a11ce"),
-            workspaceId: nil, hostedSessionId: nil, conversationKey: UUID().uuidString, timeout: 30,
-            onStatus: { _ in })
-    }
-
-    private func ask(_ question: String, answer: AttentionResolution?) async throws -> String {
-        if let answer {
-            Task { @MainActor in
-                for _ in 0 ..< 300 {
-                    if let item = AttentionCenter.shared.pending.first(where: {
-                        $0.toolName == AskOwnerTool.toolName && $0.body == question
-                    }) {
-                        AttentionCenter.shared.resolve(id: item.id, with: answer)
-                        return
-                    }
-                    try? await Task.sleep(nanoseconds: 10_000_000)
-                }
-            }
-        }
-        let route = route()
-        return try await ChatExecutionContext.$ownerApprovalRoute.withValue(route) {
-            try await AskOwnerTool().execute(argumentsJSON: #"{"question":"\#(question)"}"#)
-        }
-    }
-
-    @Test func theOwnersReplyIsTheResult() async throws {
-        let question = "Which branch? \(UUID().uuidString)"
-        let result = try await ask(
-            question, answer: AttentionResolution(outcome: .replied, surface: .phone, replyText: "main"))
-        #expect(!ToolEnvelope.isError(result))
-        #expect(result.contains("main"))
-    }
-
-    @Test func aDismissalIsAnError() async throws {
-        let question = "Ship it? \(UUID().uuidString)"
-        let result = try await ask(question, answer: AttentionResolution(outcome: .dismissed, surface: .desktop))
-        #expect(ToolEnvelope.isError(result))
     }
 
 }

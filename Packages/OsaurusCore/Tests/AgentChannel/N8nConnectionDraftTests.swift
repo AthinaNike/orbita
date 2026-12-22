@@ -251,9 +251,9 @@ struct N8nConnectionDraftTests {
         #expect(N8nSetupSection.connect.title == L("Pair"))
         #expect(N8nSetupSection.liveCheck.title == L("Prove it"))
         #expect(N8nSetupSection.connect.caption == L("Pairing code"))
-        #expect(N8nSetupSection.location.caption == L("This Mac, Docker, LAN, or remote"))
+        #expect(N8nSetupSection.location.caption == L("This Mac, Docker or LAN"))
         #expect(N8nSetupSection.liveCheck.caption == L("Approve workflows, verify"))
-        // Discord/Telegram captions must not appear on the n8n rail.
+        // Removed channels' captions must not appear on the n8n rail.
         for section in N8nSetupSection.sections {
             #expect(section.caption != L("Account and access"))
             #expect(section.caption != L("Rooms and people"))

@@ -41,26 +41,3 @@ struct SessionAPIMappingTests {
         #expect(dto.source == "chat")
     }
 }
-
-@MainActor
-struct RemoteSessionContinuationTests {
-
-    @MainActor @Test func aChatThePhoneStartedIsAnOrdinaryChatShownAsThePhones() {
-        let started = ChatSessionData(externalSessionKey: RemoteSessionContinuation.phoneChatKey)
-        #expect(started.workspace == nil)
-        #expect(RemoteSessionContinuation.isFromPairedPhone(started))
-        #expect(HTTPHandler.summary(for: started, fromPhone: true).origin == "ios")
-        // The marker only counts on an ordinary chat.
-        let other = ChatSessionData(source: .http, externalSessionKey: RemoteSessionContinuation.phoneChatKey)
-        #expect(!RemoteSessionContinuation.isFromPairedPhone(other))
-        #expect(!RemoteSessionContinuation.isFromPairedPhone(ChatSessionData()))
-    }
-
-    @MainActor @Test func onlyThePairedKeyCountsAsThePhone() {
-        #expect(!RemoteSessionContinuation.isPairedPhoneKey(nil))
-        guard let paired = MobilePairingService.shared.pairedKeyNonce else { return }
-        #expect(RemoteSessionContinuation.isPairedPhoneKey(paired.uppercased()))
-        #expect(!RemoteSessionContinuation.isPairedPhoneKey(paired + "x"))
-    }
-
-}

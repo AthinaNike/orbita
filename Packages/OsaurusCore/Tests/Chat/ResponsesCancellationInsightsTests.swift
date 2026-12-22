@@ -1,6 +1,5 @@
 import Combine
 import Foundation
-import MLXLMCommon
 import Testing
 
 @testable import OsaurusCore
@@ -118,12 +117,11 @@ struct ResponsesCancellationInsightsTests {
         throw FixtureError.legacyReplay
     }
 
-    private func native(_ events: [Generation]) -> AsyncThrowingStream<ResponsesGenerationEvent, Error> {
-        ResponsesGenerationStream.native(GenerationEventMapper.map(
-            events: AsyncStream { continuation in
-                for event in events { continuation.yield(event) }
-                continuation.finish()
-            }, promptTokenCount: 73))
+    private func stream(_ events: [ResponsesGenerationEvent]) -> AsyncThrowingStream<ResponsesGenerationEvent, Error> {
+        AsyncThrowingStream { continuation in
+            for event in events { continuation.yield(event) }
+            continuation.finish()
+        }
     }
 
     @Test func cancellationDecisionWinsBeforeBufferedInfoWithoutWaitingForTaskCancellation() async {
@@ -163,12 +161,13 @@ struct ResponsesCancellationInsightsTests {
     @Test(arguments: [false, true])
     func actualTerminalInfoRetainsExactUsageAndStatus(cancelled: Bool) async throws {
         let model = "measured-terminal-\(UUID())"
-        let service = Service(model: model, events: native([
-            .reasoning("This chunk estimate must not replace seventeen measured tokens."),
-            .chunk("partial answer"),
-            .info(GenerateCompletionInfo(promptTokenCount: 73, generationTokenCount: 17,
-                promptTime: 0.25, generationTime: 1,
-                stopReason: cancelled ? .cancelled : .stop)),
+        let service = Service(model: model, events: stream([
+            .inputTokenCount(73),
+            .reasoningDelta("This chunk estimate must not replace seventeen measured tokens."),
+            .outputTextDelta("partial answer"),
+            .responseCompleted(.init(responseID: "resp_measured", status: cancelled ? .cancelled : .completed,
+                functionCalls: [], tokenCount: 17, tokensPerSecond: 17, unclosedReasoning: false,
+                stopReason: cancelled ? "cancelled" : "stop", promptTokensPerSecond: nil, inputTokenCount: 73)),
         ]))
         let engine = ChatEngine(services: [service], source: .chatUI)
         var completions: [ResponsesGenerationCompletion] = []
@@ -192,31 +191,13 @@ struct ResponsesCancellationInsightsTests {
         #expect(service.counts().typed == 1 && service.counts().legacy == 0)
     }
 
-    @Test func emptyNativeEOFIsAnErrorWithUnknownOutputRatherThanNaturalStop() async throws {
-        let model = "empty-native-eof-\(UUID())"
-        let service = Service(model: model, events: native([]))
-        let engine = ChatEngine(services: [service], source: .chatUI)
-        do {
-            for try await event in try await engine.streamResponses(request: request(model)) {
-                if case .responseCompleted = event { Issue.record("Empty EOF became a success") }
-            }
-            Issue.record("Missing completion must fail")
-        } catch ResponsesGenerationStream.StreamError.missingCompletion {
-            // A missing local terminal event is not evidence of cancellation.
-        }
-        let log = try await row(model)
-        #expect(log.finishReason == .error && log.statusCode == 500)
-        #expect(log.inputTokens == 73 && log.outputTokens == nil && log.tokensPerSecond == nil)
-        #expect(service.counts().typed == 1 && service.counts().legacy == 0)
-    }
-
     @Test func canonicalCancelledStatusOverridesStopLabelWithoutInventingUsage() async throws {
         let model = "provider-cancel-status-\(UUID())"
         let service = Service(model: model, events: AsyncThrowingStream { continuation in
             continuation.yield(.reasoningDelta("partial provider reasoning"))
             continuation.yield(.responseCompleted(.init(responseID: "resp_cancelled", status: .cancelled,
                 functionCalls: [], tokenCount: nil, tokensPerSecond: nil, unclosedReasoning: true,
-                stopReason: "stop", promptTokensPerSecond: nil, mtp: nil)))
+                stopReason: "stop", promptTokensPerSecond: nil)))
             continuation.yield(.compatibilityStreamClosed)
             continuation.finish()
         })

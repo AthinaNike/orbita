@@ -739,13 +739,10 @@ struct FloatingInputCard: View {
             }
         }
         .animation(theme.motion.springAnimation, value: showVoiceOverlay)
-        // Smoothly collapse/reveal the selector row (model chip + balance) as
-        // the remote-agent connection resolves, so the composer doesn't snap.
     }
 
     private var inputCardWithAnchoredMenus: some View {
         inputCard
-        // Seasonal snow settles on this card's top edge (see `WrappedSnowPile`).
         .lessonAnchor("lessons.composer", radius: composerRadius)
         .anchoredCard(isPresented: $showWorkflowPicker, size: CGSize(width: 640, height: workflowPickerHeight),
                       alignment: .leading, constrainToWindow: true, takesFocus: true,

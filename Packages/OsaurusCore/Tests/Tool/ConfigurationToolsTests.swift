@@ -206,7 +206,7 @@ struct ConfigurationReadScopeTests {
     private static let expectedScopes: Set<String> = [
         "agents", "models", "providers", "mcp", "plugins", "automations",
         "skills", "knowledge", "commands", "channels",
-        "search", "workspaces", "shared_agents",
+        "search",
     ]
 
     /// Scopes the tools don't own: still offered so a guess gets the

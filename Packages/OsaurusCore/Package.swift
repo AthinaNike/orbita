@@ -250,7 +250,7 @@ let package = Package(
             path: "Tests",
             exclude: ["Fixtures/BrowserPages"],
             resources: [
-                .process("ComputerUse/Fixtures"), .copy("Identity/Fixtures"), .copy("Workflow/RegistryFixtures"),
+                .process("ComputerUse/Fixtures"),
                 .copy("Home/Widgets/WidgetFixtures"),
                 .copy("Onboarding/StarterV1Fixtures"), .copy("Upgrade/ClassicRootFixture"),
             ]

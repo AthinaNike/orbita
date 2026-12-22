@@ -81,7 +81,7 @@ struct OsaurusGuideTests {
             "server-api", "settings", "voice", "channels",
             "computer-use", "privacy-storage", "troubleshooting",
             "commands", "images", "agent-db", "knowledge",
-            "identity", "orchestrator", "config", "workspaces",
+            "identity", "orchestrator", "config",
         ] {
             #expect(ids.contains(required), "guide topic `\(required)` missing")
         }

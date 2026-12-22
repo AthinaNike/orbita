@@ -249,17 +249,6 @@ struct WorkflowsWindowRenderTests {
         let failedRun = run(longName, .failed, ago: 7200, took: 9)
         store.record(failedRun)
 
-        var published = WorkflowRegistryRecord(
-            templateID: digest.templateID, registryID: "reg-digest", slug: "morning-digest", version: 1,
-            contentHash: "sha256:00", url: URL(string: "https://web.test/w/morning-digest")!,
-            rawURL: URL(string: "https://registry.test/raw")!, deepLink: URL(string: "osaurus://templates-import")!,
-            address: "0xabc", registry: WorkflowRegistryRecordStore.registryKey(WorkflowsRegistryAPIClient.defaultBaseURL),
-            sharedAt: Date().addingTimeInterval(-86_400 * 3))
-        published.registryLatestVersion = 1
-        published.liveVersion = 1
-        published.listed = true
-        WorkflowRegistryRecordStore.shared.set(published)
-
         let drafts = WorkflowDraftStore.shared
         let draftSession = UUID()
         _ = drafts.create(
@@ -276,9 +265,6 @@ struct WorkflowsWindowRenderTests {
 
     private static func tearDown(_ seeded: Seeded?) {
         seeded?.window.cleanup()
-        if let digest = InstalledWorkflowStore.shared.workflows.first(where: { $0.name == "Morning Digest" }) {
-            WorkflowRegistryRecordStore.shared.remove(templateID: digest.templateID)
-        }
         WorkflowDraftStore.shared.resetForTesting()
         // The run database outlives the test root: open runs left in it
         // would read as abandoned to later tests.

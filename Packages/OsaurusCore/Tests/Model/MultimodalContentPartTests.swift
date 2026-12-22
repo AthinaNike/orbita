@@ -4,8 +4,6 @@
 //
 
 import Foundation
-import MLX
-import MLXLMCommon
 import Testing
 
 @testable import OsaurusCore

@@ -111,11 +111,6 @@ struct AttentionCenterTests {
         #expect(events.map(\.event.wireName) == ["raised", "resolved"])
         #expect(center.events(after: center.lastSeq)?.isEmpty == true)
     }
-
-    @Test func thePhoneFeedNamesTheOwnerAsYou() {
-        let phone = Participant(kind: .ownerDevice, deviceLabel: "Phone")
-        let teammate = Participant(kind: .teammate, handle: "alice", wallet: "0x9c3e0000000000000000000000000000000011aa")
-    }
 }
 
 @Suite("Notification routing")

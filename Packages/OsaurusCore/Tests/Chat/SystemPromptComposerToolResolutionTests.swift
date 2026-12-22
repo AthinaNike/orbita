@@ -193,17 +193,19 @@ struct SystemPromptComposerToolResolutionTests {
         )
     }
 
-    /// A ready on-device image picker item for the availability-gate tests.
+    /// A connected provider's image picker item for the availability-gate tests.
     /// `edit` toggles whether it advertises image editing (`imageEdit`); both
     /// kinds advertise text-to-image so they count as a generation candidate.
     private func readyImageItem(edit: Bool) -> ModelPickerItem {
-        ModelPickerItem(
+        let provider = UUID()
+        return ModelPickerItem(
             id: edit ? "test-image-edit" : "test-image-gen",
             displayName: edit ? "Test Edit Model" : "Test Gen Model",
-            source: .imageGeneration,
-            imageKind: edit ? "image_edit" : "image_generation",
-            imageCapabilities: ImageModelCapabilities(textToImage: true, imageEdit: edit),
-            imageReady: true
+            source: .remote(providerName: "Venice", providerId: provider),
+            mediaModel: MediaModelInfo(
+                target: MediaModelTarget(backend: .remoteProvider(provider), modelID: "test-image"),
+                displayName: "Test Image", providerName: "Venice", kind: .image,
+                constraints: MediaModelConstraints(supportsImageEdit: edit), offline: false)
         )
     }
 
@@ -2127,23 +2129,9 @@ struct SystemPromptComposerToolResolutionTests {
         let lease = await acquireSubagentStoreSandbox("composer-delegation")
         defer { lease.release() }
         await ServerConfigStoreTestLock.shared.run {
-            let previousRuntimeDirectory = ServerRuntimeSettingsStore.overrideDirectory
-            ServerRuntimeSettingsStore.overrideDirectory = lease.sandbox
-            ServerRuntimeSettingsStore.invalidateSnapshot()
-            defer {
-                ServerRuntimeSettingsStore.overrideDirectory = previousRuntimeDirectory
-                ServerRuntimeSettingsStore.invalidateSnapshot()
-            }
-            saveServerBatchLimit(3)
             SubagentConfigurationStore.save(SubagentConfiguration())
             await body()
         }
-    }
-
-    private func saveServerBatchLimit(_ value: Int) {
-        var settings = ServerRuntimeSettingsStore.snapshot()
-        settings.concurrency.maxConcurrentSequences = value
-        ServerRuntimeSettingsStore.save(settings)
     }
 
     /// A custom agent surfaces `image` purely on its OWN `imageEnabled` toggle,
@@ -2289,7 +2277,6 @@ struct SystemPromptComposerToolResolutionTests {
                 spawnableAgentIDs: [worker.id],
                 budgets: SubagentBudgets(maxParallelSpawns: 4)
             )
-            saveServerBatchLimit(4)
             SubagentConfigurationStore.save(config)
 
             let snapshot = makeSnapshot(spawnDelegationEnabled: true, spawnableAgentIDs: [worker.id])
@@ -2408,7 +2395,6 @@ struct SystemPromptComposerToolResolutionTests {
                 spawnableAgentIDs: [oldAgent.id],
                 budgets: SubagentBudgets(maxParallelSpawns: 2)
             )
-            saveServerBatchLimit(2)
             SubagentConfigurationStore.save(original)
 
             let launcherId = UUID()
@@ -2422,9 +2408,8 @@ struct SystemPromptComposerToolResolutionTests {
 
             let updated = SubagentConfiguration(
                 spawnableAgentIDs: [newAgent.id],
-                budgets: SubagentBudgets(maxParallelSpawns: 6, maxRemoteParallelSpawns: 3)
+                budgets: SubagentBudgets(maxParallelSpawns: 6)
             )
-            saveServerBatchLimit(6)
             SubagentConfigurationStore.save(updated)
 
             let refreshed = SystemPromptComposer.resolveTools(

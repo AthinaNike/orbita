@@ -134,14 +134,4 @@ struct SubagentConfigurationTests {
         #expect(decoded.subagentModelOverrides["image"] == nil)
     }
 
-    // MARK: - Workspace agents: auto-join, tombstones, prune, per-workspace switch
-
-    /// `WorkspaceAgentRef` keeps only real 42-char `0x…` addresses; pad a
-    /// short label into one so fixtures stay readable.
-    private static func ref(_ workspace: String, _ label: String) -> WorkspaceAgentRef {
-        let hex = label.lowercased().filter(\.isHexDigit)
-        let address = "0x" + String(repeating: "0", count: max(0, 40 - hex.count)) + hex
-        return WorkspaceAgentRef(workspaceId: workspace, agentAddress: address)
-    }
-
 }
