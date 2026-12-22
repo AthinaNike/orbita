@@ -200,6 +200,37 @@ struct OfficeDeckTests {
         #expect(warnings.contains { $0.contains("manca.jpg") })
     }
 
+    @Test("a content slide without a title and chart data outside `chart` come back as warnings")
+    func missingTitleAndLooseChartData() throws {
+        let (deck, warnings) = try OfficeDeck.parse(
+            slides: [
+                ["layout": "cover", "title": "Piano 2027"],
+                ["layout": "bullets", "bullets": ["Crescita costante"]],
+                ["layout": "chart", "title": "Ricavi", "categories": ["2025", "2026"], "series": [["values": [1, 2]]]],
+                ["quote": "Una frase.", "author": "Qualcuno"],
+            ],
+            theme: .default, footer: nil, loadImage: pngLoader)
+        #expect(deck.slides.count == 4)
+        #expect(warnings.contains { $0.contains("Slide 2 (bullets) has no `title`") })
+        #expect(warnings.contains { $0.contains("Slide 3: `categories`, `series` and `values` go inside `chart`") })
+        #expect(!warnings.contains { $0.contains("Slide 4") && $0.contains("no `title`") })
+    }
+
+    @Test("a chart given as a string explains where the data goes")
+    func chartAsString() {
+        do {
+            _ = try OfficeDeck.parse(
+                slides: [["layout": "chart", "title": "Ricavi", "chart": "column"]],
+                theme: .default, footer: nil, loadImage: pngLoader)
+            Issue.record("expected an error")
+        } catch let error as OfficeContentError {
+            #expect(error.message.contains("inside `chart`"))
+            #expect(error.expected == OfficeDeck.chartSlideExample)
+        } catch {
+            Issue.record("unexpected error \(error)")
+        }
+    }
+
     @Test("the package holds every slide, chart with workbook, picture and note, all well-formed")
     func package() async throws {
         let (deck, _) = try OfficeDeck.parse(slides: allLayoutsSlides(), theme: .default, footer: "ORBITA", loadImage: pngLoader)

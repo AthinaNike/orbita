@@ -260,7 +260,7 @@ final class PowerPointCreateTool: OfficeDocumentTool, @unchecked Sendable {
                                 "layout": AppleSchema.string(
                                     "Slide design (optional: inferred from the content when left out).",
                                     enum: OfficeSlide.Layout.allCases.map(\.rawValue)),
-                                "title": AppleSchema.string("Slide title (short)."),
+                                "title": AppleSchema.string("Slide title (short). Every slide needs one, except quote."),
                                 "subtitle": AppleSchema.string("Line under the title (cover, section, closing; optional elsewhere)."),
                                 "text": AppleSchema.string("A short paragraph (intro, takeaway or caption)."),
                                 "bullets": AppleSchema.stringArray(

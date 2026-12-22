@@ -162,11 +162,21 @@ struct OfficeDeck: Equatable {
                 if let first = all.first { slide.table = OfficeSlide.Table(headers: first, rows: Array(all.dropFirst().prefix(30))) }
             }
             if let chart = dict["chart"], !(chart is NSNull) {
+                guard chart is [String: Any] else {
+                    throw OfficeContentError(
+                        "`\(field).chart` must be an object that holds the data: put `type`, `categories` and `series` "
+                            + "inside `chart`, and choose the design with `layout`, which is a plain string (\"chart\").",
+                        field: "slides", expected: chartSlideExample)
+                }
                 do {
                     slide.chart = try OfficeChart.parse(chart, field: "\(field).chart")
                 } catch let error as OfficeContentError {
                     throw OfficeContentError(error.message, field: "slides", expected: error.expected)
                 }
+            } else if dict["categories"] != nil || dict["series"] != nil || dict["values"] != nil {
+                warnings.append(
+                    "Slide \(index + 1): `categories`, `series` and `values` go inside `chart`, not on the slide; "
+                        + "no chart was made. Example: \(chartSlideExample)")
             }
             let requested = string(dict["layout"])
             slide.layout = layout(requested, for: slide, index: index, count: raw.count)
@@ -176,6 +186,11 @@ struct OfficeDeck: Equatable {
                 warnings.append(
                     "Slide \(index + 1): layout \"\(requested)\" doesn't exist; used \"\(slide.layout.rawValue)\".")
             }
+            if slide.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, slide.layout != .quote {
+                warnings.append(
+                    "Slide \(index + 1) (\(slide.layout.rawValue)) has no `title`, so its heading is empty. "
+                        + "Give every slide a short `title`.")
+            }
             slides.append(slide)
         }
         guard !slides.isEmpty else {
@@ -183,6 +198,10 @@ struct OfficeDeck: Equatable {
         }
         return (OfficeDeck(theme: theme, footer: footer, slides: slides), warnings)
     }
+
+    static let chartSlideExample =
+        "{\"layout\": \"chart\", \"title\": \"Ricavi per anno\", \"chart\": {\"type\": \"column\", "
+        + "\"categories\": [\"2025\", \"2026\"], \"series\": [{\"name\": \"Ricavi\", \"values\": [120, 150]}]}}"
 
     private static let aliases: [String: OfficeSlide.Layout] = [
         "title": .cover, "copertina": .cover, "titolo": .cover, "sezione": .section, "divider": .section,
