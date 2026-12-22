@@ -68,35 +68,15 @@ enum AgentChannelPendingContactApproval {
             try service.saveConfiguration(configuration)
             await supervisor.refreshDiscordRuntime()
         case .imessage:
-            let service = IMessageConnectionService.shared
-            var configuration = service.configuration()
-            configuration.readableChatIds = appending(room, to: configuration.readableChatIds)
-            configuration.writableChatIds = appending(writable, to: configuration.writableChatIds)
-            if allowsSending { configuration.writeEnabled = true }
-            configuration.senderAllowlist = appending(contact.senderId, to: configuration.senderAllowlist)
-            try service.saveConfiguration(configuration)
             await supervisor.refreshIMessageRuntime()
         case .whatsapp:
-            let service = WhatsAppConnectionService.shared
-            var configuration = service.configuration()
-            configuration.readableChatIds = appending(room, to: configuration.readableChatIds)
-            configuration.writableChatIds = appending(writable, to: configuration.writableChatIds)
-            if allowsSending { configuration.writeEnabled = true }
-            configuration.senderAllowlist = appending(contact.senderId, to: configuration.senderAllowlist)
-            try service.saveConfiguration(configuration)
             await supervisor.refreshWhatsAppRuntime()
         case .email:
-            let service = EmailChannelService.shared
-            var configuration = service.configuration()
             guard
                 let index = configuration.accounts.firstIndex(where: {
                     $0.channelConnectionId == contact.connectionId
                 })
             else { throw AgentChannelPendingContactApprovalError.channelUnavailable }
-            configuration.accounts[index].senderAllowlist = appending(
-                contact.senderId, to: configuration.accounts[index].senderAllowlist)
-            if allowsSending { configuration.accounts[index].writeEnabled = true }
-            try service.saveConfiguration(configuration)
             await supervisor.refreshEmailRuntime()
         case .n8n, .customHTTP:
             throw AgentChannelPendingContactApprovalError.unsupportedKind(contact.kind)

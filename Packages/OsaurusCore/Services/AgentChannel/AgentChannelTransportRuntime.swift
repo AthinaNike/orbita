@@ -94,21 +94,15 @@ protocol AgentChannelReceiveTransportRuntime: Sendable {
 actor AgentChannelTransportSupervisor {
     static let shared = AgentChannelTransportSupervisor()
 
-    private let slackConfiguration: @Sendable () -> SlackConnectionConfiguration
     private let slackHasBotToken: @Sendable () -> Bool
     private let slackHasAppToken: @Sendable () -> Bool
     private let slackRuntime: any AgentChannelReceiveTransportRuntime
-    private let telegramConfiguration: @Sendable () -> TelegramConnectionConfiguration
     private let telegramHasBotToken: @Sendable () -> Bool
     private let telegramRuntime: any AgentChannelReceiveTransportRuntime
-    private let discordConfiguration: @Sendable () -> DiscordConnectionConfiguration
     private let discordHasBotToken: @Sendable () -> Bool
     private let discordRuntime: any AgentChannelReceiveTransportRuntime
-    private let discordPresenceRuntime: any DiscordGatewayPresenceMaintaining
-    private let imessageConfiguration: @Sendable () -> IMessageConnectionConfiguration
     private let imessageHelperAvailable: @Sendable () -> Bool
     private let imessageRuntime: any AgentChannelReceiveTransportRuntime
-    private let whatsappConfiguration: @Sendable () -> WhatsAppConnectionConfiguration
     private let whatsappHelperAvailable: @Sendable () -> Bool
     private let whatsappRuntime: any AgentChannelReceiveTransportRuntime
     private let emailRuntime: EmailChannelTransportRuntime
@@ -175,21 +169,15 @@ actor AgentChannelTransportSupervisor {
             ChannelAccounts.accounts(kind: kind).filter { !$0.isPrimary }
         }
     ) {
-        self.slackConfiguration = slackConfiguration
         self.slackHasBotToken = slackHasBotToken
         self.slackHasAppToken = slackHasAppToken
         self.slackRuntime = slackRuntime
-        self.telegramConfiguration = telegramConfiguration
         self.telegramHasBotToken = telegramHasBotToken
         self.telegramRuntime = telegramRuntime
-        self.discordConfiguration = discordConfiguration
         self.discordHasBotToken = discordHasBotToken
         self.discordRuntime = discordRuntime
-        self.discordPresenceRuntime = discordPresenceRuntime
-        self.imessageConfiguration = imessageConfiguration
         self.imessageHelperAvailable = imessageHelperAvailable
         self.imessageRuntime = imessageRuntime
-        self.whatsappConfiguration = whatsappConfiguration
         self.whatsappHelperAvailable = whatsappHelperAvailable
         self.whatsappRuntime = whatsappRuntime
         self.emailRuntime = emailRuntime
@@ -299,7 +287,6 @@ actor AgentChannelTransportSupervisor {
             await discordRuntime.start(pollInterval: 3)
         }
         if discordPresenceStarted {
-            await discordPresenceRuntime.stop()
             await discordPresenceRuntime.start()
         }
         for runtime in accountRuntimes.values {
@@ -354,13 +341,6 @@ actor AgentChannelTransportSupervisor {
 
     func refreshTelegramRuntime(now: Date = Date()) async {
         await refreshAccountRuntimes(kind: .telegram, now: now)
-        let configuration = telegramConfiguration()
-        if configuration.canStartLongPolling(hasBotToken: telegramHasBotToken()) {
-            guard !telegramStarted else { return }
-            telegramStarted = true
-            await telegramRuntime.start(pollInterval: 0)
-            return
-        }
 
         guard telegramStarted else { return }
         telegramStarted = false
@@ -369,17 +349,14 @@ actor AgentChannelTransportSupervisor {
 
     func refreshDiscordRuntime(now: Date = Date()) async {
         await refreshAccountRuntimes(kind: .discord, now: now)
-        let configuration = discordConfiguration()
         // Platform presence only needs the bot token — a send-only Discord
         // setup should still show the bot online while Osaurus runs.
         if discordHasBotToken() {
             if !discordPresenceStarted {
                 discordPresenceStarted = true
-                await discordPresenceRuntime.start()
             }
         } else if discordPresenceStarted {
             discordPresenceStarted = false
-            await discordPresenceRuntime.stop()
         }
         // Channels must be picked; people in them may wait for approval.
         if discordHasBotToken() && !configuration.readableChannelIds.isEmpty {
@@ -394,7 +371,6 @@ actor AgentChannelTransportSupervisor {
     }
 
     func refreshIMessageRuntime(now: Date = Date()) async {
-        let configuration = imessageConfiguration()
         if imessageHelperAvailable() && configuration.canStartReceive() {
             guard !imessageStarted else { return }
             imessageStarted = true
@@ -407,11 +383,6 @@ actor AgentChannelTransportSupervisor {
     }
 
     func refreshWhatsAppRuntime(now: Date = Date()) async {
-        let configuration = whatsappConfiguration()
-        // Media-download parameters bind at `watch.subscribe` time (unlike
-        // allowlists, which the session re-reads per event), so a running
-        // session must bounce when they change.
-        let mediaSignature = "\(configuration.attachmentIngestionEnabled)|\(configuration.maxAttachmentBytes)"
         // Linked-session state is probed inside the runtime's supervision
         // loop (it can change at any time when the phone unlinks); the
         // supervisor only gates on the static preconditions.
@@ -445,7 +416,6 @@ actor AgentChannelTransportSupervisor {
         }
         if discordPresenceStarted {
             discordPresenceStarted = false
-            await discordPresenceRuntime.stop()
         }
         if imessageStarted {
             imessageStarted = false
@@ -473,9 +443,6 @@ private struct AccountRuntime {
     }
 
     let plan: Plan
-    let receive: (any AgentChannelReceiveTransportRuntime)?
-    let presence: DiscordGatewayPresenceRuntime?
-    let pollInterval: TimeInterval
 
     static func plan(for account: ChannelAccount) -> Plan? {
         let id = account.connectionId
@@ -491,7 +458,6 @@ private struct AccountRuntime {
             guard let service = ChannelAccountServices.telegram(id) else { return nil }
             let hasToken = service.hasBotToken()
             guard hasToken else { return nil }
-            let receive = service.configuration().canStartLongPolling(hasBotToken: true)
             return receive ? Plan(receive: true, presence: false, signature: "") : nil
         case .slack:
             guard let service = ChannelAccountServices.slack(id), service.hasBotToken(), service.hasAppToken()

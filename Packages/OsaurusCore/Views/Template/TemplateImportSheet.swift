@@ -247,10 +247,6 @@ struct TemplateImportSheet: View {
                 }
             }()
             let saved = try store.importTemplate(parsed, resolution: resolution)
-            FeatureTelemetry.templateImported(
-                kind: parsed.kind.rawValue,
-                origin: sourceHost == nil ? "file" : "registry",
-                result: Self.importResultToken(disposition, keepBoth: keepBoth))
             onImported(saved, bundled)
         } catch {
             parseError = error.localizedDescription

@@ -373,8 +373,6 @@ final class ChatDBMessagesService: MessagesServicing, @unchecked Sendable {
                 binds += [chatId, chatId]
             }
             if let handle = query.handle?.trimmingCharacters(in: .whitespacesAndNewlines), !handle.isEmpty {
-                let normalized = IMessageConnectionConfiguration.normalizedId(handle)
-                let digits = normalized.filter(\.isNumber)
                 if digits.count >= 7, !normalized.contains("@") {
                     clauses.append("(REPLACE(REPLACE(REPLACE(REPLACE(h.id,'+',''),'-',''),' ',''),'(','') LIKE ? OR c.chat_identifier LIKE ?)")
                     binds += ["%\(digits.suffix(10))", "%\(digits.suffix(10))"]
@@ -511,7 +509,6 @@ final class ChatDBMessagesService: MessagesServicing, @unchecked Sendable {
         guard let recipient = recipient?.trimmingCharacters(in: .whitespacesAndNewlines), !recipient.isEmpty else {
             throw AppleToolError.invalidArgs("Provide `to` (phone number or email) or `chat_id`.", field: "to")
         }
-        let handle = IMessageConnectionConfiguration.normalizedId(recipient)
         let order: [String]
         switch service {
         case .imessage: order = ["iMessage"]

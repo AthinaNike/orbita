@@ -342,7 +342,6 @@ public final class WorkflowRunService {
         )
         WorkflowActivityLogger.shared.begin(runID: runID, definition: request.template.workflow)
         WorkflowTaskRecorder.began(request, resuming: request.resuming != nil)
-        FeatureTelemetry.workflowRunStarted(caller: request.caller.kind.rawValue, resumed: request.resuming != nil)
         let ownerTaskId = request.caller.taskId
         keepalives[runID]?.cancel()
         keepalives[runID] = Task { @MainActor in
@@ -382,20 +381,6 @@ public final class WorkflowRunService {
         let launch = launchRecords.removeValue(forKey: run.id)
         let resumed = launch?.resumed ?? false
         let startedHere = resumed ? (launch?.startedAt ?? run.startedAt) : run.startedAt
-        FeatureTelemetry.workflowRunFinished(
-            caller: run.caller.kind.rawValue,
-            status: run.status.rawValue,
-            duration: run.finishedAt.map { $0.timeIntervalSince(startedHere) },
-            runKind: WorkflowRunTelemetry.runKind(run),
-            resumed: resumed,
-            retry: run.retryOf != nil,
-            sinceLaunch: launch.map { max(0, $0.startedAt.timeIntervalSince(ProcessLaunch.date)) },
-            nodeCount: run.nodes.count,
-            trigger: WorkflowRunTelemetry.liveTrigger(run),
-            failure: WorkflowRunTelemetry.failure(
-                run, stepKinds: launch?.stepKinds ?? [:], agentTargets: launch?.agentTargets ?? [:],
-                route: WorkflowRunTelemetry.liveRoute, isBuiltInTool: WorkflowRunTelemetry.liveIsBuiltInTool)
-        )
         tasks[run.id] = nil
         stepTimeouts[run.id] = nil
         keepalives.removeValue(forKey: run.id)?.cancel()

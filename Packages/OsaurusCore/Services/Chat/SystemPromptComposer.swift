@@ -1678,11 +1678,9 @@ public struct SystemPromptComposer: Sendable {
     ) -> Bool {
         if configuration.connections.contains(where: \.enabled) { return true }
         if !configuration.bindings.isEmpty { return true }
-        let discord = DiscordConnectionService.shared.configuration()
         if !discord.readableChannelIds.isEmpty || !discord.writableChannelIds.isEmpty {
             return true
         }
-        let slack = SlackConnectionService.shared.configuration()
         if !slack.readableChannelIds.isEmpty || !slack.writableChannelIds.isEmpty
             || !SlackConnectionConfigurationStore.accountConnectionIds().isEmpty
         {
@@ -1693,15 +1691,12 @@ public struct SystemPromptComposer: Sendable {
         {
             return true
         }
-        let telegram = TelegramConnectionService.shared.configuration()
         if !telegram.readableChatIds.isEmpty || !telegram.writableChatIds.isEmpty {
             return true
         }
-        let imessage = IMessageConnectionService.shared.configuration()
         if !imessage.readableChatIds.isEmpty || !imessage.writableChatIds.isEmpty {
             return true
         }
-        let whatsapp = WhatsAppConnectionService.shared.configuration()
         if !whatsapp.readableChatIds.isEmpty || !whatsapp.writableChatIds.isEmpty {
             return true
         }

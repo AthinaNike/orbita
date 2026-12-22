@@ -1137,46 +1137,10 @@ actor AgentChannelPublishService {
             // partial-write status means the request may have gone out.
             return runnerError.partialWriteStatus == nil ? .deterministic : .ambiguous
         }
-        if let discordError = error as? DiscordConnectionServiceError {
-            if case .api = discordError { return .ambiguous }
-            return .deterministic
-        }
-        if let slackError = error as? SlackConnectionServiceError {
-            if case .api = slackError { return .ambiguous }
-            return .deterministic
-        }
-        if let telegramError = error as? TelegramConnectionServiceError {
-            if case .api = telegramError { return .ambiguous }
-            return .deterministic
-        }
         // Provider API clients: typed rejections are deterministic (the
         // provider answered and said no); transport wrappers and
         // undecodable responses are ambiguous (`requestFailed` covers both
         // 5xx and transport errors, `invalidResponse` fires AFTER a 2xx).
-        if let discordAPI = error as? DiscordAPIError {
-            switch discordAPI {
-            case .invalidToken, .missingPermissions, .notFound, .rateLimited:
-                return .deterministic
-            case .invalidResponse, .requestFailed:
-                return .ambiguous
-            }
-        }
-        if let slackAPI = error as? SlackAPIError {
-            switch slackAPI {
-            case .invalidToken, .missingPermissions, .notFound, .rateLimited:
-                return .deterministic
-            case .invalidResponse, .requestFailed:
-                return .ambiguous
-            }
-        }
-        if let telegramAPI = error as? TelegramAPIError {
-            switch telegramAPI {
-            case .invalidToken, .forbidden, .conflict, .notFound, .rateLimited:
-                return .deterministic
-            case .invalidResponse, .requestFailed:
-                return .ambiguous
-            }
-        }
         if let urlError = error as? URLError {
             switch urlError.code {
             case .badURL, .unsupportedURL, .cannotFindHost, .cannotConnectToHost,

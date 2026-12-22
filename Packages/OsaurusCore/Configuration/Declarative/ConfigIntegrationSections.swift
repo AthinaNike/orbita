@@ -260,7 +260,6 @@ enum ConfigChannelPlatform: String, CaseIterable {
         switch self {
         case .discord: return DiscordCredentialStore.saveBotToken(token)
         case .slack: return SlackCredentialStore.saveBotToken(token)
-        case .telegram: return TelegramCredentialStore.saveBotToken(token)
         case .imessage, .whatsapp, .email: return false
         }
     }

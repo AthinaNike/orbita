@@ -438,7 +438,6 @@ public final class CredentialStore: @unchecked Sendable {
         if persisted, existing == nil, countsInTelemetry {
             let scopeToken = scope.telemetryToken
             let originToken = origin.rawValue
-            Task { @MainActor in FeatureTelemetry.credentialSaved(scope: scopeToken, origin: originToken) }
         }
         return persisted ? .success : .indexWriteFailed
     }
@@ -471,7 +470,6 @@ public final class CredentialStore: @unchecked Sendable {
         let outcome = remove(key, scope: scope)
         if outcome.isSuccess {
             let scopeToken = scope.telemetryToken
-            Task { @MainActor in FeatureTelemetry.credentialDeleted(scope: scopeToken) }
         }
         return outcome
     }

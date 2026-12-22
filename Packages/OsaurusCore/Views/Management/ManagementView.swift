@@ -31,8 +31,6 @@ struct ManagementView: View {
     /// environment, re-rendering their glow targets when a result lands.
     @ObservedObject private var highlightCoordinator = SettingsHighlightCoordinator.shared
 
-    @EnvironmentObject private var updater: UpdaterViewModel
-
     // MARK: Local State
 
     @State private var searchText = ""
@@ -288,10 +286,6 @@ private extension ManagementView {
         guard !ManagementTab.mainWindowCases.contains(oldTab) else { return }
 
         stateManager.recordTabChange(from: oldTab, to: newTab)
-
-        // Settings-engagement signal for tab switches while Settings is up;
-        // opening Settings is counted in `ChatWindowState.showMainSurface`.
-        FeatureTelemetry.settingsOpened(tab: newTab)
 
         // Changing tabs exits search so the chosen tab shows in full (the
         // cross-tab results pane only stands in while a query is active).

@@ -1128,10 +1128,6 @@ public final class BackgroundTaskManager: ObservableObject {
 
         guard isDispatchRequestValid(source: request.source, agentId: request.agentId) else { return nil }
 
-        // KPI: an agent run accepted via background dispatch (HTTP dispatch
-        // endpoint, plugin, or schedule).
-        FeatureTelemetry.agentRun(source: "dispatch")
-
         // The reattach lookup below opens the chat-history DB, which needs the
         // storage key. On a cold-start race the launch prewarm may not have
         // landed yet, and `db.open()` would run the keychain read synchronously

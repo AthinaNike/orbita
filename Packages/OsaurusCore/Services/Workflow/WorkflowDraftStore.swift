@@ -150,8 +150,6 @@ public final class WorkflowDraftStore: ObservableObject {
             }
         }
         write(draft)
-        FeatureTelemetry.workflowDraftStarted(
-            origin: telemetryOrigin ?? (draft.templateID == nil ? "blank" : "edit"))
         return draft
     }
 

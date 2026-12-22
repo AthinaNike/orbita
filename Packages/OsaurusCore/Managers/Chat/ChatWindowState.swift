@@ -756,7 +756,6 @@ final class ChatWindowState: ObservableObject {
                 // Tab switches while Settings is up are counted by
                 // `ManagementView.handleTabChange`.
                 let tab = ManagementStateManager.shared.selectedTab
-                FeatureTelemetry.settingsOpened(tab: tab)
             }
         } else if surface == .insights {
             if mainSurface != .insights {
@@ -1719,8 +1718,6 @@ final class ChatWindowState: ObservableObject {
         ChatWindowManager.shared.syncProtectedDiskCacheChains()
         refreshSessions()
         refreshFileChanges()
-        // KPI: user started a new chat conversation. Count only.
-        FeatureTelemetry.chatSessionStarted()
     }
 
     /// The sidebar is about to delete conversation `id`. If this window is

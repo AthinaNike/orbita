@@ -224,7 +224,6 @@ final class ServerController: ObservableObject {
             isRunning = true
             serverHealth = .running
             lastErrorMessage = nil
-            FeatureTelemetry.serverStarted()
             print("[Osaurus] NIO server started successfully on port \(configuration.port)")
             // One-line record of the effective inference policy so any
             // benchmark or bug report can state exactly which knobs were in

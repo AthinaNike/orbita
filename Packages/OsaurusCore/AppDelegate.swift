@@ -30,12 +30,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
     /// clicks inside our own windows, so this fills the gap for outside clicks.
     private var popoverDismissMonitor: Any?
     private var cancellables: Set<AnyCancellable> = []
-    /// Set when a silent (login-item/CLI) launch skipped the telemetry consent
-    /// prompt; consumed on the next foreground activation, which is the first
-    /// moment there is a window to host the alert.
-    private var telemetryConsentDeferredToActivation = false
-    let updater = UpdaterViewModel()
-
     private var activityDot: NSView?
     private var vadDot: NSView?
     private var pendingPopoverAction: (@MainActor () -> Void)?
@@ -206,7 +200,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // the next "app restarts silently with no crash report" report is
         // attributable instead of unfalsifiable.
         let exitVerdict = TerminationForensics.evaluateAtLaunch()
-        let interruptedRun = InFlightRunMarker.shared.evaluateAtLaunch(verdict: exitVerdict)
+        _ = InFlightRunMarker.shared.evaluateAtLaunch(verdict: exitVerdict)
 
         // sequoia fallback. Tahoe already ran this in
         // `applicationWillFinishLaunching`.
@@ -242,13 +236,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // `ConfigurationDomainBootstrap`.
         ConfigurationDomainBootstrap.registerBuiltIns()
 
-        // A phone paired with the 6-digit code before this launch: take the
-        // keep-awake assertion and keep agents created from now on reachable
-        // over the relay (the service's init does both). Kept beside Sync, also
-        // after an iPhone has joined Sync, so an iPhone still on Classic can pair;
-        // the first time one joins, the migration undoes the old pairing's
-        // tunnels and key. Keep-awake holds while an iPhone syncs.
-        _ = MobilePairingService.shared
         // Phone chats from before they were titled by content, once. Waits for
         // the off-main store open so the list it scans is the real one and
         // `shared` isn't first created on main against an unopened store.
@@ -284,34 +271,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // synchronous session load otherwise pays the encrypted SQLite open
         // on the main thread during launch.
         ChatSessionStore.preloadInBackground()
-
-        // Stamp the install's first-launch date BEFORE analytics come up so
-        // the baseline `app_launched` can carry the install-cohort/age
-        // retention dimensions. One-shot: fresh installs record now,
-        // existing installs are back-dated from the data roots' birth times.
-        FeatureTelemetry.stampFirstLaunchIfNeeded()
-
-        // Bring up analytics early so the launch + onboarding funnel is
-        // captured. No-ops silently when no Aptabase key is configured.
-        var launchProps = FeatureTelemetry.installProps() ?? [:]
-        // Lets the fresh-install funnel exclude onboarding runs in test Instances.
-        // The property keeps the name it had when they were called Spaces.
-        launchProps["space"] = InstanceRegistry.isDefaultActive ? "default" : "custom"
-        TelemetryService.shared.configure(launchProps: launchProps)
-
-        // Once-per-local-day retention signal (the cohort-retention
-        // numerator/denominator). Consent-gated like every other event.
-        FeatureTelemetry.dailyActive()
-        if let interruptedRun {
-            FeatureTelemetry.runOutcome(
-                ChatRunOutcome(interrupted: interruptedRun), local: true, phase: interruptedRun.phase.rawValue)
-        }
-
-        // Attribute the `brain_source` dimension for installs that completed
-        // onboarding before the choice existed: stamp `pre_choice` once so
-        // their chat sends land in a named bucket instead of the historical
-        // unattributable coverage gap.
-        FeatureTelemetry.stampLegacyBrainSourceIfNeeded()
 
         // Detect repeated startup crashes and enter safe mode if needed
         LaunchGuard.checkOnLaunch()
@@ -750,17 +709,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             }
         }
 
-        // Workspaces: pair with every shared agent the user hasn't connected
-        // to yet, so a teammate who opens Osaurus finds the roster ready to
-        // chat without visiting the tab. Deferred past the launch burst; the
-        // sweep itself is a no-op without the Router or an identity, and
-        // re-runs (throttled) on app activation.
-        if !keychainDisabledTestMode {
-            Task { @MainActor in
-                try? await Task.sleep(for: .seconds(8))
-            }
-        }
-
         // Start sandbox tool registrar. Internally awaits container
         // auto-start before the initial `registerTools` call, so the first
         // compose for the active agent sees real sandbox tools instead of
@@ -834,23 +782,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
                 ToastWindowController.shared.setup()
             }
 
-            // Existing users who upgraded from a build without the onboarding
-            // consent step never made a telemetry choice, so nothing is sent
-            // for them. Ask once now (the toast overlay host is up) rather than
-            // silently deciding for them. New users / re-onboarders made the
-            // choice in onboarding, so this is gated to the no-onboarding path.
-            if !keychainDisabledTestMode && !presentOnboarding {
-                if silentLaunch {
-                    // No window to host the alert yet; ask on the first
-                    // foreground activation instead so upgraders whose only
-                    // launches are login-item/CLI still get the one-time ask.
-                    self.telemetryConsentDeferredToActivation = true
-                } else {
-                    maybePromptForTelemetryConsent()
-                }
-                }
-            }
-
             // tear down the Tahoe placeholder observers
             if #available(macOS 26.0, *) {
                 for name in Self.swiftUISettingsPlaceholderNotifications {
@@ -912,142 +843,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             }
         }
 
-        // Start Sparkle at launch so update checks run whenever the app is
-        // open. First access instantiates the lazy updater controller, which
-        // also arms Sparkle's own 24h scheduled check cycle for long-running
-        // sessions. Delayed a few seconds so it stays clear of the busy
-        // launch window (server bind, prewarms, database opens). After that
-        // settle, wait until a real chat window has been shown (or 60s) so
-        // the Sparkle alert appears over chat, not Settings.
-        if !keychainDisabledTestMode {
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(5))
-                // Sparkle's first XPC/installer-status setup runs on the main
-                // thread and has hung for seconds on memory-starved machines.
-                // Wait out resource pressure before arming the check cycle.
-                while Self.isUnderResourcePressure {
-                    try? await Task.sleep(for: .seconds(30))
-                }
-                var waited: TimeInterval = 0
-                while !SparkleChatGate.chatHasBeenShown && waited < 60 {
-                    try? await Task.sleep(for: .seconds(1))
-                    waited += 1
-                }
-                self?.updater.checkForUpdatesInBackground()
-            }
-        }
-    }
-
-    /// One-time telemetry consent prompt for users upgrading from a build that
-    /// predates the onboarding consent step. Their decision is `undecided`, so
-    /// nothing is sent yet; this asks explicitly rather than ever defaulting
-    /// them on. No-ops on keyless builds and once any choice is recorded
-    /// (`needsConsentDecision`), so it shows at most once and never to users
-    /// who already chose.
-    ///
-    /// Hosted in the user's landing app window (a chat window)
-    /// so it behaves like an app modal and recedes when Osaurus is deactivated,
-    /// falling back to the screen-level toast overlay only if no app window is
-    /// up. Any dismissal (the "Not Now" button or a tap outside) records a
-    /// decline: we treat "didn't say yes" as off.
-    @MainActor
-    private func maybePromptForTelemetryConsent() {
-        let telemetry = TelemetryService.shared
-        guard telemetry.needsConsentDecision else { return }
-
-        Task { @MainActor in
-            // Let the initial window settle so the alert has somewhere to
-            // render and isn't lost in the launch churn.
-            try? await Task.sleep(nanoseconds: 900_000_000)  // 900ms
-            guard telemetry.needsConsentDecision else { return }
-
-            // Host the prompt inside whatever app window the user landed on
-            // (a chat window) so it behaves like an app modal —
-            // recedes when Osaurus is deactivated — rather than the toast
-            // overlay panel, which sits at status-bar level across all spaces
-            // and would hover above other apps. The toast scope is only a
-            // last-resort fallback if no app window is up.
-            let scope: ThemedAlertScope
-            if let chatId = ChatWindowManager.shared.lastFocusedWindowId,
-                ChatWindowManager.shared.windowExists(id: chatId) {
-                scope = .chat(chatId)
-            } else {
-                scope = .toastOverlay
-            }
-            let requestId = UUID()
-            ThemedAlertCenter.shared.present(
-                ThemedAlertRequest(
-                    id: requestId,
-                    title: "Help improve Osaurus",
-                    message: L(
-                        "Osaurus can send anonymous usage data to help us understand how it's used and improve it."
-                    ),
-                    accessory: AnyView(TelemetryConsentDetails()),
-                    buttons: [
-                        .cancel(L("Not Now")) {
-                            telemetry.setEnabled(false)
-                        },
-                        .primary(L("Share Anonymous Data")) {
-                            telemetry.setEnabled(true)
-                        },
-                    ],
-                    width: 420,
-                    onDismiss: { [weak self] in
-                        ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
-                    }
-                ),
-                scope: scope
-            )
-        }
-    }
-
-    /// The body of the consent prompt below its one-line summary: the privacy
-    /// guarantees as a scannable icon list (one per line) followed by a quiet
-    /// caption pointing to where the choice can be changed. Lifting these out
-    /// of a dense paragraph keeps each promise legible at a glance.
-    private struct TelemetryConsentDetails: View {
-        @Environment(\.theme) private var theme
-
-        private struct Point: Identifiable {
-            let id = UUID()
-            let icon: String
-            let text: LocalizedStringKey
-        }
-
-        private let points: [Point] = [
-            Point(icon: "lock.shield", text: "No chats, prompts, files, or keys"),
-            Point(icon: "person.crop.circle.badge.xmark", text: "No accounts or device profiles"),
-            Point(icon: "eye.slash", text: "Nothing is tied to you"),
-        ]
-
-        var body: some View {
-            VStack(spacing: theme.space.s20) {
-                // Leading-aligned + fixed-width icons so the symbols form a
-                // tidy column; `fixedSize` shrinks the block to its widest row
-                // so the outer frame can center it as a unit.
-                VStack(alignment: .leading, spacing: theme.space.s14) {
-                    ForEach(points) { point in
-                        HStack(spacing: theme.space.s12) {
-                            Image(systemName: point.icon)
-                                .glyphSize(.body, weight: .medium)
-                                .foregroundColor(theme.text.link)
-                                .frame(width: 22)
-                            Text(point.text, bundle: .module)
-                                .font(SettingsFont.caption)
-                                .foregroundColor(theme.text.secondary)
-                        }
-                    }
-                }
-                .fixedSize(horizontal: true, vertical: false)
-
-                Text("You can change this anytime in Settings → Privacy.", bundle: .module)
-                    .font(SettingsFont.rowDescription)
-                    .foregroundColor(theme.text.tertiary)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, theme.space.s6)
-        }
     }
 
     /// Present whatever window makes sense on a launch (or dock-icon reopen)
@@ -1342,19 +1137,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         return false
     }
 
-    public func applicationDidBecomeActive(_ notification: Notification) {
-        let promptForConsent = telemetryConsentDeferredToActivation
-        telemetryConsentDeferredToActivation = false
-
-        // Give the activation (window ordering, focus restoration) a beat to
-        // settle so the alert lands in the window the user actually sees.
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 500_000_000)  // 500ms
-            if promptForConsent {
-                self?.maybePromptForTelemetryConsent()
-            }
-        }
-    }
 
     // MARK: - Dock Menu
 
@@ -1803,20 +1585,15 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // drain concurrently and the quit pays only the slowest one, capped
         // by the group deadline below.
         //
-        // Aptabase rides along: it batches analytics in memory and its own
-        // `willTerminate` flush is async, which `_exit(0)` would skip.
-        // `prepareQuitFlush` reads the consent gates on main and hands back the
-        // blocking send-and-wait for a worker thread while the group waits.
-        //
         // Budgets: the two 3.0s-default drains (Keychain, ConfigDiskWriter)
         // get an explicit sub-cap so they can finish inside the group deadline
         // — a slow securityd write that lands at 2.4s must still be honored,
         // not cut off by `_exit`. The deadline itself stays under the 3.0s
-        // app-hang watchdog so a timed-out flush isn't filed as a hang. No-op unless telemetry is consented.
+        // app-hang watchdog so a timed-out flush isn't filed as a hang.
         let flushGroup = DispatchGroup()
         let flushWorkers = DispatchQueue.global(qos: .userInitiated)
         let retainedTabs = BackgroundTaskManager.shared
-        var flushes: [@Sendable () -> Void] = [
+        let flushes: [@Sendable () -> Void] = [
             {
                 if !retainedTabs.flushRetainedTabWrites(timeout: 2.5) {
                     NSLog("Osaurus retained Activity tab flush timed out; writes may still be pending")
@@ -1833,9 +1610,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             { Keychain.flushPendingWrites(timeout: 2.5) },
             { LocalConversationStore.shared.drain(timeout: 1.5) },
         ]
-        if let telemetryFlush = TelemetryService.shared.prepareQuitFlush() {
-            flushes.append(telemetryFlush)
-        }
         for flush in flushes {
             flushGroup.enter()
             flushWorkers.async {
@@ -2587,7 +2361,6 @@ extension AppDelegate {
         }
     }
 
-    /// `osaurus://<addr>?pair=<base64url(invite)>` — incoming agent share link.
     /// `osaurus://plugins-install?tool=<plugin_id>` — open Plugins tab on a plugin's detail page.
     /// `osaurus://themes-install?hash=<sha256>` — retired theme share link; opens General → Themes.
     /// `osaurus://templates-import?url=<registry template URL>` — download a workflow from the
@@ -2598,17 +2371,12 @@ extension AppDelegate {
     /// (`osaurus://workflows/workspaces` for what your workspaces share).
     /// `osaurus://chats/all[?agent=<agent id>]` — the All chats page, optionally
     /// filtered to one agent.
-    /// `osaurus://workspaces/activate?code=<code>` — activate a Workspaces subscription purchased on osaurus.ai.
-    /// `osaurus://workspaces/join?code=<code>` — join a workspace through an invite link.
-    /// (`osaurus://teams/...` is the pre-rename host and is still routed to Workspaces.)
     /// `osaurus://settings?tab=<tab>` — open Settings on a tab
     /// (used by the in-chat osaurus_config result card's "Open in Settings"
     /// links for rows the user must finish by hand).
     /// `osaurus://open_from_hf?model=<org/repo>[&file=<path>]` — the link
     /// Hugging Face's "Use this model" menu generates for Osaurus; same
     /// handling as `huggingface://?model=…` (see `HuggingFaceModelDeepLink`).
-    /// `osaurus://auth/authorize?client_id=…&redirect_uri=…&state=…&nonce=…` —
-    /// "Log in with Osaurus" from a first-party website (see `LoginWithOsaurusService`).
     func handleOsaurusDeepLink(_ url: URL) {
         if HuggingFaceModelDeepLink.matches(url) {
             handleHuggingFaceDeepLink(url)
@@ -2658,13 +2426,7 @@ extension AppDelegate {
                 return
             }
 
-            // Claimed even when malformed so `auth` is never read as a
-            // pairing address below.
-
-            // default: pairing. bring Settings forward as the anchor
-            // the approval is presented as its own NSPanel via PairingPromptService
-            showManagementWindow(initialTab: .agents)
-            _ = PairingDeepLinkRouter.handle(url)
+            log.info("Ignored an unknown orbita:// link")
         }
     }
 
@@ -3142,11 +2904,9 @@ extension AppDelegate {
         // Seen is persisted at presentation time, so even a force-quit
         // while the dialog is up can't make it reappear.
         gate.willPresent()
-        FeatureTelemetry.importHistoryPromptShown()
 
         let requestId = UUID()
         let sheet = ImportGuideSheet(showsSkipToggle: false) {
-            FeatureTelemetry.importHistoryPromptClicked(action: "import")
             ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
             // nil agent = default agent. `onOpen` stays nil: post-onboarding
             // there is no sidebar selection to route through; imported
@@ -3165,7 +2925,6 @@ extension AppDelegate {
                 // alert directly, so the two actions can't double-fire.
                 buttons: [
                     .cancel(L("Skip")) {
-                        FeatureTelemetry.importHistoryPromptClicked(action: "skip")
                     }
                 ],
                 showsCloseButton: true,

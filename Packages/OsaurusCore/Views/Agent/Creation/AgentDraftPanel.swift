@@ -915,9 +915,6 @@ struct AgentDraftPanel: View {
     private func finishCreate(_ draft: AgentDraft, agent: Agent) {
         store.markCreated(draft.id, agentId: agent.id)
         AgentCreatorLauncher.noteCreated(agent, sessionId: sessionId)
-        FeatureTelemetry.agentCreationFinished(
-            userMessages: userMessageCount, editedFields: draft.userEdited.count,
-            neededSetup: SetupChecker.check(agent).hasBlockers)
         onCreated?(agent.id)
     }
 

@@ -33,7 +33,6 @@ enum ChannelSessions {
     private static func primaryToken(_ kind: AgentChannelKind) -> String? {
         switch kind {
         case .discord: DiscordCredentialStore.botToken()
-        case .telegram: TelegramCredentialStore.botToken()
         case .slack: SlackCredentialStore.botToken()
         default: nil
         }
@@ -62,7 +61,6 @@ enum ChannelSessions {
         guard let id = session.keychainSession else {
             switch kind {
             case .discord: return DiscordCredentialStore.saveBotToken(trimmed)
-            case .telegram: return TelegramCredentialStore.saveBotToken(trimmed)
             default: return false
             }
         }
@@ -86,7 +84,6 @@ enum ChannelSessions {
         guard let id = session.keychainSession else {
             switch kind {
             case .discord: return DiscordCredentialStore.deleteBotToken()
-            case .telegram: return TelegramCredentialStore.deleteBotToken()
             case .slack: return SlackCredentialStore.deleteBotToken()
             default: return false
             }

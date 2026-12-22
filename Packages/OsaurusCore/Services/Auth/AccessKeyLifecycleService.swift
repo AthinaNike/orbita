@@ -58,7 +58,6 @@ public final class AccessKeyLifecycleService: @unchecked Sendable {
             expiration: expiration,
             agentKeyPath: agentKeyPath
         )
-        Task { @MainActor in FeatureTelemetry.accessKeyCreated() }
         return created
     }
 
@@ -75,7 +74,6 @@ public final class AccessKeyLifecycleService: @unchecked Sendable {
             throw AccessKeyLifecycleError.removalDidNotPersist
         }
 
-        Task { @MainActor in FeatureTelemetry.accessKeyRevoked() }
         return existing
     }
 

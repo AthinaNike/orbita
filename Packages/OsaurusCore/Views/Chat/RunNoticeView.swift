@@ -63,7 +63,6 @@ struct RunNoticeView: View {
         HStack(spacing: theme.space.s8) {
             if outcome.offersContinue, let onContinue {
                 Button(L("Continue")) {
-                    record("continue")
                     onContinue()
                 }
                 .assignedSettingsButtonStyle(.secondary, size: .compact)
@@ -71,7 +70,6 @@ struct RunNoticeView: View {
             }
             if outcome.retryable {
                 Button(L("Try Again")) {
-                    record("try_again")
                     onTryAgain()
                 }
                 .assignedSettingsButtonStyle(.secondary, size: .compact)
@@ -118,7 +116,6 @@ struct RunNoticeView: View {
             }
             if let settingId = outcome.settingId {
                 Button(L("Open Setting")) {
-                    record("open_setting")
                     SettingsLanding.open(id: settingId)
                 }
                     .assignedSettingsButtonStyle(.tertiary, size: .compact)
@@ -135,14 +132,9 @@ struct RunNoticeView: View {
                 outcome.freeableModels.joined(separator: ", "))
     }
 
-    private func record(_ remedy: String) {
-        FeatureTelemetry.runOutcomeRemedy(kind: outcome.kind.rawValue, remedy: remedy)
-    }
-
     private func freeUpMemory() {
         isFreeingMemory = true
         let candidates = outcome.freeableModels
-        record("free_up_memory")
         Task { @MainActor in
             let result = await ModelRuntime.shared.freeUpMemory(unloading: candidates)
             freedSummary = result.summary

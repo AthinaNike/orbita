@@ -26,7 +26,6 @@ struct ConfigurationView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var onboardingService = OnboardingService.shared
     @ObservedObject private var taskManager = BackgroundTaskManager.shared
-    @EnvironmentObject private var updater: UpdaterViewModel
     @EnvironmentObject private var server: ServerController
 
     /// Use computed property to always get the current theme from ThemeManager
@@ -304,12 +303,6 @@ struct ConfigurationView: View {
     }
 
     private var updateChannelDescription: String {
-        switch updater.channel {
-        case .stable: "Tested releases only"
-        case .beta: "Receive pre-release updates with new features before they're generally available"
-        case .nightly:
-            "A new build after every change merged to main. Expect rough edges. Switching back keeps this build until the next stable release"
-        }
     }
 
     // MARK: - Notifications

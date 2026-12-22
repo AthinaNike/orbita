@@ -151,17 +151,7 @@ final class AttentionActivityLogger {
     private static func trackDelivery(_ item: AttentionItem) {
         for raw in item.deliveredTo {
             guard let channel = NotificationChannelID(rawValue: raw) else { continue }
-            FeatureTelemetry.notificationDelivered(kind: item.kind, channel: channel)
         }
-    }
-
-    private static func trackSettled(_ item: AttentionItem) {
-        FeatureTelemetry.attentionResolved(
-            kind: item.kind,
-            outcome: item.resolution?.outcome.rawValue ?? "retracted",
-            surface: item.resolution?.surface ?? .system,
-            wait: item.waitDuration
-        )
     }
 
     // MARK: - Insights

@@ -124,24 +124,6 @@ final class AgentChannelConnectionManager: @unchecked Sendable {
 
     // MARK: - Configured
 
-    /// iMessage has no remote credential; "configured" means a verified
-    /// helper is present AND allowlisted chats exist. Without the helper
-    /// check, a machine that lost its helper (failed download, tampered
-    /// digest) would still show Configured/Connected while every action
-    /// fails.
-    static func isIMessageConfigured() -> Bool {
-        let config = IMessageConnectionService.shared.configuration()
-        return IMessageConnectionService.shared.helperAvailable()
-            && (!config.readableChatIds.isEmpty || !config.writableChatIds.isEmpty)
-    }
-
-    /// WhatsApp mirrors iMessage: a verified helper plus allowlisted chats.
-    static func isWhatsAppConfigured() -> Bool {
-        let config = WhatsAppConnectionService.shared.configuration()
-        return WhatsAppConnectionService.shared.helperAvailable()
-            && (!config.readableChatIds.isEmpty || !config.writableChatIds.isEmpty)
-    }
-
     /// Accounts added beyond each multi-account provider's primary one.
     static func extraAccounts() -> [ChannelAccount] {
         ChannelAccounts.multiAccountKinds.flatMap { ChannelAccounts.accounts(kind: $0) }.filter { !$0.isPrimary }

@@ -222,7 +222,6 @@ final class LessonRunner: ObservableObject {
     /// with the window in front of the main window to guide them.
     func open(lesson id: String, source: LessonOpenSource) {
         guard let lesson = catalog.lesson(id) else { return }
-        OnboardingTelemetry.lessonOpened(id, source: source)
         if progress.currentStep(of: lesson) == nil {
             // Every step done: take it again from the top, still counted as finished.
             store.update {
@@ -357,7 +356,6 @@ final class LessonRunner: ObservableObject {
             $0.lessons[lesson.id, default: .init()].completedAt = Date()
             if $0.activeLesson == lesson.id { $0.activeLesson = nil }
         }
-        OnboardingTelemetry.lessonCompleted(lesson.id, steps: lesson.steps.count)
         justFinishedStep = nil
         page = .finished(lesson.id)
         recordMilestones()
@@ -483,7 +481,6 @@ final class LessonRunner: ObservableObject {
             $0.interviewCompletedAt = Date()
         }
         let answered = catalog.interview.questions.filter { !(progress.answers[$0.id] ?? []).isEmpty }.count
-        OnboardingTelemetry.lessonInterviewCompleted(answered: answered, recommended: plan.count)
         page = plan.isEmpty ? .overview : .plan
         syncHighlight()
     }

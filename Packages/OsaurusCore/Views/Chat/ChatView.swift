@@ -4467,7 +4467,6 @@ final class ChatSession: ObservableObject {
         turn.content = outcome.contentAppendingTitle(turn.content)
         turn.runOutcome = outcome
         let local = model.map { ModelManager.findInstalledModelFromCache(named: $0) != nil } == true
-        FeatureTelemetry.runOutcome(outcome, local: local)
         rebuildVisibleBlocks()
     }
 
@@ -7101,10 +7100,6 @@ final class ChatSession: ObservableObject {
             }
             let sendIntroducesFirstTurn =
                 preAppendedTurnPresent == true ? preAppendIntroducedFirstTurn : turns.isEmpty
-            // One-shot activation signal — the install's first ever chat-UI
-            // message. Inside the `hasContent` branch so a contentless
-            // regeneration doesn't count as "used".
-            FeatureTelemetry.firstTimeChatUsed()
 
             if let pre = preAppendedUserTurn {
                 if preAppendedTurnPresent == false { turns.append(pre) }

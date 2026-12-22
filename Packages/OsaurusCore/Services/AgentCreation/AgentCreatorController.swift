@@ -42,7 +42,6 @@ final class AgentCreatorController: ObservableObject {
             resume(draft)
         } else {
             startFresh(brief: brief)
-            FeatureTelemetry.agentCreationStarted(source: source.rawValue)
         }
     }
 
@@ -69,7 +68,6 @@ final class AgentCreatorController: ObservableObject {
         guard let draft = draft ?? openDraft else { return }
         if openDraft?.id == draft.id { closeChat() }
         AgentDraftStore.shared.delete(draft.id)
-        FeatureTelemetry.agentCreationAbandoned(touchedFields: draft.touched.count)
     }
 
     /// The draft became an agent: close the creator and forget the draft.

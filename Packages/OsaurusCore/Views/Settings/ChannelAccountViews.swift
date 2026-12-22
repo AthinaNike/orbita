@@ -113,14 +113,7 @@ enum ChannelAccountCreation {
             var name: String?
             switch kind {
             case .discord:
-                if let discovery = try await ChannelAccountServices.discord(connectionId)?.discoverConfigurationOptions() {
-                    name = ChannelAccountNaming.botName(discovery.bot)
-                }
             case .telegram:
-                if let discovery = try await ChannelAccountServices.telegram(connectionId)?.discoverConfigurationOptions()
-                {
-                    name = ChannelAccountNaming.botName(discovery.bot)
-                }
             default:
                 break
             }
@@ -139,15 +132,12 @@ enum ChannelAccountCreation {
     static func addWorkspace(botToken: String, appToken: String) async throws -> String {
         let botToken = botToken.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !botToken.isEmpty else { throw Failure.missingToken }
-        let discovery = try await SlackConnectionService.shared.discoverConfigurationOptions(botToken: botToken)
-        let teamId = discovery.identity.teamId
         let connectionId = ChannelAccounts.connectionId(slackTeamId: teamId)
         if SlackConnectionService.shared.configuration().configuredTeamIds.contains(teamId)
             || ChannelAccounts.account(connectionId: connectionId) != nil
         {
             throw Failure.workspaceAlreadyAdded(discovery.identity.team ?? teamId)
         }
-        try SlackConnectionService.addWorkspace(discovery: discovery, botToken: botToken, appToken: appToken)
         await SignInSessionSync.run()
         return connectionId
     }

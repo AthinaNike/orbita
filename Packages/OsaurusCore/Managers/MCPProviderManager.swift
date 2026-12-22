@@ -121,9 +121,6 @@ public final class MCPProviderManager: ObservableObject {
     /// Add a new provider
     public func addProvider(_ provider: MCPProvider, token: String?) {
         configuration.add(provider)
-        // KPI: a user-configured MCP tool provider. Only the transport kind
-        // is captured — never the command, URL, or args.
-        FeatureTelemetry.mcpProviderAdded(transport: provider.transport.rawValue)
 
         // Initialize state
         providerStates[provider.id] = MCPProviderState(providerId: provider.id)

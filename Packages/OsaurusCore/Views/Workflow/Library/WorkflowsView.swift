@@ -365,7 +365,6 @@ struct WorkflowsView: View {
     /// The workflow page's ⋯: the card's menu with Pin and Share first.
     private func detailMenu(_ workflow: InstalledWorkflow) -> InstalledWorkflowCard {
         var card = installedCard(workflow, detailActionMenu: true)
-        let published = registryRecords.record(for: workflow.templateID)
         card.leadingMenuItems = AnyView(
             Group {
                 pinButton(workflow)
@@ -671,7 +670,6 @@ struct WorkflowsView: View {
         managementState.pendingWorkflowShareResubmits = false
         guard let template = installed.workflow(templateID: templateID)?.template ?? templates.latest(id: templateID)
         else { return }
-        let entry = resubmits ? .publish : shareEntry(for: templateID)
         guard isSheetOpen else {
             share(template, entry: entry)
             return

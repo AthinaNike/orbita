@@ -478,10 +478,6 @@ public enum SpawnDescriptors {
             // downloading runs on its Cloud stand-in unless the agent is
             // locked to it.
             let model = manager.effectiveModel(for: agent)
-            let runModel =
-                AgentManager.lockedModel(of: agent) != nil
-                ? model
-                : LocalSetupBridge.runModel(for: model, availableIds: availableIds, standInId: standInId)
             return AgentSource(
                 id: agent.id,
                 name: agent.name,

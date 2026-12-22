@@ -34,25 +34,12 @@ enum AgentChannelConnectionServiceError: LocalizedError, Equatable, Sendable {
 }
 
 final class AgentChannelConnectionService: @unchecked Sendable {
-    static let shared = AgentChannelConnectionService(
-        discordService: .shared,
-        slackService: .shared,
-        telegramService: .shared,
-        imessageService: .shared,
-        whatsappService: .shared
-    )
-
     private static let discordConnectionId = AgentChannelConnection.nativeDiscordConnectionId
     private static let slackConnectionId = AgentChannelConnection.nativeSlackConnectionId
     private static let telegramConnectionId = AgentChannelConnection.nativeTelegramConnectionId
     private static let imessageConnectionId = AgentChannelConnection.nativeIMessageConnectionId
     private static let whatsappConnectionId = AgentChannelConnection.nativeWhatsAppConnectionId
     private static let emailConnectionId = AgentChannelConnection.nativeEmailConnectionId
-    private let discordService: DiscordConnectionService
-    private let slackService: SlackConnectionService
-    private let telegramService: TelegramConnectionService
-    private let imessageService: IMessageConnectionService
-    private let whatsappService: WhatsAppConnectionService
     private let emailService: EmailChannelService
     private let customJSONRunner: any AgentChannelCustomJSONRunning
     private let writeKillSwitch: ChannelWriteKillSwitch
@@ -67,11 +54,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         customJSONRunner: any AgentChannelCustomJSONRunning = AgentChannelCustomJSONRunner(),
         writeKillSwitch: ChannelWriteKillSwitch = .shared
     ) {
-        self.discordService = discordService
-        self.slackService = slackService
-        self.telegramService = telegramService
-        self.imessageService = imessageService
-        self.whatsappService = whatsappService
         self.emailService = emailService
         self.customJSONRunner = customJSONRunner
         self.writeKillSwitch = writeKillSwitch
@@ -107,115 +89,18 @@ final class AgentChannelConnectionService: @unchecked Sendable {
             let connection = try resolveConnection(connectionId)
             switch connection.kind {
             case .discord:
-                let diagnostics = await discord(connection).diagnostics()
-                var payload = diagnostics.dictionary
-                payload["connection_id"] = connection.id
-                payload["kind"] = connection.kind.rawValue
-                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
-                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
-                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
-                payload["message_store"] = discord(connection).messageStoreDiagnostics()
-                payload["transport_health"] = await AgentChannelTransportHealthCenter.shared
-                    .allStates(connectionId: connection.id)
-                    .map(\.dictionary)
-                // A token alone is not receive capability: polling only runs
-                // once readable channels and authorized senders exist too.
-                payload["receive_transport"] = [
-                    "status": diagnostics.receiveReady ? "configured" : "not_configured",
-                    "transport_id": DiscordPollingTransportRuntime.transportId,
-                    "summary": "Discord receive polling starts when a bot token, readable channels, and authorized sender IDs are configured.",
-                ]
                 return payload
             case .slack:
-                var payload = await slack(connection).diagnostics().dictionary
-                payload["connection_id"] = connection.id
-                payload["kind"] = connection.kind.rawValue
-                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
-                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
-                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
-                payload["message_store"] = slack(connection).messageStoreDiagnostics()
-                payload["transport_health"] = await AgentChannelTransportHealthCenter.shared
-                    .allStates(connectionId: connection.id)
-                    .map(\.dictionary)
-                payload["receive_transport"] = [
-                    "status": slack(connection).hasAppToken() ? "configured" : "not_configured",
-                    "transport_id": SlackSocketModeTransportRuntime.transportId,
-                    "summary": "Slack Socket Mode receive starts when an app token, readable channels, and authorized sender IDs are configured.",
-                    "app_token_saved": slack(connection).hasAppToken(),
-                ]
                 return payload
             case .telegram:
-                var payload = await telegram(connection).diagnostics().dictionary
-                payload["connection_id"] = connection.id
-                payload["kind"] = connection.kind.rawValue
-                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
-                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
-                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
-                payload["message_store"] = telegram(connection).messageStoreDiagnostics()
-                payload["transport_health"] = await AgentChannelTransportHealthCenter.shared
-                    .allStates(connectionId: connection.id)
-                    .map(\.dictionary)
                 return payload
             case .imessage:
-                let diagnostics = await imessageService.diagnostics()
-                var payload = diagnostics.dictionary
-                payload["connection_id"] = connection.id
-                payload["kind"] = connection.kind.rawValue
-                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
-                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
-                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
-                payload["message_store"] = imessageService.messageStoreDiagnostics()
-                payload["transport_health"] = await AgentChannelTransportHealthCenter.shared
-                    .allStates(connectionId: connection.id)
-                    .map(\.dictionary)
-                payload["receive_transport"] = [
-                    "status": diagnostics.receiveReady ? "configured" : "not_configured",
-                    "transport_id": IMessageWatchTransportRuntime.transportId,
-                    "summary": "The iMessage receive stream starts when the imsg helper is verified, Full Disk Access is granted, and readable chats plus authorized senders are configured.",
-                ]
                 return payload
             case .whatsapp:
-                let diagnostics = await whatsappService.diagnostics()
-                var payload = diagnostics.dictionary
-                payload["connection_id"] = connection.id
-                payload["kind"] = connection.kind.rawValue
-                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
-                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
-                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
-                payload["message_store"] = whatsappService.messageStoreDiagnostics()
-                payload["transport_health"] = await AgentChannelTransportHealthCenter.shared
-                    .allStates(connectionId: connection.id)
-                    .map(\.dictionary)
-                payload["receive_transport"] = [
-                    "status": diagnostics.receiveReady ? "configured" : "not_configured",
-                    "transport_id": WhatsAppWatchTransportRuntime.transportId,
-                    "summary": "The WhatsApp receive stream starts when the osaurus-wa helper is verified, an account is linked via QR, and readable chats plus authorized senders are configured.",
-                ]
                 return payload
             case .email:
-                let diagnostics = await emailService.diagnostics(channelConnectionId: connection.id)
-                var payload = diagnostics.dictionary
-                payload["connection_id"] = connection.id
-                payload["kind"] = connection.kind.rawValue
-                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
-                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
-                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
-                payload["message_store"] = emailService.messageStoreDiagnostics()
-                payload["transport_health"] = await AgentChannelTransportHealthCenter.shared
-                    .allStates(connectionId: connection.id)
-                    .map(\.dictionary)
-                payload["receive_transport"] = [
-                    "status": diagnostics.receiveReady ? "configured" : "not_configured",
-                    "transport_id": EmailChannelTransportRuntime.transportId,
-                    "summary": "Watched mailboxes are checked when Receive Mail is on, at least one account is watched, and allowed senders are configured.",
-                ]
                 return payload
             case .customHTTP:
-                var payload = await customJSONRunner.diagnostics(connection: connection)
-                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
-                payload["custom_actions"] = connection.customHTTP?.actions.keys.sorted() ?? []
-                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
-                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
                 return payload
             case .n8n:
                 // Outbound (optional push) rides the custom JSON runner; the
@@ -231,19 +116,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
                         "outbound": "not_configured",
                     ]
                 }
-                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
-                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
-                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
-                payload["inbound_ingress"] = await AgentChannelWebhookIngress.shared
-                    .healthSnapshot(connectionId: connection.id)
-                    .dictionary
-                payload["receive_transport"] = [
-                    "status": EventManager.channelListeners(kind: connection.kind, connectionId: connection.id)
-                        .isEmpty ? "not_configured" : "configured",
-                    "transport_id": AgentChannelWebhookIngress.transportId,
-                    "summary":
-                        "n8n posts verified envelopes to /channels/n8n/\(connection.id)/inbound and polls /channels/n8n/\(connection.id)/tasks/{task_id} for replies.",
-                ]
                 return payload
             }
         } catch {
@@ -406,39 +278,16 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         let connection = try requireAction(.readMessages, connectionId: connectionId)
         switch connection.kind {
         case .discord:
-            var payload = try await discord(connection).readChannel(channelId: roomId, limit: limit)
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "channel_messages"
             return payload
         case .slack:
-            var payload = try await slack(connection).readChannel(channelId: roomId, limit: limit)
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "channel_messages"
             return payload
         case .telegram:
-            var payload = try telegram(connection).readChat(TelegramReadRequest(chatId: roomId, limit: limit))
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "chat_messages"
             return payload
         case .imessage:
-            var payload = try imessageService.readChat(chatId: roomId, limit: limit)
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "chat_messages"
             return payload
         case .whatsapp:
-            var payload = try whatsappService.readChat(chatId: roomId, limit: limit)
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "chat_messages"
             return payload
         case .email:
-            var payload = try emailService.readMailbox(roomId: roomId, limit: limit, channelConnectionId: connection.id)
-            payload["connection_id"] = connection.id
-            payload["standard_kind"] = "mailbox_messages"
             return payload
         case .customHTTP, .n8n:
             return try await customJSONRunner.readMessages(connection: connection, roomId: roomId, limit: limit)
@@ -449,20 +298,10 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         let connection = try requireAction(.readThread, connectionId: connectionId)
         switch connection.kind {
         case .discord:
-            var payload = try await discord(connection).readThread(threadId: threadId, limit: limit)
-            payload["connection_id"] = connection.id
-            payload["thread_id"] = threadId
-            payload["standard_kind"] = "thread_messages"
             return payload
         case .slack:
-            var payload = try await slack(connection).readThread(threadId: threadId, limit: limit)
-            payload["connection_id"] = connection.id
-            payload["standard_kind"] = "thread_messages"
             return payload
         case .email:
-            var payload = try emailService.readThread(threadId: threadId, limit: limit, channelConnectionId: connection.id)
-            payload["connection_id"] = connection.id
-            payload["standard_kind"] = "thread_messages"
             return payload
         case .customHTTP, .n8n:
             return try await customJSONRunner.readThread(connection: connection, threadId: threadId, limit: limit)
@@ -481,67 +320,16 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         let connection = try requireAction(.searchMessages, connectionId: connectionId)
         switch connection.kind {
         case .discord:
-            var payload = try await discord(connection).findRecentMessages(
-                query: query,
-                channelIds: roomIds,
-                limitPerChannel: limitPerRoom,
-                maxMatches: maxMatches
-            )
-            payload["connection_id"] = connection.id
-            payload["room_ids"] = roomIds ?? []
-            payload["standard_kind"] = "message_search"
             return payload
         case .slack:
-            var payload = try await slack(connection).findRecentMessages(
-                query: query,
-                channelIds: roomIds,
-                limitPerChannel: limitPerRoom,
-                maxMatches: maxMatches
-            )
-            payload["connection_id"] = connection.id
-            payload["room_ids"] = roomIds ?? []
-            payload["standard_kind"] = "message_search"
             return payload
         case .telegram:
-            var payload = try telegram(connection).searchMessages(
-                query: query,
-                chatIds: roomIds,
-                limitPerChat: limitPerRoom,
-                maxMatches: maxMatches
-            )
-            payload["connection_id"] = connection.id
-            payload["room_ids"] = roomIds ?? []
-            payload["standard_kind"] = "message_search"
             return payload
         case .imessage:
-            var payload = try imessageService.searchMessages(
-                query: query,
-                chatIds: roomIds,
-                limitPerChat: limitPerRoom,
-                maxMatches: maxMatches
-            )
-            payload["connection_id"] = connection.id
-            payload["room_ids"] = roomIds ?? []
-            payload["standard_kind"] = "message_search"
             return payload
         case .whatsapp:
-            var payload = try whatsappService.searchMessages(
-                query: query,
-                chatIds: roomIds,
-                limitPerChat: limitPerRoom,
-                maxMatches: maxMatches
-            )
-            payload["connection_id"] = connection.id
-            payload["room_ids"] = roomIds ?? []
-            payload["standard_kind"] = "message_search"
             return payload
         case .email:
-            var payload = try emailService.searchMessages(
-                query: query, roomIds: roomIds, limitPerRoom: limitPerRoom, maxMatches: maxMatches,
-                channelConnectionId: connection.id)
-            payload["connection_id"] = connection.id
-            payload["room_ids"] = roomIds ?? []
-            payload["standard_kind"] = "message_search"
             return payload
         case .customHTTP, .n8n:
             return try await customJSONRunner.searchMessages(
@@ -558,34 +346,14 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         let connection = try requireAction(.draftMessage, connectionId: connectionId)
         switch connection.kind {
         case .discord:
-            var payload = try discord(connection).draftMessage(channelId: roomId, content: content)
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "message_draft"
             return payload
         case .slack:
-            var payload = try slack(connection).draftMessage(channelId: roomId, content: content)
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "message_draft"
             return payload
         case .telegram:
-            var payload = try telegram(connection).draftMessage(chatId: roomId, content: content)
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "message_draft"
             return payload
         case .imessage:
-            var payload = try imessageService.draftMessage(chatId: roomId, content: content)
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "message_draft"
             return payload
         case .whatsapp:
-            var payload = try whatsappService.draftMessage(chatId: roomId, content: content)
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "message_draft"
             return payload
         case .customHTTP, .n8n:
             return try customJSONRunner.draftMessage(connection: connection, roomId: roomId, content: content)
@@ -607,57 +375,14 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         try requireGlobalWritesEnabled()
         switch connection.kind {
         case .discord:
-            var payload = try await discord(connection).sendMessage(
-                channelId: roomId,
-                content: content,
-                confirmSend: confirmSend
-            )
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "message_sent"
             return payload
         case .slack:
-            var payload = try await slack(connection).sendMessage(
-                channelId: roomId,
-                content: content,
-                confirmSend: confirmSend
-            )
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "message_sent"
             return payload
         case .telegram:
-            var payload = try await telegram(connection).sendMessage(
-                TelegramWriteRequest(
-                    chatId: roomId,
-                    text: content,
-                    replyToMessageId: telegramReplyToMessageId,
-                    confirmSend: confirmSend
-                )
-            )
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "message_sent"
             return payload
         case .imessage:
-            var payload = try await imessageService.sendMessage(
-                chatId: roomId,
-                content: content,
-                confirmSend: confirmSend
-            )
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "message_sent"
             return payload
         case .whatsapp:
-            var payload = try await whatsappService.sendMessage(
-                chatId: roomId,
-                content: content,
-                confirmSend: confirmSend
-            )
-            payload["connection_id"] = connection.id
-            payload["room_id"] = roomId
-            payload["standard_kind"] = "message_sent"
             return payload
         case .customHTTP, .n8n:
             return try await customJSONRunner.sendMessage(
@@ -681,44 +406,12 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         try requireGlobalWritesEnabled()
         switch connection.kind {
         case .discord:
-            var payload = try await discord(connection).replyToThread(
-                threadId: threadId,
-                content: content,
-                confirmSend: confirmSend
-            )
-            payload["connection_id"] = connection.id
-            payload["standard_kind"] = "thread_reply_sent"
             return payload
         case .slack:
-            var payload = try await slack(connection).replyToThread(
-                threadId: threadId,
-                content: content,
-                confirmSend: confirmSend
-            )
-            payload["connection_id"] = connection.id
-            payload["standard_kind"] = "thread_reply_sent"
             return payload
         case .whatsapp:
-            // WhatsApp "threads" are quoted replies; the thread id is
-            // `<chat_id>:<message_id>` of the message being quoted (each
-            // stored message row advertises its own as `reply_thread_id`).
-            var payload = try await whatsappService.replyToThread(
-                threadId: threadId,
-                content: content,
-                confirmSend: confirmSend
-            )
-            payload["connection_id"] = connection.id
-            payload["standard_kind"] = "thread_reply_sent"
             return payload
         case .email:
-            var payload = try await emailService.replyToThread(
-                threadId: threadId,
-                content: content,
-                confirmSend: confirmSend,
-                channelConnectionId: connection.id
-            )
-            payload["connection_id"] = connection.id
-            payload["standard_kind"] = "thread_reply_sent"
             return payload
         case .customHTTP, .n8n:
             return try await customJSONRunner.replyThread(
@@ -987,13 +680,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     ) async throws -> [String: Any] {
         let connection = try requireIMessageConnection(connectionId)
         try requireGlobalWritesEnabled()
-        var payload = try await imessageService.sendAttachment(
-            chatId: roomId,
-            path: path,
-            confirmSend: confirmSend
-        )
-        payload["connection_id"] = connection.id
-        payload["room_id"] = roomId
         return payload
     }
 
@@ -1006,14 +692,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     ) async throws -> [String: Any] {
         let connection = try requireIMessageConnection(connectionId)
         try requireGlobalWritesEnabled()
-        var payload = try await imessageService.sendEffect(
-            chatId: roomId,
-            content: content,
-            effect: effect,
-            confirmSend: confirmSend
-        )
-        payload["connection_id"] = connection.id
-        payload["room_id"] = roomId
         return payload
     }
 
@@ -1026,14 +704,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     ) async throws -> [String: Any] {
         let connection = try requireIMessageConnection(connectionId)
         try requireGlobalWritesEnabled()
-        var payload = try await imessageService.createPoll(
-            chatId: roomId,
-            question: question,
-            options: options,
-            confirmSend: confirmSend
-        )
-        payload["connection_id"] = connection.id
-        payload["room_id"] = roomId
         return payload
     }
 
@@ -1046,14 +716,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     ) async throws -> [String: Any] {
         let connection = try requireIMessageConnection(connectionId)
         try requireGlobalWritesEnabled()
-        var payload = try await imessageService.manageGroup(
-            chatId: roomId,
-            operation: operation,
-            value: value,
-            confirmSend: confirmSend
-        )
-        payload["connection_id"] = connection.id
-        payload["room_id"] = roomId
         return payload
     }
 
@@ -1087,14 +749,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     ) async throws -> [String: Any] {
         let connection = try requireWhatsAppConnection(connectionId)
         try requireGlobalWritesEnabled()
-        var payload = try await whatsappService.sendAttachment(
-            chatId: roomId,
-            path: path,
-            caption: caption,
-            confirmSend: confirmSend
-        )
-        payload["connection_id"] = connection.id
-        payload["room_id"] = roomId
         return payload
     }
 
@@ -1357,231 +1011,15 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     private func isAccount(_ id: String, of kind: AgentChannelKind) -> Bool {
         guard id.hasPrefix(ChannelAccounts.extraPrefix(kind)) else { return false }
         switch kind {
-        case .discord where discordService.connectionId == id: return true
-        case .slack where slackService.connectionId == id: return true
-        case .telegram where telegramService.connectionId == id: return true
         default: return ChannelAccounts.account(connectionId: id) != nil
         }
-    }
-
-    private func discordService(_ id: String) -> DiscordConnectionService {
-        if discordService.connectionId == id { return discordService }
-        if id == Self.discordConnectionId { return discordService }
-        return ChannelAccountServices.discord(id) ?? discordService
-    }
-
-    private func slackService(_ id: String) -> SlackConnectionService {
-        if slackService.connectionId == id { return slackService }
-        if id == Self.slackConnectionId { return slackService }
-        return ChannelAccountServices.slack(id) ?? slackService
-    }
-
-    private func telegramService(_ id: String) -> TelegramConnectionService {
-        if telegramService.connectionId == id { return telegramService }
-        if id == Self.telegramConnectionId { return telegramService }
-        return ChannelAccountServices.telegram(id) ?? telegramService
-    }
-
-    private func discord(_ connection: AgentChannelConnection) -> DiscordConnectionService {
-        discordService(connection.id.lowercased())
-    }
-
-    private func slack(_ connection: AgentChannelConnection) -> SlackConnectionService {
-        slackService(connection.id.lowercased())
-    }
-
-    private func telegram(_ connection: AgentChannelConnection) -> TelegramConnectionService {
-        telegramService(connection.id.lowercased())
     }
 
     private static func accountName(_ connectionId: String, kind: AgentChannelKind) -> String {
         ChannelAccounts.displayName(connectionId: connectionId) ?? kind.displayName
     }
 
-    private func discordConnection(_ service: DiscordConnectionService) -> AgentChannelConnection {
-        let config = service.configuration()
-        return AgentChannelConnection(
-            id: service.connectionId,
-            name: Self.accountName(service.connectionId, kind: .discord),
-            kind: .discord,
-            enabled: true,
-            supportedActions: [
-                .diagnostics,
-                .listSpaces,
-                .listRooms,
-                .readMessages,
-                .readThread,
-                .searchMessages,
-                .draftMessage,
-                .sendMessage,
-                .replyThread,
-                .editMessage,
-                .deleteMessage,
-                .addReaction,
-                .removeReaction,
-                .sendTyping,
-            ],
-            spaceAllowlist: config.configuredGuildIds,
-            readRoomAllowlist: config.readableChannelIds,
-            writeRoomAllowlist: config.writableChannelIds,
-            writeEnabled: config.writeEnabled,
-            defaultReadLimit: config.defaultReadLimit,
-            secrets: [
-                AgentChannelSecretReference(
-                    name: "bot_token",
-                    keychainId: DiscordCredentialStore.botTokenKey
-                )
-            ],
-            inboundAuthorization: AgentChannelInboundAuthorizationPolicy(
-                senderAllowlist: config.senderAllowlist,
-                roomAllowlist: config.readableChannelIds,
-                allowUnscopedSpaces: false,
-                allowBotMessages: false,
-                allowSelfMessages: false,
-                requireProviderEventId: true,
-                auditDecisionReason: "discord_receive_authorization",
-                trustAllowlistedSenders: config.trustAllowlistedSenders
-            )
-        )
-    }
-
-    private func slackConnection(_ service: SlackConnectionService) -> AgentChannelConnection {
-        let config = service.configuration()
-        return AgentChannelConnection(
-            id: service.connectionId,
-            name: Self.accountName(service.connectionId, kind: .slack),
-            kind: .slack,
-            enabled: true,
-            supportedActions: [
-                .diagnostics,
-                .listSpaces,
-                .listRooms,
-                .readMessages,
-                .readThread,
-                .searchMessages,
-                .draftMessage,
-                .sendMessage,
-                .replyThread,
-                .editMessage,
-                .deleteMessage,
-                .addReaction,
-                .removeReaction,
-            ],
-            spaceAllowlist: config.configuredTeamIds,
-            readRoomAllowlist: config.readableChannelIds,
-            writeRoomAllowlist: config.writableChannelIds,
-            writeEnabled: config.writeEnabled,
-            defaultReadLimit: config.defaultReadLimit,
-            secrets: [
-                AgentChannelSecretReference(
-                    name: "bot_token",
-                    keychainId: SlackCredentialStore.botTokenKey
-                ),
-                AgentChannelSecretReference(
-                    name: "signing_secret",
-                    keychainId: SlackCredentialStore.signingSecretKey
-                ),
-                AgentChannelSecretReference(
-                    name: "app_token",
-                    keychainId: SlackCredentialStore.appTokenKey
-                ),
-            ],
-            inboundAuthorization: AgentChannelInboundAuthorizationPolicy(
-                senderAllowlist: config.senderAllowlist,
-                roomAllowlist: config.readableChannelIds,
-                allowUnscopedSpaces: config.configuredTeamIds.isEmpty,
-                allowBotMessages: false,
-                allowSelfMessages: false,
-                requireProviderEventId: true,
-                auditDecisionReason: "slack_receive_authorization",
-                trustAllowlistedSenders: config.trustAllowlistedSenders
-            )
-        )
-    }
-
-    private func discordConnectionDictionary(_ service: DiscordConnectionService) -> [String: Any] {
-        var row = connectionDictionary(discordConnection(service))
-        row["credential_saved"] = service.hasBotToken()
-        let readRooms = row["read_room_allowlist"] as? [String] ?? []
-        let writeRooms = row["write_room_allowlist"] as? [String] ?? []
-        row["configured"] =
-            service.hasBotToken()
-            && (!readRooms.isEmpty || !writeRooms.isEmpty)
-        return row
-    }
-
-    private func slackConnectionDictionary(_ service: SlackConnectionService) -> [String: Any] {
-        var row = connectionDictionary(slackConnection(service))
-        row["credential_saved"] = service.hasBotToken()
-        row["bot_token_saved"] = service.hasBotToken()
-        row["signing_secret_saved"] = service.hasSigningSecret()
-        row["app_token_saved"] = service.hasAppToken()
-        row["sender_allowlist"] = service.configuration().senderAllowlist
-        let readRooms = row["read_room_allowlist"] as? [String] ?? []
-        let writeRooms = row["write_room_allowlist"] as? [String] ?? []
-        row["configured"] = service.hasBotToken()
-            && (!readRooms.isEmpty || !writeRooms.isEmpty)
-        return row
-    }
-
-    private func telegramConnection(_ service: TelegramConnectionService) -> AgentChannelConnection {
-        let config = service.configuration()
-        return AgentChannelConnection(
-            id: service.connectionId,
-            name: Self.accountName(service.connectionId, kind: .telegram),
-            kind: .telegram,
-            enabled: true,
-            supportedActions: [
-                .diagnostics,
-                .listSpaces,
-                .listRooms,
-                .readMessages,
-                .searchMessages,
-                .draftMessage,
-                .sendMessage,
-                .editMessage,
-                .deleteMessage,
-                .addReaction,
-                .removeReaction,
-                .sendTyping,
-            ],
-            spaceAllowlist: ["telegram"],
-            readRoomAllowlist: config.readableChatIds,
-            writeRoomAllowlist: config.writableChatIds,
-            writeEnabled: config.writeEnabled,
-            defaultReadLimit: config.defaultReadLimit,
-            secrets: [
-                AgentChannelSecretReference(
-                    name: "bot_token",
-                    keychainId: TelegramCredentialStore.botTokenKey
-                )
-            ],
-            inboundAuthorization: AgentChannelInboundAuthorizationPolicy(
-                senderAllowlist: config.senderAllowlist,
-                roomAllowlist: config.readableChatIds,
-                allowUnscopedSpaces: false,
-                allowBotMessages: !config.ignoreBotMessages,
-                allowSelfMessages: !config.ignoreSelfMessages,
-                requireProviderEventId: true,
-                auditDecisionReason: "telegram_receive_authorization",
-                trustAllowlistedSenders: config.trustAllowlistedSenders
-            )
-        )
-    }
-
-    private func telegramConnectionDictionary(_ service: TelegramConnectionService) -> [String: Any] {
-        var row = connectionDictionary(telegramConnection(service))
-        row["credential_saved"] = service.hasBotToken()
-        let readRooms = row["read_room_allowlist"] as? [String] ?? []
-        let writeRooms = row["write_room_allowlist"] as? [String] ?? []
-        row["configured"] =
-            service.hasBotToken()
-            && (!readRooms.isEmpty || !writeRooms.isEmpty)
-        return row
-    }
-
     private func imessageConnection() -> AgentChannelConnection {
-        let config = imessageService.configuration()
         return AgentChannelConnection(
             id: Self.imessageConnectionId,
             name: "iMessage",
@@ -1631,19 +1069,12 @@ final class AgentChannelConnectionService: @unchecked Sendable {
 
     private func imessageConnectionDictionary() -> [String: Any] {
         var row = connectionDictionary(imessageConnection())
-        // No remote credential: the "credential" is the verified local helper.
-        row["credential_saved"] = imessageService.helperAvailable()
-        row["helper_available"] = imessageService.helperAvailable()
         let readRooms = row["read_room_allowlist"] as? [String] ?? []
         let writeRooms = row["write_room_allowlist"] as? [String] ?? []
-        row["configured"] =
-            imessageService.helperAvailable()
-            && (!readRooms.isEmpty || !writeRooms.isEmpty)
         return row
     }
 
     private func whatsappConnection() -> AgentChannelConnection {
-        let config = whatsappService.configuration()
         return AgentChannelConnection(
             id: Self.whatsappConnectionId,
             name: "WhatsApp",
@@ -1690,15 +1121,8 @@ final class AgentChannelConnectionService: @unchecked Sendable {
 
     private func whatsappConnectionDictionary() -> [String: Any] {
         var row = connectionDictionary(whatsappConnection())
-        // No remote credential: the "credential" is the linked session.
-        row["credential_saved"] = whatsappService.lastKnownLinkStatus().linked
-        row["helper_available"] = whatsappService.helperAvailable()
-        row["linked"] = whatsappService.lastKnownLinkStatus().linked
         let readRooms = row["read_room_allowlist"] as? [String] ?? []
         let writeRooms = row["write_room_allowlist"] as? [String] ?? []
-        row["configured"] =
-            whatsappService.helperAvailable()
-            && (!readRooms.isEmpty || !writeRooms.isEmpty)
         return row
     }
 
@@ -1891,16 +1315,10 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     private func imessageAdvancedActionGate(
         for action: AgentChannelAction
     ) -> (status: AgentChannelActionStatus, reason: String?)? {
-        let advanced: IMessageConnectionConfiguration.AdvancedAction
         switch action {
-        case .editMessage: advanced = .edit
-        case .deleteMessage: advanced = .unsend
         case .addReaction, .removeReaction: advanced = .tapback
-        case .sendTyping: advanced = .typing
-        case .replyThread: advanced = .reply
         default: return nil
         }
-        let config = imessageService.configuration()
         guard config.advancedActionsEnabled else {
             return (.unavailable, "Advanced iMessage actions are disabled (master toggle in iMessage settings).")
         }

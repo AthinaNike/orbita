@@ -101,13 +101,11 @@ enum ChannelAccounts {
                     }
                 }
         case .slack:
-            let primaryConfig = SlackConnectionConfigurationStore.load(connectionId: primaryId)
             let primary = ChannelAccount(
                 kind: .slack, connectionId: primaryId, name: primaryConfig.workspaceName ?? kind.displayName,
                 isPrimary: true, sessionId: nil, reference: primaryConfig.configuredTeamIds.first)
             return [primary]
                 + SlackConnectionConfigurationStore.accountConnectionIds().compactMap { id in
-                    let config = SlackConnectionConfigurationStore.load(connectionId: id)
                     guard let teamId = config.configuredTeamIds.first else { return nil }
                     return ChannelAccount(
                         kind: .slack, connectionId: id, name: config.workspaceName ?? teamId, isPrimary: false,
@@ -192,17 +190,6 @@ enum ChannelAccountNaming {
         return trimmed.isEmpty || trimmed == kind.displayName || trimmed == "Main" || trimmed == L("Main")
     }
 
-    /// The bot's own name: its display name, or its username.
-    static func botName(_ bot: DiscordBotIdentity) -> String {
-        let global = bot.globalName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return global.isEmpty ? bot.username : global
-    }
-
-    static func botName(_ bot: TelegramUser) -> String {
-        let first = bot.firstName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return first.isEmpty ? (bot.username ?? "") : first
-    }
-
     @MainActor
     static func rename(connectionId: String, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -214,8 +201,6 @@ enum ChannelAccountNaming {
             store.rename(sessionId, to: trimmed.isEmpty ? account.kind.displayName : trimmed)
             NotificationCenter.default.post(name: .signInSessionsDidChange, object: nil)
         case .slack:
-            var config = SlackConnectionConfigurationStore.load(connectionId: account.connectionId)
-            config.workspaceName = trimmed.isEmpty ? nil : trimmed
             try? SlackConnectionConfigurationStore.save(config, connectionId: account.connectionId)
             if let session = SignInSessionStore.shared.sessions(for: .channel(.slack))
                 .first(where: { $0.reference != nil && $0.reference == account.reference }), !trimmed.isEmpty

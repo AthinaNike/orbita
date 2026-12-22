@@ -43,20 +43,14 @@ enum ChannelAccountRemoval {
         else { return }
         switch kind {
         case .discord:
-            DiscordConnectionConfigurationStore.delete(connectionId: connectionId)
             if let sessionId = ChannelAccountServices.sessionId(connectionId, kind: kind) {
                 ChannelSessions.deleteBotToken(.discord, sessionId: sessionId)
             }
         case .telegram:
-            TelegramConnectionConfigurationStore.delete(connectionId: connectionId)
             if let sessionId = ChannelAccountServices.sessionId(connectionId, kind: kind) {
                 ChannelSessions.deleteBotToken(.telegram, sessionId: sessionId)
             }
         case .slack:
-            let teamId =
-                SlackConnectionConfigurationStore.load(connectionId: connectionId).configuredTeamIds.first
-            if let teamId { SlackConnectionService.removeWorkspace(teamId: teamId) }
-            SlackConnectionConfigurationStore.delete(connectionId: connectionId)
         case .email:
             var configuration = EmailChannelConfigurationStore.load()
             configuration.accounts.removeAll { $0.channelConnectionId == connectionId }

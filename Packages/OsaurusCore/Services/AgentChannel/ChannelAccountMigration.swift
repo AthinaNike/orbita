@@ -76,7 +76,6 @@ enum ChannelAccountMigration {
             return nil
         }
 
-        let slackPrimary = SlackConnectionConfigurationStore.load(connectionId: AgentChannelConnection.nativeSlackConnectionId)
         let email = EmailChannelConfigurationStore.load()
         let moved = movedAccounts(slack: slackPrimary, email: email)
 
@@ -87,32 +86,6 @@ enum ChannelAccountMigration {
 
         // Settings
         if !slackPrimary.workspaceAccounts.isEmpty {
-            var primary = slackPrimary
-            for workspace in slackPrimary.workspaceAccounts {
-                let id = ChannelAccounts.connectionId(slackTeamId: workspace.teamId)
-                let config = SlackConnectionConfiguration(
-                    configuredTeamIds: [workspace.teamId],
-                    readableChannelIds: workspace.readableChannelIds,
-                    writableChannelIds: workspace.writableChannelIds,
-                    senderAllowlist: workspace.senderAllowlist,
-                    writeEnabled: slackPrimary.writeEnabled,
-                    defaultReadLimit: slackPrimary.defaultReadLimit,
-                    allowBroadcastMentions: slackPrimary.allowBroadcastMentions,
-                    botUserId: workspace.botUserId,
-                    botId: workspace.botId,
-                    apiAppId: workspace.apiAppId,
-                    workspaceName: workspace.teamName,
-                    acceptAppPostsFromAllowlistedSenders: slackPrimary.acceptAppPostsFromAllowlistedSenders)
-                do {
-                    try SlackConnectionConfigurationStore.save(config, connectionId: id)
-                    report.slackWorkspaces.append(id)
-                } catch {
-                    print("[Osaurus] Channel account migration could not save \(id): \(error)")
-                    return nil
-                }
-                primary.configuredTeamIds.removeAll { $0 == workspace.teamId }
-            }
-            primary.workspaceAccounts = []
             do {
                 try SlackConnectionConfigurationStore.save(
                     primary, connectionId: AgentChannelConnection.nativeSlackConnectionId)
@@ -215,13 +188,6 @@ enum ChannelAccountMigration {
     static func movedAccounts(
         slack: SlackConnectionConfiguration, email: EmailChannelConfiguration
     ) -> [MovedAccount] {
-        var moved: [MovedAccount] = slack.workspaceAccounts.map { workspace in
-            MovedAccount(
-                kind: .slack,
-                connectionId: ChannelAccounts.connectionId(slackTeamId: workspace.teamId),
-                name: workspace.teamName ?? workspace.teamId,
-                roomIds: Set(workspace.readableChannelIds + workspace.writableChannelIds))
-        }
         for account in email.accounts where account.channelConnectionId != AgentChannelConnection.nativeEmailConnectionId {
             moved.append(
                 MovedAccount(

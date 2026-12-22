@@ -49,9 +49,6 @@ enum WorkflowToolCall {
 
     /// The workspace a shared run came through; nil for guests.
     static var sharedRunWorkspaceId: String? {
-        let id =
-            ChatExecutionContext.ownerApprovalRoute?.workspaceId
-            ?? ChatExecutionContext.workspaceBillingContext?.workspaceId
         guard let id, !id.isEmpty else { return nil }
         return id
     }
@@ -120,10 +117,6 @@ enum WorkflowToolCall {
         if let workspaceId = caller.workspaceId { row["workspace_id"] = workspaceId }
         if let runID { row["run_id"] = runID.uuidString }
         switch event {
-        case .workflowRunStarted:
-            return Interaction(method: "START", path: "/workflows/run", statusCode: 202, details: row)
-        case .workflowRunRefused:
-            return Interaction(method: "REFUSE", path: "/workflows/run", statusCode: 403, details: row)
         default:
             let ok = details["success"] == "true"
             return Interaction(method: "FINISH", path: "/workflows/run", statusCode: ok ? 200 : 500, details: row)
@@ -341,15 +334,6 @@ enum WorkflowToolCall {
         }
     }
 
-    @MainActor
-    static func recordRefusalNow(
-        caller: WorkflowCaller, target: String, reason: String, report: SetupReport? = nil
-    ) {
-        FeatureTelemetry.workflowRunRefused(
-            caller: caller.kind.rawValue, target: target, reason: reason,
-            setupBlocker: report?.blocking.first?.kind.rawValue)
-    }
-
     /// The `workflow_run_refused` reason for a blocking setup report.
     static func refusalReason(_ report: SetupReport) -> String {
         if SetupChecker.onlyKeysMissing(report) { return "missing_keys" }
@@ -370,12 +354,10 @@ enum WorkflowToolCall {
             let report = SetupChecker.check(
                 workflow, secrets: .caller(caller.credentialAgentID), attended: caller.isAttended)
             if !report.blocking.isEmpty {
-                recordRefusalNow(caller: caller, target: "prepared", reason: refusalReason(report), report: report)
                 return envelope(setupResult(report), workflow: workflow.name, tool: tool)
             }
             let issues = JSONSchemaValidator.validate(input, against: workflow.definition.inputSchema)
             if let first = issues.first {
-                recordRefusalNow(caller: caller, target: "prepared", reason: "invalid_input")
                 return ToolEnvelope.failure(
                     kind: .invalidArgs, message: issues.map(\.description).joined(separator: "; "),
                     field: first.path, tool: tool)
@@ -439,16 +421,13 @@ enum WorkflowToolCall {
         if let refusal = access.refusal { return .failure(refusal) }
         return await MainActor.run {
             guard let workflow = InstalledWorkflowStore.shared.workflow(id: workflowID) else {
-                recordRefusalNow(caller: caller, target: "installed", reason: "not_installed")
                 return .failure(.init(ToolEnvelope.failure(
                     kind: .unavailable, message: "This workflow is no longer installed.", tool: tool,
                     retryable: false)))
             }
             if caller.onBehalfOf != nil, !workflow.teammatesCanRun {
                 auditTeammateRun(
-                    .workflowRunRefused, caller: caller, workflow: workflow.name, runID: nil,
                     details: ["reason": "not_open_to_teammates"])
-                recordRefusalNow(caller: caller, target: "installed", reason: "not_open_to_teammates")
                 return .failure(.init(teammateRefusal(workflow: workflow.name, tool: tool)))
             }
             var report = SetupChecker.check(
@@ -464,14 +443,12 @@ enum WorkflowToolCall {
                 // another agent, or the shared Keys, may have it.
                 let keysOnly = SetupChecker.onlyKeysMissing(report)
                 if !keysOnly { InstalledWorkflowStore.shared.setNeedsSetup(true, id: workflow.id) }
-                recordRefusalNow(caller: caller, target: "installed", reason: refusalReason(report), report: report)
                 return .failure(
                     .init(envelope(setupResult(report), workflow: workflow.name, tool: tool, keysOnly: keysOnly)))
             }
             if workflow.needsSetup { InstalledWorkflowStore.shared.setNeedsSetup(false, id: workflow.id) }
             let issues = JSONSchemaValidator.validate(input, against: workflow.definition.inputSchema)
             if let first = issues.first {
-                recordRefusalNow(caller: caller, target: "installed", reason: "invalid_input")
                 return .failure(.init(ToolEnvelope.failure(
                     kind: .invalidArgs, message: issues.map(\.description).joined(separator: "; "),
                     field: first.path, tool: tool)))
@@ -498,7 +475,6 @@ enum WorkflowToolCall {
         if await WorkflowAccessPrompt.ask(workflow) { return (true, nil) }
         let required = needs.filter { !$0.optional }
         let named = required.isEmpty ? needs : required
-        recordRefusalNow(caller: caller, target: "installed", reason: "permission_denied")
         return (
             true,
             .init(

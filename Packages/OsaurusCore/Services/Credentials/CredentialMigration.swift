@@ -205,9 +205,6 @@ enum CredentialMigration {
                 let slot: CredentialSlot
                 switch pluginId {
                 case SlackCredentialStore.pluginId: slot = SlackCredentialStore.slot(for: key)
-                case DiscordCredentialStore.pluginId:
-                    guard key == DiscordCredentialStore.botTokenKey else { continue }
-                    slot = ChannelCredentialSlots.discordBotToken
                 default:
                     guard key == TelegramCredentialStore.botTokenKey else { continue }
                     slot = ChannelCredentialSlots.telegramBotToken

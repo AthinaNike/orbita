@@ -103,9 +103,6 @@ final class ComputerUseTool: OsaurusTool, PermissionedTool, @unchecked Sendable 
             return VLMDetection.isVLM(modelId: id)
         }
         let unprefixed = id.split(separator: "/").dropFirst().joined(separator: "/")
-        if let meta = RemoteProviderManager.shared.osaurusRouterMetadata(for: unprefixed) {
-            return meta.supportsVision
-        }
         return false
     }
 
@@ -204,7 +201,6 @@ final class ComputerUseTool: OsaurusTool, PermissionedTool, @unchecked Sendable 
         // pre-loop refusal, which used to vanish from telemetry entirely.
         if !kind.loopStarted, ToolEnvelope.isError(envelope) {
             let stage = kind.refusalStage ?? Self.refusalStage(fromEnvelope: envelope)
-            await MainActor.run { FeatureTelemetry.computerUseRefused(stage: stage) }
         }
         return envelope
     }

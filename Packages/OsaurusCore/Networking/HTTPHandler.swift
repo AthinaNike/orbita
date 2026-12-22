@@ -2985,7 +2985,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             // Second (and last) MainActor hop: resolve tunnel URL and agent address
             let (agentAddress, tunnelURL) = await MainActor.run {
                 let address = AgentManager.shared.agent(for: agentUUID)?.agentAddress ?? ""
-                let tunnel = Self.resolveTunnelBaseURL(for: agentUUID)
                 return (address, tunnel)
             }
 
@@ -6344,11 +6343,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             RemoteAgentRunLog.server(
                 "run start agent=\(agentId.uuidString) model=\(model) reqModel=\(req.model.isEmpty ? "<omitted>" : req.model)"
             )
-
-            // KPI: one agent run initiated via the HTTP endpoint. The
-            // per-turn `message_sent` is emitted separately by ChatEngine on
-            // the first (user) turn only.
-            Task { @MainActor in FeatureTelemetry.agentRun(source: "http_api") }
 
 
             let executionMode: ExecutionMode = await MainActor.run {

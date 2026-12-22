@@ -86,9 +86,6 @@ public enum TeamSeeder {
         writePrivacyFilterIfMissing()
         let seeded = seedCounts(wanted: wanted, present: Set(AgentManager.shared.agents.compactMap(\.teammate)))
         if seeded { defaults.set(true, forKey: seededDefaultsKey) }
-        FeatureTelemetry.teamSeeded(
-            source: seeded ? "fresh_install" : "fresh_install_failed", teammates: created.count,
-            workflows: workflows, developerMac: options.developerMac)
         return created
     }
 
@@ -104,9 +101,6 @@ public enum TeamSeeder {
         let workflows = installDefaultWorkflows(options)
         let seeded = seedCounts(wanted: wanted, present: Set(AgentManager.shared.agents.compactMap(\.teammate)))
         if seeded { defaults.set(true, forKey: seededDefaultsKey) }
-        FeatureTelemetry.teamSeeded(
-            source: seeded ? "classic_upgrade" : "classic_upgrade_failed", teammates: created.count,
-            workflows: workflows, developerMac: options.developerMac)
         return created
     }
 
@@ -125,8 +119,6 @@ public enum TeamSeeder {
     @discardableResult
     public static func createTeam(developerMac: Bool) async -> [Agent] {
         let created = await create(teammates(developerMac: developerMac))
-        FeatureTelemetry.teamSeeded(
-            source: "starter_agents", teammates: created.count, workflows: 0, developerMac: developerMac)
         return created
     }
 

@@ -119,7 +119,6 @@ enum InstanceActions {
             showError(error)
             return
         }
-        FeatureTelemetry.instanceCreated()
         relaunch()
     }
 
@@ -160,7 +159,6 @@ enum InstanceActions {
             showError(error)
             return
         }
-        FeatureTelemetry.instanceSwitched()
         relaunch()
     }
 
@@ -206,7 +204,6 @@ enum InstanceActions {
                 InstanceLauncher.removeInstance(id, from: &document)
             }
             try InstanceRegistry.save(document)
-            FeatureTelemetry.instanceDeleted(mode: mode == .immediate ? "immediate" : "after_relaunch")
             if mode == .afterRelaunch { relaunch() }
         } catch {
             showError(error)

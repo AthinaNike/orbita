@@ -30,13 +30,8 @@ enum HomeCloudNotice {
     static func currentBrain() -> OnboardingBrainState {
         let model = ChatConfigurationStore.load().defaultModel ?? DefaultAgentConfigurationStore.load().defaultModel
         let items = ModelPickerItemCache.shared.items
-        let pending = LocalSetupBridge.isPending(model, availableIds: items.map(\.id))
         let source: OnboardingBrainState.Inputs.Source
-        if pending {
-            source =
-                LocalSetupBridge.standIn(for: model, items: items) != nil
-                ? .remote(providerName: OnboardingBrainState.osaurusCloudName, isOsaurusRouter: true) : .none
-        } else if let model, !model.isEmpty {
+        if let model, !model.isEmpty {
             switch items.first(where: { $0.id == model })?.source {
             case .local: source = .local(modelName: model)
             case .foundation: source = .foundation

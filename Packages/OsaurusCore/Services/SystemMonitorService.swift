@@ -70,7 +70,6 @@ class SystemMonitorService: ObservableObject {
                 await MainActor.run { [weak self] in
                     guard let self else { return }
                     self.publish(snapshot)
-                    FeatureTelemetry.observeModelMemory(memoryObservation)
                     self.isSampling = false
                 }
             }

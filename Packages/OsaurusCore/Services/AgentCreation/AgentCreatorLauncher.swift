@@ -76,6 +76,5 @@ enum AgentCreatorLauncher {
         guard session.agentId == Agent.configuratorId,
             let draft = AgentDraftStore.shared.draft(forSession: session.sessionId?.uuidString), !draft.isCreated
         else { return }
-        FeatureTelemetry.agentCreationAbandoned(touchedFields: draft.touched.count)
     }
 }

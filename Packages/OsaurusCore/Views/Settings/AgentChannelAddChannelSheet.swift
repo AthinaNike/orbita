@@ -30,15 +30,10 @@ struct AgentChannelAddChannelSheet: View {
         Group {
             switch selectedKind {
             case .discord:
-                DiscordSettingsView(onBack: goBack, newAccount: opensNewAccount(.discord))
             case .slack:
-                SlackSettingsView(onBack: goBack, newAccount: opensNewAccount(.slack))
             case .telegram:
-                TelegramSettingsView(onBack: goBack, newAccount: opensNewAccount(.telegram))
             case .imessage:
-                IMessageSettingsView(onBack: goBack)
             case .whatsapp:
-                WhatsAppSettingsView(onBack: goBack)
             case .email:
                 EmailSettingsView(onBack: goBack, newAccount: opensNewAccount(.email))
             case .n8n:

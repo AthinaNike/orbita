@@ -1150,7 +1150,6 @@ public final class ToolRegistry: ObservableObject {
             // attributed by `ComputerUseTool`; the Accessibility refusal below
             // is the only one that happens before the tool body exists.
             let isComputerUse = name == ComputerUseTool.toolName
-            if isComputerUse { FeatureTelemetry.computerUseAttempt() }
 
             // Ask for each missing system permission: macOS's own dialog
             // when it can still show one, otherwise the Osaurus panel.

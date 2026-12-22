@@ -180,7 +180,6 @@ final class OnboardingFirstRun {
         let brain = brainState(of: session)
         let text = OnboardingOpening.text(profile: profile(), brain: brain)
         appendAuthored(.assistant, text, to: session)
-        OnboardingTelemetry.agentOpeningShown(brain: brain)
         var plan = OnboardingPlan(sessionId: session.sessionId)
         plan.advance(OnboardingAppSnapshot(plan: plan, brain: brain))
         commit(plan, session: session)
@@ -353,7 +352,6 @@ final class OnboardingFirstRun {
             guard plan.current?.id == OnboardingSteps.choice, let path = OnboardingPaths.path(id: id) else { return }
             if echo { appendAuthored(.user, cardName(path), to: session) }
             plan.select(pathId: id)
-            OnboardingTelemetry.agentPathSelected(id)
             if case .permission(let permission) = path.request, isPermissionGranted(permission) {
                 plan.requestOutcome = .granted
             }

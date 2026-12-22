@@ -189,9 +189,7 @@ public struct OnboardingView: View {
             // flag keeps "started" and the first step-view to a single emit.
             if !didTrackStart {
                 didTrackStart = true
-                OnboardingTelemetry.started()
                 if skipsIntro {
-                    OnboardingTelemetry.stepSkipped(.welcome)
                     openOnBrainSetup()
                 }
                 if !isFinishing && !isSeedingTeam { OnboardingTelemetry.stepViewed(currentStep) }
@@ -200,7 +198,6 @@ public struct OnboardingView: View {
         }
         .onChange(of: helpTopic) { _, _ in stage.closeHelp() }
         .onChange(of: currentStep) { _, newStep in
-            OnboardingTelemetry.stepViewed(newStep)
             // Warm up identity + Router as soon as this step appears. Both the
             // Cloud-only path and the temporary bridge used during a local
             // download should be ready before the user reaches chat.
@@ -399,8 +396,6 @@ public struct OnboardingView: View {
             totalMemoryGB: SystemMonitorService.shared.totalMemoryGB
         ) {
             configureAIState.commitBundledLocalBrain(bundled)
-            OnboardingTelemetry.stepSkipped(.configureAI)
-            finishOnboarding(via: .finishButton)
             return
         }
         advance(to: .configureAI)
@@ -414,8 +409,6 @@ public struct OnboardingView: View {
             totalMemoryGB: SystemMonitorService.shared.totalMemoryGB
         ) {
             configureAIState.commitBundledLocalBrain(bundled)
-            OnboardingTelemetry.stepSkipped(.configureAI)
-            finishOnboarding(via: .finishButton)
             return
         }
         configureAIState.ensureLocalSelection()
@@ -431,90 +424,6 @@ public struct OnboardingView: View {
         false && configureAIState.selectedBrainSource == nil
             && (OnboardingService.shared.isFreshInstall
                 || AgentManager.shared.effectiveModel(for: Agent.defaultId) == nil)
-    }
-
-    private func finishOnboarding(via reason: OnboardingTelemetry.Completion) {
-        let via: OnboardingTelemetry.Completion = skipsIntro && reason == .finishButton ? .bundleSkip : reason
-        // One-shot: the farewell beat below keeps the window interactive for
-        // a moment, so a double-tap on Skip/CTA must not re-run completion.
-        guard !isFinishing, !isSeedingTeam else { return }
-
-        // No way out of the window leaves the first chat without a model.
-        if skipStartsOnCloud {
-            configureAIState.chooseOsaurusAndContinue(onComplete: {})
-            // Nothing on screen chose it, so Home says so.
-            if via == .skipButton { HomeCloudNotice.noteSkippedToCloud() }
-        }
-
-        // Record where the user left and how: `finishButton` (the brain-setup
-        // step's CTA) is a real completion, `skipButton` is the drop-off
-        // point.
-        OnboardingTelemetry.completed(lastStep: currentStep, via: via)
-
-        // Arm the post-onboarding activation funnel: the chat window that
-        // opens right after this (see AppDelegate's `onComplete`) fires
-        // `first_time_chat_shown` exactly once. Armed for the skip path
-        // too — chat opens either way, and `onboarding_completed`'s
-        // `via` property already separates the two cohorts.
-        FeatureTelemetry.armFirstTimeChatShown()
-
-        // If the user never opted into usage analytics on the Welcome step,
-        // telemetry is still `undecided` here. Finalize that as a decline so
-        // the post-launch upgrade prompt (`maybePromptForTelemetryConsent`)
-        // never re-asks a user who just chose not to opt in. Opted-in users
-        // are already `granted`, so this no-ops for them.
-        if TelemetryService.shared.needsConsentDecision {
-            TelemetryService.shared.setEnabled(false)
-        }
-
-        // First chat lands on the built-in Orchestrator: it introduces
-        // Osaurus, configures things, and routes work to the team.
-        AgentManager.shared.setActiveAgent(Agent.defaultId)
-        configureImplicitDefaults()
-
-        // Persist the brain choice so the first chat-UI `message_sent` can carry
-        // the `brain_source` dimension that joins the path choice to activation.
-        // A run that ends without a commit (early close, or finishing without
-        // choosing) records the explicit `none` token instead, keeping the
-        // dimension's coverage total; the absent-writer never clobbers a
-        // prior real choice.
-        FeatureTelemetry.recordOnboardingBrainSource(
-            configureAIState.selectedBrainSource?.telemetryValue
-        )
-        FeatureTelemetry.recordOnboardingBrainSourceAbsent()
-
-        // The managed Router stays at its persisted default unless the user
-        // explicitly chose the Cloud-only path. Local and BYOK choices never
-        // override a previous opt-out; routing follows the model pinned below.
-
-        // A fresh install gets the team before the first chat opens. The teammates are pinned with the Orchestrator so
-        // delegating never swaps a local model. Onboarding completes after
-        // the seed, so a quit mid-seed runs it again on the next launch.
-        if OnboardingService.shared.isFreshInstall {
-            isSeedingTeam = true
-            let options = TeamSeeder.Options(
-                developerMac: DeveloperMacSignal.isDeveloperMac(),
-                brainIsLocal: configureAIState.selectedBrainSource == .local,
-                excludedTeammates: BundleOnboardingPreferences.effective.excludeTeammates
-            )
-            // Lessons open on Start here for a newcomer; a bundle that skips
-            // the intro leaves them collapsed.
-            if via != .bundleSkip { LessonProgressStore.shared.noteFreshInstall() }
-            Task { @MainActor in
-                let team = await TeamSeeder.seedFreshInstall(options)
-                OnboardingBrainPin.pin(configureAIState, forAgents: [Agent.defaultId] + team.map(\.id))
-                OnboardingService.shared.completeOnboarding()
-                playFarewell()
-            }
-            return
-        }
-
-        // Pin the Orchestrator's default model to the brain the user chose on
-        // the Configure AI step, so the first chat respects their selection.
-        OnboardingBrainPin.pin(configureAIState, forAgents: [Agent.defaultId])
-
-        OnboardingService.shared.completeOnboarding()
-        playFarewell()
     }
 
     // MARK: - Classic upgrade
@@ -538,9 +447,6 @@ public struct OnboardingView: View {
         guard !isFinishing, !isSeedingTeam else { return }
         isSeedingTeam = true
         commitClassicUpgradeConsent(granted: classicUpgradeState.shareUsageData)
-        OnboardingTelemetry.completed(
-            lastStep: currentStep, via: .classicInstall,
-            raptorDownload: classicUpgradeState.startedRaptorDownload)
 
         // New chats start with the Orchestrator.
         AgentManager.shared.setActiveAgent(Agent.defaultId)
@@ -571,9 +477,6 @@ public struct OnboardingView: View {
             guard classicUpgradeState.startRaptorDownloadIfChosen() else { return }
         }
         commitClassicUpgradeConsent(granted: !skipped && classicUpgradeState.shareUsageData)
-        OnboardingTelemetry.completed(
-            lastStep: currentStep, via: .classicKeep,
-            raptorDownload: classicUpgradeState.startedRaptorDownload)
         OnboardingService.shared.recordClassicUpgradeChoice(.kept)
         playFarewell()
     }
@@ -582,7 +485,6 @@ public struct OnboardingView: View {
     /// declines, as it does on Welcome.
     private func commitClassicUpgradeConsent(granted: Bool) {
         guard classicUpgradeState.asksUsageConsent, TelemetryService.shared.needsConsentDecision else { return }
-        TelemetryService.shared.setEnabled(granted)
     }
 
     private static func orchestratorRunsLocally() -> Bool {
