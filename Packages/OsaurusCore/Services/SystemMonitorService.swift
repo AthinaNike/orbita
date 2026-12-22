@@ -241,8 +241,7 @@ private final class ResourceSampler: @unchecked Sendable {
         }
         let pageSize = rawPage
         let totalMemory = Double(ProcessInfo.processInfo.physicalMemory)
-        // Use the same reclaimable-capacity definition everywhere:
-        // delegation admission. Free/inactive queues do not describe ownership:
+        // Free/inactive queues do not describe ownership:
         // ACTIVE file-backed pages can be reclaimed, while INACTIVE anonymous
         // pages still consume RAM. Adding purgeable pages to inactive pages can
         // also count the same capacity twice. Keep the host gauge separate from

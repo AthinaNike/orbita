@@ -120,26 +120,6 @@ final class SSEResponseWriter: ResponseWriter {
         var osaurus_agent_tool: Trace
     }
 
-    /// Says a run's step is loading its local model, or that it is loaded
-    /// (`osaurus_model_load`, empty choices), on `/agents/{id}/run`.
-    func writeModelLoad(
-        _ state: String,
-        model: String,
-        responseId: String,
-        created: Int,
-        context: ChannelHandlerContext
-    ) {
-        var chunk = ChatCompletionChunk(
-            id: responseId,
-            created: created,
-            model: model,
-            choices: [],
-            system_fingerprint: nil
-        )
-        chunk.osaurus_model_load = ModelLoadState(state: state, model: model)
-        writeSSEChunk(chunk, context: context)
-    }
-
     func writeHeaders(_ context: ChannelHandlerContext, extraHeaders: [(String, String)]? = nil) {
         var head = HTTPResponseHead(version: .http1_1, status: .ok)
         var headers = HTTPHeaders()

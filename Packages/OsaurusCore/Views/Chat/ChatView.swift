@@ -1992,14 +1992,6 @@ final class ChatSession: ObservableObject {
         return preview
     }
 
-    /// Whether the next local UI send exposes at least one tool and will
-    /// therefore carry the same agent/tool marker consumed by
-    /// `ChatEngine.prepareDispatch`. The composer uses this exact preview
-    /// surface to present the untouched Thinking default truthfully.
-    var appliesAgentReasoningDefault: Bool {
-        return previewContext()?.tools.isEmpty == false
-    }
-
     /// Compose a fresh welcome/pre-send preview from the current agent /
     /// sandbox / tool / folder / model state. Pure — no caching, no
     /// `objectWillChange`. Single source of truth for the lazy read
@@ -9698,7 +9690,6 @@ struct ChatView: View {
                                 isPrivacyReviewSheetVisible: pendingRedactionReview != nil,
                                 supportsImages: observedSession.selectedModelSupportsImages,
                                 estimatedContextTokens: observedSession.estimatedContextTokens,
-                                appliesAgentReasoningDefault: observedSession.appliesAgentReasoningDefault,
                                 contextBreakdown: observedSession.estimatedContextBreakdown,
                                 imageComposerSettings: $observedSession.imageComposerSettings,
                                 onSend: { manualText in

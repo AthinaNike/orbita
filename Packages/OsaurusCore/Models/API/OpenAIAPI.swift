@@ -1232,17 +1232,6 @@ struct ChatCompletionChunk: Codable, Sendable {
     /// Final usage chunk (OpenAI `stream_options.include_usage`). Populated
     /// only on the dedicated penultimate SSE chunk; nil on every other.
     var usage: Usage? = nil
-    /// Osaurus extension chunk on `/agents/{id}/run`: a step that has to load
-    /// its local model first says so (`loading`), then `ready` once it is
-    /// in memory, so a client can say why the reply hasn't started.
-    var osaurus_model_load: ModelLoadState? = nil
-}
-
-/// `osaurus_model_load` on an agent run's stream.
-struct ModelLoadState: Codable, Sendable, Equatable {
-    /// `loading` or `ready`.
-    let state: String
-    let model: String
 }
 
 // MARK: - Error Response

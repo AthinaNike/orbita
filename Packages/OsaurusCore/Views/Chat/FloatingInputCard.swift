@@ -11,7 +11,6 @@ import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
-@preconcurrency import MLXLMCommon
 
 private struct ComposerAllowsWorkflowSelectionKey: EnvironmentKey {
     static let defaultValue = true
@@ -31,8 +30,6 @@ enum ModelPinReason: Equatable {
 }
 
 struct FloatingInputCard: View {
-    @Environment(\.composerAllowsWorkflowSelection) private var allowsWorkflowSelection
-    @ObservedObject private var alignmentPreparation = AlignmentPreparationState.shared
     @Binding var text: String
     @Binding var selectedModel: String?
     @Binding var pendingAttachments: [Attachment]
@@ -57,9 +54,6 @@ struct FloatingInputCard: View {
     let supportsImages: Bool
     /// Current estimated context token count for the session
     let estimatedContextTokens: Int
-    /// True when the next local send has an enabled tool surface, so an
-    /// untouched toggleable model will use the agent direct-reasoning default.
-    let appliesAgentReasoningDefault: Bool
     /// Per-category breakdown of context token usage
     var contextBreakdown: ContextBreakdown = .zero
     @Binding var imageComposerSettings: ImageComposerSettings
@@ -108,11 +102,6 @@ struct FloatingInputCard: View {
     /// any size go straight into the composer as text.
     @AppStorage(ComposerPasteCollapseSetting.defaultsKey)
     private var collapseLongPastes: Bool = ComposerPasteCollapseSetting.defaultValue
-    /// Set after a manual model change in a non-empty conversation. The
-    /// warning is advisory: the user may keep the selected model or start a
-    /// clean chat whose first prefix is built for it.
-    var modelSwitchContinuityWarning: ModelSwitchContinuityWarning?
-    var onDismissModelSwitchContinuityWarning: (() -> Void)?
     /// Callback to capture the current screen as a local chat artifact.
     var onCaptureScreenshot: (() -> Void)?
     /// Callback to generate an AI title for the current chat (triggered by /title command).
@@ -167,8 +156,6 @@ struct FloatingInputCard: View {
     var canCompactConversation: Bool = false
     /// Invoked by the popover's "Compact conversation" button.
     var onCompactConversation: (() -> Void)? = nil
-    /// Warm-up state for the selected local model in this session.
-    @ObservedObject var warmupController: ChatWarmupController = ChatWarmupController()
     /// THIS chat session's working-folder state. The folder chip, picker,
     /// refresh/clear actions, and "@" file completion all operate on it, so
     /// they affect only the owning chat — never other windows.
@@ -189,7 +176,6 @@ struct FloatingInputCard: View {
         isPrivacyReviewSheetVisible: Bool = false,
         supportsImages: Bool,
         estimatedContextTokens: Int,
-        appliesAgentReasoningDefault: Bool = false,
         contextBreakdown: ContextBreakdown = .zero,
         imageComposerSettings: Binding<ImageComposerSettings> = .constant(ImageComposerSettings()),
         onSend: @escaping (String?) -> Void,
@@ -202,8 +188,6 @@ struct FloatingInputCard: View {
         onClearChat: (() -> Void)? = nil,
         onDraftChange: ((String) -> Void)? = nil,
         onWillRehydrate: (() -> Void)? = nil,
-        modelSwitchContinuityWarning: ModelSwitchContinuityWarning? = nil,
-        onDismissModelSwitchContinuityWarning: (() -> Void)? = nil,
         onCaptureScreenshot: (() -> Void)? = nil,
         onGenerateTitle: (() -> Void)? = nil,
         onSkillSelected: ((UUID) -> Void)? = nil,
@@ -221,7 +205,6 @@ struct FloatingInputCard: View {
         compactionState: ContextCompactionUIState = .idle,
         canCompactConversation: Bool = false,
         onCompactConversation: (() -> Void)? = nil,
-        warmupController: ChatWarmupController = ChatWarmupController(),
         folderState: ChatFolderState? = nil,
         placeholderIdeas: [String] = [],
         minimumEditorHeight: CGFloat = 52,
@@ -244,7 +227,6 @@ struct FloatingInputCard: View {
         self.isPrivacyReviewSheetVisible = isPrivacyReviewSheetVisible
         self.supportsImages = supportsImages
         self.estimatedContextTokens = estimatedContextTokens
-        self.appliesAgentReasoningDefault = appliesAgentReasoningDefault
         self.contextBreakdown = contextBreakdown
         self._imageComposerSettings = imageComposerSettings
         self.onSend = onSend
@@ -257,8 +239,6 @@ struct FloatingInputCard: View {
         self.onClearChat = onClearChat
         self.onDraftChange = onDraftChange
         self.onWillRehydrate = onWillRehydrate
-        self.modelSwitchContinuityWarning = modelSwitchContinuityWarning
-        self.onDismissModelSwitchContinuityWarning = onDismissModelSwitchContinuityWarning
         self.onCaptureScreenshot = onCaptureScreenshot
         self.onGenerateTitle = onGenerateTitle
         self.onSkillSelected = onSkillSelected
@@ -276,25 +256,9 @@ struct FloatingInputCard: View {
         self.compactionState = compactionState
         self.canCompactConversation = canCompactConversation
         self.onCompactConversation = onCompactConversation
-        self._warmupController = ObservedObject(wrappedValue: warmupController)
         self._folderState = ObservedObject(wrappedValue: folderState ?? ChatFolderState())
     }
 
-    // Observe managers for reactive updates
-    @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var harnessRuntimeStore = HarnessRuntimeStore.shared
-    @ObservedObject private var harnessAvailability = HarnessRuntimeAvailability.shared
-    /// A Claude Code row picked while signed out; applied only once the
-    /// sign-in sheet completes.
-    @State private var pendingHarnessSignIn: PendingHarnessSignIn?
-    @State private var showHarnessFolderWarning = false
-    @State private var showSandboxPopover = false
-    @State private var pendingHarnessFolderChange: (() -> Void)?
-    /// The Default agent's runtime and Claude Code options live in a config
-    /// file, not published state, so a change there would not redraw the
-    /// chip. Bumped on `.agentUpdated`; the harness lookups read it.
-    @State private var harnessConfigRevision = 0
-    @State private var reasoningCapabilityRevision = 0
     @ObservedObject private var recentFolders = RecentFoldersStore.shared
     // Deliberately NOT `@ObservedObject`: sandbox provisioning publishes
     // per-progress-tick during runtime downloads and the clipboard service
@@ -315,8 +279,6 @@ struct FloatingInputCard: View {
     // MARK: - Slash Command State
 
     private var slashRegistry = SlashCommandRegistry.shared
-    /// Bumped when off-main bundle evidence lands so media gates re-evaluate.
-    @State private var mediaEvidenceGeneration = 0
     @State private var slashSelectedIndex: Int = 0
     @State private var slashMenuHeight: CGFloat = 0
     /// Slash query the user dismissed with Escape. Suppresses the popup for
@@ -473,36 +435,6 @@ struct FloatingInputCard: View {
     @State private var chipRegionWidth: CGFloat = 0
     // Cache picker items to prevent popover refresh during streaming
     @State private var cachedPickerItems: [ModelPickerItem] = []
-    /// Models the engine reports as carrying a native MTP head. The depth row
-    /// appears for these only: a model with no head has nothing to switch, and
-    /// showing the control there would advertise speculation it cannot do.
-    /// Sourced from the engine's own per-model status, never from the name.
-    @State private var nativeMTPCapableModels: Set<String> = []
-    /// Resident models whose bundle metadata explicitly blocks manual MTP.
-    /// Kept separate from capability: the head still exists, but presenting
-    /// selectable depths would lie because the runtime must stay AR-only.
-    @State private var nativeMTPManuallyBlockedModels: Set<String> = []
-    /// Mirrors `mtp.mode` / `mtp.draftTokenLimit` so the row renders the value
-    /// that is actually saved rather than a local guess.
-    @State private var nativeMTPSelection: String = "off"
-    /// Bundles the shipped default turns on (Qwen3.8 Flash-Next, `measuredFamilyAutoDepth != nil`). Under
-    /// `mtp.mode == .familyDefault` the row shows On only for these, i.e. what the engine will run.
-    @State private var nativeMTPFamilyDefaultOnModels: Set<String> = []
-
-    // MARK: - MTP Bundle-Layout Advisory State
-
-    /// Non-nil when the selected LOCAL bundle is a Qwen 3.8 Flash-Next JANG
-    /// whose on-disk MTP layout predates the final contract. Advisory only —
-    /// never alters loading, sending, or runtime behavior.
-    @State private var mtpLayoutAdvisory: MTPLayoutAdvisory?
-    /// Selection the advisory was last evaluated for ("" = no selection).
-    /// The evaluation reads the bundle directory, so it must not ride the 2s
-    /// memory tick raw; this memo makes repeat calls a string compare.
-    @State private var mtpAdvisoryEvaluatedForModel: String?
-    /// Two-step delete guard: the banner's Re-download button first flips to
-    /// an in-banner confirmation (deletion is destructive), and only the
-    /// confirm click deletes + re-downloads.
-    @State private var mtpAdvisoryConfirmingRedownload = false
     // MARK: - Voice Input State
     // Deliberately NOT `@ObservedObject`: `SpeechService.audioLevel` publishes
     // per audio buffer while recording, and an observing card re-ran its whole
@@ -520,11 +452,6 @@ struct FloatingInputCard: View {
 
     @State private var showMicPermissionAlert: Bool = false
 
-    /// Negative-prompt editor (image models). A button raises a themed alert;
-    /// the draft buffers edits so Cancel can discard them.
-    @State private var showNegativePromptAlert: Bool = false
-    @State private var negativePromptDraft: String = ""
-
     /// Tracks last voice activity time for silence timeout
     @State private var lastVoiceActivityTime: Date = Date()
 
@@ -534,8 +461,6 @@ struct FloatingInputCard: View {
     /// Tracks confirmed transcription length to detect actual changes (for silence timeout)
     @State private var lastConfirmedLength: Int = 0
 
-    @State private var pauseTimerCancellable: AnyCancellable? = nil
-    @State private var liveVoiceAttachmentId: UUID?
     /// Active pasted-content attachment whose preview sheet is showing.
     /// Set on chip tap; cleared on dismiss.
     @State private var pastedContentPreview: Attachment?
@@ -553,9 +478,6 @@ struct FloatingInputCard: View {
     // rough "is this a big paste" gate, so counting bytes instead of
     // characters doesn't change the decision in practice.
     private static let pastedContentThreshold: Int = 400
-    @State private var liveVoicePreencodeTask: Task<Void, Never>?
-    @State private var lastLiveVoicePreencodeAt: Date = .distantPast
-    @State private var lastLiveVoicePreencodeSampleCount: Int = 0
 
     // TextEditor should grow up to ~6 lines before scrolling
     private let maxVisibleLines: CGFloat = 6
@@ -734,11 +656,6 @@ struct FloatingInputCard: View {
 
     private var mainContent: some View {
         VStack(spacing: theme.space.s12) {
-            if !showVoiceOverlay {
-                mtpLayoutAdvisoryRow
-                modelSwitchContinuityRow
-            }
-
             // Read-only screen-context indicator sits on its OWN row above the
             // selector row, right-aligned so it stacks directly over the
             // context-token count, rendered as quiet muted text (not a chip)
@@ -896,49 +813,7 @@ struct FloatingInputCard: View {
             .overlay(alignment: .top) {
                 configContextErrorOverlay
             }
-            .overlay(alignment: .top) {
-                // Cache-only lookup: this is a view body, and the blocking
-                // `findInstalledModel(named:)` parks on the cold-cache disk
-                // scan for up to ~10s, beachballing the app on launch. A miss
-                // just hides the preparation overlay until the scan lands and
-                // the next render picks it up.
-                if let progress = alignmentPreparation.progress(
-                    modelID: selectedModel.flatMap {
-                        ModelManager.findInstalledModelFromCache(named: $0)?.id
-                    },
-                    sessionID: inputHistoryKey
-                ) {
-                    VStack(alignment: .leading, spacing: theme.space.s8) {
-                        Text(L("Preparing this model for efficient loading. This may take a while."))
-                            .textStyle(.caption, weight: 600)
-                        Text(L("Normally needed once unless model files change."))
-                            .textStyle(.micro)
-                        Text(verbatim: progress.shard.lastPathComponent).textStyle(.micro)
-                        if progress.stage == .verifying {
-                            Text(L("Verifying model data before replacement…")).textStyle(.micro)
-                        } else {
-                            SettingsProgressBar(
-                                value: Double(progress.copiedBytes) / Double(max(1, progress.totalBytes))
-                            )
-                        }
-                    }
-                    .padding(theme.space.s14)
-                    .frame(maxWidth: 340)
-                    .background(theme.surface.overlay, in: RoundedRectangle(cornerRadius: theme.radius.large))
-                    .overlay(RoundedRectangle(cornerRadius: theme.radius.large).strokeBorder(theme.border.default, lineWidth: theme.stroke.default))
-                    .accessibilityIdentifier("alignment-preparation-progress")
-                    .alignmentGuide(.top) { $0[.bottom] + 8 }
-                }
-            }
             .animation(theme.motion.quick, value: configContextTooSmall)
-            .modifier(
-                MTPLayoutAdvisoryRearmModifier(
-                    rearm: rearmMTPLayoutAdvisory
-                )
-            )
-            .onChange(of: selectedModel) { _, _ in
-                refreshMTPLayoutAdvisory()
-            }
             .onAppear {
                 // Execution choices are mutually exclusive in both behavior
                 // and presentation. Clear a restored folder if this agent
@@ -946,7 +821,6 @@ struct FloatingInputCard: View {
                 if isSandboxEnabled, !folderState.isAdoptingHostFolder {
                     folderState.clearFolder()
                 }
-                refreshMTPLayoutAdvisory()
                 harnessAvailability.refresh(pickerHarnessRuntimes)
                 let isReappear = !localText.isEmpty || voiceInputState != .idle
                 if text.isEmpty { onWillRehydrate?() }
@@ -1002,9 +876,6 @@ struct FloatingInputCard: View {
                 guard let target = notification.object as? UUID, target == windowId else { return }
                 requestModelPicker()
             }
-            .onReceive(NotificationCenter.default.publisher(for: LocalVisionEvidence.evidenceReady)) { _ in
-                mediaEvidenceGeneration &+= 1
-            }
             .onReceive(NotificationCenter.default.publisher(for: .agentUpdated)) { _ in
                 harnessConfigRevision &+= 1
             }
@@ -1043,7 +914,6 @@ struct FloatingInputCard: View {
                     print("[FloatingInputCard] onDisappear: Stopping active voice recording")
                     // Don't use cancelVoiceInput() here as it forces continuous mode off.
                     // Instead, just stop recording but preserve the mode.
-                    cancelLiveVoicePreencodeSession(removeRegistryEntry: true)
                     Task {
                         _ = await speechService.stopStreamingTranscription()
                         speechService.clearTranscription()
@@ -1103,7 +973,6 @@ struct FloatingInputCard: View {
                             checkForPause()
                             checkForSilenceTimeout()
                             handlePauseCountdown()
-                            scheduleLiveVoicePreencodeIfNeeded()
                         }
                 } else {
                     pauseTimerCancellable = nil
@@ -1146,18 +1015,6 @@ struct FloatingInputCard: View {
                         let change = pendingHarnessFolderChange
                         pendingHarnessFolderChange = nil
                         change?()
-                    },
-                ]
-            )
-            .themedAlert(
-                "Negative prompt",
-                isPresented: $showNegativePromptAlert,
-                message: "Describe what to keep out of the image.",
-                accessory: negativePromptAccessory,
-                buttons: [
-                    .cancel(L("Cancel")),
-                    .primary(L("Save")) {
-                        imageComposerSettings.negativePrompt = negativePromptDraft
                     },
                 ]
             )
@@ -1227,84 +1084,6 @@ fileprivate func voiceDebugLog(
 }
 
 // MARK: - Voice Debug Observers
-
-/// Shared informational-banner silhouette: a rounded rectangle
-/// whose bottom edge flows into a downward pointer triangle as one continuous
-/// path, so stroking it draws a single unbroken border around banner and
-/// pointer alike (no border line across the triangle's flat top).
-private struct RAMBannerShape: Shape {
-    static let pointerWidth: CGFloat = 18
-    static let pointerHeight: CGFloat = 8
-    static let cornerRadius: CGFloat = 14
-
-    /// X position of the pointer's tip, in the shape's own coordinates.
-    let pointerCenterX: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        let r = Self.cornerRadius
-        let halfPointer = Self.pointerWidth / 2
-        let bodyBottom = rect.maxY - Self.pointerHeight
-
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX + r, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY))
-        path.addArc(
-            center: CGPoint(x: rect.maxX - r, y: rect.minY + r),
-            radius: r,
-            startAngle: .degrees(-90),
-            endAngle: .degrees(0),
-            clockwise: false
-        )
-        path.addLine(to: CGPoint(x: rect.maxX, y: bodyBottom - r))
-        path.addArc(
-            center: CGPoint(x: rect.maxX - r, y: bodyBottom - r),
-            radius: r,
-            startAngle: .degrees(0),
-            endAngle: .degrees(90),
-            clockwise: false
-        )
-        path.addLine(to: CGPoint(x: pointerCenterX + halfPointer, y: bodyBottom))
-        path.addLine(to: CGPoint(x: pointerCenterX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: pointerCenterX - halfPointer, y: bodyBottom))
-        path.addLine(to: CGPoint(x: rect.minX + r, y: bodyBottom))
-        path.addArc(
-            center: CGPoint(x: rect.minX + r, y: bodyBottom - r),
-            radius: r,
-            startAngle: .degrees(90),
-            endAngle: .degrees(180),
-            clockwise: false
-        )
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
-        path.addArc(
-            center: CGPoint(x: rect.minX + r, y: rect.minY + r),
-            radius: r,
-            startAngle: .degrees(180),
-            endAngle: .degrees(270),
-            clockwise: false
-        )
-        path.closeSubpath()
-        return path
-    }
-}
-
-/// Re-arms the MTP bundle-layout advisory when the local model set changes:
-/// a delete and a completed download both post `.localModelsChanged`, so a
-/// freshly re-downloaded bundle re-evaluates (and clears the notice) on its
-/// own. Delivered on the main run loop — the notification is posted from
-/// whatever context finished the filesystem work.
-private struct MTPLayoutAdvisoryRearmModifier: ViewModifier {
-    let rearm: () -> Void
-
-    func body(content: Content) -> some View {
-        content
-            .onReceive(
-                NotificationCenter.default.publisher(for: .localModelsChanged)
-                    .receive(on: RunLoop.main)
-            ) { _ in
-                rearm()
-            }
-    }
-}
 
 /// Watches the four properties that feed into isVoiceConfigured / isVoiceAvailable
 /// and emits a debug log line whenever any of them change.
@@ -1404,9 +1183,6 @@ extension FloatingInputCard {
         if speechService.isRecording {
             print("[FloatingInputCard] startVoiceInput: Recording already active, ensuring UI is visible")
             showVoiceOverlay = true
-            if liveVoiceAttachmentId == nil {
-                beginLiveVoicePreencodeSession()
-            }
             if voiceInputState == .idle {
                 voiceInputState = .recording
                 lastVoiceActivityTime = Date()
@@ -1421,7 +1197,6 @@ extension FloatingInputCard {
         // Show overlay immediately for visual feedback, but don't set recording state yet.
         // Recording state will be set when speechService.isRecording becomes true.
         showVoiceOverlay = true
-        beginLiveVoicePreencodeSession()
 
         Task {
             do {
@@ -1457,92 +1232,11 @@ extension FloatingInputCard {
         }
     }
 
-    private func beginLiveVoicePreencodeSession() {
-        if let oldId = liveVoiceAttachmentId {
-            LiveVoiceAudioInputRegistry.shared.remove(for: oldId)
-        }
-        liveVoicePreencodeTask?.cancel()
-        liveVoicePreencodeTask = nil
-        liveVoiceAttachmentId = UUID()
-        lastLiveVoicePreencodeAt = .distantPast
-        lastLiveVoicePreencodeSampleCount = 0
-    }
-
-    private func cancelLiveVoicePreencodeSession(removeRegistryEntry: Bool) {
-        liveVoicePreencodeTask?.cancel()
-        liveVoicePreencodeTask = nil
-        if removeRegistryEntry, let id = liveVoiceAttachmentId {
-            LiveVoiceAudioInputRegistry.shared.remove(for: id)
-        }
-        liveVoiceAttachmentId = nil
-        lastLiveVoicePreencodeAt = .distantPast
-        lastLiveVoicePreencodeSampleCount = 0
-    }
-
-    @discardableResult
-    private func scheduleLiveVoicePreencodeIfNeeded(
-        force: Bool = false,
-        snapshot providedSnapshot: LiveVoiceAudioSnapshot? = nil,
-        attachmentId providedAttachmentId: UUID? = nil
-    ) -> Task<Void, Never>? {
-        guard mediaCapabilities.supportsAudio,
-            let modelName = selectedModel,
-            ModelFamilyNames.isNemotronOmniFamily(modelName)
-        else {
-            return nil
-        }
-
-        guard let snapshot = providedSnapshot ?? speechService.currentLiveAudioSnapshot(),
-            !snapshot.samples.isEmpty
-        else {
-            return nil
-        }
-
-        let attachmentId: UUID
-        if let providedAttachmentId {
-            attachmentId = providedAttachmentId
-        } else if let existing = liveVoiceAttachmentId {
-            attachmentId = existing
-        } else {
-            let newId = UUID()
-            liveVoiceAttachmentId = newId
-            attachmentId = newId
-        }
-
-        let sampleCount = snapshot.samples.count
-        let minSampleDelta = max(4_000, snapshot.sampleRate / 2)
-        if !force {
-            guard sampleCount >= minSampleDelta else { return nil }
-            guard Date().timeIntervalSince(lastLiveVoicePreencodeAt) >= 0.75 else { return nil }
-            guard sampleCount - lastLiveVoicePreencodeSampleCount >= minSampleDelta else { return nil }
-        }
-
-        lastLiveVoicePreencodeAt = Date()
-        lastLiveVoicePreencodeSampleCount = sampleCount
-
-        let samples = snapshot.samples
-        let sampleRate = snapshot.sampleRate
-        let task = Task.detached(priority: .utility) {
-            let result = await ModelRuntime.shared.preencodeLiveVoiceAudioIfResident(
-                modelName: modelName,
-                attachmentId: attachmentId,
-                samples: samples,
-                sampleRate: sampleRate
-            )
-            print(
-                "[Osaurus][LiveVoice] preencode_status=\(result.status.rawValue) samples=\(result.sampleCount) sample_rate=\(result.sampleRate) encode_ms=\(result.encodeMs) message=\(result.message ?? "")"
-            )
-        }
-        liveVoicePreencodeTask = task
-        return task
-    }
-
     private func cancelVoiceInput() {
         print("[FloatingInputCard] User cancelled voice input - disabling continuous mode")
         hasDetectedSpeechThisTurn = false
         lastConfirmedLength = 0
         isContinuousVoiceMode = false
-        cancelLiveVoicePreencodeSession(removeRegistryEntry: true)
         Task {
             _ = await speechService.stopStreamingTranscription()
             speechService.clearTranscription()
@@ -1675,7 +1369,6 @@ extension FloatingInputCard {
     }
 
     private func stopVoiceInputFromTimeout() {
-        cancelLiveVoicePreencodeSession(removeRegistryEntry: true)
         Task {
             _ = await speechService.stopStreamingTranscription(force: false)
             speechService.clearTranscription()
@@ -1689,7 +1382,6 @@ extension FloatingInputCard {
         logVoiceState(trigger: "sendVoiceMessage-start")
         let visibleInputMessage = TranscriptionTextNormalizer.visibleText(message)
         guard !visibleInputMessage.isEmpty else {
-            cancelLiveVoicePreencodeSession(removeRegistryEntry: true)
             Task {
                 _ = await speechService.stopStreamingTranscription()
                 speechService.clearTranscription()
@@ -1701,29 +1393,6 @@ extension FloatingInputCard {
                 message: "Nothing was sent."
             )
             return
-        }
-
-        let voiceCaptureStart = CFAbsoluteTimeGetCurrent()
-        let voiceSnapshot = mediaCapabilities.supportsAudio ? speechService.currentLiveAudioSnapshot() : nil
-        let snapshotMs = Int((CFAbsoluteTimeGetCurrent() - voiceCaptureStart) * 1000)
-        let wavEncodeStart = CFAbsoluteTimeGetCurrent()
-        let voiceAudioData = voiceSnapshot?.wavData()
-        let wavEncodeMs = Int((CFAbsoluteTimeGetCurrent() - wavEncodeStart) * 1000)
-        let voiceAttachmentId = liveVoiceAttachmentId ?? UUID()
-        liveVoiceAttachmentId = voiceAttachmentId
-        let finalPreencodeTask = voiceSnapshot.flatMap {
-            scheduleLiveVoicePreencodeIfNeeded(
-                force: true,
-                snapshot: $0,
-                attachmentId: voiceAttachmentId
-            )
-        }
-        if mediaCapabilities.supportsAudio {
-            let wavBytes = voiceAudioData?.count ?? 0
-            let durationMs = Int((voiceSnapshot?.durationSeconds ?? 0) * 1000)
-            print(
-                "[Osaurus][LiveVoice] snapshot_ms=\(snapshotMs) wav_encode_ms=\(wavEncodeMs) wav_bytes=\(wavBytes) sample_rate=\(voiceSnapshot?.sampleRate ?? 0) duration_ms=\(durationMs)"
-            )
         }
 
         // show sending state first
@@ -1747,7 +1416,6 @@ extension FloatingInputCard {
                 await MainActor.run {
                     voiceInputState = .idle
                     showVoiceOverlay = false
-                    cancelLiveVoicePreencodeSession(removeRegistryEntry: true)
                     ToastManager.shared.infoLocalized(
                         "No Speech Detected",
                         message: "Nothing was sent."
@@ -1756,8 +1424,6 @@ extension FloatingInputCard {
                 return
             }
 
-            await finalPreencodeTask?.value
-
             await MainActor.run {
                 voiceInputState = .idle
                 showVoiceOverlay = false
@@ -1765,31 +1431,9 @@ extension FloatingInputCard {
                 let existing = localText.trimmingCharacters(in: .whitespacesAndNewlines)
                 let fullMessage = TranscriptionTextNormalizer.merged(existing: existing, transcript: visibleMessage)
 
-                if let voiceAudioData {
-                    let voiceAttachment = Attachment(
-                        id: voiceAttachmentId,
-                        kind: .audio(
-                            voiceAudioData,
-                            format: "wav",
-                            filename: "voice-input.wav"
-                        )
-                    )
-                    if let voiceSnapshot {
-                        LiveVoiceAudioInputRegistry.shared.store(
-                            snapshot: voiceSnapshot,
-                            for: voiceAttachment.id
-                        )
-                    }
-                    pendingAttachments.append(voiceAttachment)
-                }
-
-                // Voice auto-send takes the same admission/acknowledgement
-                // path as typed Send, retaining its transcript and audio
-                // attachment if a warning needs user acknowledgement.
                 localText = fullMessage
                 text = fullMessage
                 syncAndSend()
-                cancelLiveVoicePreencodeSession(removeRegistryEntry: voiceAudioData == nil)
             }
         }
     }
@@ -1845,15 +1489,6 @@ extension FloatingInputCard {
 
     private func syncAndSend() {
         guard canSend else { return }
-        // Sending under a model-switch advisory accepts the new model, so the
-        // advisory has nothing left to ask.
-        if modelSwitchContinuityWarning != nil {
-            withAnimation(theme.motion.quick) {
-                onDismissModelSwitchContinuityWarning?()
-            }
-        }
-        // The runtime owns admission and actual load failures. Host swap must
-        // never add a second Send/acknowledgment gate.
         commitSend(localText)
     }
 
@@ -2402,181 +2037,6 @@ extension FloatingInputCard {
 
     // MARK: - Selector Row (Model + Tools)
 
-    // MARK: - Native MTP depth (model picker)
-
-    static let nativeMTPOptionID = "nativeMTPDepth"
-
-    /// The picker's model id and the runtime's model name are NOT the same
-    /// string: the picker holds `JANGQ-AI/Qwen3.8-27B-JANG_4D` while
-    /// `ModelCacheSummary.name` is `qwen3.8-27b-jang_4d` — namespace stripped
-    /// and lowercased. Comparing them directly silently matched nothing, so
-    /// the depth row never appeared on a model that plainly has an MTP head.
-    /// Normalise both sides through one function so they cannot drift apart.
-    /// vmlx's status line begins "mtp: <mode>, layers=N, tensors=N" for
-    /// EVERY inspected bundle — a headless model reads "mtp: none, layers=0,
-    /// tensors=0". Matching the bare "mtp:" prefix therefore admitted every
-    /// resident model and the depth row rendered on models with no MTP head
-    /// at all. Capability means the status names a REAL head: a mode that
-    /// implies weights, and a nonzero tensor count.
-    nonisolated static func statusIndicatesNativeMTPHead(_ status: String?) -> Bool {
-        guard let status, status.hasPrefix("mtp: ") else { return false }
-        let mode = status.dropFirst("mtp: ".count)
-            .prefix(while: { $0 != "," })
-        switch mode {
-        case "none", "unknown", "metadata_only_missing_weights":
-            return false
-        default:
-            break
-        }
-        if let range = status.range(of: "tensors=") {
-            let digits = status[range.upperBound...].prefix(while: \.isNumber)
-            if let count = Int(digits) { return count > 0 }
-        }
-        // A mode that implies a head but no parseable tensor count: trust
-        // the mode rather than hiding a control on a capable bundle.
-        return true
-    }
-
-    static func mtpIdentity(_ model: String) -> String {
-        (model.split(separator: "/").last.map(String.init) ?? model)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-    }
-
-    /// Product selection requests adaptive admission; runtime resolution can
-    /// remain autoregressive when the bundle is missing verified tuning.
-    private func nativeMTPOption(for model: String) -> ModelOptionDefinition? {
-        let identity = Self.mtpIdentity(model)
-        guard nativeMTPCapableModels.contains(identity)
-        else { return nil }
-        let manuallyBlocked = nativeMTPManuallyBlockedModels.contains(identity)
-        return ModelOptionDefinition(
-            id: Self.nativeMTPOptionID,
-            label: L("Speculative Decoding"),
-            icon: "hare",
-            kind: .segmented(
-                manuallyBlocked
-                    ? [ModelOptionSegment(id: "off", label: L("Off (AR)"))]
-                    : [
-                        ModelOptionSegment(id: "off", label: L("Off (AR)")),
-                        ModelOptionSegment(id: "auto", label: L("On (Adaptive)")),
-                    ]
-            ),
-            help: L(
-                "Off: the model writes one token at a time, as usual.\nOn: the model drafts a few tokens ahead and checks them in one pass, so replies can arrive faster. It uses a compatible drafter or the model's built-in predictor, and falls back to Off when neither can run. Your sampling settings stay the same. Server → Server Settings → Speculative Decoding shows why a request fell back."
-            ),
-            notice: manuallyBlocked
-                ? L(
-                    "Speculative decoding is disabled for this bundle because its MTP head is not safe for production use."
-                )
-                : nil
-        )
-    }
-
-    /// Current saved value as a segment id.
-    private static func nativeMTPSegment(
-        _ mtp: VMLXServerMTPSettings
-    ) -> String {
-        mtp.mode == .off ? "off" : "auto"
-    }
-
-    private var currentChatModelControls: ChatModelControls {
-        selectedModel.flatMap { modelControls[ChatModelControls.key(for: $0)] } ?? ChatModelControls()
-    }
-
-    private var effectiveGenerationSettings: AgentGenerationSettings? {
-        currentChatModelControls.applying(
-            to: agentManager.effectiveGenerationSettings(for: effectiveAgentId))
-    }
-
-    private func updateChatModelControls(_ update: (inout ChatModelControls) -> Void) {
-        guard let model = selectedModel else { return }
-        var controls = currentChatModelControls
-        update(&controls)
-        var values = modelControls
-        let key = ChatModelControls.key(for: model)
-        values[key] = controls.isEmpty ? nil : controls
-        modelControls = values
-    }
-
-    /// Per-request graph preparation already resolves this preference. The picker must
-    /// never save it to the agent or reconfigure the shared Server for another chat.
-    private func applyNativeMTPSegment(_ segment: String?) {
-        guard let mode = NativeMTPSelectionDefault.mode(for: segment) else { return }
-        updateChatModelControls {
-            $0.speculativeDecoding = mode == .familyDefault ? nil : mode != .off
-        }
-    }
-
-    /// Refreshes both the capable-model set and the saved selection.
-    private func refreshNativeMTPState() {
-        nativeMTPSelection = Self.nativeMTPSegment(
-            ServerController.runtimeSettingsForConfigureTool().settings.mtp
-        )
-        let activeSelection = (isSelectedModelLocal) ? selectedModel : nil
-        Task { @MainActor in
-            let summaries = await ModelRuntime.shared.cachedModelSummaries()
-            // UNION, not replace: capability is a property of the bundle, and
-            // the summaries only cover RESIDENT models. Replacing meant the
-            // depth row vanished the moment Mode=Off unloaded the model — the
-            // exact time a user wants the control to switch back on.
-            nativeMTPCapableModels.formUnion(
-                summaries.filter {
-                    Self.statusIndicatesNativeMTPHead($0.nativeMTPStatus)
-                }
-                .map { Self.mtpIdentity($0.name) }
-            )
-            // Inspect selected, resident, and loading local bundles by weight/config
-            // headers off-main so native MTP AND bundled drafters (DSpark, DFly 2,
-            // DFlash 2, Uno) populate capability, family-default-on, and blocked sets
-            // before, during, and after load.
-            let loadingNames = await ModelRuntime.shared.loadingModelNames()
-            var seenIdentities: Set<String> = []
-            var candidateNames: [String] = []
-            for raw in loadingNames + summaries.map(\.name) + (activeSelection.map { [$0] } ?? []) {
-                let id = Self.mtpIdentity(raw)
-                if seenIdentities.insert(id).inserted {
-                    candidateNames.append(raw)
-                }
-            }
-            if !candidateNames.isEmpty {
-                let inspected: [ModelRuntime.LoadingModelMTPStatus] = await Task.detached(priority: .utility) {
-                    candidateNames.compactMap { name in
-                        let status: ModelRuntime.LoadingModelMTPStatus?
-                        if let directory = LocalReasoningCapability.localDirectory(forModelId: name) {
-                            status = ModelRuntime.inspectLoadingModelMTP(name: name, directory: directory)
-                                ?? ModelRuntime.inspectLoadingModelMTP(name: name)
-                        } else {
-                            status = ModelRuntime.inspectLoadingModelMTP(name: name)
-                        }
-                        guard let status, status.speculationAvailable else { return nil }
-                        return status
-                    }
-                }.value
-                nativeMTPCapableModels.formUnion(inspected.map { Self.mtpIdentity($0.name) })
-                nativeMTPFamilyDefaultOnModels.formUnion(
-                    inspected.filter { $0.familyDefaultOn }.map { Self.mtpIdentity($0.name) })
-                // A blocked tuning artifact must gate the EARLY window too —
-                // the resident-summary blocked set only covers loaded models,
-                // so without this the whole warmup would show depth segments
-                // the engine will refuse.
-                nativeMTPManuallyBlockedModels.formUnion(
-                    inspected.filter(\.speculationBlocked).map { Self.mtpIdentity($0.name) }
-                )
-            }
-            let residentIdentities = Set(summaries.map { Self.mtpIdentity($0.name) })
-            nativeMTPManuallyBlockedModels.subtract(residentIdentities)
-            nativeMTPManuallyBlockedModels.formUnion(
-                summaries.filter {
-                    $0.nativeMTPStatus?.contains("manual=blocked") == true
-                        && $0.dflash2BlockSize == nil
-                        && $0.draftStrategyDescription == nil
-                }
-                .map { Self.mtpIdentity($0.name) }
-            )
-        }
-    }
-
     private var activeProfileOptions: [ModelOptionDefinition] {
         guard let model = selectedModel else { return [] }
         return ModelProfileRegistry.options(for: model)
@@ -2587,22 +2047,9 @@ extension FloatingInputCard {
     /// effort control renders inline with the model chip instead of the
     /// separate options chip.
     ///
-    /// Resolve LIVE through the registry, not only the picker-item snapshot:
-    /// `ModelPickerItem.reasoningCapabilities` is populated exclusively for
-    /// remote models (Codex metadata, GPT builtin ids), so a LOCAL bundle
-    /// with a stamped effort contract (Qwen3.8's
-    /// `jang_config.reasoning.default_reasoning_effort = "xhigh"`) reached
-    /// the picker popover with nil capabilities. The popover's defaults then
-    /// fell back to the static profile (no `reasoningEffort` key) and its
-    /// Effort row highlighted the FIRST segment — "None" with a Default pill
-    /// — while the model chip, which already resolves through the registry,
-    /// truthfully showed "· Extra High". Observed live 2026-09-01 on
-    /// Qwen3.8-27B: the two surfaces contradicted each other while the
-    /// template correctly rendered xhigh. One resolution source ends the
-    /// divergence; the registry consults the remote catalog first, so
-    /// remote-model behavior is unchanged.
+    /// Resolves through the registry first, which consults the remote catalog;
+    /// the picker item is only a fallback.
     private var inlineEffortCapabilities: ModelReasoningCapabilities? {
-        _ = reasoningCapabilityRevision
         // Dispatch validates against the registry; offer exactly what it accepts.
         if let model = selectedModel,
             let declared = ModelProfileRegistry.reasoningCapabilities(for: model),
@@ -2634,35 +2081,14 @@ extension FloatingInputCard {
         return controls.reasoningOptions(for: model)
     }
 
-    private var hasEffectiveReasoningOverride: Bool {
-        effectiveGenerationSettings?.hasReasoningOverride == true
-    }
-
     private var reasoningSelectionNeedsChoice: Bool {
-        _ = reasoningCapabilityRevision
         guard let model = selectedModel, let settings = effectiveGenerationSettings,
             settings.hasReasoningOverride
         else { return false }
-        let capability: LocalReasoningCapability.Capability
-        if isSelectedModelLocal {
-            guard let resolved = LocalReasoningCapability.capabilityForPresentation(forModelId: model)
-            else { return false }
-            capability = resolved
-        } else {
-            capability = .none
-        }
         let choices = AgentGenerationReasoningChoices.resolvedForPresentation(
-            modelID: model, isLocal: isSelectedModelLocal, localCapability: capability,
-            efforts: ModelProfileRegistry.reasoningCapabilities(for: model), options: activeProfileOptions)
+            modelID: model, efforts: ModelProfileRegistry.reasoningCapabilities(for: model),
+            options: activeProfileOptions)
         return choices.reasoningIssue(settings: settings) != nil
-    }
-
-    private func refreshReasoningSelectionCapability() async {
-        guard let model = selectedModel, isSelectedModelLocal else { return }
-        _ = await LocalReasoningCapability.resolveForDispatch(modelId: model)
-        guard !Task.isCancelled, selectedModel == model else { return }
-        // Cold local selections need a repaint once template/effort capabilities land.
-        reasoningCapabilityRevision &+= 1
     }
 
     private var reasoningSelectionMessage: String? {
@@ -2693,33 +2119,9 @@ extension FloatingInputCard {
             !reasoningSelectionNeedsChoice,
             inlineReasoningSuffix == nil,
             let option = ModelProfileRegistry.profile(for: model)?.thinkingOption,
-            activeProfileOptions.contains(where: { $0.id == option.id }),
-            thinkingPresentationIsReady(for: model)
+            activeProfileOptions.contains(where: { $0.id == option.id })
         else { return nil }
-        return effectiveThinkingEnabled(for: model)
-    }
-
-    private var inlineThinkingUsesNativeDefault: Bool {
-        guard let model = selectedModel else { return false }
-        return LocalReasoningCapability.capability(forModelId: model).preservesOmittedThinking
-            && ModelProfileRegistry.thinkingEnabled(for: model, values: effectiveReasoningOptions) == nil
-    }
-
-    /// Keep the chip and picker on the same policy as dispatch. In a local
-    /// tool-capable chat, omitted controls preserve the bundle template default.
-    /// Explicit agent choices compose with the inherited model options.
-    private func effectiveThinkingEnabled(for model: String) -> Bool {
-        AgentReasoningPolicy.effectiveEnableThinkingForPresentation(
-            isAgentOrToolRequest: appliesAgentReasoningDefault,
-            modelOptions: effectiveReasoningOptions,
-            capability: LocalReasoningCapability.capability(forModelId: model)
-        )
-    }
-
-    private func thinkingPresentationIsReady(for model: String) -> Bool {
-        _ = reasoningCapabilityRevision
-        return ModelProfileRegistry.thinkingEnabled(for: model, values: effectiveReasoningOptions) != nil
-            || LocalReasoningCapability.capabilityForPresentation(forModelId: model) != nil
+        return AgentReasoningPolicy.effectiveEnableThinkingForPresentation(modelOptions: effectiveReasoningOptions)
     }
 
     private var selectorRow: some View {
@@ -2854,10 +2256,7 @@ extension FloatingInputCard {
     }
 
     private var selectedImagePickerItem: ModelPickerItem? {
-        guard
-            selectedPickerItem?.source.isImageGeneration == true
-                || selectedPickerItem?.mediaModel?.kind == .image
-        else { return nil }
+        guard selectedPickerItem?.mediaModel?.kind == .image else { return nil }
         return selectedPickerItem
     }
 
@@ -2866,87 +2265,8 @@ extension FloatingInputCard {
         return selectedPickerItem
     }
 
-    private var imageCapabilities: ImageModelCapabilities? {
-        selectedImagePickerItem?.imageCapabilities
-    }
-
-    private var imageComposerControls: ImageComposerRequestBuilder.Controls {
-        ImageComposerRequestBuilder.controls(
-            capabilities: imageCapabilities,
-            fallbackKind: selectedImagePickerItem?.imageKind,
-            hasReferences: pendingAttachments.hasImages
-        )
-    }
-
-    private var isImageComposerActive: Bool {
-        selectedImagePickerItem != nil
-    }
-
     private var isMediaComposerActive: Bool {
         selectedMediaPickerItem != nil
-    }
-
-    private var isSelectedModelLocal: Bool {
-        guard let id = selectedModel else { return false }
-        // Cache-only lookup: this getter runs in view-body context (and on
-        // model selection and residency updates), where the
-        // blocking `findInstalledModel(named:)` can park on a cold-cache
-        // disk scan for seconds and hang the app.
-        return ModelManager.findInstalledMLXModelFromCache(named: id) != nil
-    }
-
-    nonisolated static func localBundleAdvisoriesApply(
-        isSelectedModelLocal: Bool
-    ) -> Bool {
-        isSelectedModelLocal
-    }
-
-    private var localBundleAdvisoriesApplyToSelectedModel: Bool {
-        Self.localBundleAdvisoriesApply(
-            isSelectedModelLocal: isSelectedModelLocal
-        )
-    }
-
-    private var showsTypingLoadSpinner: Bool {
-        isSelectedModelLocal && warmupController.isLoadingForTyping && !warmupController.selectedModelResident
-    }
-
-    /// Residency tooltip for the model chip, applied as a modifier so only
-    /// the modifier's own view node observes the controller. Send-time load
-    /// and prefill progress is the ordinary inference progress UI
-    /// (`InferenceProgressManager`); the tooltip states residency only.
-    private struct ModelWarmupHelp: ViewModifier {
-        /// `isSelectedModelLocal` — a local model whose
-        /// load state is knowable.
-        let isLocalModelRun: Bool
-        let selectedModel: String?
-        let modelDetails: String
-        /// Replaces the model status when the agent runs on a harness.
-        var harnessHelp: String? = nil
-        @ObservedObject var warmupController: ChatWarmupController
-
-        func body(content: Content) -> some View {
-            content.help(harnessHelp ?? modelHelp)
-        }
-
-        private var modelHelp: String {
-            [helpText, modelDetails].filter { !$0.isEmpty }.joined(separator: "\n")
-        }
-
-        private var helpText: String {
-            guard isLocalModelRun else {
-                return String(localized: "Model ready", bundle: .module)
-            }
-            if warmupController.selectedModelResident {
-                return String(localized: "Model loaded — ready to respond", bundle: .module)
-            }
-            return warmupController.isLoadingForTyping
-                ? String(localized: "Loading model…", bundle: .module)
-                : String(
-                    localized: "Model not loaded — your next message loads it first",
-                    bundle: .module
-                )
-        }
     }
 
     @ViewBuilder
@@ -3145,17 +2465,10 @@ extension FloatingInputCard {
         guard !isHarnessAgent else { return "" }
         var details: [String] = []
         if let thinkingOn = inlineThinkingEnabled {
-            if inlineThinkingUsesNativeDefault {
-                details.append([LCached("thinking.mode.label"), LCached("Default")].joined(separator: ": "))
-            } else {
-                details.append(thinkingOn ? LCached("Thinking on") : LCached("Thinking off"))
-            }
+            details.append(thinkingOn ? LCached("Thinking on") : LCached("Thinking off"))
         }
         if selectedPickerItem?.isVLM == true {
             details.append(LCached("Vision"))
-        }
-        if mediaCapabilities.supportsAudio {
-            details.append(LCached("Audio Input"))
         }
         return details.joined(separator: "\n")
     }
@@ -3174,21 +2487,9 @@ extension FloatingInputCard {
                 builtInModelChipLabel
             }
         }
-        .task(id: "\(selectedModel ?? "")|\(isSelectedModelLocal)|\(hasEffectiveReasoningOverride)") {
-            await refreshReasoningSelectionCapability()
-        }
         .accessibilityValue(Text(verbatim: details))
         .lessonAnchor("lessons.modelPicker", radius: .infinity)
-        // Chip-wide hover target: the 6px dot alone is too small to hover.
-        .modifier(
-            ModelWarmupHelp(
-                isLocalModelRun: isSelectedModelLocal,
-                selectedModel: selectedModel,
-                modelDetails: details,
-                harnessHelp: harnessChipHelp,
-                warmupController: warmupController
-            )
-        )
+        .help(harnessChipHelp ?? details)
         .anchoredCard(isPresented: $showModelPicker, size: theme.assignedPickerCardSize(modelPickerCardSize),
                       constrainToWindow: true, accessibilityLabel: L("Model picker")) {
             ChatModelPickerCard(
@@ -3204,7 +2505,7 @@ extension FloatingInputCard {
                 onSelectHarness: { selectHarness($0) },
                 onExploreLocal: {
                     dismissModelPicker()
-                    AppDelegate.shared?.showManagementWindow(initialTab: .models)
+                    AppDelegate.shared?.showManagementWindow(initialTab: .providers)
                 },
                 onSizeChange: { modelPickerCardSize = $0 }
             )
@@ -3230,18 +2531,9 @@ extension FloatingInputCard {
                 // Snapshot options when popover opens to prevent refresh during streaming
                 cachedPickerItems = pickerItems
                 harnessAvailability.refresh(pickerHarnessRuntimes)
-                // Residency and the saved MTP mode both change outside this
-                // view; a stale set would hide the depth row on a capable
-                // model, which reads as "this model has no MTP".
-                refreshNativeMTPState()
                 Task {
                     await RemoteProviderManager.shared.refreshConnectedProviders()
                     await ModelPickerItemCache.shared.buildModelPickerItems()
-                    // Refresh external availability through the shared catalog;
-                    // retained registrations alone do not make a model ready.
-                    _ = await Task.detached(priority: .utility) {
-                        ExternalModelLocator.pruneMissing()
-                    }.value
                 }
             }
         }
@@ -3255,10 +2547,6 @@ extension FloatingInputCard {
 
     private var builtInModelChipLabel: some View {
         SharedChipContent(spacing: theme.assignedMetric("component.library.23.gap", fallback: theme.space.s4)) {
-            if showsTypingLoadSpinner {
-                SettingsSpinner(size: .mini)
-                    .accessibilityLabel(Text("Loading model…", bundle: .module))
-            }
             Text(selectedPickerItem?.displayName ?? L("Select Model"))
                 .composerChipTextStyle(.caption)
                 .composerChipInk("foreground", fallback: theme.text.secondary)
@@ -3297,22 +2585,17 @@ extension FloatingInputCard {
     /// Inline "Model Options" section for the model popover: the semantic
     /// Thinking row (when the model has a thinking toggle) plus every other
     /// option the selected model exposes (catalog-driven effort, static
-    /// profile segments, toggles). Reasoning and speculation are conversation
-    /// choices; reset reveals saved defaults. Other profile options retain
+    /// profile segments, toggles). Reasoning is a conversation
+    /// choice; reset reveals saved defaults. Other profile options retain
     /// their existing per-model ownership.
     private var modelPickerOptionsControl: ModelPickerOptionsControl? {
-        _ = reasoningCapabilityRevision
         guard let model = selectedModel else { return nil }
         let capabilities = inlineEffortCapabilities
         let thinkingId = ModelProfileRegistry.profile(for: model)?.thinkingOption?.id
         // The dedicated Thinking row owns the thinking option (semantic
         // on/off, never the raw inverted bool); the generic rows render
         // everything else.
-        var options = activeProfileOptions.filter { $0.id != thinkingId }
-        // Beside Reasoning Effort, for models that actually have a head.
-        if let mtpOption = nativeMTPOption(for: model) {
-            options.append(mtpOption)
-        }
+        let options = activeProfileOptions.filter { $0.id != thinkingId }
         let thinking = modelPickerThinkingControl(for: model)
         guard !options.isEmpty || thinking != nil || reasoningSelectionNeedsChoice else { return nil }
 
@@ -3348,29 +2631,6 @@ extension FloatingInputCard {
         if let inherited = reasoningDefault?.inheritedEffort {
             displayDefaults["reasoningEffort"] = .string(inherited)
         }
-        if options.contains(where: { $0.id == Self.nativeMTPOptionID }) {
-            let identity = Self.mtpIdentity(model)
-            let mode = ServerController.runtimeSettingsForConfigureTool().settings.mtp.mode
-            let familyDefault = nativeMTPFamilyDefaultOnModels.contains(identity) ? "auto" : "off"
-            let inherited = mode == .familyDefault ? familyDefault : nativeMTPSelection
-            let saved = agentManager.effectiveGenerationSettings(for: effectiveAgentId)?
-                .speculativeDecoding.map { $0 ? "auto" : "off" } ?? inherited
-            let shown = currentChatModelControls.speculativeDecoding.map { $0 ? "auto" : "off" } ?? saved
-            let effective = nativeMTPManuallyBlockedModels.contains(identity) ? "off" : shown
-            displayDefaults[Self.nativeMTPOptionID] = .string(
-                nativeMTPManuallyBlockedModels.contains(identity) ? "off" : saved
-            )
-            // Keep defaults separate from explicit chat overrides so Reset to default
-            // appears only when this chat explicitly overrode speculative decoding.
-            if currentChatModelControls.speculativeDecoding != nil,
-                !nativeMTPManuallyBlockedModels.contains(identity)
-            {
-                values[Self.nativeMTPOptionID] = .string(effective)
-            } else {
-                values.removeValue(forKey: Self.nativeMTPOptionID)
-            }
-        }
-
         return ModelPickerOptionsControl(
             capabilities: capabilities,
             thinking: thinking,
@@ -3379,13 +2639,6 @@ extension FloatingInputCard {
             defaults: displayDefaults,
             onChange: { optionId, newValue in
                 // Chat controls are captured with this conversation, never saved as defaults.
-                if optionId == Self.nativeMTPOptionID {
-                    DispatchQueue.main.async {
-                        guard selectedModel == model else { return }
-                        applyNativeMTPSegment(newValue?.stringValue)
-                    }
-                    return
-                }
                 // Deferred write for the same reason as the Thinking row's
                 // saved options: the popover's anchor (the model chip)
                 // renders the effort label from `activeModelOptions`, and
@@ -3430,13 +2683,9 @@ extension FloatingInputCard {
         guard !reasoningSelectionNeedsChoice else { return nil }
         let agentOwnsReasoning = agentManager.effectiveGenerationSettings(for: effectiveAgentId)?
             .hasReasoningOverride == true
-        let capability = LocalReasoningCapability.capability(forModelId: model)
-        // Tri-state Thinking has its own Default row and needs no tag.
-        let tagsThinking = thinking.map { !$0.supportsUnspecifiedDefault } ?? false
         func presentedThinking(_ options: [String: ModelOptionValue]) -> Bool? {
-            guard tagsThinking else { return nil }
-            return AgentReasoningPolicy.effectiveEnableThinkingForPresentation(
-                isAgentOrToolRequest: appliesAgentReasoningDefault, modelOptions: options, capability: capability)
+            guard thinking != nil else { return nil }
+            return AgentReasoningPolicy.effectiveEnableThinkingForPresentation(modelOptions: options)
         }
         func effortLabel(_ effort: String) -> String {
             if case .segmented(let segments) = effortOption?.kind,
@@ -3551,20 +2800,12 @@ extension FloatingInputCard {
     /// server-side, so a local toggle wouldn't reach it.
     private func modelPickerThinkingControl(for model: String) -> ModelPickerThinkingControl? {
         guard let option = ModelProfileRegistry.profile(for: model)?.thinkingOption,
-            activeProfileOptions.contains(where: { $0.id == option.id }),
-            thinkingPresentationIsReady(for: model)
+            activeProfileOptions.contains(where: { $0.id == option.id })
         else { return nil }
-        let explicitEnabled = ModelProfileRegistry.thinkingEnabled(
-            for: model,
-            values: effectiveReasoningOptions
-        )
-        // Tri-state models show the inherited choice as selected (Default is its
-        // own row); otherwise only this conversation's choice offers Reset.
-        let preservesOmitted = LocalReasoningCapability.capability(forModelId: model).preservesOmittedThinking
-        let isExplicit = preservesOmitted ? explicitEnabled != nil : currentChatModelControls.enableThinking != nil
         return ModelPickerThinkingControl(
-            isEnabled: effectiveThinkingEnabled(for: model),
-            isExplicit: isExplicit || reasoningSelectionNeedsChoice,
+            isEnabled: AgentReasoningPolicy.effectiveEnableThinkingForPresentation(
+                modelOptions: effectiveReasoningOptions),
+            isExplicit: currentChatModelControls.enableThinking != nil || reasoningSelectionNeedsChoice,
             onSetEnabled: { enabled in
                 // Deferred write for the same reason as the generic option
                 // rows: the popover's anchor (the model chip) renders the
@@ -3574,7 +2815,6 @@ extension FloatingInputCard {
                     persistThinkingOverride(enabled, for: model)
                 }
             },
-            supportsUnspecifiedDefault: preservesOmitted,
             selectionIsValid: !reasoningSelectionNeedsChoice
         )
     }
@@ -4386,373 +3626,7 @@ extension FloatingInputCard {
         }
     }
 
-    /// Fixed banner width so a short model name (e.g. "gpt-5.5") never shrinks
-    /// the banner into a cramped container.
-    private static let ramBannerWidth: CGFloat = 320
-
     // MARK: - Model-Switch Continuity Banner
-
-    @ViewBuilder
-    private var modelSwitchContinuityRow: some View {
-        if let warning = modelSwitchContinuityWarning {
-            let previous =
-                pickerItems.first { $0.id == warning.previousModelId }?.displayName
-                ?? warning.previousModelId
-            let next =
-                pickerItems.first { $0.id == warning.newModelId }?.displayName
-                ?? warning.newModelId
-            modelSwitchContinuityBanner(
-                previousModelId: warning.previousModelId,
-                previous: previous,
-                next: next,
-                pointerCenterX: 28
-            )
-                .frame(width: Self.ramBannerWidth, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, theme.space.s20)
-                .padding(.top, theme.space.s8)
-                .padding(.bottom, -16)
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
-        }
-    }
-
-    private func modelSwitchContinuityBanner(
-        previousModelId: String,
-        previous: String,
-        next: String,
-        pointerCenterX: CGFloat
-    ) -> some View {
-        let tint = theme.status.warning.foreground
-        let clampedX = min(
-            max(pointerCenterX, 14 + RAMBannerShape.pointerWidth / 2),
-            Self.ramBannerWidth - 14 - RAMBannerShape.pointerWidth / 2
-        )
-        let shape = RAMBannerShape(pointerCenterX: clampedX)
-
-        return VStack(alignment: .leading, spacing: theme.space.s10) {
-            (Text(Image(systemName: "arrow.triangle.2.circlepath"))
-                .foregroundColor(tint)
-                + Text(verbatim: "  ")
-                + Text(
-                    "You switched from \(previous) to \(next) in this conversation.",
-                    bundle: .module
-                ).foregroundColor(theme.text.primary))
-                .textStyle(.caption, weight: 500)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(
-                "Cached context from the previous model cannot be reused, and the new model may interpret earlier turns differently. Start a new chat for the most consistent results.",
-                bundle: .module
-            )
-            .foregroundColor(theme.text.secondary)
-            .textStyle(.caption, weight: 500)
-            .fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: theme.space.s10) {
-                // Switching back clears the advisory in the session's model
-                // sink. Dismiss explicitly too, since that sink skips changes
-                // made while a model is loading.
-                bannerPrimaryButton(String(localized: "Keep Using \(previous)", bundle: .module)) {
-                    withAnimation(theme.motion.quick) {
-                        selectedModel = previousModelId
-                        onDismissModelSwitchContinuityWarning?()
-                    }
-                }
-                bannerTextButton(String(localized: "Start New Chat", bundle: .module)) {
-                    onDismissModelSwitchContinuityWarning?()
-                    onClearChat?()
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, theme.space.s2)
-        }
-        .padding(.leading, theme.space.s14)
-        .padding(.trailing, theme.space.s14)
-        .padding(.top, theme.space.s12)
-        .padding(.bottom, 12 + RAMBannerShape.pointerHeight)
-        .background(
-            ZStack {
-                shape.fill(theme.surface.overlay)
-                shape.fill(theme.wash(behind: tint))
-            }
-        )
-        .overlay(shape.stroke(theme.rule(around: tint), lineWidth: theme.stroke.default))
-        .themeElevation(theme.elevation.raised)
-        .accessibilityLabel(
-            Text(
-                "Model changed from \(previous) to \(next); cached context will be rebuilt",
-                bundle: .module
-            )
-        )
-    }
-
-    /// Commit action shared by the remaining informational banners.
-    private func bannerPrimaryButton(
-        _ title: String,
-        role: SettingsButtonRole = .primary,
-        action: @escaping () -> Void
-    ) -> some View {
-        SettingsButton(role, title, size: .compact, verbatim: true, action: action)
-            // Keep the button label independent of its containing banner.
-            .accessibilityLabel(Text(verbatim: title))
-    }
-
-    /// Borderless secondary action for informational banners.
-    private func bannerTextButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(verbatim: title)
-                .textStyle(.footnote, weight: 600)
-                .lineLimit(1)
-                .fixedSize()
-                .foregroundColor(theme.text.secondary)
-                .padding(.vertical, theme.space.s2)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: title))
-    }
-
-    // MARK: - MTP Bundle-Layout Advisory
-
-    /// Re-evaluate the selected local bundle's MTP layout. Memoized per
-    /// selection: the actual evaluation reads the bundle directory (a few
-    /// file stats + small JSON parses), so it runs once per pick — off the
-    /// main actor — not on every 2s memory tick.
-    ///
-    /// Advisory only: it never
-    /// refuses, never caps, never blocks a load. The bundle keeps loading
-    /// exactly as before; this just tells the user a re-download exists.
-    private func refreshMTPLayoutAdvisory() {
-        let selection = selectedModel ?? ""
-        guard mtpAdvisoryEvaluatedForModel != selection else { return }
-
-        // Local bundles only: cloud/remote models have no directory to
-        // inspect, and remote-agent runs execute elsewhere. Deliberately NOT
-        // memoized on this path: with a cold local-scan cache the lookup
-        // reports "not local" for a bundle that IS local, so the 2s tick
-        // keeps retrying (two memoized dictionary reads) until the scan
-        // lands or the selection really is remote.
-        guard localBundleAdvisoriesApplyToSelectedModel,
-            let model = selectedModel
-        else {
-            if mtpLayoutAdvisory != nil { mtpLayoutAdvisory = nil }
-            return
-        }
-
-        let installed = ModelManager.findInstalledMLXModelFromCache(named: model)
-        if let installed {
-            // A bundle mid-download or paused is INCOMPLETE by definition —
-            // its index legitimately names shards that haven't arrived yet.
-            // Skip (without memoizing, so the tick re-checks) until the
-            // download machinery is done with it.
-            switch ModelManager.shared.effectiveDownloadState(for: installed) {
-            case .downloading, .paused:
-                return
-            case .notStarted, .completed, .failed:
-                break
-            }
-        } else if !isSelectedModelLocal {
-            if mtpLayoutAdvisory != nil { mtpLayoutAdvisory = nil }
-            return
-        }
-
-        mtpAdvisoryEvaluatedForModel = selection
-        mtpAdvisoryConfirmingRedownload = false
-
-        let cachedBundleDir = installed?.localDirectory
-        Task.detached(priority: .utility) {
-            guard let bundleDir = cachedBundleDir ?? LocalReasoningCapability.localDirectory(forModelId: model) else {
-                await MainActor.run {
-                    guard selectedModel == model else { return }
-                    if mtpLayoutAdvisory != nil { mtpLayoutAdvisory = nil }
-                }
-                return
-            }
-            let advisory = MTPLayoutAdvisory.evaluate(bundleDirectory: bundleDir)
-            // Selection must expose the controls before Send. This reads only
-            // bundle metadata/headers; it neither loads nor warms the model.
-            let capability = ModelRuntime.inspectLoadingModelMTP(name: model, directory: bundleDir)
-            await MainActor.run {
-                // The selection may have moved while we were on disk.
-                guard selectedModel == model else { return }
-                let identity = Self.mtpIdentity(model)
-                if let capability, capability.speculationAvailable {
-                    nativeMTPCapableModels.insert(identity)
-                    if capability.familyDefaultOn {
-                        nativeMTPFamilyDefaultOnModels.insert(identity)
-                    } else {
-                        nativeMTPFamilyDefaultOnModels.remove(identity)
-                    }
-                    if capability.speculationBlocked {
-                        nativeMTPManuallyBlockedModels.insert(identity)
-                    } else {
-                        nativeMTPManuallyBlockedModels.remove(identity)
-                    }
-                } else {
-                    nativeMTPCapableModels.remove(identity)
-                    nativeMTPFamilyDefaultOnModels.remove(identity)
-                    nativeMTPManuallyBlockedModels.remove(identity)
-                }
-                // Shown once per bundle per improper-state fingerprint: a
-                // dismissed state stays quiet across relaunches, while a
-                // DIFFERENT improper state re-arms the notice.
-                if let advisory,
-                    MTPLayoutAdvisoryDismissals.isDismissed(advisory.fingerprint)
-                {
-                    if mtpLayoutAdvisory != nil { mtpLayoutAdvisory = nil }
-                    return
-                }
-                if mtpLayoutAdvisory != advisory { mtpLayoutAdvisory = advisory }
-            }
-        }
-    }
-
-    /// Forget the per-selection memo and re-evaluate — called when the local
-    /// model set changes (a delete or a completed download), so a freshly
-    /// re-downloaded bundle clears or re-raises the notice on its own.
-    private func rearmMTPLayoutAdvisory() {
-        mtpAdvisoryEvaluatedForModel = nil
-        reasoningCapabilityRevision &+= 1
-        refreshMTPLayoutAdvisory()
-        refreshNativeMTPState()
-    }
-
-    /// The model-switch notice takes precedence over the bundle-layout advisory.
-    @ViewBuilder
-    private var mtpLayoutAdvisoryRow: some View {
-        if localBundleAdvisoriesApplyToSelectedModel,
-            !configContextTooSmall,
-            modelSwitchContinuityWarning == nil,
-            let advisory = mtpLayoutAdvisory
-        {
-            mtpLayoutAdvisoryBanner(advisory, pointerCenterX: 28)
-                .frame(width: Self.ramBannerWidth, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, theme.space.s20)
-                .padding(.top, theme.space.s8)
-                .padding(.bottom, -16)
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
-        }
-    }
-
-    /// Always orange: both severities are advisories about a
-    /// superseded bundle layout, never about a broken session.
-    private func mtpLayoutAdvisoryBanner(
-        _ advisory: MTPLayoutAdvisory,
-        pointerCenterX: CGFloat
-    ) -> some View {
-        let tint = theme.status.warning.foreground
-        let clampedX = min(
-            max(pointerCenterX, 14 + RAMBannerShape.pointerWidth / 2),
-            Self.ramBannerWidth - 14 - RAMBannerShape.pointerWidth / 2
-        )
-        let shape = RAMBannerShape(pointerCenterX: clampedX)
-
-        return VStack(alignment: .leading, spacing: theme.space.s10) {
-            if mtpAdvisoryConfirmingRedownload {
-                (Text(Image(systemName: "trash"))
-                    .foregroundColor(tint)
-                    + Text(verbatim: "  ")
-                    + Text(
-                        "Delete this model's local files and download a fresh copy?",
-                        bundle: .module
-                    ).foregroundColor(theme.text.primary))
-                    .textStyle(.caption, weight: 500)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(
-                    "The download starts right after the delete. Until it finishes, this model can't be used.",
-                    bundle: .module
-                )
-                .foregroundColor(theme.text.secondary)
-                .textStyle(.caption, weight: 500)
-                .fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: theme.space.s10) {
-                    bannerPrimaryButton(
-                        String(localized: "Delete & Re-download", bundle: .module),
-                        role: .destructive
-                    ) {
-                        performMTPAdvisoryRedownload()
-                    }
-                    bannerTextButton(String(localized: "Cancel", bundle: .module)) {
-                        withAnimation(theme.motion.quick) {
-                            mtpAdvisoryConfirmingRedownload = false
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, theme.space.s2)
-            } else {
-                (Text(Image(systemName: "shippingbox.fill"))
-                    .foregroundColor(tint)
-                    + Text(verbatim: "  ")
-                    + Text(verbatim: advisory.warningText)
-                    .foregroundColor(theme.text.primary))
-                    .textStyle(.caption, weight: 500)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(verbatim: advisory.reassuranceText)
-                    .foregroundColor(theme.text.secondary)
-                    .textStyle(.caption, weight: 500)
-                    .fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: theme.space.s10) {
-                    bannerPrimaryButton(String(localized: "Re-download", bundle: .module)) {
-                        withAnimation(theme.motion.quick) {
-                            mtpAdvisoryConfirmingRedownload = true
-                        }
-                    }
-                    bannerTextButton(String(localized: "Skip", bundle: .module)) {
-                        MTPLayoutAdvisoryDismissals.recordDismissal(advisory.fingerprint)
-                        withAnimation(theme.motion.quick) {
-                            mtpLayoutAdvisory = nil
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, theme.space.s2)
-            }
-        }
-        .padding(.leading, theme.space.s14)
-        .padding(.trailing, theme.space.s14)
-        .padding(.top, theme.space.s12)
-        .padding(.bottom, 12 + RAMBannerShape.pointerHeight)
-        .background(
-            ZStack {
-                shape.fill(theme.surface.overlay)
-                shape.fill(theme.wash(behind: tint))
-            }
-        )
-        .overlay(shape.stroke(theme.rule(around: tint), lineWidth: theme.stroke.default))
-        .themeElevation(theme.elevation.raised)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: advisory.shortLabel))
-    }
-
-    /// Deletes the local bundle through the model library's own deletion
-    /// path (which quarantines + unloads safely), then kicks off a fresh
-    /// download of the SAME model through the existing download machinery.
-    /// The model struct is resolved BEFORE the delete so the download never
-    /// depends on re-resolving an id whose files are already gone.
-    private func performMTPAdvisoryRedownload() {
-        guard let model = selectedModel,
-            let installed = ModelManager.findInstalledMLXModelFromCache(named: model)
-        else {
-            withAnimation(theme.motion.quick) {
-                mtpAdvisoryConfirmingRedownload = false
-                mtpLayoutAdvisory = nil
-            }
-            return
-        }
-        withAnimation(theme.motion.quick) {
-            mtpAdvisoryConfirmingRedownload = false
-            mtpLayoutAdvisory = nil
-        }
-        Task { @MainActor in
-            let manager = ModelManager.shared
-            await manager.deleteModel(installed)
-            manager.downloadModel(installed)
-            // The delete + eventual download completion both post
-            // `.localModelsChanged`, which re-arms the evaluation; clearing
-            // the memo here just makes the first re-check immediate.
-            mtpAdvisoryEvaluatedForModel = nil
-        }
-    }
 
     /// Compact, floating toast shown above the card when the Default agent's
     /// selected model is too small to run configuration. Names the model +
@@ -5018,35 +3892,10 @@ extension FloatingInputCard {
     /// substring/regex matcher; tests pin the boundary at
     /// `ModelMediaCapabilitiesMCDCTests`.
     private var mediaCapabilityDescriptor: ModelMediaCapabilities.Descriptor {
-        // The local-model scan runs off-main and records config.json's
-        // model_type. Read only its non-blocking snapshot here: this getter is
-        // evaluated from SwiftUI body/layout and must never trigger a disk
-        // scan or synchronously parse a model bundle.
-        let localModel = selectedModel.flatMap {
-            ModelManager.findInstalledMLXModelFromCache(named: $0)
-        }
-        // Audio has to come from the checkpoint, not the name: gemma-4 E2B
-        // carries `embed_audio.embedding_projection` while its id says nothing
-        // about audio, so the picker advertised "image supported" and greyed
-        // out every .wav. `hasAudioTensors` is memoized for exactly this
-        // getter's no-disk-IO rule.
-        //
-        // Bundle evidence comes from the cache-only snapshot; a pending read
-        // resolves as text-only until `evidenceReady` bumps the generation
-        // below and this getter re-runs. The audio bit comes from the same
-        // snapshot so no branch here can fall through to a synchronous read.
-        _ = mediaEvidenceGeneration
-        let snapshot = localModel?.mediaCapabilitiesSnapshot
         let runtime = harnessRuntime
         return ModelMediaCapabilities.composerDescriptor(
             modelId: runtime?.displayName ?? selectedModel,
             fallbackSupportsImages: supportsImages,
-            localModelType: localModel?.modelType,
-            localHasAudioTensors: snapshot?.supportsAudio ?? false,
-            localCapabilities: snapshot,
-            localImageEvidenceReason: localModel.flatMap {
-                LocalVisionEvidence.cachedOrWarm($0.localDirectory)?.reason
-            },
             harnessKind: runtime?.kind
         )
     }
@@ -5422,32 +4271,7 @@ extension FloatingInputCard {
         Group {
             if let media = selectedMediaPickerItem?.mediaModel {
                 catalogMediaComposerChips(media)
-            } else {
-                localImageComposerChips
             }
-        }
-    }
-
-    private var localImageComposerChips: some View {
-        HStack(spacing: theme.space.s6) {
-            if buttonBarShowsPrimaryChip {
-                sizeSelector
-            }
-            let customizedCount = localImageCustomizedCount
-            SelectorChip(isActive: showMediaOptionsPopover) {
-                showMediaOptionsPopover.toggle()
-            } content: {
-                mediaOptionsChipContent(customizedCount: customizedCount)
-            }
-            .assignedPopover(
-                isPresented: $showMediaOptionsPopover,
-                width: 320,
-                accessibilityLabel: L("Image options"),
-                arrowEdge: .top
-            ) {
-                localImageOptionsPopover
-            }
-            .localizedHelp("Image options")
         }
     }
 
@@ -5692,20 +4516,6 @@ extension FloatingInputCard {
         imageComposerSettings.imageCount = 1
         imageComposerSettings.seed = ""
         imageComposerSettings.negativePrompt = ""
-    }
-
-    private var localImageCustomizedCount: Int {
-        var count = 0
-        if imageComposerSettings.hasExplicitSteps { count += 1 }
-        if ImageModelRequestPolicy(canonical: selectedImagePickerItem?.imageCanonicalName).supportsGuidance,
-            imageComposerSettings.hasExplicitGuidance
-        {
-            count += 1
-        }
-        if !imageComposerSettings.seed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { count += 1 }
-        if imageComposerControls.strength, imageComposerSettings.hasExplicitStrength { count += 1 }
-        if imageComposerControls.negativePrompt, imageComposerSettings.normalizedNegativePrompt != nil { count += 1 }
-        return count
     }
 
     private func mediaOptionRow<Control: View>(_ label: String, @ViewBuilder control: () -> Control) -> some View {
@@ -5998,101 +4808,6 @@ extension FloatingInputCard {
         .pickerCardSurface()
     }
 
-    private var localImageOptionsPopover: some View {
-        let isTurbo = selectedImagePickerItem?.imageCanonicalName == "qwen-image-2.1-turbo"
-        let isFlux3Klein = selectedImagePickerItem?.imageCanonicalName == "flux3-image-klein"
-        let supportsGuidance = ImageModelRequestPolicy(canonical: selectedImagePickerItem?.imageCanonicalName).supportsGuidance
-
-        return VStack(alignment: .leading, spacing: theme.space.s12) {
-            PickerCardHeading(title: L("Image Options")) {
-                if localImageCustomizedCount > 0 {
-                    SettingsButton(.tertiary, "Reset", size: .small) {
-                        imageComposerSettings.stepsWereExplicitlySet = false
-                        imageComposerSettings.guidanceWasExplicitlySet = false
-                        imageComposerSettings.strengthWasExplicitlySet = false
-                        imageComposerSettings.seed = ""
-                        imageComposerSettings.negativePrompt = ""
-                    }
-                }
-            }
-
-            mediaOptionRow(L("Steps")) {
-                if isTurbo {
-                    StatusChip(L("Fixed schedule"), tone: .neutral)
-                } else {
-                    SettingsStepper(
-                        value: $imageComposerSettings.steps,
-                        range: 1 ... (isFlux3Klein ? 100 : 50)
-                    )
-                    .settingsLandingAnchor("imageGeneration.steps")
-                }
-            }
-
-            if supportsGuidance {
-                mediaOptionRow(L("Guidance (CFG)")) {
-                    SettingsTextField(
-                        placeholder: "3.5",
-                        text: Binding(
-                            get: { String(format: "%.1f", imageComposerSettings.guidance) },
-                            set: { if let v = Double($0) { imageComposerSettings.guidance = v } }
-                        ),
-                        monospaced: true
-                    )
-                    .frame(width: 72)
-                }
-            }
-
-            mediaOptionRow(L("Seed")) {
-                SettingsTextField(placeholder: L("Random"), text: seedText, monospaced: true)
-                    .frame(width: 120)
-            }
-
-            if imageComposerControls.strength {
-                mediaOptionRow(L("Strength")) {
-                    SettingsTextField(
-                        placeholder: "0.75",
-                        text: Binding(
-                            get: { String(format: "%.2f", imageComposerSettings.strength) },
-                            set: { if let v = Double($0) { imageComposerSettings.strength = v } }
-                        ),
-                        monospaced: true
-                    )
-                    .frame(width: 72)
-                }
-            }
-
-            if imageComposerControls.negativePrompt {
-                mediaOptionStackedSection(L("Negative Prompt")) {
-                    SettingsTextField(
-                        placeholder: L("Terms to avoid"),
-                        text: $imageComposerSettings.negativePrompt,
-                        axis: .vertical,
-                        lineLimit: 3,
-                        minLines: 2
-                    )
-                }
-            }
-
-            if ImageComposerRequestBuilder.hasUnsupportedEditOverrides(
-                controls: imageComposerControls, settings: imageComposerSettings,
-                canonical: selectedImagePickerItem?.imageCanonicalName
-            ) {
-                ThemeHairlineDivider()
-                SettingsButton(.tertiary, "Clear unsupported edit settings", size: .small) {
-                    if !imageComposerControls.strength {
-                        imageComposerSettings.strengthWasExplicitlySet = false
-                    }
-                    if !imageComposerControls.negativePrompt {
-                        imageComposerSettings.negativePrompt = ""
-                    }
-                }
-            }
-        }
-        .padding(PickerCardMetrics.padding)
-        .frame(width: 320)
-        .pickerCardSurface()
-    }
-
     /// A selectable output resolution with a one-line explanation of its
     /// speed / detail trade-off (bare pixel numbers don't tell the user what
     /// they're choosing).
@@ -6147,11 +4862,6 @@ extension FloatingInputCard {
     }
 
     private var selectedSizeLabel: String {
-        if ImageModelRequestPolicy.usesBundleParameters(selectedImagePickerItem?.imageCanonicalName),
-            !imageComposerSettings.hasExplicitImageSize
-        {
-            return pendingAttachments.hasImages ? L("Use source aspect ratio") : "1024px"
-        }
         let w = imageComposerSettings.width
         let h = imageComposerSettings.height
         return w == h ? "\(w)px" : "\(w)×\(h)"
@@ -6191,35 +4901,9 @@ extension FloatingInputCard {
                 .padding(.top, theme.space.s12)
                 .padding(.bottom, theme.space.s4)
 
-            if ImageModelRequestPolicy.usesBundleParameters(selectedImagePickerItem?.imageCanonicalName) {
-                Button {
-                    imageComposerSettings.imageSizeWasExplicitlySet = false
-                    showImageSizePicker = false
-                } label: {
-                    Text(localized: "Default")
-                }.buttonStyle(.plain).padding(.horizontal, theme.space.s12).padding(.vertical, theme.space.s8)
-            }
-            if selectedImagePickerItem?.imageCanonicalName == "flux3-image-klein" {
-                HStack {
-                    Text(localized: "Width")
-                    TextField("", value: $imageComposerSettings.width, format: .number.grouping(.never))
-                        .onSubmit { snapFlux3ComposerSize() }
-                }
-                .settingsLandingAnchor("imageGeneration.width")
-                .padding(.horizontal, theme.space.s12)
-                HStack {
-                    Text(localized: "Height")
-                    TextField("", value: $imageComposerSettings.height, format: .number.grouping(.never))
-                        .onSubmit { snapFlux3ComposerSize() }
-                }
-                .settingsLandingAnchor("imageGeneration.height")
-                .padding(.horizontal, theme.space.s12)
-            }
             ForEach(imageSizeOptions) { option in
                 let isSelected =
-                    (!ImageModelRequestPolicy.usesBundleParameters(selectedImagePickerItem?.imageCanonicalName)
-                        || imageComposerSettings.hasExplicitImageSize)
-                    && imageComposerSettings.width == option.width
+                    imageComposerSettings.width == option.width
                     && imageComposerSettings.height == option.height
                 Button {
                     imageComposerSettings.width = option.width
@@ -6263,219 +4947,6 @@ extension FloatingInputCard {
         .padding(.bottom, theme.space.s8)
         .frame(width: 252)
         .popoverCard()
-    }
-
-    private func stepperButton(_ systemName: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .glyphSize(.micro, weight: .bold)
-                .foregroundColor(theme.text.secondary)
-                .frame(width: 20, height: ImageOptionChipSurface.contentHeight)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .pointingHandCursor()
-    }
-
-    private func snapFlux3ComposerSize() {
-        let policy = ImageModelRequestPolicy(canonical: "flux3-image-klein")
-        let limits = selectedImagePickerItem?.imageRequestLimits
-        imageComposerSettings.width = policy.snappedDimension(imageComposerSettings.width, limits: limits)
-        imageComposerSettings.height = policy.snappedDimension(imageComposerSettings.height, limits: limits)
-    }
-
-    @ViewBuilder
-    private var stepsChip: some View {
-        if selectedImagePickerItem?.imageCanonicalName == "qwen-image-2.1-turbo" {
-            Text("Fixed schedule", bundle: .module)
-                .textStyle(.caption, weight: 600)
-                .foregroundColor(theme.text.secondary)
-                .modifier(ImageOptionChipSurface())
-                .localizedHelp("Turbo uses the fixed sampling schedule from its bundle.")
-        } else {
-            adjustableStepsChip
-        }
-    }
-
-    private var adjustableStepsChip: some View {
-        HStack(spacing: theme.space.s4) {
-            stepperButton("minus") {
-                imageComposerSettings.steps = max(1, imageComposerSettings.steps - 1)
-            }
-            HStack(spacing: theme.space.s2) {
-                if selectedImagePickerItem?.imageCanonicalName == "flux3-image-klein" {
-                    TextField("", value: $imageComposerSettings.steps, format: .number.grouping(.never))
-                        .textFieldStyle(.plain)
-                        .multilineTextAlignment(.center)
-                        .frame(width: 36)
-                        .accessibilityLabel(Text("Denoising steps", bundle: .module))
-                        .textStyle(.caption, weight: 600)
-                        .foregroundColor(theme.text.primary)
-                        .monospacedDigit()
-                } else {
-                    Text("\(imageComposerSettings.steps)")
-                        .textStyle(.caption, weight: 600)
-                        .foregroundColor(theme.text.primary)
-                        .monospacedDigit()
-                }
-                Text("steps", bundle: .module)
-                    .fixedSize()
-                    .textStyle(.footnote, weight: 500)
-                    .foregroundColor(theme.text.tertiary)
-            }
-            stepperButton("plus") {
-                imageComposerSettings.steps = selectedImagePickerItem?.imageCanonicalName == "flux3-image-klein"
-                    ? imageComposerSettings.steps + 1 : min(50, imageComposerSettings.steps + 1)
-            }
-        }
-        .modifier(ImageOptionChipSurface())
-        .localizedHelp("Denoising steps")
-        .settingsLandingAnchor("imageGeneration.steps")
-    }
-
-    private var cfgChip: some View {
-        HStack(spacing: theme.space.s4) {
-            Text("CFG", bundle: .module)
-                .textStyle(.footnote, weight: 500)
-                .foregroundColor(theme.text.tertiary)
-            TextField(
-                "",
-                value: $imageComposerSettings.guidance,
-                format: .number.precision(.fractionLength(1))
-            )
-            .textFieldStyle(.plain)
-            .multilineTextAlignment(.trailing)
-            .frame(width: 28)
-            .textStyle(.caption, weight: 600)
-            .foregroundColor(theme.text.primary)
-        }
-        .modifier(ImageOptionChipSurface())
-        .localizedHelp("Classifier-free guidance")
-    }
-
-    private var seedChip: some View {
-        HStack(spacing: theme.space.s4) {
-            Image(systemName: "number")
-                .glyphSize(.footnote, weight: .medium)
-                .foregroundColor(theme.text.tertiary)
-            TextField("Seed", text: seedText)
-                .textFieldStyle(.plain)
-                .textStyle(.caption, weight: 500)
-                .foregroundColor(theme.text.primary)
-                // Hug the content so the chip starts compact and grows as the
-                // seed is typed, with a small floor so the placeholder fits.
-                .fixedSize()
-                .frame(minWidth: 34)
-        }
-        .modifier(ImageOptionChipSurface())
-        .localizedHelp("Optional numeric seed")
-    }
-
-    private var strengthChip: some View {
-        HStack(spacing: theme.space.s4) {
-            Text("Strength", bundle: .module)
-                .textStyle(.footnote, weight: 500)
-                .foregroundColor(theme.text.tertiary)
-            TextField(
-                "",
-                value: $imageComposerSettings.strength,
-                format: .number.precision(.fractionLength(2))
-            )
-            .textFieldStyle(.plain)
-            .multilineTextAlignment(.trailing)
-            .frame(width: 32)
-            .textStyle(.caption, weight: 600)
-            .foregroundColor(theme.text.primary)
-        }
-        .modifier(ImageOptionChipSurface())
-        .localizedHelp("How strongly the prompt changes the source image")
-    }
-
-    /// Chip-styled button that opens the negative-prompt editor. Shows the
-    /// current value (when set) or a call to add one.
-    private var negativePromptButton: some View {
-        let value = imageComposerSettings.negativePrompt.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
-        let hasValue = !value.isEmpty
-        // The chip row scrolls at its ideal width, so cap the label by length.
-        let maxLabelLength = 32
-        let label = value.count > maxLabelLength ? String(value.prefix(maxLabelLength - 1)) + "…" : value
-        return Button {
-            negativePromptDraft = imageComposerSettings.negativePrompt
-            showNegativePromptAlert = true
-        } label: {
-            HStack(spacing: theme.space.s4) {
-                Image(systemName: hasValue ? "minus.circle.fill" : "minus.circle")
-                    .glyphSize(.footnote, weight: .medium)
-                    .foregroundColor(hasValue ? theme.text.primary : theme.text.tertiary)
-                Text(hasValue ? label : L("Add a negative prompt"))
-                    .font(
-                        theme.font(
-                            size: theme.pointSize(.caption),
-                            weight: hasValue ? .medium : .regular
-                        )
-                    )
-                    .foregroundColor(hasValue ? theme.text.secondary : theme.text.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-            .modifier(ImageOptionChipSurface())
-        }
-        .buttonStyle(.plain)
-        .pointingHandCursor()
-        .localizedHelp("Terms to avoid during image generation")
-    }
-
-    /// Multiline editor rendered as the negative-prompt alert's accessory.
-    /// Wrapped in its own view so it can own a `@FocusState` that resolves in
-    /// the alert host's hierarchy (where the accessory actually renders).
-    private var negativePromptAccessory: AnyView {
-        AnyView(NegativePromptEditor(text: $negativePromptDraft))
-    }
-
-    /// Self-contained editor for the negative-prompt alert. Owns its focus so
-    /// the field is focused on present, and shows a subtle border that picks up
-    /// the accent while focused.
-    private struct NegativePromptEditor: View {
-        @Environment(\.theme) private var theme
-        @Binding var text: String
-        @FocusState private var focused: Bool
-
-        var body: some View {
-            TextField(
-                text: $text,
-                prompt: Text("e.g. blurry, low quality, extra fingers", bundle: .module),
-                axis: .vertical
-            ) {
-                Text("Negative prompt", bundle: .module)
-            }
-            .textFieldStyle(.plain)
-            .lineLimit(3, reservesSpace: true)
-            .textStyle(.body)
-            .foregroundColor(theme.text.primary)
-            .focused($focused)
-            .padding(theme.space.s10)
-            .background(
-                RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
-                    .fill(theme.surface.subtle)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
-                    .strokeBorder(
-                        focused ? theme.border.focus : theme.border.default,
-                        lineWidth: focused ? theme.stroke.focus : theme.stroke.default
-                    )
-            )
-            .animation(theme.motion.quick, value: focused)
-            .onAppear {
-                // Defer so the alert's present animation settles before the
-                // field grabs focus (otherwise the focus can be dropped).
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    focused = true
-                }
-            }
-        }
     }
 
     /// The existing "@" file menu, floated over the input card.
@@ -7290,19 +5761,12 @@ private struct ContextBreakdownPopover: View {
     /// (an uncovered older span exists and no turn is streaming).
     var canCompact: Bool = false
     var onCompact: (() -> Void)? = nil
-    /// Live disk-cache usage for the footer readout. nil when the disk cache is
-    /// off or no quota is configured, in which case the section is hidden
-    /// entirely rather than rendering a meaningless 0 GB.
-    var diskCache: DiskCacheUsage? = nil
     /// The chat this chip belongs to; the disk-cache note is shown only when
     /// the cap took this chat's rows.
     var currentSessionKey: String? = nil
     /// Reports the card height to request: the content's natural height,
     /// capped at `maxPopoverHeight`.
     var onHeightChange: (CGFloat) -> Void = { _ in }
-
-    /// Fraction of the configured quota at which the footer starts warning.
-    static let diskCacheWarnFraction: Double = 0.75
 
     @Environment(\.theme) private var theme
     @Environment(\.anchoredCardMetrics) private var cardMetrics
@@ -7450,16 +5914,6 @@ private struct ContextBreakdownPopover: View {
                     breakdownSection
                 }
 
-                // `isDisabled` has to pass this gate on its own: a switched-off
-                // tier reports maxBytes 0, and an empty cache directory reports
-                // usedBytes 0, so the size test alone would hide the "Off" row it
-                // exists to show.
-                if let diskCache,
-                    diskCache.isDisabled || diskCache.usedBytes > 0 || diskCache.maxBytes > 0
-                {
-                    diskCacheSection(diskCache)
-                }
-
                 VStack(alignment: .leading, spacing: theme.space.s0) {
                     if showsCompactionSection {
                         compactionSection
@@ -7501,40 +5955,7 @@ private struct ContextBreakdownPopover: View {
 
     // MARK: - Disk cache
 
-    /// Footer readout for the on-SSD prompt cache: how much it holds, against
-    /// what cap, warning once it nears that cap.
-    ///
-    /// This exists because the cap used to be a flat 10 GB that could not hold
-    /// one full-context conversation of a 27B, and nothing surfaced that. The
-    /// cache silently thrashed and the only symptom was decode slowing down as
-    /// the conversation grew. Showing the number makes eviction observable
-    /// instead of inferred.
-    private func diskCacheSection(_ usage: DiskCacheUsage) -> some View {
-        let fraction = usage.usedFraction
-        // A full cache is an LRU's steady state, not a problem; the tint and
-        // the note appear only when the cap took THIS chat's saved progress.
-        let warn = usage.pressureAffects(session: currentSessionKey)
-        let tint = warn ? theme.status.warning.foreground : theme.status.info.foreground
-        return VStack(alignment: .leading, spacing: theme.space.s0) {
-            PickerCardSectionTitle(title: L("Disk cache")) {
-                Text(verbatim: usage.headlineLabel)
-                    .fontWeight(.regular)
-                    .monospacedDigit()
-                    .foregroundStyle(warn ? tint : theme.text.secondary)
-            }
-            if usage.maxBytes > 0 {
-                usageBar(fraction: fraction, tint: tint, height: 4)
-                    .padding(.horizontal, PickerCardMetrics.rowInset)
-                    .padding(.top, theme.space.s4)
-            }
-            if warn, usage.maxBytes > 0 {
-                PickerCardFootnote(text: usage.pressureText, color: tint)
-                    .padding(.top, theme.space.s6)
-            }
-        }
-    }
-
-    /// Horizontal fill gauge for the hero usage and disk-cache readouts.
+    /// Horizontal fill gauge for the hero usage readout.
     private func usageBar(fraction: Double, tint: Color, height: CGFloat) -> some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
@@ -8046,22 +6467,6 @@ private struct SelectorChip<Content: View>: View {
     }
 }
 
-/// One surface for the media composer's option chips (size, steps, CFG,
-/// seed, negative prompt…): the design system's composer chip around a
-/// fixed content height, so every chip in the row is as tall as the
-/// composer's round buttons whatever it holds — the steps stepper's
-/// buttons included.
-private struct ImageOptionChipSurface: ViewModifier {
-    static let contentHeight: CGFloat = 18
-    @Environment(\.theme) private var theme
-
-    func body(content: Content) -> some View {
-        content
-            .frame(height: Self.contentHeight)
-            .composerChipSurface()
-    }
-}
-
 /// The quiet chip's surface: as tall as the composer's round buttons, a
 /// tight inset so the label sits close to the + beside it, and a fill only
 /// on hover or while active.
@@ -8382,11 +6787,9 @@ private struct SendNowButton: View {
                         pickerItems: [
                             .foundation(),
                             ModelPickerItem(
-                                id: "mlx-community/Llama-3.2-3B-Instruct-4bit",
-                                displayName: "Llama 3.2 3B Instruct 4bit",
-                                source: .local,
-                                parameterCount: "3B",
-                                quantization: "4-bit",
+                                id: "ollama/llama3.2",
+                                displayName: "llama3.2",
+                                source: .remote(providerName: "Ollama", providerId: UUID()),
                                 isVLM: false
                             ),
                         ],
@@ -8417,33 +6820,6 @@ private struct SendNowButton: View {
 /// view just renders the passed values. `breakdown` is a closure so the
 /// panel's content is computed only while it is open.
 private struct FloatingContextChip: View {
-    /// Read the shared disk-cache gauge. Returns nil when no quota is
-    /// configured (disk cache off), so the popover hides the section rather
-    /// than showing a meaningless 0 GB.
-    nonisolated static func readDiskCacheUsage(model: String?, session: String?) async -> DiskCacheUsage? {
-        let settings = ServerRuntimeSettingsStore.snapshot()
-        let directory = ModelRuntime.cacheDiskDirectoryOverride(for: settings.cache)
-        let dir = ModelRuntime.diskCacheDirectoryForDisplay(for: settings.cache)
-        let volume = DiskCacheVolumeSnapshot.read(directory: dir)
-        guard directory != nil else {
-            return DiskCacheUsage(
-                usedBytes: Int(clamping: volume.ownBytes ?? 0), maxBytes: 0,
-                evictions: 0, isDisabled: true
-            )
-        }
-        if let snapshot = await ModelRuntime.shared.diskCacheQuotaSnapshots(
-            matching: settings.cache, modelName: model, session: session
-        ).first {
-            return snapshot.usage
-        }
-        // No resident model: report indexed ownership, not unrelated files in the directory.
-        guard let ownBytes = volume.ownBytes else { return nil }
-        let resolution = ModelRuntime.diskCacheCap(for: settings.cache, directory: dir)
-        return DiskCacheUsage(
-            usedBytes: Int(clamping: ownBytes), maxBytes: Int(clamping: resolution.capBytes),
-            evictions: 0
-        )
-    }
 
     let displayTokens: Int
     let usableTokens: Int?
@@ -8469,15 +6845,6 @@ private struct FloatingContextChip: View {
     @Environment(\.theme) private var theme
     @Environment(\.isEnabled) private var componentEnabled
 
-    @State private var showContextBreakdown = false
-    /// A clicked panel stays open until outside-click or another trigger click.
-    @State private var contextPanelPinned = false
-    /// Measured before the first presentation, then updated as sections
-    /// expand or the disk-cache reading lands.
-    @State private var contextPanelHeight: CGFloat = 0
-    /// Live disk-cache reading, refreshed only while the popover is open so an
-    /// idle chat does not poll the cache index on a timer.
-    @State private var diskCacheUsage: DiskCacheUsage?
     private var contextWarningColor: Color? {
         return !componentEnabled ? theme.assignedColor("component.library.23.disabledForeground", fallback: theme.text.disabled)
             : isHardOverflow ? theme.assignedColor("component.library.23.error", fallback: theme.status.error.foreground)
@@ -8587,29 +6954,9 @@ private struct FloatingContextChip: View {
             compactionState: compactionState,
             canCompact: canCompact,
             onCompact: onCompact,
-            diskCache: diskCacheUsage,
             currentSessionKey: currentSessionKey,
             onHeightChange: { contextPanelHeight = $0 }
         )
-        .task(id: SSDQuotaNoticePollContext(
-            model: currentModel,
-            session: currentSessionKey.flatMap(UUID.init(uuidString:)),
-            eligible: showContextBreakdown
-        )) {
-            // Poll while open. The cache index is a small SQLite read, but
-            // it is still I/O, so it runs off the main actor and stops as
-            // soon as the panel closes.
-            guard showContextBreakdown else { return }
-            while !Task.isCancelled {
-                let model = currentModel, session = currentSessionKey
-                let reading = await Task.detached(priority: .utility) {
-                    await Self.readDiskCacheUsage(model: model, session: session)
-                }.value
-                guard !Task.isCancelled else { return }
-                diskCacheUsage = reading
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
         .contentShape(Rectangle())
 
     }

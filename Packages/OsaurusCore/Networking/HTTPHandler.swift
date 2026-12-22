@@ -9,8 +9,6 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 import LocalAuthentication
-import MLX
-@preconcurrency import MLXLMCommon
 import NIOCore
 import NIOHTTP1
 import NIOPosix
@@ -903,33 +901,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     method: method,
                     path: path
                 )
-            } else if head.method == .GET, path == "/admin/cache-stats" {
-                handleCacheStatsEndpoint(
-                    head: head,
-                    context: context,
-                    startTime: startTime,
-                    userAgent: userAgent,
-                    method: method,
-                    path: path
-                )
-            } else if head.method == .GET, path == "/admin/generation-settings" {
-                handleGenerationSettingsEndpoint(
-                    head: head,
-                    context: context,
-                    startTime: startTime,
-                    userAgent: userAgent,
-                    method: method,
-                    path: path
-                )
-            } else if (head.method == .GET || head.method == .PUT), path == "/admin/runtime-settings" {
-                handleRuntimeSettingsEndpoint(
-                    head: head,
-                    context: context,
-                    startTime: startTime,
-                    userAgent: userAgent,
-                    method: method,
-                    path: path
-                )
             } else if head.method == .GET, path == "/admin/config/export" {
                 handleConfigAdminEndpoint(
                     head: head,
@@ -992,8 +963,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 handleShowEndpoint(head: head, context: context, startTime: startTime, userAgent: userAgent)
             } else if head.method == .POST, path == "/chat/completions" || path == "/v1/chat/completions" {
                 handleChatCompletions(head: head, context: context, startTime: startTime, userAgent: userAgent)
-            } else if head.method == .POST, path == "/completions" || path == "/v1/completions" {
-                handleCompletions(head: head, context: context, startTime: startTime, userAgent: userAgent)
             } else if head.method == .POST, path == "/generate" {
                 handleOllamaGenerate(head: head, context: context, startTime: startTime, userAgent: userAgent)
             } else if head.method == .POST, path == "/chat" {
@@ -1171,10 +1140,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     startTime: startTime,
                     userAgent: userAgent
                 )
-            } else if head.method == .GET, path == "/systemone/models" {
-                handleDecisionModels(head: head, context: context)
-            } else if head.method == .POST, path == "/systemone" {
-                handleSystemOne(head: head, context: context, startTime: startTime, userAgent: userAgent)
             } else if head.method == .POST, path == "/embeddings" || path == "/embed" {
                 handleEmbeddings(
                     head: head,
@@ -1183,16 +1148,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     userAgent: userAgent,
                     ollamaFormat: path == "/embed"
                 )
-            } else if head.method == .GET, path == "/images/models" {
-                handleImageModels(head: head, context: context, startTime: startTime, userAgent: userAgent)
             } else if head.method == .POST, path == "/images/generations" {
                 handleImageGenerations(head: head, context: context, startTime: startTime, userAgent: userAgent)
-            } else if head.method == .POST, path == "/images/edits" {
-                handleImageEdits(head: head, context: context, startTime: startTime, userAgent: userAgent)
-            } else if head.method == .POST, path == "/images/upscale" {
-                handleImageUpscale(head: head, context: context, startTime: startTime, userAgent: userAgent)
-            } else if head.method == .POST, path == "/images/cancel" {
-                handleImageCancel(head: head, context: context, startTime: startTime, userAgent: userAgent)
             } else if head.method == .POST, path == "/videos/quote" {
                 handleVideoQuote(head: head, context: context, startTime: startTime, userAgent: userAgent)
             } else if head.method == .POST, path == "/videos/generations" {
@@ -1253,643 +1210,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
 
             stateRef.value.requestHead = nil
             stateRef.value.requestBodyBuffer = nil
-        }
-    }
-
-    /// `/admin/cache-stats` exposes the current vmlx `CacheCoordinator`
-    /// counters for loaded models. It is intentionally read-only and does not
-    /// load a model by itself; an empty `models` array is the correct cold
-    /// startup state.
-    private func handleCacheStatsEndpoint(
-        head: HTTPRequestHead,
-        context: ChannelHandlerContext,
-        startTime: Date,
-        userAgent: String?,
-        method: String,
-        path: String
-    ) {
-        let loop = context.eventLoop
-        let ctx = NIOLoopBound(context, eventLoop: loop)
-        let cors = stateRef.value.corsHeaders
-        let hop = Self.makeHop(channel: context.channel, loop: loop)
-        let version = head.version
-        let logSelf = self
-        let logStartTime = startTime
-        let logUserAgent = userAgent
-        let logMethod = method
-        let logPath = path
-
-        runRequestTask(priority: .userInitiated) {
-            let cached = await ModelRuntime.shared.cachedModelSummaries(refreshTopology: true)
-            let lastMemorySafetyLoadDecision =
-                await ModelRuntime.shared.lastMemorySafetyLoadDecisionSnapshot()
-            let batchDiagnostics = await MLXBatchAdapter.snapshotDiagnostics()
-            let inferenceActivities = await InferenceActivityRegistry.shared.snapshot()
-            let turboQuantTransitions =
-                await MLXBatchAdapter.turboQuantCacheTransitionsSnapshot()
-            let lastEffectiveGenerationSettings =
-                await MLXBatchAdapter.lastEffectiveGenerationSettingsSnapshot()
-            var aggregate: [String: Int] = [
-                "prefix_hits": 0,
-                "prefix_misses": 0,
-                "paged_hits": 0,
-                "paged_misses": 0,
-                "disk_l2_hits": 0,
-                "disk_l2_misses": 0,
-                "disk_l2_stores": 0,
-                "companion_hits": 0,
-                "companion_misses": 0,
-                "companion_rederives": 0,
-                "ssm_companion_hits": 0,
-                "ssm_companion_misses": 0,
-                "ssm_companion_rederives": 0,
-                "zaya_cca_disk_payload_hits": 0,
-                "zaya_cca_disk_payload_misses": 0,
-                "zaya_cca_disk_payload_stores": 0,
-            ]
-
-            let models: [[String: Any]] = cached.map { summary in
-                var row: [String: Any] = [
-                    "name": summary.name,
-                    "is_current": summary.isCurrent,
-                    "weights_bytes": summary.bytes,
-                ]
-                if let draftStrategy = summary.draftStrategyDescription {
-                    row["draft_strategy"] = draftStrategy
-                } else {
-                    row["draft_strategy"] = NSNull()
-                }
-                if let nativeMTPDepth = summary.nativeMTPDepth {
-                    row["native_mtp_depth"] = nativeMTPDepth
-                } else {
-                    row["native_mtp_depth"] = NSNull()
-                }
-                row["native_mtp_status"] = summary.nativeMTPStatus ?? NSNull()
-                row["native_mtp_reason"] = summary.nativeMTPReason ?? NSNull()
-                row["generation_defaults"] = Self.generationDefaultsJSONObject(
-                    summary.generationDefaults
-                )
-                if let effective = lastEffectiveGenerationSettings[summary.name] {
-                    row["last_effective_generation"] = Self.effectiveGenerationSettingsJSONObject(effective)
-                } else {
-                    row["last_effective_generation"] = NSNull()
-                }
-                if let active = summary.activeCachePolicy {
-                    row["active_cache_policy"] =
-                        [
-                            "max_kv_size": active.maxKVSize as Any? ?? NSNull(),
-                            "long_prompt_multiplier": active.longPromptMultiplier,
-                            "paged_ram_enabled": active.pagedRAMEnabled,
-                            "disk_l2_enabled": active.diskL2Enabled,
-                            "disk_l2_max_gb": active.diskL2MaxGB,
-                        ] as [String: Any]
-                } else {
-                    row["active_cache_policy"] = NSNull()
-                }
-                guard let stats = summary.cacheStats else {
-                    row["cache_enabled"] = false
-                    return row
-                }
-
-                row["cache_enabled"] = true
-                row["is_hybrid"] = stats.isHybrid
-                row["is_paged_incompatible"] = stats.isPagedIncompatible
-                row["requires_paged_boundary_companion"] =
-                    stats.requiresPagedBoundaryCompanion
-                let turboQuantTransition = turboQuantTransitions[summary.name]
-                let effectiveCacheTopology = Self.effectiveCacheTopology(
-                    baseline: summary.cacheTopology,
-                    turboQuantTransition: turboQuantTransition
-                )
-                row["effective_kv_mode"] = ModelRuntime.cacheKVModeTag(
-                    for: ServerRuntimeSettingsStore.snapshot().cache,
-                    modelName: summary.name,
-                    cacheTopology: effectiveCacheTopology
-                )
-                if let topology = effectiveCacheTopology {
-                    row["cache_topology"] = Self.cacheTopologyJSONObject(topology)
-                }
-                if let transition = turboQuantTransition {
-                    row["last_turboquant_cache_transition"] =
-                        Self.turboQuantCacheTransitionJSONObject(transition)
-                } else {
-                    row["last_turboquant_cache_transition"] = NSNull()
-                }
-
-                var paged: [String: Any] = ["enabled": stats.pagedEnabled]
-                if let pagedStats = stats.pagedStats {
-                    paged["total_blocks"] = pagedStats.totalBlocks
-                    paged["allocated_blocks"] = pagedStats.allocatedBlocks
-                    paged["free_blocks"] = pagedStats.freeBlocks
-                    paged["hits"] = pagedStats.cacheHits
-                    paged["misses"] = pagedStats.cacheMisses
-                    paged["evictions"] = pagedStats.evictions
-                    aggregate["paged_hits", default: 0] += pagedStats.cacheHits
-                    aggregate["paged_misses", default: 0] += pagedStats.cacheMisses
-                    aggregate["prefix_hits", default: 0] += pagedStats.cacheHits
-                    aggregate["prefix_misses", default: 0] += pagedStats.cacheMisses
-                }
-                row["paged_cache"] = paged
-
-                var disk: [String: Any] = ["enabled": stats.diskEnabled]
-                if let diskStats = stats.diskStats {
-                    disk["hits"] = diskStats.hits
-                    disk["misses"] = diskStats.misses
-                    disk["stores"] = diskStats.stores
-                    disk["store_skips"] = diskStats.storeSkips
-                    disk["current_payload_bytes"] = diskStats.currentPayloadBytes
-                    disk["current_entry_count"] = diskStats.currentEntryCount
-                    disk["evictions"] = diskStats.evictions
-                    disk["max_size_bytes"] = diskStats.maxSizeBytes
-                    if let resident = summary.residentRAMStats {
-                        disk["resident_ram_entries"] = resident.entries
-                        disk["resident_ram_bytes"] = resident.bytes
-                        disk["resident_ram_hits"] = resident.hits
-                        disk["resident_ram_budget_bytes"] = resident.budgetBytes
-                    }
-                    aggregate["disk_l2_hits", default: 0] += diskStats.hits
-                    aggregate["disk_l2_misses", default: 0] += diskStats.misses
-                    aggregate["disk_l2_stores", default: 0] += diskStats.stores
-                }
-                row["block_disk_store"] = disk
-
-                let ssm = stats.ssmStats
-                let companionKinds =
-                    effectiveCacheTopology?.topologyTags.filter {
-                        $0.hasPrefix("companion=")
-                    } ?? []
-                let hasSSMCompanion = companionKinds.contains("companion=ssm")
-                let hasZayaCCACompanion =
-                    (effectiveCacheTopology?.zayaCCALayerCount ?? 0) > 0
-                if hasZayaCCACompanion, let diskStats = stats.diskStats {
-                    row["zaya_cca_disk_payload_restore"] =
-                        [
-                            "hits": diskStats.hits,
-                            "misses": diskStats.misses,
-                            "stores": diskStats.stores,
-                            "embedded_state": true,
-                        ] as [String: Any]
-                    aggregate["zaya_cca_disk_payload_hits", default: 0] += diskStats.hits
-                    aggregate["zaya_cca_disk_payload_misses", default: 0] += diskStats.misses
-                    aggregate["zaya_cca_disk_payload_stores", default: 0] += diskStats.stores
-                }
-                row["companion_cache"] = [
-                    "hits": ssm.hits,
-                    "misses": ssm.misses,
-                    "rederives": ssm.reDerives,
-                    "kinds": companionKinds,
-                ]
-                if hasSSMCompanion {
-                    row["ssm_companion_cache"] = [
-                        "hits": ssm.hits,
-                        "misses": ssm.misses,
-                        "rederives": ssm.reDerives,
-                    ]
-                }
-                aggregate["companion_hits", default: 0] += ssm.hits
-                aggregate["companion_misses", default: 0] += ssm.misses
-                aggregate["companion_rederives", default: 0] += ssm.reDerives
-                if hasSSMCompanion {
-                    aggregate["ssm_companion_hits", default: 0] += ssm.hits
-                    aggregate["ssm_companion_misses", default: 0] += ssm.misses
-                    aggregate["ssm_companion_rederives", default: 0] += ssm.reDerives
-                }
-                return row
-            }
-
-            let runtimeSettings = ServerRuntimeSettingsStore.snapshot()
-            let memoryStatus = MemoryStatus.snapshot()
-            let memorySafetyPlan = ServerRuntimeSettingsStore.resolvedMemorySafetyPlan(
-                for: runtimeSettings,
-                baseLoadConfiguration: .osaurusProduction,
-                host: memoryStatus
-            )
-            let metadataFallbackTokens = await MainActor.run {
-                ChatConfigurationStore.load().contextLength
-            }
-
-            var obj: [String: Any] = [
-                "status": "ok",
-                "timestamp": Date().ISO8601Format(),
-                "models": models,
-                "aggregate": aggregate,
-                "memory_safety": Self.memorySafetyJSONObject(
-                    settings: runtimeSettings,
-                    plan: memorySafetyPlan,
-                    memoryStatus: memoryStatus,
-                    lastLoadDecision: lastMemorySafetyLoadDecision
-                ),
-                "context_policy": [
-                    "metadata_fallback_tokens":
-                        metadataFallbackTokens as Any? ?? NSNull(),
-                    "conversation_safety_margin":
-                        ContextBudgetManager.safetyMargin,
-                    "saved_kv_retention_override_tokens":
-                        runtimeSettings.cache.defaultMaxKVSize as Any? ?? NSNull(),
-                    "resolved_kv_retention_tokens":
-                        memorySafetyPlan.cache.defaultMaxKVSize as Any? ?? NSNull(),
-                ] as [String: Any],
-                "storage_locations": Self.storageLocationsJSONObject(),
-                "inference_activity": inferenceActivities.map { activity in
-                    [
-                        "id": activity.id.uuidString.lowercased(),
-                        "model": activity.modelName,
-                        "source": activity.source.rawValue,
-                        "phase": activity.phase.rawValue,
-                        "started_at": activity.startedAt.ISO8601Format(),
-                        "cancellation_requested": activity.cancellationRequested,
-                        "can_cancel": activity.canCancel,
-                    ] as [String: Any]
-                },
-            ]
-            if let batchDiagnostics {
-                obj["batch_diagnostics"] =
-                    [
-                        "pending_count": batchDiagnostics.pendingCount,
-                        "active_count": batchDiagnostics.activeCount,
-                        "active_high_watermark": batchDiagnostics.activeHighWatermark,
-                        "decode_split_count": batchDiagnostics.decodeSplitCount,
-                        "turbo_quant_compressions": batchDiagnostics.turboQuantCompressions,
-                        "is_accepting_requests": batchDiagnostics.isAcceptingRequests,
-                        "loaded_model_count": batchDiagnostics.loadedModelCount,
-                        "native_mtp_model_count": batchDiagnostics.nativeMTPModelCount,
-                        "native_mtp_depth_summary": batchDiagnostics.nativeMTPDepthSummary ?? NSNull(),
-                        "cache_enabled_model_count": batchDiagnostics.cacheEnabledModelCount,
-                        "hybrid_model_count": batchDiagnostics.hybridModelCount,
-                        "paged_incompatible_model_count": batchDiagnostics.pagedIncompatibleModelCount,
-                        "prefix_hits": batchDiagnostics.prefixHits,
-                        "prefix_misses": batchDiagnostics.prefixMisses,
-                        "disk_l2_hits": batchDiagnostics.diskL2Hits,
-                        "disk_l2_misses": batchDiagnostics.diskL2Misses,
-                        "disk_l2_stores": batchDiagnostics.diskL2Stores,
-                        "ssm_companion_hits": batchDiagnostics.ssmCompanionHits,
-                        "ssm_companion_misses": batchDiagnostics.ssmCompanionMisses,
-                        "ssm_companion_rederives": batchDiagnostics.ssmCompanionReDerives,
-                    ] as [String: Any]
-            } else {
-                obj["batch_diagnostics"] = NSNull()
-            }
-            let data = try? JSONSerialization.data(withJSONObject: obj, options: .osaurusCanonical)
-            let body = data.flatMap { String(decoding: $0, as: UTF8.self) } ?? "{}"
-            let headers: [(String, String)] =
-                [("Content-Type", "application/json; charset=utf-8")]
-                + cors
-
-            hop {
-                logSelf.sendResponse(
-                    context: ctx.value,
-                    version: version,
-                    status: .ok,
-                    headers: headers,
-                    body: body
-                )
-            }
-            logSelf.logRequest(
-                method: logMethod,
-                path: logPath,
-                userAgent: logUserAgent,
-                requestBody: nil,
-                responseBody: body,
-                responseStatus: 200,
-                startTime: logStartTime
-            )
-        }
-    }
-
-    /// `/admin/generation-settings` exposes the bundle-derived defaults and
-    /// the last effective generation settings that were actually submitted to
-    /// vmlx. It intentionally avoids `ModelRuntime` so it remains responsive
-    /// when an in-flight MLX prepare/decode path is blocked.
-    private func handleGenerationSettingsEndpoint(
-        head: HTTPRequestHead,
-        context: ChannelHandlerContext,
-        startTime: Date,
-        userAgent: String?,
-        method: String,
-        path: String
-    ) {
-        let loop = context.eventLoop
-        let ctx = NIOLoopBound(context, eventLoop: loop)
-        let cors = stateRef.value.corsHeaders
-        let hop = Self.makeHop(channel: context.channel, loop: loop)
-        let version = head.version
-        let logSelf = self
-        let logStartTime = startTime
-        let logUserAgent = userAgent
-        let logMethod = method
-        let logPath = path
-
-        runRequestTask(priority: .userInitiated) {
-            let lastEffectiveGenerationSettings =
-                await MLXBatchAdapter.lastEffectiveGenerationSettingsSnapshot()
-            var defaultsByModel: [String: Any] = [:]
-            var effectiveByModel: [String: Any] = [:]
-            for modelName in lastEffectiveGenerationSettings.keys.sorted() {
-                if let effective = lastEffectiveGenerationSettings[modelName] {
-                    defaultsByModel[modelName] = Self.generationDefaultsJSONObject(effective.modelDefaults)
-                    effectiveByModel[modelName] = Self.effectiveGenerationSettingsJSONObject(effective)
-                }
-            }
-
-            let obj: [String: Any] = [
-                "status": "ok",
-                "timestamp": Date().ISO8601Format(),
-                "source":
-                    "last effective settings resolved by Osaurus; stage indicates whether they are pending preload or submitted to vmlx BatchEngine",
-                "models": lastEffectiveGenerationSettings.keys.sorted(),
-                "generation_defaults_by_model": defaultsByModel,
-                "last_effective_generation_by_model": effectiveByModel,
-            ]
-            let data = try? JSONSerialization.data(withJSONObject: obj, options: .osaurusCanonical)
-            let body = data.flatMap { String(decoding: $0, as: UTF8.self) } ?? "{}"
-            let headers: [(String, String)] =
-                [("Content-Type", "application/json; charset=utf-8")]
-                + cors
-
-            hop {
-                logSelf.sendResponse(
-                    context: ctx.value,
-                    version: version,
-                    status: .ok,
-                    headers: headers,
-                    body: body
-                )
-            }
-            logSelf.logRequest(
-                method: logMethod,
-                path: logPath,
-                userAgent: logUserAgent,
-                requestBody: nil,
-                responseBody: body,
-                responseStatus: 200,
-                startTime: logStartTime
-            )
-        }
-    }
-
-    /// `/admin/runtime-settings` is the automation companion for the Server
-    /// Settings panel. GET returns the exact persisted vMLX runtime settings.
-    /// PUT accepts a full `VMLXServerRuntimeSettings` JSON document and applies
-    /// only runtime-scoped changes; network rebinding still belongs to the
-    /// SwiftUI panel / `ServerController` path so an HTTP request cannot
-    /// restart the server out from under itself.
-    private func handleRuntimeSettingsEndpoint(
-        head: HTTPRequestHead,
-        context: ChannelHandlerContext,
-        startTime: Date,
-        userAgent: String?,
-        method: String,
-        path: String
-    ) {
-        let loop = context.eventLoop
-        let ctx = NIOLoopBound(context, eventLoop: loop)
-        let cors = stateRef.value.corsHeaders
-        let hop = Self.makeHop(channel: context.channel, loop: loop)
-        let version = head.version
-        let logSelf = self
-        let logStartTime = startTime
-        let logUserAgent = userAgent
-        let logMethod = method
-        let logPath = path
-        let parsedBody = head.method == .PUT ? readRequestBody() : nil
-
-        // Who may get here: loopback callers and master-scoped keys from any
-        // origin (unchanged contract — remote automation with the owner's key
-        // keeps working). Agent-scoped keys of either origin never reach this
-        // handler: the auth gate denies `/admin/*` to them (see
-        // `agentScopedRouteRejection`), so a paired peer or a workspace
-        // teammate cannot change how this host runs.
-        runRequestTask(priority: .userInitiated) {
-            let previous = ServerRuntimeSettingsStore.snapshot()
-
-            if head.method == .GET {
-                let body = Self.runtimeSettingsResponseBody(
-                    settings: previous,
-                    previous: nil,
-                    effects: [:]
-                )
-                let headers: [(String, String)] =
-                    [("Content-Type", "application/json; charset=utf-8")]
-                    + cors
-                hop {
-                    logSelf.sendResponse(
-                        context: ctx.value,
-                        version: version,
-                        status: .ok,
-                        headers: headers,
-                        body: body
-                    )
-                }
-                logSelf.logRequest(
-                    method: logMethod,
-                    path: logPath,
-                    userAgent: logUserAgent,
-                    requestBody: nil,
-                    responseBody: body,
-                    responseStatus: 200,
-                    startTime: logStartTime
-                )
-                return
-            }
-
-            guard let parsedBody, !parsedBody.data.isEmpty else {
-                let body = Self.errorBody(
-                    .openai(type: "invalid_request_error"),
-                    message: "Runtime settings PUT requires a JSON VMLXServerRuntimeSettings body."
-                )
-                let headers = [("Content-Type", "application/json; charset=utf-8")] + cors
-                hop {
-                    logSelf.sendResponse(
-                        context: ctx.value,
-                        version: version,
-                        status: .badRequest,
-                        headers: headers,
-                        body: body
-                    )
-                }
-                logSelf.logRequest(
-                    method: logMethod,
-                    path: logPath,
-                    userAgent: logUserAgent,
-                    requestBody: parsedBody?.text,
-                    responseBody: body,
-                    responseStatus: 400,
-                    startTime: logStartTime
-                )
-                return
-            }
-
-            let requested: VMLXServerRuntimeSettings
-            do {
-                requested = try JSONDecoder().decode(
-                    VMLXServerRuntimeSettings.self,
-                    from: parsedBody.data
-                )
-            } catch {
-                let body = Self.errorBody(
-                    .openai(type: "invalid_request_error"),
-                    message: "Invalid runtime settings JSON: \(error.localizedDescription)"
-                )
-                let headers = [("Content-Type", "application/json; charset=utf-8")] + cors
-                hop {
-                    logSelf.sendResponse(
-                        context: ctx.value,
-                        version: version,
-                        status: .badRequest,
-                        headers: headers,
-                        body: body
-                    )
-                }
-                logSelf.logRequest(
-                    method: logMethod,
-                    path: logPath,
-                    userAgent: logUserAgent,
-                    requestBody: parsedBody.text,
-                    responseBody: body,
-                    responseStatus: 400,
-                    startTime: logStartTime
-                )
-                return
-            }
-            var next =
-                ServerRuntimeSettingsStore.canonicalizedContextAndKVPolicy(
-                    requested
-                )
-            // Match persistence before computing effects or returning settings.
-            // Legacy depth requests select Adaptive without a native depth cap.
-            next.mtp = NativeMTPSelectionDefault.adaptiveSelection(next.mtp)
-
-            if previous.network != next.network {
-                let body = Self.errorBody(
-                    .openai(type: "invalid_request_error"),
-                    message:
-                        "Network runtime settings require the Server Settings panel because they can restart/rebind the HTTP server. Keep network unchanged for /admin/runtime-settings."
-                )
-                let headers = [("Content-Type", "application/json; charset=utf-8")] + cors
-                hop {
-                    logSelf.sendResponse(
-                        context: ctx.value,
-                        version: version,
-                        status: .badRequest,
-                        headers: headers,
-                        body: body
-                    )
-                }
-                logSelf.logRequest(
-                    method: logMethod,
-                    path: logPath,
-                    userAgent: logUserAgent,
-                    requestBody: parsedBody.text,
-                    responseBody: body,
-                    responseStatus: 400,
-                    startTime: logStartTime
-                )
-                return
-            }
-
-            let validationIssues = next.validationIssues()
-            let blockingIssues = validationIssues.filter { $0.severity == .error }
-            guard blockingIssues.isEmpty else {
-                let obj: [String: Any] = [
-                    "error": [
-                        "message": "Runtime settings contain validation errors.",
-                        "type": "invalid_request_error",
-                        "issues": blockingIssues.map(Self.settingsIssueJSONObject),
-                    ] as [String: Any]
-                ]
-                let data = try? JSONSerialization.data(withJSONObject: obj, options: .osaurusCanonical)
-                let body = data.flatMap { String(decoding: $0, as: UTF8.self) } ?? "{}"
-                let headers = [("Content-Type", "application/json; charset=utf-8")] + cors
-                hop {
-                    logSelf.sendResponse(
-                        context: ctx.value,
-                        version: version,
-                        status: .badRequest,
-                        headers: headers,
-                        body: body
-                    )
-                }
-                logSelf.logRequest(
-                    method: logMethod,
-                    path: logPath,
-                    userAgent: logUserAgent,
-                    requestBody: parsedBody.text,
-                    responseBody: body,
-                    responseStatus: 400,
-                    startTime: logStartTime
-                )
-                return
-            }
-
-            // Use the Settings lifecycle decisions: an MTP depth/policy edit
-            // invalidates the request snapshot, not the resident weights.
-            // Preserve this endpoint's existing compiled-decode refresh
-            // receipt; a reload still does not replace its required restart.
-            let loadedModelRefreshNeeded =
-                ServerController.loadedModelRuntimeInputsRequireRefresh(previous: previous, next: next)
-                || previous.effectivePerformance.compiledDecode != next.effectivePerformance.compiledDecode
-            let runtimeConfigInvalidated =
-                ServerController.runtimeConfigInputsRequireInvalidate(previous: previous, next: next)
-            // Compiled decode is a process-startup lever (see above): a change
-            // to it only takes effect after restarting Osaurus, so report that
-            // explicitly rather than letting the toggle look live.
-            let compiledDecodeRestartRequired =
-                previous.effectivePerformance.compiledDecode
-                != next.effectivePerformance.compiledDecode
-
-            ServerRuntimeSettingsStore.save(next)
-            // Same per-model decision as the Settings path: a speculative-only change unloads only the resident
-            // models whose loaded graph does not serve the new selection (`applySpeculativeLoadChange`).
-            if previous.effectivePerformance.compiledDecode == next.effectivePerformance.compiledDecode,
-                ServerController.onlySpeculativeLoadInputsChanged(previous: previous, next: next)
-            {
-                _ = await ModelRuntime.shared.applySpeculativeLoadChange(settings: next)
-                await ModelRuntime.shared.refreshDiskCacheCaps()
-            } else if loadedModelRefreshNeeded {
-                await ModelRuntime.shared.clearAll()
-            } else {
-                await ModelRuntime.shared.refreshDiskCacheCaps()
-            }
-            if runtimeConfigInvalidated {
-                await ModelRuntime.shared.invalidateConfig()
-            }
-
-            let effects: [String: Any] = [
-                "loaded_model_refresh_needed": loadedModelRefreshNeeded,
-                "runtime_config_invalidated": runtimeConfigInvalidated,
-                "compiled_decode_restart_required": compiledDecodeRestartRequired,
-                "network_restart_rejected": false,
-                "validation_warnings":
-                    validationIssues
-                    .filter { $0.severity == .warning }
-                    .map(Self.settingsIssueJSONObject),
-            ]
-            let body = Self.runtimeSettingsResponseBody(
-                settings: next,
-                previous: previous,
-                effects: effects
-            )
-            let headers: [(String, String)] =
-                [("Content-Type", "application/json; charset=utf-8")]
-                + cors
-            hop {
-                logSelf.sendResponse(
-                    context: ctx.value,
-                    version: version,
-                    status: .ok,
-                    headers: headers,
-                    body: body
-                )
-            }
-            logSelf.logRequest(
-                method: logMethod,
-                path: logPath,
-                userAgent: logUserAgent,
-                requestBody: parsedBody.text,
-                responseBody: body,
-                responseStatus: 200,
-                startTime: logStartTime
-            )
         }
     }
 
@@ -2362,219 +1682,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
     private static func jsonObjectString(_ object: [String: Any]) -> String {
         let data = try? JSONSerialization.data(withJSONObject: object, options: .osaurusCanonical)
         return data.flatMap { String(decoding: $0, as: UTF8.self) } ?? "{}"
-    }
-
-    private static func runtimeSettingsResponseBody(
-        settings: VMLXServerRuntimeSettings,
-        previous: VMLXServerRuntimeSettings?,
-        effects: [String: Any]
-    ) -> String {
-        var obj: [String: Any] = [
-            "status": "ok",
-            "timestamp": Date().ISO8601Format(),
-            "settings": runtimeSettingsJSONObject(settings),
-            "effects": effects,
-        ]
-        if let previous {
-            obj["previous_settings"] = runtimeSettingsJSONObject(previous)
-        }
-        let data = try? JSONSerialization.data(withJSONObject: obj, options: .osaurusCanonical)
-        return data.flatMap { String(decoding: $0, as: UTF8.self) } ?? "{}"
-    }
-
-    private static func runtimeSettingsJSONObject(
-        _ settings: VMLXServerRuntimeSettings
-    ) -> Any {
-        guard let data = try? JSONEncoder().encode(settings),
-            let object = try? JSONSerialization.jsonObject(with: data)
-        else {
-            return [:]
-        }
-        return object
-    }
-
-    /// Storage-location standards audit block for `/admin/cache-stats`.
-    /// Read-only probe + pure classification; see issue #1422 and
-    /// `docs/STORAGE.md` (Storage Location Standards).
-    private static func storageLocationsJSONObject() -> [String: Any] {
-        StorageLocationStandards.jsonObject(for: StorageLocationStandards.currentReport())
-    }
-
-    private static func memorySafetyJSONObject(
-        settings: VMLXServerRuntimeSettings,
-        plan: VMLXResolvedMemorySafetyPlan,
-        memoryStatus: MemoryStatus,
-        lastLoadDecision: ModelRuntime.MemorySafetyLoadDecision?
-    ) -> [String: Any] {
-        let memorySafety = settings.memorySafety
-        let validationIssues = memorySafety.validationIssues()
-        let issues = validationIssues + plan.blockingIssues
-        var object: [String: Any] = [
-            "mode": memorySafety.mode.rawValue,
-            "slider": memorySafety.slider,
-            "automatic_memory_limits_disabled":
-                ServerRuntimeSettingsStore.automaticMemoryLimitsDisabled(for: settings),
-            "allowed": plan.blockingIssues.isEmpty,
-            "display_summary": plan.displaySummary,
-            "resolved_physical_memory_bytes": plan.resolvedPhysicalMemoryBytes,
-            "resolved_load_budget_bytes": plan.resolvedLoadBudgetBytes as Any? ?? NSNull(),
-            "load_configuration": loadConfigurationJSONObject(plan.loadConfiguration),
-            "cache": cacheSettingsJSONObject(plan.cache),
-            "concurrency": concurrencySettingsJSONObject(plan.concurrency),
-            "memory_status": memoryStatusJSONObject(memoryStatus),
-            "warnings": plan.warnings,
-            "blocking_issues": plan.blockingIssues.map(settingsIssueJSONObject),
-            "validation_issues": validationIssues.map(settingsIssueJSONObject),
-            "issues": issues.map(settingsIssueJSONObject),
-        ]
-        if let decision = lastLoadDecision {
-            object["last_load_decision"] =
-                [
-                    "model": decision.modelName,
-                    "estimated_working_set_bytes":
-                        decision.estimatedWorkingSetBytes as Any? ?? NSNull(),
-                    "resolved_load_budget_bytes":
-                        decision.resolvedLoadBudgetBytes as Any? ?? NSNull(),
-                    "allowed": decision.allowed,
-                    "display_summary": decision.displaySummary,
-                    "use_mmap_safetensors": decision.useMmapSafetensors,
-                    "blocking_issues": decision.blockingIssues,
-                    "timestamp": decision.timestamp.ISO8601Format(),
-                ] as [String: Any]
-        } else {
-            object["last_load_decision"] = NSNull()
-        }
-        return object
-    }
-
-    private static func loadConfigurationJSONObject(
-        _ configuration: LoadConfiguration
-    ) -> [String: Any] {
-        [
-            "memory_limit": residentCapJSONObject(configuration.memoryLimit),
-            "max_resident_bytes": residentCapJSONObject(configuration.maxResidentBytes),
-            "use_mmap_safetensors": configuration.useMmapSafetensors,
-            "native_mtp": configuration.nativeMTP,
-            "deepseek_v4_activation_qat":
-                configuration.deepseekV4ActivationQAT as Any? ?? NSNull(),
-        ]
-    }
-
-    private static func cacheSettingsJSONObject(
-        _ cache: VMLXServerCacheSettings
-    ) -> [String: Any] {
-        [
-            "prefix_enabled": cache.prefix.enabled,
-            "prefix_memory_limit_mb": cache.prefix.memoryLimitMB as Any? ?? NSNull(),
-            "prefix_memory_percent": cache.prefix.memoryPercent as Any? ?? NSNull(),
-            "prefix_ttl_minutes": cache.prefix.ttlMinutes as Any? ?? NSNull(),
-            "paged_kv_enabled": cache.pagedKV.enabled,
-            "paged_kv_block_size": cache.pagedKV.blockSize as Any? ?? NSNull(),
-            "paged_kv_max_blocks": cache.pagedKV.maxBlocks as Any? ?? NSNull(),
-            "block_disk_enabled": cache.blockDisk.enabled,
-            "block_disk_max_size_percent": cache.blockDisk.maxSizePercent as Any? ?? NSNull(),
-            "block_disk_requested_size_gb": cache.blockDisk.maxSizeGB as Any? ?? NSNull(),
-            "block_disk_max_size_gb": ModelRuntime.diskCacheCap(
-                for: cache, directory: ModelRuntime.cacheDiskDirectoryOverride(for: cache)
-                    ?? OsaurusPaths.diskKVCache()).capGB,
-            "block_disk_directory": cache.blockDisk.directory as Any? ?? NSNull(),
-            "legacy_disk_enabled": cache.legacyDisk.enabled,
-            "live_kv_codec": cache.liveKVCodec.rawValue,
-            "stored_kv_codec": cache.storedKVCodec.rawValue,
-            "turbo_quant_key_bits": cache.turboQuantKeyBits as Any? ?? NSNull(),
-            "turbo_quant_value_bits": cache.turboQuantValueBits as Any? ?? NSNull(),
-            "default_max_kv_size": cache.defaultMaxKVSize as Any? ?? NSNull(),
-            "long_prompt_multiplier": cache.longPromptMultiplier,
-            "enable_ssm_rederive": cache.enableSSMReDerive,
-        ]
-    }
-
-    private static func generationDefaultsJSONObject(
-        _ defaults: LocalGenerationDefaults.Defaults
-    ) -> [String: Any] {
-        [
-            "max_tokens": defaults.maxTokens as Any? ?? NSNull(),
-            "temperature": defaults.temperature as Any? ?? NSNull(),
-            "top_p": defaults.topP as Any? ?? NSNull(),
-            "top_k": defaults.topK as Any? ?? NSNull(),
-            "min_p": defaults.minP as Any? ?? NSNull(),
-            "repetition_penalty": defaults.repetitionPenalty as Any? ?? NSNull(),
-            "do_sample": defaults.doSample as Any? ?? NSNull(),
-        ]
-    }
-
-    private static func effectiveGenerationSettingsJSONObject(
-        _ settings: MLXBatchAdapter.EffectiveGenerationSettings
-    ) -> [String: Any] {
-        [
-            "stage": settings.stage,
-            "temperature": settings.temperature,
-            "max_tokens": settings.maxTokens,
-            "top_p": settings.topP,
-            "top_k": settings.topK,
-            "min_p": settings.minP,
-            "repetition_penalty": settings.repetitionPenalty as Any? ?? NSNull(),
-            "presence_penalty": settings.presencePenalty as Any? ?? NSNull(),
-            "frequency_penalty": settings.frequencyPenalty as Any? ?? NSNull(),
-            "draft_strategy": settings.draftStrategy as Any? ?? NSNull(),
-            "mtp_fallback_reason": settings.mtpFallbackReason as Any? ?? NSNull(),
-            "compiled_batch_decode": settings.compiledBatchDecode,
-            "mtp_greedy_enforced": settings.mtpGreedyEnforced,
-            "sampler_was_changed": settings.samplerWasChanged,
-        ]
-    }
-
-    private static func concurrencySettingsJSONObject(
-        _ concurrency: VMLXServerConcurrencySettings
-    ) -> [String: Any] {
-        [
-            "max_concurrent_sequences": concurrency.maxConcurrentSequences as Any? ?? NSNull(),
-            "prefill_batch_size": concurrency.prefillBatchSize as Any? ?? NSNull(),
-            "prefill_step_size": concurrency.prefillStepSize as Any? ?? NSNull(),
-            "completion_batch_size": concurrency.completionBatchSize as Any? ?? NSNull(),
-            "continuous_batching": concurrency.continuousBatching,
-            "smelt_mode": concurrency.smeltMode.rawValue,
-        ]
-    }
-
-    private static func memoryStatusJSONObject(_ status: MemoryStatus) -> [String: Any] {
-        let allocator = MLX.Memory.snapshot()
-        return [
-            "gpu_architecture": MLX.GPU.deviceInfo().architecture,
-            "memory_limit": status.memoryLimit,
-            "cache_limit": status.cacheLimit,
-            "recommended_working_set_bytes": status.recommendedWorkingSetBytes as Any? ?? NSNull(),
-            "physical_memory": status.physicalMemory,
-            "current_rss": status.currentRSS,
-            // Limits are not occupancy. Keep live allocator counters and
-            // kernel headroom visible for delegation/retention diagnosis.
-            "mlx_active_bytes": allocator.activeMemory,
-            "mlx_cached_bytes": allocator.cacheMemory,
-            "mlx_peak_bytes": allocator.peakMemory,
-            "host_reclaimable_bytes": ChatResidencyHandoff.sampledAvailableMemoryBytes() as Any? ?? NSNull(),
-            "host_memory_pressure": SubagentMemoryPressure.sampled().rawValue,
-        ]
-    }
-
-    private static func residentCapJSONObject(_ cap: ResidentCap) -> [String: Any] {
-        switch cap {
-        case .unlimited:
-            return ["kind": "unlimited", "value": NSNull()]
-        case .fraction(let fraction):
-            return ["kind": "fraction", "value": fraction]
-        case .absolute(let bytes):
-            return ["kind": "absolute", "value": bytes]
-        }
-    }
-
-    private static func settingsIssueJSONObject(
-        _ issue: VMLXServerSettingsIssue
-    ) -> [String: Any] {
-        [
-            "severity": issue.severity.rawValue,
-            "field": issue.field,
-            "message": issue.message,
-        ]
     }
 
     // MARK: - Plugin Route Handler
@@ -3783,15 +2890,15 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         let components = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
         guard let root = components.first else { return false }
         switch (root, components.count) {
-        case ("chat", 1), ("completions", 1), ("generate", 1), ("messages", 1), ("responses", 1),
-            ("embeddings", 1), ("embed", 1), ("systemone", 1):
+        case ("chat", 1), ("generate", 1), ("messages", 1), ("responses", 1),
+            ("embeddings", 1), ("embed", 1):
             return true
         case ("chat", 2):
             return components[1] == "completions"
         case ("audio", 2):
             return components[1] == "transcriptions"
         case ("images", 2):
-            return ["generations", "edits", "upscale"].contains(components[1])
+            return components[1] == "generations"
         case ("videos", 2):
             return ["quote", "generations"].contains(components[1])
         default:
@@ -4109,8 +3216,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         )
     }
 
-    /// Apply an agent's saved `AgentGenerationSettings` (sampling, reasoning,
-    /// speculative decoding, and `keepCacheInRAM`) to an `/agents/{id}/run`
+    /// Apply an agent's saved `AgentGenerationSettings` (sampling and
+    /// reasoning) to an `/agents/{id}/run`
     /// inference request while preserving explicit request-body overrides.
     static func applyAgentGenerationDefaults(
         _ agentSettings: AgentGenerationSettings?,
@@ -6201,9 +5308,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         hop { writerBound.value.writeHeaders(ctx.value, extraHeaders: cors) }
 
         // Closing this channel cancels the exact `runRequestTask` below. The
-        // stream termination handler then cancels its exact ModelRuntime
-        // wrapper. Never cancel by model name here: concurrent chat/API work
-        // may legitimately share the same resident model.
+        // stream termination handler then cancels its exact provider
+        // request.
         let disconnected = SendableBool(false)
         context.channel.closeFuture.whenComplete { _ in
             disconnected.value = true
@@ -6285,18 +5391,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 if let agentModel {
                     model = agentModel
                 } else {
-                    // No configured default model for this agent (e.g. a fresh
-                    // install where the user hasn't pinned one). Fall back to the
-                    // currently-loaded model rather than the literal "default":
-                    // "default" has no ModelInfo, so `resolveContextWindow` would
-                    // collapse the window to the tiny chat-config fallback and the
-                    // agent's own system prompt + tools would spuriously trip
-                    // `.overBudget` (Context window cannot fit … even after
-                    // compaction) on even a one-word message. Mirrors how /health
-                    // reports the active model.
-                    let currentLoaded = await ModelRuntime.shared.cachedModelSummaries()
-                        .first(where: { $0.isCurrent })?.name
-                    model = currentLoaded ?? req.model
+                    model = req.model
                 }
             } else {
                 model = req.model
@@ -6575,35 +5670,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     responseContent = ""
                     stepUnsaved = true
                     unsavedStepReasoning = ""
-                    var contentCoalescer = Self.StreamDeltaCoalescer(
-                        interval: ServerRuntimeSettingsStore.snapshot().generation.streamInterval)
                     var accumulator = ResponsesGenerationAccumulator()
-                    // A local model not in memory loads before the stream
-                    // starts: say so, so the phone shows why it waits.
-                    let loadsModel = await ModelRuntime.shared.needsLoad(model)
-                    if loadsModel {
-                        hop {
-                            writerBound.value.writeModelLoad(
-                                "loading",
-                                model: model,
-                                responseId: responseId,
-                                created: created,
-                                context: ctx.value
-                            )
-                        }
-                    }
                     let stream = try await chatEngine.streamResponses(request: iterationReq)
-                    if loadsModel {
-                        hop {
-                            writerBound.value.writeModelLoad(
-                                "ready",
-                                model: model,
-                                responseId: responseId,
-                                created: created,
-                                context: ctx.value
-                            )
-                        }
-                    }
                     generation: for try await event in stream {
                         try Task.checkCancellation()
                         if disconnected.value { throw CancellationError() }
@@ -6611,22 +5679,14 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                         switch event {
                         case .reasoningDelta(let reasoning):
                             unsavedStepReasoning += reasoning
-                            if let pending = contentCoalescer.flush() {
-                                hop { writerBound.value.writeContent(pending, model: model, responseId: responseId, created: created, context: ctx.value) }
-                            }
                             hop { writerBound.value.writeReasoning(reasoning, model: model, responseId: responseId, created: created, context: ctx.value) }
                         case .outputTextDelta(let text):
                             responseContent += text
                             loggedResponseText += text
-                            if let chunk = contentCoalescer.append(text) {
-                                hop { writerBound.value.writeContent(chunk, model: model, responseId: responseId, created: created, context: ctx.value) }
-                            }
+                            hop { writerBound.value.writeContent(text, model: model, responseId: responseId, created: created, context: ctx.value) }
                         case .responseCompleted: break generation
                         default: break
                         }
-                    }
-                    if let pending = contentCoalescer.flush() {
-                        hop { writerBound.value.writeContent(pending, model: model, responseId: responseId, created: created, context: ctx.value) }
                     }
                     let response = try accumulator.result()
                     runUsage.append(promptTokens: response.inputTokenCount, completionTokens: response.completion.tokenCount,
@@ -7607,64 +6667,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
 
     // MARK: - Embeddings
 
-    private func handleDecisionModels(head: HTTPRequestHead, context: ChannelHandlerContext) {
-        let hidden = Self.modelCatalogIsHidden(
-            authedAudience: stateRef.value.authedAudience,
-            authedScopeIsMaster: stateRef.value.authedScopeIsMaster)
-        let cors = stateRef.value.corsHeaders
-        let loop = context.eventLoop
-        let ctx = NIOLoopBound(context, eventLoop: loop)
-        let hop = Self.makeHop(channel: context.channel, loop: loop)
-        runRequestTask {
-            let models: [JSONValue] = hidden ? [] : ModelManager.discoverLocalModels().filter {
-                $0.isDecision && ModelExposureStore.shared.isExposed(
-                    id: DecisionService.exposureID(for: $0.id), kind: .local)
-            }.map { model in
-                .object(["id": .string(model.id), "object": .string("model"),
-                    "capabilities": .array([.string("decision")]), "generates_text": .bool(false)])
-            }
-            let payload = JSONValue.object(["object": .string("list"), "data": .array(models)])
-            let body = String(decoding: (try? JSONEncoder().encode(payload)) ?? Data(), as: UTF8.self)
-            hop { self.sendResponse(context: ctx.value, version: head.version, status: .ok,
-                headers: [("Content-Type", "application/json; charset=utf-8")] + cors, body: body) }
-        }
-    }
-
-    private func handleSystemOne(head: HTTPRequestHead, context: ChannelHandlerContext,
-        startTime: Date, userAgent: String?) {
-        var buffer = stateRef.value.requestBodyBuffer
-        let count = buffer?.readableBytes ?? 0
-        let data = Data(buffer?.readBytes(length: count) ?? [])
-        let cors = stateRef.value.corsHeaders
-        let loop = context.eventLoop
-        let ctx = NIOLoopBound(context, eventLoop: loop)
-        let hop = Self.makeHop(channel: context.channel, loop: loop)
-        runRequestTask(priority: .userInitiated) {
-            do {
-                let result = try await DecisionService.shared.respond(data: data)
-                let body = String(decoding: result, as: UTF8.self)
-                hop {
-                    self.sendResponse(context: ctx.value, version: head.version, status: .ok,
-                        headers: [("Content-Type", "application/json; charset=utf-8")] + cors, body: body)
-                }
-                self.logRequest(method: "POST", path: "/systemone", userAgent: userAgent,
-                    requestBody: nil, responseBody: body,
-                    responseStatus: 200, startTime: startTime)
-            } catch {
-                let payload = JSONValue.object(["error": .object(["type": .string("decision_error"),
-                    "message": .string(error.localizedDescription)])])
-                let body = String(decoding: (try? JSONEncoder().encode(payload)) ?? Data(), as: UTF8.self)
-                hop {
-                    self.sendResponse(context: ctx.value, version: head.version, status: .badRequest,
-                        headers: [("Content-Type", "application/json; charset=utf-8")] + cors, body: body)
-                }
-                self.logRequest(method: "POST", path: "/systemone", userAgent: userAgent,
-                    requestBody: nil, responseBody: body, responseStatus: 400, startTime: startTime,
-                    errorMessage: error.localizedDescription)
-            }
-        }
-    }
-
     private func handleEmbeddings(
         head: HTTPRequestHead,
         context: ChannelHandlerContext,
@@ -7982,101 +6984,11 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
     }
 
     /// Clamp denoising steps to the advertised 1–50 range (mirrors the agent path).
-    static func clampImageSteps(_ value: Int) -> Int { min(50, max(1, value)) }
-
     private static func imageOutputFormat(_ raw: String?) -> ImageOutputFormat {
         switch raw?.lowercased() {
         case "jpeg", "jpg": return .jpeg
         case "webp": return .webp
         default: return .png
-        }
-    }
-
-    /// Build the per-image result object honoring `response_format`.
-    private static func imageResult(for image: GeneratedImage, responseFormat: String) -> ImageResultDTO {
-        if responseFormat == "b64_json", let data = try? Data(contentsOf: image.url) {
-            return ImageResultDTO(url: nil, b64_json: data.base64EncodedString(), seed: image.seed, effective_parameters: image.effectiveParameters)
-        }
-        return ImageResultDTO(url: image.url.absoluteString, b64_json: nil, seed: image.seed, effective_parameters: image.effectiveParameters)
-    }
-
-    static func imageErrorStatus(message: String, hfAuth: Bool) -> HTTPResponseStatus {
-        if hfAuth { return HTTPResponseStatus(statusCode: 402) }
-        let m = message.lowercased()
-        // The bridge's explicit request classification outranks explanatory
-        // text such as "strength ... is not implemented" in its detail.
-        if m.hasPrefix("invalid request:") { return .badRequest }
-        if m == "image generation cancelled" { return .conflict }
-        if m.contains("not found") { return .notFound }
-        if m.contains("incomplete") { return .conflict }
-        if m.contains("not implemented") { return .notImplemented }
-        if m.contains("invalid request") || m.contains("wrong model kind") { return .badRequest }
-        return .internalServerError
-    }
-
-    func handleImageModels(
-        head: HTTPRequestHead,
-        context: ChannelHandlerContext,
-        startTime: Date,
-        userAgent: String?
-    ) {
-        let cors = stateRef.value.corsHeaders
-        let loop = context.eventLoop
-        let ctx = NIOLoopBound(context, eventLoop: loop)
-        let hop = Self.makeHop(channel: context.channel, loop: loop)
-        let logSelf = self
-        runRequestTask(priority: .userInitiated) {
-            let models: [ImageModelInfo]
-            do {
-                models = try await ImageGenerationService.shared.availableModels()
-            } catch {
-                models = []
-            }
-            let dtos = models.map { m in
-                ImageModelDTO(
-                    id: m.id,
-                    object: "model",
-                    display_name: m.displayName,
-                    kind: m.kind,
-                    ready: m.ready,
-                    quantization_bits: m.quantizationBits,
-                    capabilities: ImageCapabilitiesDTO(
-                        text_to_image: m.capabilities.textToImage,
-                        image_edit: m.capabilities.imageEdit,
-                        upscale: m.capabilities.upscale,
-                        negative_prompt: m.capabilities.negativePrompt,
-                        edit_negative_prompt: m.capabilities.editNegativePrompt,
-                        edit_strength: m.capabilities.editStrength,
-                        mask: m.capabilities.mask,
-                        multiple_source_images: m.capabilities.multipleSourceImages,
-                        lora: m.capabilities.lora
-                    ),
-                    defaults: ImageDefaultsDTO(
-                        steps: m.defaultSteps,
-                        guidance: m.defaultGuidance.map { Double($0) }
-                    ),
-                    limits: ImageHTTPParameterBuilder.limits(for: m),
-                    blocked_reasons: m.blockedReasons
-                )
-            }
-            let response = ImageModelsResponseDTO(object: "list", data: dtos)
-            let json =
-                (try? JSONEncoder.osaurusCanonical().encode(response))
-                .map { String(decoding: $0, as: UTF8.self) } ?? #"{"object":"list","data":[]}"#
-            hop {
-                var headers = [("Content-Type", "application/json; charset=utf-8")]
-                headers.append(contentsOf: cors)
-                self.sendResponse(context: ctx.value, version: head.version, status: .ok, headers: headers, body: json)
-            }
-            logSelf.logRequest(
-                method: "GET",
-                path: "/images/models",
-                userAgent: userAgent,
-                requestBody: nil,
-                responseBody: json,
-                responseStatus: 200,
-                startTime: startTime
-            )
         }
     }
 
@@ -8105,9 +7017,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         let configuredTarget = SubagentConfigurationStore.snapshot().defaultImageGenerationTarget
         let selectedTarget =
             req.target?.target()
-            ?? (trimmedModel?.isEmpty == false
-                ? MediaModelTarget(backend: .local, modelID: trimmedModel!)
-                : configuredTarget)
+            ?? (trimmedModel?.isEmpty == false && trimmedModel != configuredTarget?.modelID ? nil : configuredTarget)
         guard
             let selectedTarget,
             selectedTarget.isValid
@@ -8117,7 +7027,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 context: context,
                 status: .badRequest,
                 message:
-                    "No image model specified and no default image generation model is configured (Settings → Model Defaults → Images & Video).",
+                    "No image model selected. Send `target` with a connected provider's model, or choose a default in Settings → Model Defaults → Images & Video.",
                 path: "/images/generations",
                 startTime: startTime,
                 userAgent: userAgent,
@@ -8125,52 +7035,29 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             )
             return
         }
-        if selectedTarget.backend != .local {
-            do { try ImageHTTPParameterBuilder.validateRemoteBatch(req) }
-            catch {
-                sendImageError(head: head, context: context, status: .badRequest,
-                    message: String(describing: error), path: "/images/generations",
-                    startTime: startTime, userAgent: userAgent, requestBody: loggedBody)
-                return
-            }
-            guard req.allow_remote_media_spend == true else {
-                sendImageError(
-                    head: head,
-                    context: context,
-                    status: .forbidden,
-                    message:
-                        "Remote image generation requires allow_remote_media_spend=true.",
-                    path: "/images/generations",
-                    startTime: startTime,
-                    userAgent: userAgent,
-                    requestBody: bodyString
-                )
-                return
-            }
-            handleRemoteImageGeneration(
-                request: req,
-                target: selectedTarget,
+        guard req.allow_remote_media_spend == true else {
+            sendImageError(
                 head: head,
                 context: context,
+                status: .forbidden,
+                message:
+                    "Remote image generation requires allow_remote_media_spend=true.",
+                path: "/images/generations",
                 startTime: startTime,
                 userAgent: userAgent,
-                requestBody: bodyString
+                requestBody: loggedBody
             )
             return
         }
-        let modelId = selectedTarget.modelID
-        let jobID = Self.shortId(prefix: "img")
-        runImageJob(
+        handleRemoteImageGeneration(
+            request: req,
+            target: selectedTarget,
             head: head,
             context: context,
             startTime: startTime,
             userAgent: userAgent,
-            path: "/images/generations",
-            requestBody: bodyString,
-            streaming: req.stream ?? false,
-            responseFormat: req.response_format ?? "url",
-            jobID: jobID
-        ) { await ImageGenerationService.shared.generateHTTP(req, modelID: modelId, jobID: jobID) }
+            requestBody: loggedBody
+        )
     }
 
     private func handleRemoteImageGeneration(
@@ -8236,7 +7123,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     }
                     emit(ImageStreamEventDTO(type: "completed", job_id: jobID, images: results))
                 } catch where Task.isCancelled {
-                    // Stopped (`/images/cancel`): said as the local path says it.
                     status = 499
                     emit(ImageStreamEventDTO(type: "cancelled", job_id: jobID))
                 } catch {
@@ -8439,7 +7325,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             )
             return
         }
-        guard request.target.backend == .local || dto.allow_remote_media_spend == true else {
+        guard dto.allow_remote_media_spend == true else {
             sendImageError(
                 head: head,
                 context: context,
@@ -8687,827 +7573,18 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         }
     }
 
-    func handleImageEdits(
-        head: HTTPRequestHead,
-        context: ChannelHandlerContext,
-        startTime: Date,
-        userAgent: String?
-    ) {
-        let (data, bodyString) = requestBodyData()
-        guard let req = try? JSONDecoder().decode(ImageEditRequestDTO.self, from: data) else {
-            sendImageError(
-                head: head,
-                context: context,
-                status: .badRequest,
-                message: "Invalid request body",
-                path: "/images/edits",
-                startTime: startTime,
-                userAgent: userAgent,
-                requestBody: bodyString
-            )
-            return
-        }
-        // Prefer the ordered `images` list; fall back to the single `image`.
-        let rawSources = req.images ?? [req.image].compactMap { $0 }
-        // Keep every position until actual bundle metadata chooses its policy.
-        // Older families preserve legacy compactMap; Q21 rejects any bad entry.
-        let decodedSources = rawSources.map { Self.decodeImageInput($0) }
-        let sources = decodedSources.compactMap { $0 }
-        guard !sources.isEmpty else {
-            sendImageError(
-                head: head,
-                context: context,
-                status: .badRequest,
-                message: "edit requires a source image",
-                path: "/images/edits",
-                startTime: startTime,
-                userAgent: userAgent,
-                requestBody: bodyString
-            )
-            return
-        }
-        // No model exposes a real mask path today — reject masks up front.
-        if req.mask != nil {
-            sendImageError(
-                head: head,
-                context: context,
-                status: .notImplemented,
-                message: "mask editing is not supported by this model",
-                path: "/images/edits",
-                startTime: startTime,
-                userAgent: userAgent,
-                requestBody: bodyString
-            )
-            return
-        }
-        // Resolve the model: explicit request value wins; otherwise fall back to
-        // the configured default edit model (Settings → Agent Delegation),
-        // matching the agent `image` tool (edit mode).
-        let trimmedEditModel = req.model?.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard
-            let editModelId =
-                (trimmedEditModel?.isEmpty == false ? trimmedEditModel : nil)
-                    ?? SubagentConfigurationStore.snapshot().defaultImageEditModelId,
-            !editModelId.isEmpty
-        else {
-            sendImageError(
-                head: head,
-                context: context,
-                status: .badRequest,
-                message:
-                    "No image model specified and no default image edit model is configured (Settings → Model Defaults → Images & Video).",
-                path: "/images/edits",
-                startTime: startTime,
-                userAgent: userAgent,
-                requestBody: bodyString
-            )
-            return
-        }
-        let jobID = Self.shortId(prefix: "img")
-        runImageJob(
-            head: head,
-            context: context,
-            startTime: startTime,
-            userAgent: userAgent,
-            path: "/images/edits",
-            requestBody: bodyString,
-            streaming: req.stream ?? false,
-            responseFormat: req.response_format ?? "url",
-            jobID: jobID,
-            model: editModelId,
-            activityDetails: Self.mediaActivityDetails(
-                kind: "image", operation: "edit", backend: .local,
-                count: nil, width: nil, height: nil,
-                aspect: nil, resolution: nil,
-                extra: ["source_images": String(rawSources.count), "job_id": jobID])
-        ) {
-            await ImageGenerationService.shared.editHTTP(req, modelID: editModelId,
-                decodedSources: decodedSources, jobID: jobID)
-        }
-    }
+    /// Concurrency ceiling for simultaneous HTTP inference requests. High
+    /// enough that normal concurrent use is never throttled, but a
+    /// pathological fan-out (hundreds of streams) is refused with `503`.
+    static let httpInferenceAdmissionLimit = 32
 
-    func handleImageUpscale(
-        head: HTTPRequestHead,
-        context: ChannelHandlerContext,
-        startTime: Date,
-        userAgent: String?
-    ) {
-        let (data, bodyString) = requestBodyData()
-        guard let req = try? JSONDecoder().decode(ImageUpscaleRequestDTO.self, from: data),
-            let source = Self.decodeImageInput(req.image)
-        else {
-            sendImageError(
-                head: head,
-                context: context,
-                status: .badRequest,
-                message: "Invalid request body",
-                path: "/images/upscale",
-                startTime: startTime,
-                userAgent: userAgent,
-                requestBody: bodyString
-            )
-            return
-        }
-        if let format = req.output_format,
-           !["png", "jpeg", "jpg", "webp"].contains(format.lowercased()) {
-            sendImageError(head: head, context: context, status: .badRequest,
-                message: "Invalid output_format: use png, jpeg, jpg or webp as supported by the model",
-                path: "/images/upscale", startTime: startTime, userAgent: userAgent, requestBody: bodyString)
-            return
-        }
-        let params = ImageUpscaleParameters(
-            model: req.model,
-            sourceImage: source,
-            scale: req.scale ?? 4,
-            steps: req.steps,
-            seed: req.seed,
-            outputFormat: Self.imageOutputFormat(req.output_format)
-        )
-        let jobID = Self.shortId(prefix: "img")
-        runImageJob(
-            head: head,
-            context: context,
-            startTime: startTime,
-            userAgent: userAgent,
-            path: "/images/upscale",
-            requestBody: bodyString,
-            streaming: req.stream ?? false,
-            responseFormat: req.response_format ?? "url",
-            jobID: jobID,
-            model: req.model,
-            activityDetails: Self.mediaActivityDetails(
-                kind: "image", operation: "upscale", backend: .local,
-                count: nil, width: nil, height: nil, aspect: nil, resolution: nil,
-                extra: ["scale": String(params.scale), "job_id": jobID])
-        ) { ImageHTTPPreparedJob(stream: await ImageGenerationService.shared.upscale(params, jobID: jobID)) }
-    }
-
-    func handleImageCancel(
-        head: HTTPRequestHead,
-        context: ChannelHandlerContext,
-        startTime: Date,
-        userAgent: String?
-    ) {
-        let (data, bodyString) = requestBodyData()
-        guard let req = try? JSONDecoder().decode(ImageCancelRequestDTO.self, from: data) else {
-            sendImageError(
-                head: head,
-                context: context,
-                status: .badRequest,
-                message: "Invalid request body",
-                path: "/images/cancel",
-                startTime: startTime,
-                userAgent: userAgent,
-                requestBody: bodyString
-            )
-            return
-        }
-        let cors = stateRef.value.corsHeaders
-        let loop = context.eventLoop
-        let ctx = NIOLoopBound(context, eventLoop: loop)
-        let hop = Self.makeHop(channel: context.channel, loop: loop)
-        let logSelf = self
-        runRequestTask(priority: .userInitiated) {
-            await ImageGenerationService.shared.cancel(jobID: req.job_id)
-            let json = #"{"type":"cancelled","job_id":"\#(Self.jsonEscape(req.job_id))"}"#
-            hop {
-                var headers = [("Content-Type", "application/json; charset=utf-8")]
-                headers.append(contentsOf: cors)
-                self.sendResponse(context: ctx.value, version: head.version, status: .ok, headers: headers, body: json)
-            }
-            logSelf.logRequest(
-                method: "POST",
-                path: "/images/cancel",
-                userAgent: userAgent,
-                requestBody: bodyString,
-                responseBody: json,
-                responseStatus: 200,
-                startTime: startTime
-            )
-        }
-    }
-
-    /// Shared driver for the three image endpoints: streams SSE progress when
-    /// `streaming`, otherwise buffers to a single OpenAI-shaped JSON response.
-    private func runImageJob(
-        head: HTTPRequestHead,
-        context: ChannelHandlerContext,
-        startTime: Date,
-        userAgent: String?,
-        path: String,
-        requestBody: String?,
-        streaming: Bool,
-        responseFormat: String,
-        jobID: String,
-        model: String? = nil,
-        activityDetails: [String: String] = [:],
-        build: @escaping @Sendable () async -> ImageHTTPPreparedJob
-    ) {
-        let cors = stateRef.value.corsHeaders
-        let loop = context.eventLoop
-        let ctx = NIOLoopBound(context, eventLoop: loop)
-        let hop = Self.makeHop(channel: context.channel, loop: loop)
-        let logSelf = self
-
-        if streaming {
-            // The writer is confined to the event loop; wrap it in a
-            // NIOLoopBound so it can cross into the `@Sendable` hop closures
-            // (same pattern as the chat SSE path).
-            let writer = NIOLoopBound(SSEResponseWriter(), eventLoop: loop)
-            let write = hop
-            write { writer.value.writeHeaders(ctx.value, extraHeaders: cors) }
-            func emit(_ event: ImageStreamEventDTO) {
-                let json =
-                    (try? JSONEncoder.osaurusCanonical().encode(event))
-                    .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-                write { writer.value.writeRawJSONData(json, context: ctx.value) }
-            }
-            runRequestTask(priority: .userInitiated) {
-                emit(ImageStreamEventDTO(type: "queued", job_id: jobID))
-                let prepared = await build()
-                let stream = prepared.stream
-                var produced: [GeneratedImage] = []
-                do {
-                    for try await event in stream {
-                        switch event {
-                        case .loadingModel(let model):
-                            emit(ImageStreamEventDTO(type: "loading_model", job_id: jobID, model: model))
-                        case .step(let step, let total, let eta):
-                            emit(
-                                ImageStreamEventDTO(
-                                    type: "step",
-                                    job_id: jobID,
-                                    step: step,
-                                    total: total,
-                                    progress: total > 0 ? Double(step) / Double(total) : nil,
-                                    eta_seconds: eta
-                                )
-                            )
-                        case .preview(let pngData, let step):
-                            let uri = "data:image/png;base64," + pngData.base64EncodedString()
-                            emit(ImageStreamEventDTO(type: "preview", job_id: jobID, step: step, image: uri))
-                        case .imageCompleted(let image, let index):
-                            produced.append(image)
-                            emit(ImageStreamEventDTO(type: "image_completed", job_id: jobID,
-                                images: [Self.imageResult(for: image, responseFormat: responseFormat)], index: index))
-                        case .completed(let images):
-                            produced = images
-                            let results = images.map { Self.imageResult(for: $0, responseFormat: responseFormat) }
-                            emit(ImageStreamEventDTO(type: "completed", job_id: jobID, images: results))
-                        case .failed(let message, let hfAuth):
-                            emit(ImageStreamEventDTO(type: "error", job_id: jobID, message: message, hf_auth: hfAuth))
-                        case .cancelled:
-                            emit(ImageStreamEventDTO(type: "cancelled", job_id: jobID))
-                        }
-                    }
-                } catch {
-                    emit(
-                        ImageStreamEventDTO(
-                            type: "error",
-                            job_id: jobID,
-                            message: String(describing: error),
-                            hf_auth: false
-                        )
-                    )
-                }
-                write { writer.value.writeEnd(ctx.value) }
-                logSelf.logRequest(
-                    method: "POST",
-                    path: path,
-                    userAgent: userAgent,
-                    requestBody: requestBody,
-                    responseBody: "[stream]",
-                    responseStatus: 200,
-                    startTime: startTime,
-                    model: model,
-                    details: ImageEffectiveParameters.activityDetails(
-                        activityDetails.merging(prepared.activityDetails) { _, actual in actual }, images: produced)
-                )
-            }
-            return
-        }
-
-        // Non-streaming: collect to a single response.
-        runImageNonStreaming(
-            head: head,
-            ctx: ctx,
-            hop: hop,
-            cors: cors,
-            logSelf: logSelf,
-            startTime: startTime,
-            userAgent: userAgent,
-            path: path,
-            requestBody: requestBody,
-            responseFormat: responseFormat,
-            model: model,
-            activityDetails: activityDetails,
-            build: build
-        )
-    }
-
-    private func runImageNonStreaming(
-        head: HTTPRequestHead,
-        ctx: NIOLoopBound<ChannelHandlerContext>,
-        hop: @escaping (@escaping @Sendable () -> Void) -> Void,
-        cors: [(String, String)],
-        logSelf: HTTPHandler,
-        startTime: Date,
-        userAgent: String?,
-        path: String,
-        requestBody: String?,
-        responseFormat: String,
-        model: String? = nil,
-        activityDetails: [String: String] = [:],
-        build: @escaping @Sendable () async -> ImageHTTPPreparedJob
-    ) {
-        runRequestTask(priority: .userInitiated) {
-            var produced: [GeneratedImage] = []
-            var failure: (message: String, hfAuth: Bool)?
-            let prepared = await build()
-            let stream = prepared.stream
-            do {
-                for try await event in stream {
-                    switch event {
-                    case .imageCompleted(let image, _): produced.append(image)
-                    case .completed(let images): produced = images
-                    case .failed(let message, let hfAuth): failure = (message, hfAuth)
-                    case .cancelled: failure = failure ?? ("Image generation cancelled", false)
-                    default: break
-                    }
-                }
-            } catch {
-                failure = (String(describing: error), false)
-            }
-
-            if let failure {
-                let status = Self.imageErrorStatus(message: failure.message, hfAuth: failure.hfAuth)
-                let response = ImagePartialFailureDTO(
-                    error: .init(message: failure.message, type: "image_generation_error"),
-                    data: produced.map { Self.imageResult(for: $0, responseFormat: responseFormat) })
-                let body = (try? JSONEncoder.osaurusCanonical().encode(response))
-                    .map { String(decoding: $0, as: UTF8.self) }
-                    ?? #"{"error":{"message":"Image generation failed","type":"image_generation_error"}}"#
-                hop {
-                    var headers = [("Content-Type", "application/json; charset=utf-8")]
-                    headers.append(contentsOf: cors)
-                    self.sendResponse(
-                        context: ctx.value,
-                        version: head.version,
-                        status: status,
-                        headers: headers,
-                        body: body
-                    )
-                }
-                logSelf.logRequest(
-                    method: "POST",
-                    path: path,
-                    userAgent: userAgent,
-                    requestBody: requestBody,
-                    responseStatus: Int(status.code),
-                    startTime: startTime,
-                    model: model,
-                    errorMessage: failure.message,
-                    details: activityDetails.merging(prepared.activityDetails) { _, actual in actual }
-                )
-                return
-            }
-
-            let results = produced.map { Self.imageResult(for: $0, responseFormat: responseFormat) }
-            let response = ImagesResponseDTO(created: Int(Date().timeIntervalSince1970), data: results)
-            let json =
-                (try? JSONEncoder.osaurusCanonical().encode(response))
-                .map { String(decoding: $0, as: UTF8.self) } ?? #"{"created":0,"data":[]}"#
-            hop {
-                var headers = [("Content-Type", "application/json; charset=utf-8")]
-                headers.append(contentsOf: cors)
-                self.sendResponse(context: ctx.value, version: head.version, status: .ok, headers: headers, body: json)
-            }
-            var details = ImageEffectiveParameters.activityDetails(
-                activityDetails.merging(prepared.activityDetails) { _, actual in actual }, images: produced)
-            details["count"] = String(produced.count)
-            logSelf.logRequest(
-                method: "POST",
-                path: path,
-                userAgent: userAgent,
-                requestBody: requestBody,
-                responseBody: json,
-                responseStatus: 200,
-                startTime: startTime,
-                model: model,
-                details: details
-            )
-        }
-    }
-
-    // MARK: - Legacy Completions (/v1/completions)
-    // `CompletionRequest` lives in OpenAIAPI.swift alongside
-    // `ChatCompletionRequest`. The response DTOs below are encode-only.
-
-    private struct CompletionChoiceDTO: Encodable {
-        let text: String
-        let index: Int
-        let finish_reason: String?
-    }
-    private struct CompletionUsageDTO: Encodable {
-        let prompt_tokens: Int
-        let completion_tokens: Int
-        let total_tokens: Int
-    }
-    private struct CompletionResponseDTO: Encodable {
-        let id: String
-        let object: String
-        let created: Int
-        let model: String
-        let choices: [CompletionChoiceDTO]
-        let usage: CompletionUsageDTO?
-    }
-
-    private static func encodeCompletionJSON(_ dto: CompletionResponseDTO) -> String? {
-        guard let data = try? JSONEncoder().encode(dto) else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-
-    /// OpenAI-legacy `/v1/completions`: raw-prompt completion with a
-    /// `text_completion` response shape. Routes through the chat-template-
-    /// bypassing raw generation path so FIM prompts reach the model verbatim.
-    private func handleCompletions(
-        head: HTTPRequestHead,
-        context: ChannelHandlerContext,
-        startTime: Date,
-        userAgent: String?
-    ) {
-        let data: Data
-        let requestBodyString: String?
-        if let body = stateRef.value.requestBodyBuffer {
-            var bodyCopy = body
-            let bytes = bodyCopy.readBytes(length: bodyCopy.readableBytes) ?? []
-            data = Data(bytes)
-            requestBodyString = String(decoding: data, as: UTF8.self)
-        } else {
-            data = Data()
-            requestBodyString = nil
-        }
-
-        guard let req = try? JSONDecoder().decode(CompletionRequest.self, from: data) else {
-            let body = Self.errorBody(
-                .openai(type: "invalid_request_error"),
-                message: "Invalid request format: 'prompt' is required"
-            )
-            sendResponse(
-                context: context,
-                version: head.version,
-                status: .badRequest,
-                headers: [("Content-Type", "application/json; charset=utf-8")],
-                body: body
-            )
-            logRequest(
-                method: "POST",
-                path: "/completions",
-                userAgent: userAgent,
-                requestBody: requestBodyString,
-                responseStatus: 400,
-                startTime: startTime,
-                errorMessage: "Invalid completions request"
-            )
-            return
-        }
-
-        if let unsupported = req.unsupportedFIMReason {
-            let body = Self.errorBody(
-                .openai(type: "invalid_request_error"),
-                message: unsupported
-            )
-            sendResponse(
-                context: context,
-                version: head.version,
-                status: .badRequest,
-                headers: [("Content-Type", "application/json; charset=utf-8")],
-                body: body
-            )
-            logRequest(
-                method: "POST",
-                path: "/completions",
-                userAgent: userAgent,
-                requestBody: requestBodyString,
-                responseStatus: 400,
-                startTime: startTime,
-                errorMessage: unsupported
-            )
-            return
-        }
-
-        guard !req.prompt.isEmpty else {
-            let body = Self.errorBody(
-                .openai(type: "invalid_request_error"),
-                message: "Invalid request format: 'prompt' is required"
-            )
-            sendResponse(
-                context: context,
-                version: head.version,
-                status: .badRequest,
-                headers: [("Content-Type", "application/json; charset=utf-8")],
-                body: body
-            )
-            logRequest(
-                method: "POST",
-                path: "/completions",
-                userAgent: userAgent,
-                requestBody: requestBodyString,
-                responseStatus: 400,
-                startTime: startTime,
-                errorMessage: "Invalid completions request"
-            )
-            return
-        }
-
-        let accept = head.headers.first(name: "Accept") ?? ""
-        let wantsSSE = (req.stream ?? false) || accept.contains("text/event-stream")
-        let created = Int(Date().timeIntervalSince1970)
-        let responseId = Self.shortId(prefix: "cmpl-", length: 12)
-        let model = req.model
-        let prompt = req.prompt
-        let stop = req.stop
-        let params = GenerationParameters(
-            temperature: req.temperature,
-            maxTokens: req.resolvedMaxTokens,
-            maxTokensExplicit: req.maxTokens != nil,
-            topPOverride: req.topP,
-            topKOverride: req.topK
-        )
-        let promptTokens = TokenEstimator.estimate(prompt)
-        let cors = stateRef.value.corsHeaders
-        let loop = context.eventLoop
-        let ctx = NIOLoopBound(context, eventLoop: loop)
-        let hop = Self.makeHop(channel: context.channel, loop: loop)
-        let logSelf = self
-        let version = head.version
-        let logUserAgent = userAgent
-        let logRequestBody = requestBodyString
-
-        guard
-            let admissionToken = acquireInferenceAdmissionOrReject(
-                context: context,
-                version: head.version,
-                flavor: .openai(type: "server_overloaded"),
-                path: "/completions",
-                method: "POST",
-                userAgent: userAgent,
-                requestBody: requestBodyString,
-                startTime: startTime,
-                model: req.model
-            )
-        else { return }
-
-        if wantsSSE {
-            let writer = SSEResponseWriter()
-            let writerBound = NIOLoopBound(writer, eventLoop: loop)
-            hop { writerBound.value.writeHeaders(ctx.value, extraHeaders: cors) }
-            let disconnected = installStreamingDisconnectHook(context: context)
-            let keepaliveTask = Self.startSSEKeepalive(
-                writer: writerBound,
-                channel: context.channel,
-                loop: loop,
-                ctx: ctx,
-                disconnected: disconnected
-            )
-            runRequestTask(priority: .userInitiated) {
-                defer { keepaliveTask.cancel() }
-                defer { admissionToken.release() }
-                var accumulated = ""
-                var finishReason = "stop"
-                var actualPromptTokens: Int?
-                var actualCompletionTokens: Int?
-                do {
-                    let stream = try await MLXService.shared.streamRawCompletion(
-                        prompt: prompt,
-                        parameters: params,
-                        requestedModel: model,
-                        stopSequences: stop
-                    )
-                    if disconnected.value { throw CancellationError() }
-                    for try await delta in stream {
-                        if disconnected.value { throw CancellationError() }
-                        if let count = StreamingInputTokenHint.decode(delta) {
-                            actualPromptTokens = count
-                            continue
-                        }
-                        if let stats = StreamingStatsHint.decode(delta) {
-                            actualPromptTokens = stats.inputTokenCount ?? actualPromptTokens
-                            actualCompletionTokens = stats.tokenCount
-                            finishReason = stats.stopReason ?? finishReason
-                            continue
-                        }
-                        if delta.isEmpty || StreamingToolHint.isSentinel(delta) { continue }
-                        accumulated += delta
-                        let chunk = CompletionResponseDTO(
-                            id: responseId,
-                            object: "text_completion",
-                            created: created,
-                            model: model,
-                            choices: [CompletionChoiceDTO(text: delta, index: 0, finish_reason: nil)],
-                            usage: nil
-                        )
-                        if let json = Self.encodeCompletionJSON(chunk) {
-                            hop { writerBound.value.writeRawJSONData(json, context: ctx.value) }
-                        }
-                    }
-                } catch {
-                    hop {
-                        writerBound.value.writeErrorFromThrown(error, context: ctx.value)
-                        writerBound.value.writeEnd(ctx.value)
-                    }
-                    logSelf.logRequest(
-                        method: "POST", path: "/completions", userAgent: logUserAgent,
-                        requestBody: logRequestBody, responseStatus: 200, startTime: startTime,
-                        model: model, finishReason: .error, errorMessage: error.localizedDescription
-                    )
-                    return
-                }
-                let resolvedPromptTokens = actualPromptTokens ?? promptTokens
-                let resolvedCompletionTokens = actualCompletionTokens ?? TokenEstimator.estimate(accumulated)
-                let final = CompletionResponseDTO(
-                    id: responseId,
-                    object: "text_completion",
-                    created: created,
-                    model: model,
-                    choices: [CompletionChoiceDTO(text: "", index: 0, finish_reason: finishReason)],
-                    usage: req.streamOptions?.include_usage == true
-                        ? CompletionUsageDTO(
-                            prompt_tokens: resolvedPromptTokens,
-                            completion_tokens: resolvedCompletionTokens,
-                            total_tokens: resolvedPromptTokens + resolvedCompletionTokens
-                        ) : nil
-                )
-                hop {
-                    if let json = Self.encodeCompletionJSON(final) {
-                        writerBound.value.writeRawJSONData(json, context: ctx.value)
-                    }
-                    writerBound.value.writeEnd(ctx.value)
-                }
-                logSelf.logRequest(
-                    method: "POST",
-                    path: "/completions",
-                    userAgent: logUserAgent,
-                    requestBody: logRequestBody,
-                    responseStatus: 200,
-                    startTime: startTime,
-                    model: model,
-                    tokensInput: resolvedPromptTokens,
-                    tokensOutput: resolvedCompletionTokens,
-                    inputTokenSource: actualPromptTokens == nil ? .estimated : .reported,
-                    outputTokenSource: actualCompletionTokens == nil ? .estimated : .reported,
-                    temperature: req.temperature,
-                    maxTokens: req.resolvedMaxTokens
-                )
-            }
-            return
-        }
-
-        // Non-streaming
-        runRequestTask(priority: .userInitiated) {
-            defer { admissionToken.release() }
-            do {
-                let stream = try await MLXService.shared.streamRawCompletion(
-                    prompt: prompt,
-                    parameters: params,
-                    requestedModel: model,
-                    stopSequences: stop
-                )
-                var text = ""
-                var actualPromptTokens: Int?
-                var actualCompletionTokens: Int?
-                var finishReason = "stop"
-                for try await delta in stream {
-                    if let count = StreamingInputTokenHint.decode(delta) {
-                        actualPromptTokens = count
-                        continue
-                    }
-                    if let stats = StreamingStatsHint.decode(delta) {
-                        actualPromptTokens = stats.inputTokenCount ?? actualPromptTokens
-                        actualCompletionTokens = stats.tokenCount
-                        finishReason = stats.stopReason ?? finishReason
-                        continue
-                    }
-                    if !StreamingToolHint.isSentinel(delta) { text += delta }
-                }
-                let resolvedPromptTokens = actualPromptTokens ?? promptTokens
-                let completionTokens = actualCompletionTokens ?? TokenEstimator.estimate(text)
-                let response = CompletionResponseDTO(
-                    id: responseId,
-                    object: "text_completion",
-                    created: created,
-                    model: model,
-                    choices: [CompletionChoiceDTO(text: text, index: 0, finish_reason: finishReason)],
-                    usage: CompletionUsageDTO(
-                        prompt_tokens: resolvedPromptTokens,
-                        completion_tokens: completionTokens,
-                        total_tokens: resolvedPromptTokens + completionTokens
-                    )
-                )
-                let body = Self.encodeCompletionJSON(response) ?? "{}"
-                var headers: [(String, String)] = [("Content-Type", "application/json")]
-                headers.append(contentsOf: cors)
-                let headersCopy = headers
-                hop {
-                    Self.writeFullResponse(
-                        ctx: ctx,
-                        version: version,
-                        status: .ok,
-                        headers: headersCopy,
-                        body: body
-                    )
-                }
-                logSelf.logRequest(
-                    method: "POST",
-                    path: "/completions",
-                    userAgent: logUserAgent,
-                    requestBody: logRequestBody,
-                    responseBody: body,
-                    responseStatus: 200,
-                    startTime: startTime,
-                    model: model,
-                    tokensInput: resolvedPromptTokens,
-                    tokensOutput: completionTokens,
-                    inputTokenSource: actualPromptTokens == nil ? .estimated : .reported,
-                    outputTokenSource: actualCompletionTokens == nil ? .estimated : .reported,
-                    temperature: req.temperature,
-                    maxTokens: req.resolvedMaxTokens,
-                    finishReason: RequestLog.FinishReason(rawValue: finishReason) ?? .stop
-                )
-            } catch {
-                let message = error.localizedDescription
-                let status = Self.localRuntimeHTTPStatus(for: error)
-                let body = Self.errorBody(.openai(type: Self.openAIErrorType(for: error)), message: message)
-                hop {
-                    Self.writeFullResponse(
-                        ctx: ctx,
-                        version: version,
-                        status: status,
-                        headers: [("Content-Type", "application/json; charset=utf-8")],
-                        body: body
-                    )
-                }
-                logSelf.logRequest(
-                    method: "POST",
-                    path: "/completions",
-                    userAgent: logUserAgent,
-                    requestBody: logRequestBody,
-                    responseStatus: Int(status.code),
-                    startTime: startTime,
-                    model: model,
-                    errorMessage: message
-                )
-            }
-        }
-    }
-
-    /// Write a complete HTTP response (head + body + end, then close) on the
-    /// event loop. Must be called from within a `hop { }` so `ctx.value` is
-    /// touched on its loop. Mirrors the inline write the chat path uses.
-    private static func writeFullResponse(
-        ctx: NIOLoopBound<ChannelHandlerContext>,
-        version: HTTPVersion,
-        status: HTTPResponseStatus,
-        headers: [(String, String)],
-        body: String
-    ) {
-        var responseHead = HTTPResponseHead(version: version, status: status)
-        var buffer = ctx.value.channel.allocator.buffer(capacity: body.utf8.count)
-        buffer.writeString(body)
-        var nioHeaders = HTTPHeaders()
-        for (name, value) in headers { nioHeaders.add(name: name, value: value) }
-        nioHeaders.add(name: "Content-Length", value: String(buffer.readableBytes))
-        nioHeaders.add(name: "Connection", value: "close")
-        responseHead.headers = nioHeaders
-        let c = ctx.value
-        c.write(NIOAny(HTTPServerResponsePart.head(responseHead)), promise: nil)
-        c.write(NIOAny(HTTPServerResponsePart.body(.byteBuffer(buffer))), promise: nil)
-        c.writeAndFlush(NIOAny(HTTPServerResponsePart.end(nil as HTTPHeaders?))).whenComplete { _ in
-            ctx.value.close(promise: nil)
-        }
-    }
-
-    /// Concurrency ceiling for simultaneous HTTP inference requests, keyed to
-    /// the batch engine's effective `maxConcurrentSequences`. Sized with
-    /// headroom so normal concurrent use is never throttled, but a pathological
-    /// fan-out (hundreds of streams) is refused with `503` before it
-    /// oversubscribes MLX / unified memory.
-    static func httpInferenceAdmissionLimit() -> Int {
-        let snapshot = ServerRuntimeSettingsStore.snapshot()
-        let batch = InferenceFeatureFlags.mlxBatchEngineMaxBatchSize(
-            in: .standard,
-            runtime: snapshot
-        )
-        return max(batch, 1) * 8 + 4
-    }
-
-    /// Acquire one inference-admission slot for an MLX-bearing route, or reject
+    /// Acquire one inference-admission slot for a route that runs a model, or reject
     /// the request with a protocol-correct 503 + `Retry-After` and return `nil`.
     ///
-    /// All MLX-bearing routes (`/chat/completions`, `/completions`, `/messages`,
+    /// All of them (`/chat/completions`, `/messages`,
     /// `/responses`, Ollama `/chat` + `/generate`, agent-run) share this single
     /// ceiling so a burst across mixed protocols can't collectively fan out
-    /// unbounded into the batch engine and oversubscribe unified memory.
+    /// unbounded.
     ///
     /// The returned `Token` releases exactly once and self-releases on `deinit`;
     /// capture it in the generation task (`defer { token.release() }`) so the
@@ -9523,7 +7600,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         startTime: Date,
         model: String?
     ) -> HTTPInferenceAdmission.Token? {
-        let limit = Self.httpInferenceAdmissionLimit()
+        let limit = Self.httpInferenceAdmissionLimit
         if let token = HTTPInferenceAdmission.shared.tryAcquireToken(limit: limit) {
             token.reserveForeground(model: model)
             return token
@@ -9697,13 +7774,12 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         httpTrace.set("http_input_audio_count", req.messages.reduce(0) { $0 + $1.audioInputs.count })
         httpTrace.set("http_input_video_count", req.messages.reduce(0) { $0 + $1.videoUrls.count })
 
-        // HTTP inference admission control. A real concurrency ceiling keyed to
-        // the batch engine's capacity so a burst of concurrent streams can't
-        // fan out unbounded into MLX and oversubscribe unified memory. When
+        // HTTP inference admission control. A real concurrency ceiling, so a
+        // burst of concurrent streams can't fan out unbounded. When
         // saturated we return 503 + Retry-After instead of admitting the work.
         // Acquired here (synchronously, on the channel) and released in the
         // generation task's `defer` on every exit path below.
-        let admissionLimit = Self.httpInferenceAdmissionLimit()
+        let admissionLimit = Self.httpInferenceAdmissionLimit
         guard HTTPInferenceAdmission.shared.tryAcquire(limit: admissionLimit) else {
             let body = Self.errorBody(
                 .openai(type: "server_overloaded"),
@@ -9778,25 +7854,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 // (incl. remote Mode-1 chat completions over the Secure Channel).
                 ServerController.signalGenerationStart()
                 defer { ServerController.signalGenerationEnd() }
-                let wasResidentBeforeStream = await ModelRuntime.shared.isResident(name: model)
-                var emittedSemanticDelta = false
-                func markSemanticDeltaIfConnected() {
-                    if self._isChannelActive.value && !disconnected.value && !channelClosed.value {
-                        emittedSemanticDelta = true
-                    }
-                }
-                defer {
-                    if !wasResidentBeforeStream && !emittedSemanticDelta
-                        && (disconnected.value || channelClosed.value)
-                    {
-                        Task {
-                            await ModelRuntime.shared.unload(name: model)
-                        }
-                    }
-                }
-                var contentCoalescer = Self.StreamDeltaCoalescer(
-                    interval: ServerRuntimeSettingsStore.snapshot().generation.streamInterval
-                )
                 var accumulatedContent = ""
                 var accumulatedReasoning = ""
                 do {
@@ -9804,11 +7861,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     let enrichedReq = req
                     httpTrace.mark("http_context_passthrough_done")
                     httpTrace.set("http_enriched_message_count", enrichedReq.messages.count)
-                    let prefixHash = ModelRuntime.computePrefixHash(
-                        systemContent: enrichedReq.messages.first(where: { $0.role == "system" })?.content ?? "",
-                        tools: enrichedReq.tools ?? [])
                     hop { writerBound.value.writeRole("assistant", model: model, responseId: responseId,
-                        created: created, prefixHash: prefixHash, context: ctx.value) }
+                        created: created, prefixHash: nil, context: ctx.value) }
                     httpTrace.mark("http_sse_role_written")
                     httpTrace.mark("http_stream_responses_start")
                     try Task.checkCancellation()
@@ -9822,27 +7876,17 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                         switch event {
                         case .reasoningDelta(let reasoning):
                             httpTrace.markFirstSemanticDelta("reasoning")
-                            markSemanticDeltaIfConnected()
                             accumulatedReasoning += reasoning
-                            if let pending = contentCoalescer.flush() {
-                                hop { writerBound.value.writeContent(pending, model: model, responseId: responseId, created: created, context: ctx.value) }
-                            }
                             hop { writerBound.value.writeReasoning(reasoning, model: model, responseId: responseId, created: created, context: ctx.value) }
                         case .outputTextDelta(let text):
                             httpTrace.markFirstSemanticDelta("content")
-                            markSemanticDeltaIfConnected()
                             accumulatedContent += text
-                            if let chunk = contentCoalescer.append(text) {
-                                hop { writerBound.value.writeContent(chunk, model: model, responseId: responseId, created: created, context: ctx.value) }
-                            }
+                            hop { writerBound.value.writeContent(text, model: model, responseId: responseId, created: created, context: ctx.value) }
                         case .responseCompleted: break generation
                         default: break
                         }
                     }
                     if disconnected.value { throw CancellationError() }
-                    if let pending = contentCoalescer.flush() {
-                        hop { writerBound.value.writeContent(pending, model: model, responseId: responseId, created: created, context: ctx.value) }
-                    }
                     let response = try accumulator.result()
                     let completion = response.completion
                     switch completion.status {
@@ -9870,7 +7914,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     let includeMetrics = includeUsage || req.thinking_token_budget != nil
                     if let count = response.inputTokenCount { httpTrace.set("http_prompt_tokens", count) }
                     if let count = completion.tokenCount { httpTrace.set("http_completion_tokens", count) }
-                    if !calls.isEmpty { markSemanticDeltaIfConnected(); httpTrace.markFirstSemanticDelta("tool_calls") }
+                    if !calls.isEmpty { httpTrace.markFirstSemanticDelta("tool_calls") }
                     hop {
                         for (index, call) in calls.enumerated() {
                             self.writeOpenAIToolCallSSE(ServiceToolInvocation(toolName: call.name, jsonArguments: call.arguments,
@@ -9959,15 +8003,13 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     let response = try await chatEngine.completeResponse(request: ResponsesInferenceRequest(chatCompletion: enrichedReq))
                     try Task.checkCancellation()
                     httpTrace.mark("http_complete_responses_done")
-                    let sysContent = enrichedReq.messages.first(where: { $0.role == "system" })?.content ?? ""
-                    let prefixHash = ModelRuntime.computePrefixHash(systemContent: sysContent, tools: enrichedReq.tools ?? [])
                     if case .completed = response.completion.status {
                         let assistant = try response.completedAssistantInput()
                         if let error = Self.emptyToolTaskCompletionError(requestMessages: enrichedReq.messages, responseMessage: assistant) {
                             throw error
                         }
                     }
-                    let body = try response.chatCompletionsHTTPBody(model: model, prefixHash: prefixHash,
+                    let body = try response.chatCompletionsHTTPBody(model: model,
                         requestedReasoningBudget: enrichedReq.thinking_token_budget)
                     var headers: [(String, String)] = [("Content-Type", "application/json")]
                     headers.append(contentsOf: cors)
@@ -10307,25 +8349,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         let disconnected = installStreamingDisconnectHook(context: context)
         runRequestTask(priority: .userInitiated) {
             defer { admissionToken.release() }
-            let wasResidentBeforeStream = await ModelRuntime.shared.isResident(name: req.model)
-            var emittedSemanticDelta = false
-            func markSemanticDeltaIfChannelActive() {
-                if self._isChannelActive.value {
-                    emittedSemanticDelta = true
-                }
-            }
-            defer {
-                if !wasResidentBeforeStream && !emittedSemanticDelta
-                    && (!self._isChannelActive.value || Task.isCancelled)
-                {
-                    Task {
-                        await ModelRuntime.shared.unload(name: req.model)
-                    }
-                }
-            }
-            var contentCoalescer = Self.StreamDeltaCoalescer(
-                interval: ServerRuntimeSettingsStore.snapshot().generation.streamInterval
-            )
             do {
                 let chatEngine = self.chatEngine
                 try Task.checkCancellation()
@@ -10337,19 +8360,12 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     try accumulator.consume(event)
                     switch event {
                     case .reasoningDelta(let text):
-                        markSemanticDeltaIfChannelActive()
                         hop { writerBound.value.writeThinking(text, model: req.model, context: ctx.value) }
                     case .outputTextDelta(let text):
-                        if let chunk = contentCoalescer.append(text) {
-                            markSemanticDeltaIfChannelActive()
-                            hop { writerBound.value.writeContent(chunk, model: req.model, responseId: "", created: Int(Date().timeIntervalSince1970), context: ctx.value) }
-                        }
+                        hop { writerBound.value.writeContent(text, model: req.model, responseId: "", created: Int(Date().timeIntervalSince1970), context: ctx.value) }
                     case .responseCompleted: break generation
                     default: break
                     }
-                }
-                if let pending = contentCoalescer.flush() {
-                    hop { writerBound.value.writeContent(pending, model: req.model, responseId: "", created: Int(Date().timeIntervalSince1970), context: ctx.value) }
                 }
                 let response = try accumulator.result()
                 let finish = Self.openResponsesFinishReason(response.completion)
@@ -10608,7 +8624,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 try Task.checkCancellation()
                 let stream = try await self.chatEngine.streamResponses(request: ResponsesInferenceRequest(chatCompletion: chatRequest))
                 var accumulator = ResponsesGenerationAccumulator()
-                var contentCoalescer = Self.StreamDeltaCoalescer(interval: ServerRuntimeSettingsStore.snapshot().generation.streamInterval)
                 generation: for try await event in stream {
                     try Task.checkCancellation()
                     if disconnected.value { throw CancellationError() }
@@ -10617,15 +8632,10 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     case .reasoningDelta(let text):
                         hop { writerBound.value.writeThinking(text, model: chatRequest.model, context: ctx.value) }
                     case .outputTextDelta(let text):
-                        if let chunk = contentCoalescer.append(text) {
-                            hop { writerBound.value.writeContent(chunk, model: chatRequest.model, created: Int(Date().timeIntervalSince1970), context: ctx.value) }
-                        }
+                        hop { writerBound.value.writeContent(text, model: chatRequest.model, created: Int(Date().timeIntervalSince1970), context: ctx.value) }
                     case .responseCompleted: break generation
                     default: break
                     }
-                }
-                if let pending = contentCoalescer.flush() {
-                    hop { writerBound.value.writeContent(pending, model: chatRequest.model, created: Int(Date().timeIntervalSince1970), context: ctx.value) }
                 }
                 let response = try accumulator.result()
                 let finish = Self.openResponsesFinishReason(response.completion)
@@ -10855,7 +8865,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             disconnected.value = true
             // `runRequestTask` is registered on this same close future and
             // cancels the route task. AsyncStream termination propagates that
-            // cancellation to the exact ModelRuntime generation wrapper.
+            // cancellation to the exact provider request.
         }
         return disconnected
     }
@@ -10937,127 +8947,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
 
     // MARK: - Health Endpoint
 
-    /// Await `operation`, but give up after `nanoseconds` and return `nil`.
-    ///
-    /// `/health` must answer even when the inference stack is wedged: the
-    /// batch-diagnostics fetch chains awaits through the Registry actor and
-    /// every per-engine actor, so a hung engine would otherwise hang the
-    /// health endpoint (and suppress `LaunchGuard.noteHealthyHealthCheck()`)
-    /// exactly when the process is sick. A structured task group cannot
-    /// express this race — the group scope still waits for the wedged child
-    /// after `cancelAll()` — so the fetch runs as an unstructured task that
-    /// simply loses the race and is abandoned on timeout.
-    static func awaitWithDeadline<T: Sendable>(
-        nanoseconds: UInt64,
-        operation: @escaping @Sendable () async -> T
-    ) async -> T? {
-        let (stream, continuation) = AsyncStream<T?>.makeStream()
-        let work = Task { continuation.yield(await operation()) }
-        let deadline = Task {
-            try? await Task.sleep(nanoseconds: nanoseconds)
-            continuation.yield(nil)
-        }
-        var first: T?
-        for await value in stream {
-            first = value
-            break
-        }
-        continuation.finish()
-        deadline.cancel()
-        // Best-effort: a fetch wedged inside an actor await won't observe
-        // cancellation, but a merely-slow one stops doing work sooner.
-        if first == nil { work.cancel() }
-        return first
-    }
-
-    static func cacheTopologyJSONObject(
-        _ topology: ModelCacheTopologySnapshot
-    ) -> [String: Any] {
-        [
-            "layer_count": topology.layerCount,
-            "kv_layer_count": topology.kvLayerCount,
-            "chunked_kv_layer_count": topology.chunkedKVLayerCount,
-            "quantized_kv_layer_count": topology.quantizedKVLayerCount,
-            "turbo_quant_kv_layer_count": topology.turboQuantKVLayerCount,
-            "compilable_kv_layer_count": topology.compilableKVLayerCount,
-            "compilable_turbo_quant_kv_layer_count": topology.compilableTurboQuantKVLayerCount,
-            "rotating_kv_layer_count": topology.rotatingKVLayerCount,
-            "compilable_rotating_kv_layer_count": topology.compilableRotatingKVLayerCount,
-            "rotating_wrapper_layer_count": topology.rotatingWrapperLayerCount,
-            "hybrid_pool_layer_count": topology.hybridPoolLayerCount,
-            "mamba_layer_count": topology.mambaLayerCount,
-            "compilable_mamba_layer_count": topology.compilableMambaLayerCount,
-            "arrays_layer_count": topology.arraysLayerCount,
-            "zaya_cca_layer_count": topology.zayaCCALayerCount,
-            "cache_list_layer_count": topology.cacheListLayerCount,
-            "requires_ssm_companion_state": topology.requiresSSMCompanionState,
-            "requires_disk_backed_restore": topology.requiresDiskBackedCoordinatorRestore,
-            "tags": topology.topologyTags,
-        ] as [String: Any]
-    }
-
-    /// The container snapshot describes the model's baseline cache shape.
-    /// Request-local TurboQuant conversion happens inside BatchEngine, so the
-    /// admin surface must prefer the transition's post-conversion snapshot or
-    /// it reports FP16 KV layers while the live cache is actually quantized.
-    static func effectiveCacheTopology(
-        baseline: ModelCacheTopologySnapshot?,
-        turboQuantTransition: TurboQuantCacheTransitionSnapshot?
-    ) -> ModelCacheTopologySnapshot? {
-        turboQuantTransition?.after ?? baseline
-    }
-
-    static func turboQuantCacheTransitionJSONObject(
-        _ transition: TurboQuantCacheTransitionSnapshot
-    ) -> [String: Any] {
-        [
-            "converted_turbo_quant_kv_layer_count":
-                transition.convertedTurboQuantKVLayerCount,
-            "before": cacheTopologyJSONObject(transition.before),
-            "after": cacheTopologyJSONObject(transition.after),
-        ] as [String: Any]
-    }
-
-    /// Shape the `/health` `batch_diagnostics` block from a snapshot.
-    /// Pure — extracted from the NIO-embedded endpoint body so the
-    /// nil-snapshot and empty-depth-summary shapes are unit-testable.
-    static func healthBatchDiagnosticsObject(_ snapshot: BatchDiagnosticsSnapshot?) -> Any {
-        guard let d = snapshot else { return NSNull() }
-        // A nil or empty depth summary both mean "no native-MTP models
-        // resolved"; emit JSON null rather than an empty string so consumers
-        // can key off null uniformly.
-        let depths: Any
-        if let summary = d.nativeMTPDepthSummary, !summary.isEmpty {
-            depths = summary
-        } else {
-            depths = NSNull()
-        }
-        return [
-            "pending": d.pendingCount,
-            "active": d.activeCount,
-            "active_high_watermark": d.activeHighWatermark,
-            "configured_engine_capacity": d.configuredEngineCapacity,
-            "nominal_available_capacity": d.nominalAvailableCapacity,
-            "engine_capacity_summary": d.engineCapacitySummary as Any? ?? NSNull(),
-            "accepting_requests": d.isAcceptingRequests,
-            "native_mtp_models": d.nativeMTPModelCount,
-            "native_mtp_depths": depths,
-            "prefix_hits": d.prefixHits,
-            "prefix_misses": d.prefixMisses,
-            "disk_l2_hits": d.diskL2Hits,
-            "disk_l2_misses": d.diskL2Misses,
-            "disk_l2_stores": d.diskL2Stores,
-            "ssm_companion_hits": d.ssmCompanionHits,
-            "ssm_companion_misses": d.ssmCompanionMisses,
-            "ssm_companion_rederives": d.ssmCompanionReDerives,
-            "turboquant_compressions": d.turboQuantCompressions,
-        ] as [String: Any]
-    }
-
-    /// `/health` returns liveness plus per-model in-flight counts and the
-    /// list of currently-loaded models. External observers can use this to
-    /// detect contention without scraping logs (one model starving the
-    /// others, eviction churn under sustained load, etc.).
+    /// `/health` returns liveness plus what hang and overload triage needs
+    /// without scraping logs.
     private func handleHealthEndpoint(
         head: HTTPRequestHead,
         context: ChannelHandlerContext,
@@ -11078,118 +8969,22 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         let logPath = path
 
         runRequestTask(priority: .userInitiated) {
-            let inflight = await ModelLease.shared.snapshot()
-            let cached = await ModelRuntime.shared.cachedModelSummaries()
-            let residency = await ModelResidencyManager.shared.snapshots()
-            let residencyByName = Dictionary(uniqueKeysWithValues: residency.map { ($0.modelName, $0) })
-            let now = Date()
-            let loaded = cached.map { $0.name }
-            let current = cached.first(where: { $0.isCurrent })?.name as Any? ?? NSNull()
-
-            var inflightObj: [String: Any] = [:]
-            for (name, count) in inflight { inflightObj[name] = count }
-
-            let residentModels: [[String: Any]] = cached.map { summary in
-                var row: [String: Any] = [
-                    "name": summary.name,
-                    "is_current": summary.isCurrent,
-                    "inflight": inflight[summary.name] ?? 0,
-                ]
-                if let draftStrategy = summary.draftStrategyDescription {
-                    row["draft_strategy"] = draftStrategy
-                } else {
-                    row["draft_strategy"] = NSNull()
-                }
-                if let nativeMTPDepth = summary.nativeMTPDepth {
-                    row["native_mtp_depth"] = nativeMTPDepth
-                } else {
-                    row["native_mtp_depth"] = NSNull()
-                }
-                if let unloadAt = residencyByName[summary.name]?.unloadAt {
-                    row["idle_unload_at"] = unloadAt.ISO8601Format()
-                    row["idle_seconds_remaining"] =
-                        max(0, Int(ceil(unloadAt.timeIntervalSince(now))))
-                } else {
-                    row["idle_unload_at"] = NSNull()
-                    row["idle_seconds_remaining"] = NSNull()
-                }
-                return row
-            }
-
             // Diagnostics surface (hang/overload triage without scraping logs):
-            // HTTP admission depth, distillation queue, sandbox state, the last
-            // recovered MLX error, live chat count, vector-index failures, and
-            // the last RAM feasibility verdict.
+            // HTTP admission depth, distillation queue, sandbox state, live
+            // chat count, and vector-index failures.
             let httpInflight = HTTPInferenceAdmission.shared.inflightCount
-            let httpLimit = Self.httpInferenceAdmissionLimit()
+            let httpLimit = Self.httpInferenceAdmissionLimit
             let chatActive = await InferenceLoadCoordinator.shared.activeCount
             let distill = await DistillationCoordinator.shared.snapshot()
             let indexFailures = await MemorySearchService.shared.indexFailures()
             let sandboxStatus = await MainActor.run {
                 String(describing: SandboxManager.State.shared.status)
             }
-            let mlxLastError: Any = MLXErrorRecovery.lastError as Any? ?? NSNull()
-            let ramSnapshot = await ModelRuntime.shared.lastRAMFeasibilitySnapshot()
-            let ramFeasibility: Any
-            if let f = ramSnapshot {
-                ramFeasibility =
-                    [
-                        "model": f.modelName,
-                        "verdict": f.verdict.rawValue,
-                        "incoming_weights_bytes": f.incomingWeightsBytes,
-                        "incoming_load_footprint_bytes": f.incomingLoadFootprintBytes,
-                        "resident_weights_bytes": f.residentWeightsBytes,
-                        "kv_headroom_bytes": f.kvHeadroomBytes,
-                        "projected_bytes": f.projectedBytes,
-                        "physical_memory_bytes": f.physicalMemoryBytes,
-                        "available_memory_bytes": f.availableMemoryBytes,
-                        "required_available_bytes": f.requiredAvailableBytes,
-                        "soft_limit_bytes": f.softLimitBytes,
-                        "hard_limit_bytes": f.hardLimitBytes,
-                        "automatic_memory_limits_disabled":
-                            f.automaticMemoryLimitsDisabled,
-                        // What Metal actually keeps resident. A load past this
-                        // is paged by macOS rather than refused, so support
-                        // needs to see it to explain a "fits but crawls" model.
-                        "gpu_budget_bytes": f.gpuBudgetBytes,
-                        "exceeds_gpu_budget": f.exceedsGPUBudget,
-                    ] as [String: Any]
-            } else {
-                ramFeasibility = NSNull()
-            }
-
-            // Cache-effectiveness and speculation counters, aggregated across
-            // every resolved BatchEngine. The Settings panel already renders
-            // these; exposing them here lets benchmark/regression tooling
-            // attribute a TTFT change to its cause (prefix hit vs miss, MTP
-            // engaged vs fallen back) instead of guessing from timings.
-            //
-            // The fetch is raced against a 1-second deadline: it chains
-            // awaits through the Registry actor and every per-engine actor,
-            // and a wedged engine must not wedge /health (or block
-            // LaunchGuard.noteHealthyHealthCheck) exactly when the process
-            // is sick. On timeout the block is JSON null and
-            // `batch_diagnostics_timeout: true` is added at the top level.
-            let batchDiagFetch: BatchDiagnosticsSnapshot?? = await Self.awaitWithDeadline(
-                nanoseconds: 1_000_000_000
-            ) {
-                await MLXBatchAdapter.snapshotDiagnostics()
-            }
-            let batchDiagTimedOut = (batchDiagFetch == nil)
-            let batchDiagnostics = Self.healthBatchDiagnosticsObject(
-                batchDiagFetch.flatMap { $0 }
-            )
-
             let memoryConfig = MemoryConfigurationStore.load()
-            let localModelScan: Any = ModelManager.localModelsScanDiagnosticJSONObject() as Any? ?? NSNull()
-            var obj: [String: Any] = [
+            let obj: [String: Any] = [
                 "status": "healthy",
                 "timestamp": Date().ISO8601Format(),
                 "hardware": ChipProfile.current.healthJSONObject(),
-                "loaded": loaded,
-                "current_model": current,
-                "inflight": inflightObj,
-                "resident_models": residentModels,
                 "memory_enabled": memoryConfig.enabled,
                 "memory_database_open": MemoryDatabase.shared.isOpen,
                 "http_inflight": httpInflight,
@@ -11197,11 +8992,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 "chat_active": chatActive,
                 "distillation": ["queued": distill.queued, "active": distill.active],
                 "sandbox_status": sandboxStatus,
-                "mlx_last_error": mlxLastError,
                 "index_failures": indexFailures,
-                "local_model_scan": localModelScan,
-                "ram_feasibility": ramFeasibility,
-                "batch_diagnostics": batchDiagnostics,
                 "persistence": PersistenceHealth.shared.snapshot(),
                 // Descriptor-exhaustion early warning (APPLE-MACOS-19T died
                 // fatally at EMFILE with zero prior signal). A steadily
@@ -11209,10 +9000,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 "open_file_descriptors": SharedEventLoopGroups.openFileDescriptorCount() as Any? ?? NSNull(),
                 "open_connections": ConnectionLimitHandler.currentCount,
             ]
-            if batchDiagTimedOut {
-                obj["batch_diagnostics_timeout"] = true
-            }
-
             // A served /health means the process is alive and responsive —
             // clear any crash-loop safe mode and bring skipped subsystems back.
             await MainActor.run { LaunchGuard.noteHealthyHealthCheck() }
@@ -11267,11 +9054,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         runRequestTask(priority: .userInitiated) {
             var models: [OpenAIModel] = []
             if !hideCatalog {
-                // Get local models (filtered by the per-model exposure settings)
+                // The on-device Foundation model, unless its exposure is off.
                 let exposure = ModelExposureStore.shared
-                models = MLXService.getAvailableModels()
-                    .filter { exposure.isExposed(id: $0, kind: .local) }
-                    .map { OpenAIModel(modelName: $0) }
                 if FoundationModelService.isDefaultModelAvailable(),
                     exposure.isExposed(id: "foundation", kind: .local)
                 {
@@ -11335,20 +9119,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         runRequestTask(priority: .userInitiated) {
             let now = Date().ISO8601Format()
 
-            // Get local models (filtered by the per-model exposure settings)
             let exposure = ModelExposureStore.shared
-            var models = MLXService.getAvailableModels()
-                .filter { !hideCatalog && exposure.isExposed(id: $0, kind: .local) }
-                .map { name -> OpenAIModel in
-                    var m = OpenAIModel(from: name)
-                    m.name = name
-                    m.model = name
-                    m.modified_at = now
-                    m.size = 0
-                    m.digest = ""
-                    m.details = ModelDetails.localMLXModelDetails(for: name)
-                    return m
-                }
+            var models: [OpenAIModel] = []
 
             if !hideCatalog,
                 FoundationModelService.isDefaultModelAvailable(),
@@ -11585,47 +9357,18 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 }
             }
 
-            // Try to load model info for MLX models
-            guard let modelInfo = ModelInfo.load(modelId: modelName) else {
-                let errorBody =
-                    #"{"error":{"message":"Model not found: \#(modelName)","type":"invalid_request_error"}}"#
-                hop {
-                    var headers = [("Content-Type", "application/json; charset=utf-8")]
-                    headers.append(contentsOf: cors)
-                    self.sendResponse(
-                        context: ctx.value,
-                        version: head.version,
-                        status: .notFound,
-                        headers: headers,
-                        body: errorBody
-                    )
-                }
-                logSelf.logRequest(
-                    method: "POST",
-                    path: "/show",
-                    userAgent: logUserAgent,
-                    requestBody: logRequestBody,
-                    responseBody: errorBody,
-                    responseStatus: 404,
-                    startTime: logStartTime,
-                    errorMessage: "Model not found: \(modelName)"
-                )
-                return
-            }
-
-            let response = modelInfo.toShowResponse()
-            let jsonData = (try? JSONEncoder.osaurusCanonical().encode(response)) ?? Data("{}".utf8)
-            let json = String(decoding: jsonData, as: UTF8.self)
-
+            // Models of a connected provider are described by that provider.
+            let errorBody =
+                #"{"error":{"message":"Model not found: \#(modelName)","type":"invalid_request_error"}}"#
             hop {
                 var headers = [("Content-Type", "application/json; charset=utf-8")]
                 headers.append(contentsOf: cors)
                 self.sendResponse(
                     context: ctx.value,
                     version: head.version,
-                    status: .ok,
+                    status: .notFound,
                     headers: headers,
-                    body: json
+                    body: errorBody
                 )
             }
             logSelf.logRequest(
@@ -11633,10 +9376,10 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 path: "/show",
                 userAgent: logUserAgent,
                 requestBody: logRequestBody,
-                responseBody: json,
-                responseStatus: 200,
+                responseBody: errorBody,
+                responseStatus: 404,
                 startTime: logStartTime,
-                model: modelName
+                errorMessage: "Model not found: \(modelName)"
             )
         }
     }
@@ -12356,25 +10099,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
 
         runRequestTask(priority: .userInitiated) {
             defer { admissionToken.release() }
-            let wasResidentBeforeStream = await ModelRuntime.shared.isResident(name: model)
-            var emittedSemanticDelta = false
-            func markSemanticDeltaIfChannelActive() {
-                if self._isChannelActive.value {
-                    emittedSemanticDelta = true
-                }
-            }
-            defer {
-                if !wasResidentBeforeStream && !emittedSemanticDelta
-                    && (!self._isChannelActive.value || Task.isCancelled)
-                {
-                    Task {
-                        await ModelRuntime.shared.unload(name: model)
-                    }
-                }
-            }
-            var contentCoalescer = Self.StreamDeltaCoalescer(
-                interval: ServerRuntimeSettingsStore.snapshot().generation.streamInterval
-            )
             do {
                 let chatEngine = self.chatEngine
                 try Task.checkCancellation()
@@ -12385,18 +10109,13 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 func emit(_ event: ResponsesGenerationEvent) async throws {
                     switch event {
                     case .reasoningDelta(let text):
-                        markSemanticDeltaIfChannelActive()
-                        if let chunk = contentCoalescer.flush() { hop { writerBound.value.writeTextDelta(chunk, context: ctx.value) } }
                         hop { writerBound.value.writeThinkingDelta(text, context: ctx.value) }
                     case .anthropicThinkingBlock(let block):
                         try await loop.submit {
                             try writerBound.value.writeCompletedThinkingBlock(block, context: ctx.value)
                         }.get()
                     case .outputTextDelta(let text):
-                        if let chunk = contentCoalescer.append(text) {
-                            markSemanticDeltaIfChannelActive()
-                            hop { writerBound.value.writeTextDelta(chunk, context: ctx.value) }
-                        }
+                        hop { writerBound.value.writeTextDelta(text, context: ctx.value) }
                     default: break
                     }
                 }
@@ -12429,10 +10148,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     let count = usage.prompt_tokens
                     hop { writerBound.value.setInputTokens(count, context: ctx.value) }
                     for buffered in pending { try await emit(buffered) }
-                }
-                if let chunk = contentCoalescer.flush() {
-                    markSemanticDeltaIfChannelActive()
-                    hop { writerBound.value.writeTextDelta(chunk, context: ctx.value) }
                 }
                 let calls = response.completion.dispatchableFunctionCalls.map {
                     ServiceToolInvocation(toolName: $0.name, jsonArguments: $0.arguments, toolCallId: $0.callID,
@@ -13026,13 +10741,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         let disconnected = installStreamingDisconnectHook(context: context)
         runRequestTask(priority: .userInitiated) {
             defer { admissionToken.release() }
-            let wasResidentBeforeStream = await ModelRuntime.shared.isResident(name: model)
-            var emittedSemanticDelta = false
-            defer {
-                if !wasResidentBeforeStream && !emittedSemanticDelta
-                    && (!self._isChannelActive.value || Task.isCancelled)
-                { Task { await ModelRuntime.shared.unload(name: model) } }
-            }
             var nativeProxy = false
             var nativeTerminal = false
             var nativeResponseID: String?
@@ -13041,8 +10749,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             let reasoningItemId = "rs_" + responseId
             let messageItemOpen = AtomicBoolBox()
             var accumulator = ResponsesGenerationAccumulator()
-            var contentCoalescer = Self.StreamDeltaCoalescer(
-                interval: ServerRuntimeSettingsStore.snapshot().generation.streamInterval)
             func beginPortable() {
                 guard !portableStarted else { return }
                 portableStarted = true
@@ -13054,7 +10760,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             func emitText(_ chunk: String) {
                 guard !chunk.isEmpty else { return }
                 beginPortable()
-                emittedSemanticDelta = self._isChannelActive.value
                 hop {
                     writerBound.value.writeReasoningItemDone(context: ctx.value)
                     if !messageItemOpen.value {
@@ -13092,18 +10797,15 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                         }
                         nativeTerminal = nativeTerminal || ["response.completed", "response.incomplete",
                             "response.cancelled", "response.failed", "error"].contains(type)
-                        if type.contains(".delta") { emittedSemanticDelta = self._isChannelActive.value }
                         hop {
                             do { try writerBound.value.writeProviderEvent(raw, context: ctx.value) }
                             catch { ctx.value.close(promise: nil) }
                         }
                     case .outputTextDelta(let text):
-                        if !nativeProxy, let chunk = contentCoalescer.append(text) { emitText(chunk) }
+                        if !nativeProxy { emitText(text) }
                     case .reasoningDelta(let reasoning):
                         guard !nativeProxy else { break }
-                        if let pending = contentCoalescer.flush() { emitText(pending) }
                         beginPortable()
-                        emittedSemanticDelta = self._isChannelActive.value
                         hop { writerBound.value.writeReasoningDelta(reasoning, itemId: reasoningItemId, context: ctx.value) }
                     case .responseCompleted:
                         break generation
@@ -13129,7 +10831,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                         throw NSError(domain: "OsaurusResponsesProtocol", code: 502,
                             userInfo: [NSLocalizedDescriptionKey: "Provider-native Responses Items require an ordered native event lifecycle."])
                     }
-                    if let pending = contentCoalescer.flush() { emitText(pending) }
                     beginPortable()
                     let terminal = response.completion
                     let inputCount = response.inputTokenCount
@@ -13142,7 +10843,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     case .incomplete: status = .incomplete; itemStatus = .incomplete
                     case .cancelled: status = .cancelled; itemStatus = .incomplete
                     }
-                    emittedSemanticDelta = emittedSemanticDelta || !terminal.functionCalls.isEmpty
                     hop {
                         writerBound.value.writeReasoningItemDone(status: itemStatus, context: ctx.value)
                         if messageItemOpen.value {
