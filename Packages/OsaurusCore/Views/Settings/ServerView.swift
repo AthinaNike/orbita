@@ -658,16 +658,15 @@ private struct CodexCLISetupSection: View {
     }()
 }
 
-/// Off-main context-window lookup for the Codex card. `ModelInfo.load` does
-/// the cold disk probe that `ContextSizeResolver.resolve` deliberately skips
-/// (it runs inside layout); here we're already off the main thread, so the
-/// full read is the right call and the result is exact rather than "warming".
+/// Context-window lookup for the Codex card, from the same provider metadata
+/// chat uses.
 private enum ContextSizeResolverBridge {
+    @MainActor
     static func contextLength(modelId: String) -> Int? {
         if modelId.caseInsensitiveCompare("foundation") == .orderedSame {
             return ContextSizeResolver.resolve(modelId: modelId).contextLength
         }
-        return ModelInfo.load(modelId: modelId)?.model.contextLength
+        return ModelPickerItemCache.shared.items.first { $0.id == modelId }?.contextLength
     }
 }
 

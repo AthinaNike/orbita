@@ -2569,7 +2569,6 @@ struct AgentDetailView: View {
                 }
                 AgentGenerationSettingsEditor(
                     modelID: generationModelID,
-                    modelIsLocal: matchedPickerItem?.source == .local,
                     catalogCapabilities: matchedPickerItem?.reasoningCapabilities,
                     savedTemperature: Float(temperature), savedMaxTokens: Int(maxTokens),
                     savedSettings: generationSettings

@@ -64,8 +64,6 @@ struct AgentGenerationDraft: Equatable {
     var pendingStopSequence = ""
     var thinking = "inherit"
     var reasoningEffort = ""
-    var speculation = "inherit"
-    var keepCacheInRAM = "inherit"
     /// Preserved across editor saves. The editor has no control for it;
     /// dropping it would wipe a cap set by `osaurus config apply`.
     var contextLengthCap: Int?
@@ -82,8 +80,6 @@ struct AgentGenerationDraft: Equatable {
         seed = .init(settings?.seed.map { String($0) })
         thinking = settings?.enableThinking.map { $0 ? "on" : "off" } ?? "inherit"
         reasoningEffort = settings?.reasoningEffort ?? ""
-        speculation = settings?.speculativeDecoding.map { $0 ? "on" : "off" } ?? "inherit"
-        keepCacheInRAM = settings?.keepCacheInRAM.map { $0 ? "on" : "off" } ?? "inherit"
         contextLengthCap = settings?.contextLengthCap
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -109,8 +105,6 @@ struct AgentGenerationDraft: Equatable {
             thinking = latest.thinking
             reasoningEffort = latest.reasoningEffort
         }
-        if speculation == previous.speculation { speculation = latest.speculation }
-        if keepCacheInRAM == previous.keepCacheInRAM { keepCacheInRAM = latest.keepCacheInRAM }
         if contextLengthCap == previous.contextLengthCap {
             contextLengthCap = latest.contextLengthCap
         }
@@ -119,7 +113,6 @@ struct AgentGenerationDraft: Equatable {
     var overrideCount: Int {
         AgentGenerationField.allCases.filter { self[keyPath: $0.path].isCustom }.count
             + (thinking == "inherit" ? 0 : 1) + (reasoningEffort.isEmpty ? 0 : 1)
-            + (speculation == "inherit" ? 0 : 1) + (keepCacheInRAM == "inherit" ? 0 : 1)
     }
 
     func stopSequencesIncludingPending() throws -> [String] {
@@ -176,8 +169,6 @@ struct AgentGenerationDraft: Equatable {
             enableThinking: thinking == "inherit" ? nil : thinking == "on",
             reasoningEffort: reasoningEffort.isEmpty ? nil : reasoningEffort,
             templateKwargs: kwargs,
-            speculativeDecoding: speculation == "inherit" ? nil : speculation == "on",
-            keepCacheInRAM: keepCacheInRAM == "inherit" ? nil : keepCacheInRAM == "on",
             contextLengthCap: contextLengthCap
         )
         try settings.validate()

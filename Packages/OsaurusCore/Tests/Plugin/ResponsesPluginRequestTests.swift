@@ -33,12 +33,9 @@ struct ResponsesPluginRequestTests {
         request.min_p = 0.03
         request.enable_thinking = true
         request.reasoning_effort = "high"
-        request.samplingParametersAreImplicit = true
         request.turnId = UUID()
         request.idempotencyKey = "plugin-request-id"
-        request.admissionPositionLimit = 777
         request.admissionOutputTokensAreImplicit = true
-        request.backgroundModelLoad = true
         request.preserveExistingResidencyOwner = true
         return request
     }

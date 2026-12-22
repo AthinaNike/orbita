@@ -131,9 +131,7 @@ struct EffectiveSamplerReadoutTests {
     @Test func readout_sourceExcludesWarmupPrefills() {
         let warmup = GenerationParameters(
             temperature: 0,
-            maxTokens: 1,
-            warmupPrefill: true
-        )
+            maxTokens: 1)
         let visible = GenerationParameters(
             temperature: nil,
             maxTokens: 256,

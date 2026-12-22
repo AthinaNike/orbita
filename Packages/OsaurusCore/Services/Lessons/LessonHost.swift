@@ -64,8 +64,7 @@ final class LiveLessonHost: LessonHost {
                     snapshot.model?.kinds.formUnion(Self.effortKinds(model: model, in: session))
                 }
                 snapshot.counts[.localModels] = session.pickerItems.filter {
-                    guard case .local = $0.source else { return false }
-                    return $0.isMLXFormat && $0.isLikelyChatCapable
+                    LessonModelReading.isLocal($0) && $0.isLikelyChatCapable
                 }.count
             }
         }
@@ -91,20 +90,11 @@ final class LiveLessonHost: LessonHost {
     static func effortKinds(model: String, in session: ChatSession) -> Set<LessonModelKind> {
         guard AgentManager.shared.effectiveHarness(for: session.agentId ?? Agent.defaultId) == nil else { return [] }
         let item = session.pickerItems.first { $0.id == model }
-        let isLocal: Bool
-        switch item?.source {
-        case .local?, .imageGeneration?: isLocal = true
-        default: isLocal = false
-        }
-        let resolved = !isLocal
-            || (LocalReasoningCapability.capabilityForPresentation(forModelId: model) != nil
-                && DeclaredReasoningEffort.isResolved(forModelId: model))
         let options = session.captureGenerationControls().reasoningOptions(for: model)
         return LessonModelReading.effortKinds(
             levels: effortLevels(model: model, item: item),
             hasThinking: ModelProfileRegistry.profile(for: model)?.thinkingOption != nil,
-            effort: ModelProfileRegistry.effectiveReasoningEffort(for: model, values: options),
-            resolved: resolved
+            effort: ModelProfileRegistry.effectiveReasoningEffort(for: model, values: options)
         )
     }
 
@@ -263,8 +253,7 @@ final class LiveLessonHost: LessonHost {
                 ).contains(.effortLevels)
             }
             let local = items.filter {
-                guard case .local = $0.source else { return false }
-                return $0.isMLXFormat && $0.isLikelyChatCapable && hasLevels($0)
+                LessonModelReading.isLocal($0) && $0.isLikelyChatCapable && hasLevels($0)
             }
             return LessonModelReading.largestLocal(in: local)
         }

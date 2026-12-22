@@ -80,8 +80,7 @@ final class ChannelMessageEventSource: EventSourceAdapter {
         }
         return manager.submit(
             EventOccurrence(
-                eventId: event.id, firedAt: now, payload: payload, trigger: .manual, agentPrompt: prompt,
-                loadIntent: .interactive))
+                eventId: event.id, firedAt: now, payload: payload, trigger: .manual, agentPrompt: prompt))
     }
 }
 

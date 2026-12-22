@@ -43,7 +43,7 @@ struct AdvancedFieldDispatchParityTests {
         let engine = ChatEngine(services: [RecordingService(capture: capture)], installedModelsProvider: { [] },
             remoteServicesProvider: { [] }, source: .httpAPI)
         var controls = ChatTurnGenerationControls.capture(activeModelOptions: [:])
-        controls.agentSettings = .init(speculativeDecoding: false)
+        controls.agentSettings = .init()
         var request = ResponsesInferenceRequest(model: "advanced-field-fixture", input: [])
         controls.apply(to: &request)
         #expect(request.context.speculativeDecoding == false)

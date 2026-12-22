@@ -111,16 +111,9 @@ struct ResponsesInferenceRequestTests {
         legacy.enable_thinking = false
         legacy.reasoning_effort = "high"
         legacy.session_id = "session"
-        legacy.inferenceContext.admissionPositionLimit = 8192
-        legacy.inferenceContext.admissionOutputTokensAreImplicit = true
-        legacy.inferenceContext.cacheStableSystemPrefix = "byte-exact prefix"
-        legacy.inferenceContext.backgroundModelLoad = true
-        legacy.inferenceContext.preserveExistingResidencyOwner = true
         let request = ResponsesInferenceRequest(chatCompletion: legacy)
-        legacy.admissionPositionLimit = 1024
         var next = request
         next.model = "next"
-        next.context.backgroundModelLoad = false
         #expect(request.model == "model")
         #expect(request.context.admissionPositionLimit == 8192)
         #expect(request.context.admissionOutputTokensAreImplicit)

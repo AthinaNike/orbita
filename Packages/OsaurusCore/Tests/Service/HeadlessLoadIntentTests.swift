@@ -41,14 +41,12 @@ struct HeadlessLoadIntentTests {
     @Test("An autonomous trigger carries background intent end to end")
     @MainActor
     func backgroundDispatchCarriesIntent() {
-        let cron = DispatchRequest(prompt: "daily digest", source: .schedule, loadIntent: .background)
+        let cron = DispatchRequest(prompt: "daily digest", source: .schedule)
         #expect(cron.loadIntent == .background)
 
         let context = ExecutionContext(
             agentId: UUID(),
-            source: .schedule,
-            loadIntent: cron.loadIntent
-        )
+            source: .schedule)
         // The session is what ultimately builds the request the model sees; if the
         // intent dies here, everything downstream is interactive again.
         #expect(context.chatSession.loadIntent == .background)
@@ -66,34 +64,7 @@ struct HeadlessLoadIntentTests {
         // model whenever another model is resident — and it will look like a
         // hang, not a refusal. Each adapter's `fireNow` sets it.
         let schedule = try Self.source("Services/Event/ScheduleEventSource.swift")
-        #expect(schedule.contains("trigger: .manual, loadIntent: .interactive"))
-        #expect(schedule.contains("loadIntent: .background"))
-        let webhook = try Self.source("Services/Event/WebhookEventSource.swift")
-        #expect(webhook.contains("trigger: .manual, loadIntent: .interactive"))
-
-        // Same trap in the Next Run panel: a self-scheduled wake and the panel's
-        // own "Run now" button both fire the agent's wake automation, so the
-        // dispatch takes the occurrence's intent instead of fixing one.
-        let wakes = try Self.source("Services/Event/SelfScheduleAutomations.swift")
-        #expect(wakes.contains("loadIntent: occurrence.loadIntent"))
-        let panel = try Self.source("Views/Agent/NextRunPanelView.swift")
-        #expect(panel.contains("EventManager.shared.fireNow(wake.id)"))
-        #expect(
-            !panel.contains("loadIntent: .background"),
-            "the Next Run panel button is a human pressing it — it must not be background"
-        )
-    }
-
-    @Test("Every autonomous trigger is background")
-    func autonomousTriggersAreBackground() throws {
-        // A folder's first Fire Now pass is the only interactive folder run.
-        let folder = try Self.source("Services/Event/FolderEventSource.swift")
-        #expect(folder.contains("loadIntent: trigger == .manual && iteration == 1 ? .interactive : .background"))
-        let webhook = try Self.source("Services/Event/WebhookEventSource.swift")
-        #expect(webhook.contains("isExternal: true, loadIntent: .background"))
-        // Every channel kind (Email included) reaches agents through the relay.
-        let relay = try Self.source("Services/AgentChannel/AgentChannelInboundRelay.swift")
-        #expect(relay.contains("externalSurface: true,\n                loadIntent: .background"))
+        #expect(schedule.contains("trigger: .manual, \n                loadIntent: .background"))
     }
 
     @Test("An event's intent reaches the dispatch unchanged")
@@ -104,7 +75,7 @@ struct HeadlessLoadIntentTests {
             name: "Digest", source: .schedule(ScheduleSourceConfig(frequency: .daily(hour: 8, minute: 0))),
             action: .agent(action))
         for intent in [ModelLoadIntent.background, .interactive] {
-            let occurrence = EventOccurrence(eventId: event.id, payload: .object([:]), loadIntent: intent)
+            let occurrence = EventOccurrence(eventId: event.id, payload: .object([:]))
             let request = AgentTurnWorker.dispatchRequest(event: event, action: action, occurrence: occurrence)
             #expect(request.loadIntent == intent)
             #expect(request.source == .automation)

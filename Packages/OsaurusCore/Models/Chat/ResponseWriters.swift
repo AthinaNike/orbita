@@ -557,26 +557,6 @@ final class SSEResponseWriter: ResponseWriter {
             generation_metrics: metrics), context: context)
     }
 
-    /// Emit an Osaurus extension progress chunk for local prefill. The chunk
-    /// deliberately uses empty `choices` so OpenAI-compatible text parsers can
-    /// ignore it while Osaurus UI/API clients render progress.
-    func writePrefillProgress(
-        _ progress: PrefillProgressState,
-        model: String,
-        responseId: String,
-        created: Int,
-        context: ChannelHandlerContext
-    ) {
-        var chunk = ChatCompletionChunk(
-            id: responseId,
-            created: created,
-            model: model,
-            choices: [],
-            system_fingerprint: nil
-        )
-        chunk.osaurus_prefill = progress
-        writeSSEChunk(chunk, context: context)
-    }
 }
 
 final class NDJSONResponseWriter: ResponseWriter {
@@ -1625,17 +1605,6 @@ final class OpenResponsesSSEWriter {
             }
         }
         writeSSEEvent(type, payload: value, context: context)
-    }
-
-    func writePrefillProgress(_ progress: PrefillProgressState, context: ChannelHandlerContext) {
-        struct Progress: Encodable {
-            let type = "response.prefill_progress"
-            let sequence_number: Int
-            let response_id: String
-            let progress: PrefillProgressState
-        }
-        writeSSEEvent("response.prefill_progress", payload: Progress(sequence_number: nextSequenceNumber(),
-            response_id: responseId, progress: progress), context: context)
     }
 
     /// Write error event

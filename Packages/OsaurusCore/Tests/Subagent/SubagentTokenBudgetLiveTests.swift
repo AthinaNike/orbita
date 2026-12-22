@@ -30,9 +30,7 @@ struct SubagentTokenBudgetLiveTests {
                     _ = try await MLXService.shared.generateOneShot(
                         messages: [ChatMessage(role: "user", content: input)],
                         parameters: GenerationParameters(
-                            temperature: nil, maxTokens: contract.responseTokens,
-                            admissionPositionLimit: contract.contextPositions
-                        ),
+                            temperature: nil, maxTokens: contract.responseTokens),
                         requestedModel: model
                     )
                     Issue.record("oversized tokenized request reached generation")
@@ -46,8 +44,7 @@ struct SubagentTokenBudgetLiveTests {
                     messages: [ChatMessage(role: "user", content: "Return exactly \(marker).")],
                     parameters: GenerationParameters(
                         temperature: nil, maxTokens: 2048,
-                        sessionId: "ram-live-contract-\(run)", admissionPositionLimit: 4096
-                    ),
+                        sessionId: "ram-live-contract-\(run)"),
                     requestedModel: model, stopSequences: []
                 )
                 var text = ""

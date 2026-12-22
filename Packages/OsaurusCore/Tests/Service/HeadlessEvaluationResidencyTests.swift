@@ -62,7 +62,6 @@ struct HeadlessEvaluationResidencyTests {
         var request = ResponsesInferenceRequest(
             model: "evaluation-residency-fixture", input: [.init(role: "user", content: "Reply ok.")])
         request.context.isAgentRequest = true
-        request.context.samplingParametersAreImplicit = !explicit
         request.sessionID = "evaluation-parameter-parity"
         if explicit {
             request.generation.temperature = 0.7

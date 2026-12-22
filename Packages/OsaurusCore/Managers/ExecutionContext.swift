@@ -51,7 +51,6 @@ public final class ExecutionContext: ObservableObject {
         automationKind: EventSourceKind? = nil,
         sourcePluginId: String? = nil,
         externalSessionKey: String? = nil,
-        loadIntent: ModelLoadIntent = .interactive,
         delegationBudget: DelegatedRunContract? = nil,
         delegationModel: String? = nil,
         delegationWorkspaceMode: DelegationWorkspaceMode? = nil
@@ -75,7 +74,6 @@ public final class ExecutionContext: ObservableObject {
         session.sessionId = id
         session.source = source
         session.automationKind = automationKind
-        session.loadIntent = loadIntent
         session.sourcePluginId = sourcePluginId
         session.externalSessionKey = externalSessionKey
         session.dispatchTaskId = id
@@ -97,7 +95,6 @@ public final class ExecutionContext: ObservableObject {
         reusing liveSession: ChatSession? = nil,
         folderBookmark: Data? = nil,
         folderPath: String? = nil,
-        loadIntent: ModelLoadIntent = .interactive,
         delegationBudget: DelegatedRunContract? = nil,
         delegationModel: String? = nil,
         delegationWorkspaceMode: DelegationWorkspaceMode? = nil
@@ -114,7 +111,6 @@ public final class ExecutionContext: ObservableObject {
         precondition(liveSession == nil || liveSession?.sessionId == existing.id)
         let session = liveSession ?? ChatSession()
         session.agentId = existing.agentId
-        session.loadIntent = loadIntent
         // A resumed delegation (`run_workflow` `continue`) re-applies the
         // launcher's enforced contract so the follow-up turn is clamped and
         // priced exactly like the first one.

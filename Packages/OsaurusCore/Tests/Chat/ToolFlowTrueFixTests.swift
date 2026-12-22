@@ -217,7 +217,7 @@ struct ToolFlowTrueFixTests {
 
     @Test func samplerReadoutIgnoresAuxiliaryGenerations() {
         let followUps = GenerationParameters(
-            temperature: 0.4, maxTokens: 256, maxTokensExplicit: true, auxiliaryCacheIntent: true)
+            temperature: 0.4, maxTokens: 256, maxTokensExplicit: true)
         let userTurn = GenerationParameters(temperature: nil, maxTokens: 256, maxTokensExplicit: false)
         #expect(!MLXBatchAdapter.shouldRecordAsLastEffectiveGeneration(followUps))
         #expect(MLXBatchAdapter.shouldRecordAsLastEffectiveGeneration(userTurn))

@@ -41,14 +41,13 @@ public struct VisionContext: Sendable, Equatable {
     /// from Settings → Computer Use. Resolved once at run start so it can't
     /// change under a running loop. Ignored for on-device models.
     public let cloudScrubMode: ScrubMode
-    /// The size frames are fitted to before they're attached: `standard`, or
-    /// what a local bundle's preprocessor config allows.
+    /// The size frames are fitted to before they're attached.
     public let frameBudget: FrameBudget
     /// The frame the model's `target.point` and zoom `region` are written in.
     /// `nil` means the model hasn't shown it can point: it addresses elements
     /// by mark and `describe` only.
     public let grounding: GroundingProfile?
-    /// Set when a local bundle states no frame and has no cached calibration;
+    /// Set when a model on this Mac has no cached calibration;
     /// the loop calibrates once under this key before its first step.
     public let pendingCalibration: GroundingCalibrationKey?
 

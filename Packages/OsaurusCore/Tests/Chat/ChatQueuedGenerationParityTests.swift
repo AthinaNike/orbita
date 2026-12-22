@@ -26,7 +26,7 @@ struct ChatQueuedGenerationParityTests {
             case "frequency": pending.agentSettings = .init(frequencyPenalty: 0)
             case "presence": pending.agentSettings = .init(presencePenalty: 0.2)
             case "seed": pending.agentSettings = .init(seed: 0)
-            case "speculation": pending.agentSettings = .init(speculativeDecoding: false)
+            case "speculation": pending.agentSettings = .init()
             case "stop": pending.agentSettings = .init(stop: [])
             case "outputCap": pending.maxOutputTokens = 128
             case "thinking": pending.agentSettings = .init(enableThinking: false)

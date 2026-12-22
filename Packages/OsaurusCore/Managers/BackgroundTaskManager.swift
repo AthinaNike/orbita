@@ -988,7 +988,6 @@ public final class BackgroundTaskManager: ObservableObject {
                 reusing: existing.live,
                 folderBookmark: folder?.bookmark,
                 folderPath: folder?.path,
-                loadIntent: request.loadIntent,
                 delegationBudget: request.delegationContract,
                 delegationModel: request.delegationModel,
                 delegationWorkspaceMode: request.delegationWorkspaceMode
@@ -1793,7 +1792,6 @@ public final class BackgroundTaskManager: ObservableObject {
             automationKind: request.automationKind,
             sourcePluginId: request.sourcePluginId,
             externalSessionKey: request.externalSessionKey,
-            loadIntent: request.loadIntent,
             delegationBudget: request.delegationContract,
             delegationModel: request.delegationModel,
             delegationWorkspaceMode: request.delegationWorkspaceMode

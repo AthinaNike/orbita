@@ -183,14 +183,13 @@ enum SelfScheduleAutomations {
         let entry = slotEntry(event, agentId: agentId, scheduledAt: date)
         return makeDispatchRequest(
             for: entry, previousRun: previousRun(for: agentId, excluding: taskId, store: store), taskId: taskId,
-            loadIntent: occurrence.loadIntent, queueId: event.delivery.queueId, subscriptionId: event.id)
+            queueId: event.delivery.queueId, subscriptionId: event.id)
     }
 
     static func makeDispatchRequest(
         for entry: NextRunEntry,
         previousRun: PreviousRun?,
         taskId: UUID = UUID(),
-        loadIntent: ModelLoadIntent = .interactive,
         queueId: UUID? = nil,
         subscriptionId: UUID? = nil
     ) -> DispatchRequest {
@@ -201,7 +200,6 @@ enum SelfScheduleAutomations {
             title: sessionTitle(for: entry),
             source: .selfSchedule,
             externalSessionKey: nil,
-            loadIntent: loadIntent,
             unattended: true,
             queueId: queueId,
             taskOrigin: .selfSchedule,

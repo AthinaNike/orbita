@@ -80,7 +80,6 @@ struct CoreModelServiceFallbackTests {
             previous: .empty,
             turn: [.init(speaker: "User", text: "Keep the same model.")],
             model: probe.id,
-            speculativeDecoding: explicitOverride,
             using: service
         )
         #expect(state?.goal == "keep the same model")

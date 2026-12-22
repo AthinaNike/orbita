@@ -585,7 +585,6 @@ final class AgentChannelInboundRelay {
                     )
                 } ?? [],
                 externalSurface: true,
-                loadIntent: .background,
                 author: Self.author(of: request)
             )
             guard let handle = await taskManager.dispatchChat(dispatch) else {

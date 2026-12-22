@@ -226,7 +226,7 @@ struct DeepseekV41RequestControlsTests {
         var cached: [Int] = []
         var sawCompletionAfterCached = false
         for try await event in GenerationEventMapper.map(
-            events: source, promptTokenCount: 6012, suppressProgressUI: true)
+            events: source, promptTokenCount: 6012)
         {
             switch event {
             case .cachedInputTokenCount(let count): cached.append(count)
@@ -247,7 +247,7 @@ struct DeepseekV41RequestControlsTests {
         }
         var coldCached = 0
         for try await event in GenerationEventMapper.map(
-            events: cold, promptTokenCount: 12, suppressProgressUI: true)
+            events: cold, promptTokenCount: 12)
         {
             if case .cachedInputTokenCount = event { coldCached += 1 }
         }

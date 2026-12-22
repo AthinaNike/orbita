@@ -262,10 +262,7 @@ struct Qwen4MoeOsaurusSupportTests {
                 savedTemperature: nil,
                 savedMaxTokens: nil,
                 savedSettings: AgentGenerationSettings(
-                    reasoningEffort: "high",
-                    speculativeDecoding: true,
-                    keepCacheInRAM: true
-                ),
+                    reasoningEffort: "high"),
                 onSave: { _ in }
             )
             .padding(24)

@@ -10,7 +10,6 @@ extension ResponsesGenerationStream {
         var prefillTokensPerSecond: Double?
         var inputTokenCount: Int?
         var cachedInputTokenCount: Int?
-        var mtp: MTPStatsSummary?
     }
 
     /// Boundary for an explicitly selected legacy service/provider. This does
@@ -40,11 +39,8 @@ extension ResponsesGenerationStream {
                         usage.prefillTokensPerSecond = stats.prefillTokensPerSecond
                         usage.inputTokenCount = stats.inputTokenCount ?? usage.inputTokenCount
                         usage.cachedInputTokenCount = stats.cachedInputTokenCount
-                        usage.mtp = stats.mtp
                     } else if let text = StreamingReasoningHint.decode(delta) {
                         continuation.yield(.reasoningDelta(text))
-                    } else if let progress = StreamingPrefillProgressHint.decode(delta) {
-                        continuation.yield(.prefillProgress(progress))
                     } else if let progress = StreamingToolCallProgressHint.decode(delta) {
                         continuation.yield(.toolEnvelopeDelta(progress))
                     } else if let item = StreamingResponsesOutputItemHint.decode(delta) {
@@ -107,7 +103,6 @@ extension ResponsesGenerationStream {
                         unclosedReasoning: usage.unclosedReasoning,
                         stopReason: exhausted ? "length" : usage.stopReason,
                         promptTokensPerSecond: usage.prefillTokensPerSecond,
-                        mtp: usage.mtp,
                         inputTokenCount: usage.inputTokenCount,
                         cachedInputTokenCount: usage.cachedInputTokenCount
                     )

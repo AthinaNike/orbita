@@ -60,7 +60,7 @@ final class WebhookEventSource: EventSourceAdapter {
                 payload: EventPayload.webhook(
                     event: event, firedAt: now, method: "POST", headers: [:], query: [:], body: body,
                     contentType: "application/json"),
-                trigger: .manual, loadIntent: .interactive, summary: ["body_bytes": String(body.count)]))
+                trigger: .manual, summary: ["body_bytes": String(body.count)]))
     }
 
     // MARK: - Receive
@@ -136,7 +136,7 @@ final class WebhookEventSource: EventSourceAdapter {
                 eventId: event.id, firedAt: request.receivedAt, payload: payload, trigger: .source,
                 dedupeKey: deliveryId.map { "webhook:\($0)" },
                 conversationKey: context.header(EventWebhookIngress.conversationHeader),
-                isExternal: true, loadIntent: .background, summary: summary))
+                isExternal: true, summary: summary))
 
         let status: Int
         switch result.status {

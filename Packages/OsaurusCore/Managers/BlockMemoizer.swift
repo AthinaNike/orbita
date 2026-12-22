@@ -53,9 +53,6 @@ final class BlockMemoizer {
         /// content delta, like the stats above.
         let lastOutputAt: Date?
         let completedAt: Date?
-        let prefillProgress: PrefillProgressState?
-        let isLoadingModel: Bool
-        let modelReloadCause: ModelUnloadCause?
         let isReasoningActive: Bool
         let thinkingDuration: TimeInterval?
 
@@ -67,9 +64,6 @@ final class BlockMemoizer {
             modelLoad = turn.modelLoadSeconds
             lastOutputAt = turn.lastOutputAt
             completedAt = turn.completedAt
-            prefillProgress = turn.prefillProgress
-            isLoadingModel = turn.isLoadingModel
-            modelReloadCause = turn.modelReloadCause
             isReasoningActive = turn.isReasoningActive
             thinkingDuration = turn.thinkingDuration
         }

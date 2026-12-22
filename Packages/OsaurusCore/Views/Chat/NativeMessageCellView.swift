@@ -2198,7 +2198,7 @@ final class NativeMessageCellView: NSTableCellView {
             )
 
         case let .typingIndicator(phase):
-            configureAsTypingIndicator(phase: phase, prefillProgress: block.prefillProgress, context: context, sameKind: sameKind)
+            configureAsTypingIndicator(phase: phase, context: context, sameKind: sameKind)
 
         case let .sharedArtifact(artifact):
             configureAsArtifact(block: block, artifact: artifact, context: context, sameKind: sameKind)
@@ -3308,7 +3308,6 @@ final class NativeMessageCellView: NSTableCellView {
 
     private func configureAsTypingIndicator(
         phase: TypingIndicatorPhase,
-        prefillProgress: PrefillProgressState?,
         context: CellRenderingContext,
         sameKind: Bool
     ) {
@@ -3325,7 +3324,7 @@ final class NativeMessageCellView: NSTableCellView {
             ])
             nativeTypingView = tv
         }
-        nativeTypingView?.configure(theme: context.theme, phase: phase, prefillProgress: prefillProgress)
+        nativeTypingView?.configure(theme: context.theme, phase: phase)
     }
 
     // MARK: - GenerationStats

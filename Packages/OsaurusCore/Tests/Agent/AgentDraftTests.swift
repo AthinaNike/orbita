@@ -133,7 +133,7 @@ struct AgentDraftStoreTests {
         let draft = freshDraft()
         defer { AgentDraftStore.shared.delete(draft.id) }
         let store = AgentDraftStore.shared
-        let overrides = AgentGenerationSettings(topK: 24, speculativeDecoding: false)
+        let overrides = AgentGenerationSettings(topK: 24)
         store.applyPanelSetting(draft.id) {
             $0.settings.showResponseMetrics = true
             $0.temperature = 0.6

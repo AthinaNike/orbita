@@ -199,8 +199,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // The verdict lands in `last-exit-verdict.json` + a breadcrumb, so
         // the next "app restarts silently with no crash report" report is
         // attributable instead of unfalsifiable.
-        let exitVerdict = TerminationForensics.evaluateAtLaunch()
-        _ = InFlightRunMarker.shared.evaluateAtLaunch(verdict: exitVerdict)
+        _ = TerminationForensics.evaluateAtLaunch()
 
         // sequoia fallback. Tahoe already ran this in
         // `applicationWillFinishLaunching`.
@@ -1994,7 +1993,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // neither. Available here counts free + inactive + speculative +
         // purgeable, so a healthy machine with a big file cache still
         // prewarms as before.
-        return ChatResidencyHandoff.availableMemoryBytes() < 2 * 1024 * 1024 * 1024
+        return HostMemory.availableMemoryBytes() < 2 * 1024 * 1024 * 1024
     }
 
     @MainActor func prewarmStatusPanel() {

@@ -34,7 +34,6 @@ struct EventOccurrence: Sendable {
     var folderBookmark: Data?
     /// The caller came from outside the app (webhook, remote channel sender).
     var isExternal: Bool
-    var loadIntent: ModelLoadIntent
     /// Where workflow output goes back to (channel sources).
     var replySink: ChannelReplySink?
     /// The conversation the message came from, kept on the run's caller so
@@ -55,7 +54,6 @@ struct EventOccurrence: Sendable {
         folderPath: String? = nil,
         folderBookmark: Data? = nil,
         isExternal: Bool = false,
-        loadIntent: ModelLoadIntent = .background,
         replySink: ChannelReplySink? = nil,
         channelReplyTarget: WorkflowChannelReplyTarget? = nil,
         summary: [String: String] = [:]
@@ -71,7 +69,6 @@ struct EventOccurrence: Sendable {
         self.folderPath = folderPath
         self.folderBookmark = folderBookmark
         self.isExternal = isExternal
-        self.loadIntent = loadIntent
         self.replySink = replySink
         self.summary = summary
     }

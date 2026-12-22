@@ -28,7 +28,6 @@ enum PromptRunWorker: TaskWorker {
             model: model, messages: messages, temperature: nil, max_tokens: nil, stream: false,
             top_p: nil, frequency_penalty: nil, presence_penalty: nil, stop: nil, n: nil,
             tools: nil, tool_choice: nil, session_id: nil)
-        request.samplingParametersAreImplicit = true
         let response = try await engine.completeChat(request: request)
         let message = response.choices.first?.message
         return Answer(content: message?.content ?? "", reasoning: message?.reasoning_content ?? "")

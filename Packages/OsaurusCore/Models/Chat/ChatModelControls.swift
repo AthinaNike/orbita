@@ -5,19 +5,16 @@ import Foundation
 public struct ChatModelControls: Codable, Equatable, Sendable {
     public var enableThinking: Bool?
     public var reasoningEffort: String?
-    public var speculativeDecoding: Bool?
 
-    public init(enableThinking: Bool? = nil, reasoningEffort: String? = nil,
-        speculativeDecoding: Bool? = nil) {
+    public init(enableThinking: Bool? = nil, reasoningEffort: String? = nil) {
         self.enableThinking = enableThinking
         self.reasoningEffort = reasoningEffort
-        self.speculativeDecoding = speculativeDecoding
     }
 
     static func key(for modelID: String) -> String { modelID.lowercased() }
 
     var hasReasoningOverride: Bool { enableThinking != nil || reasoningEffort != nil }
-    var isEmpty: Bool { !hasReasoningOverride && speculativeDecoding == nil }
+    var isEmpty: Bool { !hasReasoningOverride }
 
     /// Reuse the existing agent/request composition without changing the saved agent.
     /// Switching reasoning controls replaces its aliases, preserving unrelated template values.
@@ -34,7 +31,6 @@ public struct ChatModelControls: Codable, Equatable, Sendable {
                 effective.templateKwargs = kwargs.isEmpty ? nil : kwargs
             }
         }
-        if let speculativeDecoding { effective.speculativeDecoding = speculativeDecoding }
         return effective
     }
 }

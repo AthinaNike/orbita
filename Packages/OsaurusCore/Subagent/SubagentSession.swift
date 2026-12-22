@@ -497,11 +497,7 @@ public enum SubagentSession {
     static func envelope(for error: Error, tool: String) -> String {
         if let se = error as? SubagentError { return se.envelope(tool: tool) }
         let envelope: String
-        if let metadata = ChatRunOutcome.envelopeMetadata(for: error) {
-            envelope = ToolEnvelope.failure(
-                kind: .executionError, message: WorkflowFailure.message(error), tool: tool,
-                retryable: WorkflowFailure.classify(error).retryable, metadata: metadata)
-        } else if let route = WorkflowFailure.routeFailure(error) {
+        if let route = WorkflowFailure.routeFailure(error) {
             envelope = ToolEnvelope.failure(
                 kind: .executionError, message: WorkflowFailure.message(error), tool: tool,
                 retryable: route.retryable)

@@ -11,7 +11,6 @@
 //
 
 import Foundation
-import MLXLMCommon
 
 public enum RequestValidator {
     private static let repetitionPenaltyValidationMessage =

@@ -10,21 +10,19 @@ struct AlignmentPreparationTests {
         #expect(!denied.authorizesAlignmentRepair(for: "chosen"))
         for source in RequestSource.allCases {
             let parameters = GenerationParameters(
-                temperature: nil, maxTokens: 1, requestSource: source, alignmentRepairModel: "chosen")
+                temperature: nil, maxTokens: 1, requestSource: source)
             #expect(parameters.authorizesAlignmentRepair(for: "chosen") == (source == .chatUI))
             #expect(!parameters.authorizesAlignmentRepair(for: "different"))
         }
         let background = GenerationParameters(
-            temperature: nil, maxTokens: 1, requestSource: .chatUI,
-            loadIntent: .background, alignmentRepairModel: "chosen")
+            temperature: nil, maxTokens: 1, requestSource: .chatUI)
         #expect(!background.authorizesAlignmentRepair(for: "chosen"))
         let child = GenerationParameters(
             temperature: nil, maxTokens: 1, activitySource: .agent,
-            requestSource: .chatUI, alignmentRepairModel: "chosen")
+            requestSource: .chatUI)
         #expect(!child.authorizesAlignmentRepair(for: "chosen"))
         let auxiliary = GenerationParameters(
-            temperature: nil, maxTokens: 1, requestSource: .chatUI,
-            alignmentRepairModel: "chosen", auxiliaryCacheIntent: true)
+            temperature: nil, maxTokens: 1, requestSource: .chatUI)
         #expect(!auxiliary.authorizesAlignmentRepair(for: "chosen"))
     }
 
@@ -33,7 +31,6 @@ struct AlignmentPreparationTests {
         let request = try JSONDecoder().decode(ChatCompletionRequest.self, from: bytes)
         #expect(request.alignmentRepairModel == nil)
         var authorized = request
-        authorized.alignmentRepairModel = "chosen"
         let encoded = try JSONEncoder().encode(authorized)
         #expect(!String(decoding: encoded, as: UTF8.self).contains("alignmentRepairModel"))
         #expect(authorized.withModel("different").alignmentRepairModel == "chosen")

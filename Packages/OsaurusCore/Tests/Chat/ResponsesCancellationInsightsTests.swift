@@ -123,8 +123,7 @@ struct ResponsesCancellationInsightsTests {
             events: AsyncStream { continuation in
                 for event in events { continuation.yield(event) }
                 continuation.finish()
-            }, promptTokenCount: 73, suppressProgressUI: true
-        ))
+            }, promptTokenCount: 73))
     }
 
     @Test func cancellationDecisionWinsBeforeBufferedInfoWithoutWaitingForTaskCancellation() async {
@@ -167,7 +166,7 @@ struct ResponsesCancellationInsightsTests {
         let (upstream, producer) = AsyncStream<Generation>.makeStream()
         defer { producer.finish() }
         let service = Service(model: model, events: ResponsesGenerationStream.native(
-            GenerationEventMapper.map(events: upstream, promptTokenCount: 73, suppressProgressUI: true)
+            GenerationEventMapper.map(events: upstream, promptTokenCount: 73)
         ))
         let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
         let stream = try await engine.streamResponses(request: request(model))
@@ -273,7 +272,7 @@ struct ResponsesCancellationInsightsTests {
             continuation.finish()
         }
         let service = Service(model: model, events: ResponsesGenerationStream.native(
-            GenerationEventMapper.map(events: source, promptTokenCount: 73, suppressProgressUI: true),
+            GenerationEventMapper.map(events: source, promptTokenCount: 73),
             waitForProducerDrain: {
                 await withTaskCancellationHandler {
                     drainProbe.enter(cancelled: Task.isCancelled)
@@ -342,7 +341,7 @@ struct ResponsesCancellationInsightsTests {
             continuation.finish()
         }
         let service = Service(model: model, events: ResponsesGenerationStream.native(
-            GenerationEventMapper.map(events: source, promptTokenCount: 73, suppressProgressUI: true),
+            GenerationEventMapper.map(events: source, promptTokenCount: 73),
             waitForProducerDrain: {
                 await withTaskCancellationHandler {
                     drainProbe.enter(cancelled: Task.isCancelled)

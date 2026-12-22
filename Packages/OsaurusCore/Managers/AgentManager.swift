@@ -1718,12 +1718,6 @@ extension AgentManager {
         return agent.generationSettings
     }
 
-    /// Explicitly update a saved agent override, never the shared Server mode.
-    /// Nil removes only this override; unrelated saved generation fields remain intact.
-    public func updateSpeculativeDecoding(_ enabled: Bool?, for agentId: UUID) {
-        updateGenerationSettings(for: agentId) { $0.speculativeDecoding = enabled }
-    }
-
     /// Explicit update of saved agent reasoning; chat choices use conversation controls.
     /// Switching control kind replaces only reasoning fields, including their JSON aliases.
     public func updateReasoning(enableThinking: Bool?, effort: String?, for agentId: UUID) {
@@ -1749,7 +1743,7 @@ extension AgentManager {
             let model = effectiveModel(for: agent)
         else { return }
         Task { @MainActor [weak self] in
-            let choices = await AgentGenerationReasoningChoices.resolve(modelID: model, isLocal: false)
+            let choices = await AgentGenerationReasoningChoices.resolve(modelID: model)
             self?.applyReasoningTranslation(using: choices, model: model, agentIds: [agentId])
         }
     }

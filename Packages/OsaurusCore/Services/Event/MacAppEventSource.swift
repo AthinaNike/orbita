@@ -109,7 +109,6 @@ final class MacAppEventSource: EventSourceAdapter {
                     eventId: event.id,
                     firedAt: now,
                     payload: payload,
-                    loadIntent: .background,
                     summary: Self.summary(payload)
                 )
             )
@@ -127,7 +126,6 @@ final class MacAppEventSource: EventSourceAdapter {
                 firedAt: now,
                 payload: payload,
                 trigger: .manual,
-                loadIntent: .interactive,
                 summary: Self.summary(payload)
             )
         )

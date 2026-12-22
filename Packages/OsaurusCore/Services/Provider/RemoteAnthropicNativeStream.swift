@@ -135,7 +135,7 @@ final class RemoteAnthropicNativeStream: RemoteNativeStreamConsumer, @unchecked 
                     functionCalls: state.calls.sorted { $0.key < $1.key }.map { _, call in
                         .init(id: call.id, callID: call.id, name: call.name, arguments: call.arguments)
                     }, tokenCount: state.outputTokens, tokensPerSecond: nil, unclosedReasoning: false,
-                    stopReason: reason, promptTokensPerSecond: nil, mtp: nil,
+                    stopReason: reason, promptTokensPerSecond: nil,
                     inputTokenCount: state.promptTokens, cachedInputTokenCount: state.cachedTokens)))
                 return true
             case "error":

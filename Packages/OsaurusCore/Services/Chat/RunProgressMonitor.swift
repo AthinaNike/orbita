@@ -111,10 +111,6 @@ final class RunProgressMonitor: ObservableObject {
             }
             .store(in: &subscriptions)
 
-        let inference = InferenceProgressManager.shared
-        observeDiscrete(inference.$prefillProgress, throttleSeconds: 1)
-        observeDiscrete(inference.$loadInFlightCount)
-
         let sandbox = SandboxManager.State.shared
         observeDiscrete(sandbox.$status)
         observeDiscrete(sandbox.$isProvisioning)

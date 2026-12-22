@@ -138,11 +138,7 @@ public final class TranscriptionCleanupService {
         // the guard the runtime actually enforces, at the eviction itself.
         let params = GenerationParameters(
             temperature: 0.1,
-            maxTokens: max(256, trimmed.count),
-            loadIntent: .background,
-            preserveExistingResidencyOwner: true,
-            auxiliaryCacheIntent: true
-        )
+            maxTokens: max(256, trimmed.count))
 
         let start = Date()
         // Activity log: this path bypasses `CoreModelService` (which logs its

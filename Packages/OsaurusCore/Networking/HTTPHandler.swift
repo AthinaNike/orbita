@@ -4045,7 +4045,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         )
         if !composed.prompt.isEmpty {
             SystemPromptComposer.injectSystemContent(composed.prompt, into: &enriched.messages)
-            enriched.cacheStableSystemPrefix = composed.staticPrefix
         }
         // Session-stable memory injection: when the caller supplies a
         // session_id, previously injected prefixes are replayed onto the
@@ -4128,8 +4127,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         iterationReq.context.agentReasoningDefaults = AgentReasoningDefaults(
             settings: agentSettings, overrides: overrides
         )
-        iterationReq.context.speculativeDecoding = agentSettings.speculativeDecoding
-        iterationReq.context.keepCacheInRAM = agentSettings.keepCacheInRAM
     }
 
     static func mergeAgentContextTools(
@@ -6624,9 +6621,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                             if let chunk = contentCoalescer.append(text) {
                                 hop { writerBound.value.writeContent(chunk, model: model, responseId: responseId, created: created, context: ctx.value) }
                             }
-                        case .prefillProgress(let progress):
-                            hop { writerBound.value.writePrefillProgress(progress, model: model, responseId: responseId,
-                                created: created, context: ctx.value) }
                         case .responseCompleted: break generation
                         default: break
                         }
@@ -9834,8 +9828,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                                 hop { writerBound.value.writeContent(pending, model: model, responseId: responseId, created: created, context: ctx.value) }
                             }
                             hop { writerBound.value.writeReasoning(reasoning, model: model, responseId: responseId, created: created, context: ctx.value) }
-                        case .prefillProgress(let progress):
-                            hop { writerBound.value.writePrefillProgress(progress, model: model, responseId: responseId, created: created, context: ctx.value) }
                         case .outputTextDelta(let text):
                             httpTrace.markFirstSemanticDelta("content")
                             markSemanticDeltaIfConnected()
@@ -13113,10 +13105,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                         beginPortable()
                         emittedSemanticDelta = self._isChannelActive.value
                         hop { writerBound.value.writeReasoningDelta(reasoning, itemId: reasoningItemId, context: ctx.value) }
-                    case .prefillProgress(let progress):
-                        guard !nativeProxy else { break }
-                        beginPortable()
-                        hop { writerBound.value.writePrefillProgress(progress, context: ctx.value) }
                     case .responseCompleted:
                         break generation
                     default: break

@@ -79,10 +79,7 @@ struct SubagentScopeReasoningTests {
             sessionId: "s",
             toolCallId: "t",
             agentId: Agent.defaultId,
-            parentModelName: "OsaurusAI/ERNIE-5.5-Flash",
-            speculativeDecoding: false,
-            keepCacheInRAM: true
-        )
+            parentModelName: "OsaurusAI/ERNIE-5.5-Flash")
         #expect(s.speculativeDecoding(forDelegatedModel: "osaurusai/ernie-5.5-flash") == false)
         #expect(s.keepCacheInRAM(forDelegatedModel: "osaurusai/ernie-5.5-flash") == true)
         #expect(s.speculativeDecoding(forDelegatedModel: "OsaurusAI/Inkling-2-Mini") == nil)

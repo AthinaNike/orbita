@@ -44,12 +44,9 @@ enum AgentReasoningPolicy {
     /// Explicit wire and model-option choices win. Otherwise leave the control
     /// omitted, including for agent/tool requests and template-only defaults.
     static func defaultEnableThinking(
-        isAgentOrToolRequest: Bool,
         explicitEnableThinking: Bool?,
         explicitReasoningEffort: String?,
-        modelOptions: [String: ModelOptionValue],
-        usesReasoningEffortControl: Bool,
-        capability: LocalReasoningCapability.Capability
+        modelOptions: [String: ModelOptionValue]
     ) -> Bool? {
         if let explicitEnableThinking {
             return explicitEnableThinking
@@ -67,25 +64,19 @@ enum AgentReasoningPolicy {
         {
             return nil
         }
-        // Tool availability is not a user choice about reasoning. The processor
-        // resolves omitted controls from the active bundle/template, including
-        // native three-state contracts and models without a separate manifest.
+        // Tool availability is not a user choice about reasoning. The backend
+        // resolves omitted controls.
         return nil
     }
 
-    /// Presentation follows explicit choices, then the native template default.
+    /// Presentation follows explicit choices. With none, the provider applies its own default.
     static func effectiveEnableThinkingForPresentation(
-        isAgentOrToolRequest: Bool,
-        modelOptions: [String: ModelOptionValue],
-        capability: LocalReasoningCapability.Capability
+        modelOptions: [String: ModelOptionValue]
     ) -> Bool {
         defaultEnableThinking(
-            isAgentOrToolRequest: isAgentOrToolRequest,
             explicitEnableThinking: nil,
             explicitReasoningEffort: nil,
-            modelOptions: modelOptions,
-            usesReasoningEffortControl: false,
-            capability: capability
-        ) ?? capability.defaultThinkingOn
+            modelOptions: modelOptions
+        ) ?? false
     }
 }

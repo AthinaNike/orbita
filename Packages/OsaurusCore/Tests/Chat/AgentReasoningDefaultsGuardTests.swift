@@ -234,7 +234,7 @@ struct AgentReasoningDefaultsGuardTests {
         let engine = makeEngine(capture: capture, services: [service])
         for enabled in [false, true] {
             do {
-                _ = try await engine.completeChat(request: request(settings: .init(speculativeDecoding: enabled)).chatCompletionsCompatibilityRequest())
+                _ = try await engine.completeChat(request: request(settings: .init()).chatCompletionsCompatibilityRequest())
                 Issue.record("A local execution preference must not be ignored by a provider")
             } catch {
                 #expect(error.localizedDescription.contains("require a local model"))

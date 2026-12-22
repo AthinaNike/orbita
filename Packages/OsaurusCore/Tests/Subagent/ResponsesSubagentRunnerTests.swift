@@ -122,7 +122,6 @@ struct ResponsesSubagentRunnerTests {
             modelName: "responses-spawn-fixture",
             seedMessages: [ChatMessage(role: "user", content: "Look up the answer.")],
             maxTokens: 64,
-            admissionPositionLimit: 8192,
             maxIterations: 3,
             deadline: Date().addingTimeInterval(5),
             sessionId: "responses-spawn-continuity",
@@ -190,9 +189,7 @@ struct ResponsesSubagentRunnerTests {
             topP: 0, topK: 0, minP: 0.05, repetitionPenalty: 1.1,
             frequencyPenalty: 0, presencePenalty: -0.25, seed: -7,
             stop: ["END"], enableThinking: false, reasoningEffort: "low",
-            templateKwargs: ["custom": .object(["enabled": .bool(false), "value": .null])],
-            speculativeDecoding: false
-        )
+            templateKwargs: ["custom": .object(["enabled": .bool(false), "value": .null])])
         // A smaller target cap tightens the launcher; a larger or absent
         // target cap cannot raise it. Inspect the real rebuilt requests.
         let targetCaps: [Int?] = [32, 128, nil]
@@ -208,7 +205,6 @@ struct ResponsesSubagentRunnerTests {
                 modelName: "responses-spawn-fixture",
                 seedMessages: [ChatMessage(role: "user", content: "Look up the answer.")],
                 maxTokens: 64,
-                admissionPositionLimit: 8192,
                 maxIterations: 3,
                 deadline: Date().addingTimeInterval(5),
                 sessionId: "responses-spawn-agent-defaults",

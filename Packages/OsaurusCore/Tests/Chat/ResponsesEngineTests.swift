@@ -172,9 +172,7 @@ struct ResponsesEngineTests {
             tools: [tool]
         )
         if disableTools { request.toolChoice = ToolChoiceOption.none }
-        request.context.admissionPositionLimit = 4096
         request.context.admissionOutputTokensAreImplicit = true
-        request.context.backgroundModelLoad = true
         request.context.cacheStableSystemPrefix = "byte exact prefix"
         var terminal: ResponsesGenerationCompletion?
         var drained = false

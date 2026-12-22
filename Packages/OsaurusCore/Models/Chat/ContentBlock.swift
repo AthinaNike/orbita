@@ -51,10 +51,6 @@ enum TypingIndicatorPhase: Equatable {
     /// The model has not finished producing output yet (load, prefill, or
     /// the first token is still pending).
     case generating
-    /// This turn's request is waiting on a cold model load (weights are not
-    /// resident yet). Scoped to the request's session, never a global load.
-    /// `reloadCause` says why the model had left memory, when it had.
-    case loadingModel(reloadCause: ModelUnloadCause? = nil)
     /// Output is complete but the run has not closed: the engine is draining
     /// its post-generation tail (cache store, allocator teardown) and the
     /// step's result (tool dispatch, stats, footer) lands only after it.
@@ -273,9 +269,6 @@ struct ContentBlock: Identifiable, Equatable, Hashable {
     let turnId: UUID
     let kind: ContentBlockKind
     var position: BlockPosition
-    /// Correlated to this block's own turn; global/background inference
-    /// must never supply another chat's prompt-processing percentage.
-    var prefillProgress: PrefillProgressState? = nil
 
     var role: MessageRole {
         switch kind {
@@ -293,7 +286,6 @@ struct ContentBlock: Identifiable, Equatable, Hashable {
     static func == (lhs: ContentBlock, rhs: ContentBlock) -> Bool {
         // Check id first (cheapest), then position, then kind (most expensive)
         lhs.id == rhs.id && lhs.position == rhs.position && lhs.kind == rhs.kind
-            && lhs.prefillProgress == rhs.prefillProgress
     }
 
     /// Hash on `id` only — used by NSDiffableDataSource for item identity.
@@ -303,7 +295,7 @@ struct ContentBlock: Identifiable, Equatable, Hashable {
     }
 
     func withPosition(_ newPosition: BlockPosition) -> ContentBlock {
-        ContentBlock(id: id, turnId: turnId, kind: kind, position: newPosition, prefillProgress: prefillProgress)
+        ContentBlock(id: id, turnId: turnId, kind: kind, position: newPosition)
     }
 
     /// Raw text the find bar (Cmd+F) highlighter scans for this block, or
@@ -482,15 +474,13 @@ struct ContentBlock: Identifiable, Equatable, Hashable {
     static func typingIndicator(
         turnId: UUID,
         phase: TypingIndicatorPhase = .generating,
-        prefillProgress: PrefillProgressState? = nil,
         position: BlockPosition
     ) -> ContentBlock {
         ContentBlock(
             id: "typing-\(turnId.uuidString)",
             turnId: turnId,
             kind: .typingIndicator(phase: phase),
-            position: position,
-            prefillProgress: phase == .generating ? prefillProgress : nil
+            position: position
         )
     }
 
@@ -874,11 +864,7 @@ extension ContentBlock {
                 turnBlocks.append(
                     .typingIndicator(
                         turnId: turn.id,
-                        phase: !isStreaming
-                            ? .finishing
-                            : (turn.isLoadingModel && turn.prefillProgress == nil
-                                ? .loadingModel(reloadCause: turn.modelReloadCause) : .generating),
-                        prefillProgress: turn.prefillProgress,
+                        phase: isStreaming ? .generating : .finishing,
                         position: .middle
                     )
                 )

@@ -43,37 +43,29 @@ struct ChatEngineTests {
     @Test func insightsLoggingPolicy_excludesOnlyChatPrefillWarmups() {
         #expect(
             ChatEngine.shouldLogInferenceToInsights(
-                source: .chatUI,
-                warmupPrefill: false
-            )
+                source: .chatUI)
         )
         #expect(
             !ChatEngine.shouldLogInferenceToInsights(
-                source: .chatUI,
-                warmupPrefill: true
-            )
+                source: .chatUI)
         )
         // HTTP API and inbound P2P rows are written by HTTPHandler with
         // request-level attribution; the engine must not double-log them.
         #expect(
             !ChatEngine.shouldLogInferenceToInsights(
-                source: .httpAPI,
-                warmupPrefill: false
-            )
+                source: .httpAPI)
         )
         #expect(
             !ChatEngine.shouldLogInferenceToInsights(
-                source: .p2p,
-                warmupPrefill: false
-            )
+                source: .p2p)
         )
         // Every other in-process caller is part of the device activity log.
         for source in [RequestSource.agent, .scheduled, .channel, .schedule, .watcher, .selfSchedule, .plugin] {
             #expect(
-                ChatEngine.shouldLogInferenceToInsights(source: source, warmupPrefill: false),
+                ChatEngine.shouldLogInferenceToInsights(source: source),
                 "\(source)"
             )
-            #expect(!ChatEngine.shouldLogInferenceToInsights(source: source, warmupPrefill: true))
+            #expect(!ChatEngine.shouldLogInferenceToInsights(source: source))
         }
     }
 
@@ -92,8 +84,6 @@ struct ChatEngineTests {
         let warmupTurnId = UUID()
         var warmupRequest = inferenceRequest(model: model, stream: true)
         warmupRequest.turnId = warmupTurnId
-        warmupRequest.warmupPrefill = true
-        warmupRequest.backgroundModelLoad = true
 
         let warmupStream = try await engine.streamChat(request: warmupRequest)
         for try await _ in warmupStream {}
@@ -104,7 +94,6 @@ struct ChatEngineTests {
         let realTurnId = UUID()
         var realRequest = inferenceRequest(model: model, stream: true)
         realRequest.turnId = realTurnId
-        realRequest.backgroundModelLoad = true
 
         let realStream = try await engine.streamChat(request: realRequest)
         for try await _ in realStream {}
@@ -192,7 +181,6 @@ struct ChatEngineTests {
         let turnId = UUID()
         var request = inferenceRequest(model: model, stream: false)
         request.turnId = turnId
-        request.warmupPrefill = true
 
         _ = try await engine.completeChat(request: request)
         await settleInsights()
@@ -217,9 +205,7 @@ struct ChatEngineTests {
             inferenceSource: .chatUI,
             temperature: 0,
             maxTokens: 1,
-            turnId: turnId,
-            warmupPrefill: true
-        )
+            turnId: turnId)
         await settleInsights()
 
         #expect(await hasInsightsLog(turnId: turnId) == false)
@@ -696,8 +682,6 @@ struct ChatEngineTests {
         childJSON["max_tokens"] = 8192
         var child = try JSONDecoder().decode(
             ChatCompletionRequest.self, from: JSONSerialization.data(withJSONObject: childJSON))
-        child.admissionPositionLimit = 8192
-        child.admissionOutputTokensAreImplicit = true
         _ = try await engine.completeChat(request: child)
         let childParams = try #require(await capture.params)
         #expect(childParams.maxTokens == 8192)
@@ -713,7 +697,6 @@ struct ChatEngineTests {
         let encoded = try JSONEncoder().encode(child)
         let decoded = try JSONDecoder().decode(ChatCompletionRequest.self, from: encoded)
         #expect(!decoded.admissionOutputTokensAreImplicit)
-        child.admissionOutputTokensAreImplicit = false
         _ = try await engine.completeChat(request: child)
         let explicit = try #require(await capture.params)
         #expect(throws: AdmissionPositionLimit.self) {

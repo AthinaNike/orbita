@@ -12,7 +12,7 @@ import Foundation
 enum RunProgressKind: Equatable, Sendable {
     /// Text / reasoning tokens. One delta does not clear a latched chip.
     case stream
-    /// Tool, exec, subagent, load/prefill, or image/video step. Unlatches.
+    /// Tool, exec, subagent, or image/video step. Unlatches.
     case discrete
 }
 
@@ -27,8 +27,6 @@ enum RunProgressState: Equatable, Sendable {
 enum RunProgressLoadingPhase: Equatable, Sendable {
     case none
     case sandbox
-    case prefill
-    case modelLoad
     /// A workflow run this chat started is going; its live steps show in
     /// the run's own card. The runner fails a step at its timeout, so the
     /// longest running step's timeout, not the chat's, bounds how long the
@@ -45,32 +43,22 @@ enum RunProgressLoadingPhase: Equatable, Sendable {
 
     var stallThreshold: TimeInterval {
         switch self {
-        case .modelLoad: return RunProgressEvaluator.opaqueModelLoadStalledThreshold
         case .workflowRun(let stepTimeout): return stepTimeout + RunProgressEvaluator.stalledThreshold
         case .workflowAwaitingPerson, .privacyReview: return .infinity
-        case .none, .sandbox, .prefill: return RunProgressEvaluator.stalledThreshold
+        case .none, .sandbox: return RunProgressEvaluator.stalledThreshold
         }
     }
 
-    /// Same priority as `NativeTypingIndicatorView`: sandbox, then prefill,
-    /// then opaque MLX / warmup load, then a workflow run `sessionId` started
-    /// (waiting on a person before working).
+    /// Same priority as `NativeTypingIndicatorView`: sandbox, then a
+    /// workflow run `sessionId` started (waiting on a person before working).
     @MainActor
     static func current(agentId: UUID?, sessionId: String? = nil) -> RunProgressLoadingPhase {
-        let progress = InferenceProgressManager.shared
         let sandbox = SandboxManager.State.shared
         let id = agentId ?? Agent.defaultId
         let usesSandbox =
             AgentManager.shared.effectiveAutonomousExec(for: id)?.enabled == true
         if usesSandbox && (sandbox.status == .starting || sandbox.isProvisioning) {
             return .sandbox
-        }
-        if progress.prefillProgress != nil { return .prefill }
-        if progress.isLoadingModel { return .modelLoad }
-        let warmup = WarmupProgressHub.shared.phases.values
-        if warmup.contains(.loadingModel) { return .modelLoad }
-        if warmup.contains(where: { if case .prefilling = $0 { return true }; return false }) {
-            return .prefill
         }
         if let sessionId, PrivacyReviewService.shared.isAwaitingReview(scopeId: sessionId) {
             return .privacyReview
@@ -88,10 +76,6 @@ enum RunProgressLoadingPhase: Equatable, Sendable {
 enum RunProgressEvaluator {
     static let slowThreshold: TimeInterval = 30
     static let stalledThreshold: TimeInterval = 120
-    /// MLX `loadContainer` publishes only start/end. The typing row is a
-    /// static "Loading Model…" — no bytes or fraction — so a 3-minute 27 GB
-    /// load cannot be told from a hang. Only that window uses 10 minutes.
-    static let opaqueModelLoadStalledThreshold: TimeInterval = 600
     static let streamBurstWindow: TimeInterval = 10
     static let streamBurstMinimum = 3
 

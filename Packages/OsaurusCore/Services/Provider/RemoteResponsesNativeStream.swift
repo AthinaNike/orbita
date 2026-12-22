@@ -117,7 +117,7 @@ final class RemoteResponsesNativeStream: RemoteNativeStreamConsumer, @unchecked 
                     tokenCount: output, tokensPerSecond: usage?["tokens_per_second"]?.finiteNumber,
                     unclosedReasoning: false, stopReason: reason,
                     promptTokensPerSecond: usage?["prefill_tokens_per_second"]?.finiteNumber,
-                    mtp: nil, inputTokenCount: input, cachedInputTokenCount: cached)))
+                    inputTokenCount: input, cachedInputTokenCount: cached)))
                 return true
             case "response.failed", "error":
                 let response = event["response"]?.object

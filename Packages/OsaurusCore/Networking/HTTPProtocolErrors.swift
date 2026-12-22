@@ -10,7 +10,6 @@
 //
 
 import Foundation
-import MLXLMCommon
 import NIOHTTP1
 
 extension HTTPHandler {
@@ -70,15 +69,7 @@ extension HTTPHandler {
         if (error as NSError).domain == emptyToolTaskCompletionDomain {
             return .serviceUnavailable
         }
-        if error is ModelRuntime.LoadRefusedError {
-            return .serviceUnavailable
-        }
-        if isRequestParameterError(error)
-            || error is MLXService.RuntimePolicyError || error is NativeMTPAdmission.Refusal
-            || error is ModelRuntime.ImageInputError || error is ModelManifest.Failure
-            || error is K2HorizonTemplateContract.ContractError
-            || error is DeclaredReasoningEffort.RequestError
-        {
+        if isRequestParameterError(error) {
             return .badRequest
         }
         if (error as NSError).domain == "OsaurusToolChoice" {
@@ -94,15 +85,7 @@ extension HTTPHandler {
         if (error as NSError).domain == emptyToolTaskCompletionDomain {
             return "server_error"
         }
-        if error is ModelRuntime.LoadRefusedError {
-            return "insufficient_resources"
-        }
-        if isRequestParameterError(error)
-            || error is MLXService.RuntimePolicyError || error is NativeMTPAdmission.Refusal
-            || error is ModelRuntime.ImageInputError || error is ModelManifest.Failure
-            || error is K2HorizonTemplateContract.ContractError
-            || error is DeclaredReasoningEffort.RequestError
-        {
+        if isRequestParameterError(error) {
             return "invalid_request_error"
         }
         if (error as NSError).domain == "OsaurusToolChoice" {
@@ -144,15 +127,7 @@ extension HTTPHandler {
         if error is CancellationError {
             return "request_cancelled"
         }
-        if error is ModelRuntime.LoadRefusedError {
-            return "overloaded_error"
-        }
-        if isRequestParameterError(error)
-            || error is MLXService.RuntimePolicyError || error is NativeMTPAdmission.Refusal
-            || error is ModelRuntime.ImageInputError || error is ModelManifest.Failure
-            || error is K2HorizonTemplateContract.ContractError
-            || error is DeclaredReasoningEffort.RequestError
-        {
+        if isRequestParameterError(error) {
             return "invalid_request_error"
         }
         if (error as NSError).domain == "OsaurusToolChoice" {
@@ -165,15 +140,7 @@ extension HTTPHandler {
         if error is CancellationError {
             return "request_cancelled"
         }
-        if error is ModelRuntime.LoadRefusedError {
-            return "insufficient_resources"
-        }
-        if isRequestParameterError(error)
-            || error is MLXService.RuntimePolicyError || error is NativeMTPAdmission.Refusal
-            || error is ModelRuntime.ImageInputError || error is ModelManifest.Failure
-            || error is K2HorizonTemplateContract.ContractError
-            || error is DeclaredReasoningEffort.RequestError
-        {
+        if isRequestParameterError(error) {
             return "invalid_request_error"
         }
         if (error as NSError).domain == "OsaurusToolChoice" {
@@ -186,15 +153,7 @@ extension HTTPHandler {
         if error is CancellationError {
             return "request_cancelled"
         }
-        if error is ModelRuntime.LoadRefusedError {
-            return "insufficient_resources"
-        }
-        if isRequestParameterError(error)
-            || error is MLXService.RuntimePolicyError || error is NativeMTPAdmission.Refusal
-            || error is ModelRuntime.ImageInputError || error is ModelManifest.Failure
-            || error is K2HorizonTemplateContract.ContractError
-            || error is DeclaredReasoningEffort.RequestError
-        {
+        if isRequestParameterError(error) {
             return "invalid_request_error"
         }
         if (error as NSError).domain == "OsaurusToolChoice" {

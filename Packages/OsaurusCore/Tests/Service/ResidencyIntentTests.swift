@@ -179,9 +179,7 @@ struct ResidencyIntentTests {
     func backgroundRequestCarriesTheIntent() {
         let params = GenerationParameters(
             temperature: 0.1,
-            maxTokens: 64,
-            loadIntent: .background
-        )
+            maxTokens: 64)
         #expect(params.loadIntent == .background)
     }
 
@@ -217,9 +215,6 @@ struct ResidencyIntentTests {
             tools: nil,
             tool_choice: nil
         )
-        original.backgroundModelLoad = true
-        original.preserveExistingResidencyOwner = true
-        original.warmupPrefill = true
         let copies = [
             original.withModel("other"),
             original.withContext(messages: [], tools: nil, toolChoice: nil),
@@ -230,7 +225,6 @@ struct ResidencyIntentTests {
             #expect(copy.warmupPrefill)
         }
         var independent = copies[0]
-        independent.backgroundModelLoad = false
         #expect(original.backgroundModelLoad)
         #expect(copies[1].backgroundModelLoad)
     }

@@ -89,7 +89,6 @@ struct SubagentRunOptionsTests {
                 ChatMessage(role: "user", content: "Click through the pages."),
             ],
             maxTokens: 64,
-            admissionPositionLimit: 16_384,
             maxIterations: maxIterations,
             deadline: Date().addingTimeInterval(20),
             sessionId: "run-options-\(UUID().uuidString)",

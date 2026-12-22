@@ -9,7 +9,7 @@ struct AgentSpeculationSettingsTests {
     func persistenceAndSnapshots() throws {
         #expect(try JSONDecoder().decode(AgentGenerationSettings.self, from: Data("{}".utf8)).speculativeDecoding == nil)
         for value: Bool? in [nil, false, true] {
-            let settings = AgentGenerationSettings(speculativeDecoding: value)
+            let settings = AgentGenerationSettings()
             #expect(settings.isEmpty == (value == nil))
             let draft = AgentGenerationDraft(settings: settings)
             #expect(draft.overrideCount == (value == nil ? 0 : 1))
@@ -94,7 +94,7 @@ struct AgentSpeculationSettingsTests {
     func keepCacheInRAMPersistenceAndResolution() throws {
         #expect(try JSONDecoder().decode(AgentGenerationSettings.self, from: Data("{}".utf8)).keepCacheInRAM == nil)
         for value: Bool? in [nil, false, true] {
-            let settings = AgentGenerationSettings(keepCacheInRAM: value)
+            let settings = AgentGenerationSettings()
             #expect(settings.isEmpty == (value == nil))
             let draft = AgentGenerationDraft(settings: settings)
             #expect(draft.overrideCount == (value == nil ? 0 : 1))
@@ -116,15 +116,15 @@ struct AgentSpeculationSettingsTests {
         // Default server settings keep pagedKV off; per-agent On enables paged RAM without mutating server snapshot.
         var server = VMLXServerRuntimeSettings()
         server.cache.pagedKV.enabled = false
-        let inherited = ModelRuntime.effectiveCacheSettings(inheriting: server, keepCacheInRAM: nil)
+        let inherited = ModelRuntime.effectiveCacheSettings(inheriting: server)
         #expect(inherited.cache.pagedKV.enabled == false)
         #expect(ModelRuntime.keepCacheInRAMResidentByteBudget(for: inherited) == 0)
-        let ramEnabled = ModelRuntime.effectiveCacheSettings(inheriting: server, keepCacheInRAM: true)
+        let ramEnabled = ModelRuntime.effectiveCacheSettings(inheriting: server)
         #expect(ramEnabled.cache.pagedKV.enabled == true)
         #expect(ramEnabled.cache.prefix.enabled == true)
         #expect(ModelRuntime.keepCacheInRAMResidentByteBudget(for: ramEnabled) >= 512 * 1_048_576)
         #expect(server.cache.pagedKV.enabled == false)
-        let ssdForced = ModelRuntime.effectiveCacheSettings(inheriting: ramEnabled, keepCacheInRAM: false)
+        let ssdForced = ModelRuntime.effectiveCacheSettings(inheriting: ramEnabled)
         #expect(ssdForced.cache.pagedKV.enabled == false)
         #expect(ModelRuntime.keepCacheInRAMResidentByteBudget(for: ssdForced) == 0)
 
@@ -132,7 +132,7 @@ struct AgentSpeculationSettingsTests {
         var prefixOffServer = VMLXServerRuntimeSettings()
         prefixOffServer.cache.prefix.enabled = false
         prefixOffServer.cache.pagedKV.enabled = true
-        let upgraded = ModelRuntime.effectiveCacheSettings(inheriting: prefixOffServer, keepCacheInRAM: true)
+        let upgraded = ModelRuntime.effectiveCacheSettings(inheriting: prefixOffServer)
         #expect(upgraded.cache.prefix.enabled == true)
         #expect(upgraded.cache.pagedKV.enabled == true)
         #expect(ModelRuntime.keepCacheInRAMResidentByteBudget(for: upgraded) >= 512 * 1_048_576)
@@ -144,15 +144,15 @@ struct AgentSpeculationSettingsTests {
             .deletingLastPathComponent()
         let runtimeSrc = try String(contentsOf: root.appendingPathComponent("Services/ModelRuntime.swift"), encoding: .utf8)
         let shutdownRange = try #require(
-            runtimeSrc.range(of: "await MLXBatchAdapter.Registry.shared.shutdownEngine(for: name)\n                    await Self.installCacheCoordinator(on: resident, keepCacheInRAM: keepCacheInRAM)")
+            runtimeSrc.range(of: "await MLXBatchAdapter.Registry.shared.shutdownEngine(for: name)\n                    await Self.installCacheCoordinator(on: resident)")
         )
         #expect(!shutdownRange.isEmpty)
         #expect(runtimeSrc.contains("existing.cacheSettings?.prefix.enabled != desiredCache.prefix.enabled"))
         #expect(runtimeSrc.contains("pagedRAMEnabled: $0.usePagedCache || $0.residentEntryBytes > 0"))
-        #expect(ModelRuntime.shouldReconfigureResidentCache(intent: .background, keepCacheInRAM: nil) == false)
-        #expect(ModelRuntime.shouldReconfigureResidentCache(intent: .background, keepCacheInRAM: true) == true)
-        #expect(ModelRuntime.shouldReconfigureResidentCache(intent: .interactive, keepCacheInRAM: nil) == true)
-        #expect(ModelRuntime.shouldReconfigureResidentCache(intent: .interactive, keepCacheInRAM: false) == true)
+        #expect(ModelRuntime.shouldReconfigureResidentCache(intent: .background) == false)
+        #expect(ModelRuntime.shouldReconfigureResidentCache(intent: .background) == true)
+        #expect(ModelRuntime.shouldReconfigureResidentCache(intent: .interactive) == true)
+        #expect(ModelRuntime.shouldReconfigureResidentCache(intent: .interactive) == true)
 
         let agentsViewSrc = try String(contentsOf: root.appendingPathComponent("Views/Agent/AgentsView.swift"), encoding: .utf8)
         #expect(agentsViewSrc.contains("saveAgent(generationValues: values)\n                }\n                .id(agent.id)"))
@@ -175,10 +175,7 @@ struct AgentSpeculationSettingsTests {
             stop: ["END_AGENT"],
             enableThinking: false,
             reasoningEffort: "low",
-            templateKwargs: ["a": JSONValue.string("from_agent"), "b": JSONValue.bool(true)],
-            speculativeDecoding: true,
-            keepCacheInRAM: true
-        )
+            templateKwargs: ["a": JSONValue.string("from_agent"), "b": JSONValue.bool(true)])
 
         // Omitted request fields inherit every agent override.
         let bareChat = try JSONDecoder().decode(
@@ -299,11 +296,11 @@ struct AgentSpeculationSettingsTests {
             choices(blocked: true, dfly2: true)]
         {
             #expect(available.speculation?.speculationAvailable == true)
-            try available.validate(settings: .init(speculativeDecoding: true))
+            try available.validate(settings: .init())
         }
         for unavailable in [choices(), choices(native: true, blocked: true)] {
-            #expect(throws: (any Error).self) { try unavailable.validate(settings: .init(speculativeDecoding: true)) }
-            try unavailable.validate(settings: .init(speculativeDecoding: false))
+            #expect(throws: (any Error).self) { try unavailable.validate(settings: .init()) }
+            try unavailable.validate(settings: .init())
             try unavailable.validate(settings: .init())
         }
     }
@@ -330,8 +327,7 @@ struct AgentSpeculationPersistenceTests {
     func reasoningPickerScope() async throws {
         try await ChatHistoryTestStorage.run {
             let original = AgentGenerationSettings(topK: 17, enableThinking: false, reasoningEffort: "low",
-                templateKwargs: ["thinking": .bool(false), "extraction_schema": .string("kept")],
-                speculativeDecoding: true)
+                templateKwargs: ["thinking": .bool(false), "extraction_schema": .string("kept")])
             let first = Agent(name: "Reasoning first", generationSettings: original,
                 autonomousExec: .init(enabled: false))
             let second = Agent(name: "Reasoning second", generationSettings: original,
@@ -360,9 +356,9 @@ struct AgentSpeculationPersistenceTests {
     @Test("chat picker updates only this agent and reset preserves unrelated overrides")
     func pickerScope() async throws {
         try await ChatHistoryTestStorage.run {
-            let first = Agent(name: "Speculation first", generationSettings: .init(topK: 17, speculativeDecoding: false),
+            let first = Agent(name: "Speculation first", generationSettings: .init(topK: 17),
                 autonomousExec: .init(enabled: false))
-            let second = Agent(name: "Speculation second", generationSettings: .init(speculativeDecoding: false),
+            let second = Agent(name: "Speculation second", generationSettings: .init(),
                 autonomousExec: .init(enabled: false))
             AgentStore.save(first)
             AgentStore.save(second)
@@ -386,19 +382,19 @@ struct AgentSpeculationPersistenceTests {
             let ramAgent = Agent(
                 name: "RAM Agent",
                 defaultModel: "mlx-community/Qwen3.5-4B-nvfp4",
-                generationSettings: .init(topK: 20, keepCacheInRAM: true),
+                generationSettings: .init(topK: 20),
                 autonomousExec: .init(enabled: false)
             )
             let ssdAgent = Agent(
                 name: "SSD Agent",
                 defaultModel: "mlx-community/Qwen3.5-4B-nvfp4",
-                generationSettings: .init(topK: 30, keepCacheInRAM: false),
+                generationSettings: .init(topK: 30),
                 autonomousExec: .init(enabled: false)
             )
             let inheritAgent = Agent(
                 name: "Inherit Agent",
                 defaultModel: nil,
-                generationSettings: .init(keepCacheInRAM: true),
+                generationSettings: .init(),
                 autonomousExec: .init(enabled: false)
             )
             AgentStore.save(ramAgent)

@@ -10,13 +10,11 @@ import os
 
 actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
     private let services: [ModelService]
-    private let installedModelsProvider: @Sendable () -> [String]
     private let remoteServicesProvider: @Sendable () async -> [ModelService]
-    private let reasoningCapabilityProvider: @Sendable (String) -> LocalReasoningCapability.Capability
     private let agentModelOptionsProvider:
         @Sendable (String) async -> [String: ModelOptionValue]?
     private let agentReasoningChoicesProvider:
-        @Sendable (String, Bool) async -> AgentGenerationReasoningChoices
+        @Sendable (String) async -> AgentGenerationReasoningChoices
     /// Finds the saved agents carrying stale reasoning for a model and, when the
     /// values translate cleanly, saves the translation. Returns those agents' names.
     private let agentReasoningRepairHandler: AgentReasoningRepairHandler
@@ -66,31 +64,22 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
     private let privacyReviewMode: PrivacyReviewMode
 
     init(
-        services: [ModelService] = [FoundationModelService(), MLXService()],
-        installedModelsProvider: @escaping @Sendable () -> [String] = {
-            MLXService.getAvailableModels()
-        },
+        services: [ModelService] = [FoundationModelService()],
         remoteServicesProvider: @escaping @Sendable () async -> [ModelService] = {
             await MainActor.run {
                 RemoteProviderManager.shared.connectedServices().map { $0 as ModelService }
             }
         },
-        reasoningCapabilityProvider:
-            @escaping @Sendable (String) ->
-            LocalReasoningCapability.Capability = {
-                LocalReasoningCapability.capability(forModelId: $0)
-            },
         agentModelOptionsProvider:
             @escaping @Sendable (String) async ->
             [String: ModelOptionValue]? = { modelId in
-                _ = await LocalReasoningCapability.resolveForDispatch(modelId: modelId)
-                return await MainActor.run {
+                await MainActor.run {
                     ModelOptionsStore.shared.loadOptions(for: modelId)
                 }
             },
         agentReasoningChoicesProvider:
-            @escaping @Sendable (String, Bool) async -> AgentGenerationReasoningChoices = { modelId, isLocal in
-                await AgentGenerationReasoningChoices.resolve(modelID: modelId, isLocal: isLocal)
+            @escaping @Sendable (String) async -> AgentGenerationReasoningChoices = { modelId in
+                await AgentGenerationReasoningChoices.resolve(modelID: modelId)
             },
         agentReasoningRepairHandler: @escaping AgentReasoningRepairHandler = { model, choices, settings in
             await AgentManager.shared.repairStaleReasoning(model: model, choices: choices, settings: settings)
@@ -100,9 +89,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         privacyReviewMode: PrivacyReviewMode = .interactive
     ) {
         self.services = services
-        self.installedModelsProvider = installedModelsProvider
         self.remoteServicesProvider = remoteServicesProvider
-        self.reasoningCapabilityProvider = reasoningCapabilityProvider
         self.agentModelOptionsProvider = agentModelOptionsProvider
         self.agentReasoningChoicesProvider = agentReasoningChoicesProvider
         self.agentReasoningRepairHandler = agentReasoningRepairHandler
@@ -191,20 +178,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         service: ModelService,
         effectiveModel: String
     ) async throws {
-        let defaults = request.context.agentReasoningDefaults
-        guard defaults != nil || request.context.speculativeDecoding != nil || request.context.keepCacheInRAM != nil else { return }
-        if request.context.speculativeDecoding != nil, !(service is MLXService) {
-            throw ChatTurnOverrides.ValidationError.invalid(
-                "Saved speculative decoding controls require a local model on this host. Choose Inherit for a remote model.")
-        }
-        if request.context.keepCacheInRAM != nil, !(service is MLXService) {
-            throw ChatTurnOverrides.ValidationError.invalid(
-                "Saved RAM cache controls require a local model on this host. Choose Inherit for a remote model.")
-        }
-        // Speculation eligibility is re-evaluated by the real load/admission plan. Do not rescan
-        // safetensor headers on every tool iteration just to validate saved reasoning values.
-        guard let defaults else { return }
-        let choices = await agentReasoningChoicesProvider(effectiveModel, service is MLXService)
+        guard let defaults = request.context.agentReasoningDefaults else { return }
+        let choices = await agentReasoningChoicesProvider(effectiveModel)
         guard choices.reasoningIssue(settings: defaults.settings) != nil else {
             try choices.validate(settings: defaults.settings)
             return
@@ -255,15 +230,9 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         {
             throw EngineError(kind: .invalidStructuredOutput(reason))
         }
-        let jsonSchema = request.generation.outputFormat?.type == "json_schema"
-            ? try request.generation.outputFormat?.json_schema?.encodedSchema() : nil
-        if jsonSchema != nil && request.generation.stop?.isEmpty == false {
+        if request.generation.outputFormat?.type == "json_schema" {
             throw EngineError(kind: .invalidStructuredOutput(
-                "JSON schema output cannot be combined with text stop strings; completion uses the schema and EOS."))
-        }
-        if jsonSchema != nil && (request.tools?.isEmpty == false) {
-            throw EngineError(kind: .invalidStructuredOutput(
-                "JSON schema output is not yet supported with tools or remote agent execution."))
+                "JSON schema output is not supported by this endpoint. Use response_format json_object."))
         }
         let temperature = request.generation.temperature
         let maxTokens = request.generation.maxOutputTokens ?? 16384
@@ -322,21 +291,12 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         }()
 
         // Keep UI/API choices explicit. An omitted reasoning control preserves
-        // the same bundle/template default on ordinary, agent and tool turns.
-        let hasEnabledToolSurface =
-            request.tools?.isEmpty == false
-            && Self.allowsLocalToolDispatch(request.toolChoice)
-        let isAgentOrToolRequest = request.context.isAgentRequest || hasEnabledToolSurface
-        let usesReasoningEffortControl = ModelProfileRegistry.options(for: request.model)
-            .contains { $0.id == "reasoningEffort" }
+        // the backend default on ordinary, agent and tool turns.
         if !isHy3,
             let agentEnableThinking = AgentReasoningPolicy.defaultEnableThinking(
-                isAgentOrToolRequest: isAgentOrToolRequest,
                 explicitEnableThinking: explicitEnableThinking,
                 explicitReasoningEffort: requestReasoningEffort,
-                modelOptions: modelOptions,
-                usesReasoningEffortControl: usesReasoningEffortControl,
-                capability: reasoningCapabilityProvider(request.model)
+                modelOptions: modelOptions
             ),
             explicitEnableThinking == nil,
             modelOptions["disableThinking"] == nil
@@ -346,7 +306,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
         modelOptions = AgentReasoningPolicy.applyingExplicitReasoning(
             request.generation, to: modelOptions, modelID: request.model)
-        try DeclaredReasoningEffort.validateModeRequest(modelId: request.model, options: modelOptions)
         ComputerUseTraceLog.recordEffectiveDispatch(
             request: request,
             modelOptions: modelOptions
@@ -356,42 +315,26 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             temperature: temperature,
             maxTokens: maxTokens,
             maxTokensExplicit: request.generation.maxOutputTokens != nil,
-            admissionOutputTokensAreImplicit: request.context.admissionOutputTokensAreImplicit,
             topPOverride: request.generation.topP,
             topKOverride: request.generation.topK,
             minPOverride: request.generation.minP,
             repetitionPenalty: repPenalty,
-            samplingParametersAreImplicit: request.context.samplingParametersAreImplicit,
             frequencyPenalty: request.generation.frequencyPenalty,
             presencePenalty: request.generation.presencePenalty,
             seed: seedBits,
             jsonMode: isJSONObject,
-            jsonSchema: jsonSchema,
             modelOptions: modelOptions,
             templateKwargs: request.generation.templateKwargs,
-            speculativeDecoding: request.context.speculativeDecoding,
-            keepCacheInRAM: request.context.keepCacheInRAM,
             sessionId: request.sessionID,
             activitySource: activitySource,
             ttftTrace: trace,
             idempotencyKey: request.context.idempotencyKey,
-            suppressProgressUI: request.context.suppressProgressUI,
-            warmupPrefill: request.context.warmupPrefill,
-            cacheStableSystemPrefix: request.context.cacheStableSystemPrefix,
-            admissionPositionLimit: request.context.admissionPositionLimit,
             requestSource: inferenceSource,
             privacyReviewMode: privacyReviewMode,
-            loadIntent: request.context.backgroundModelLoad ? .background : .interactive,
-            alignmentRepairModel: inferenceSource == .chatUI && !request.context.backgroundModelLoad
-                && !request.context.warmupPrefill && !request.context.suppressProgressUI
-                ? request.context.alignmentRepairModel : nil,
-            preserveExistingResidencyOwner: request.context.preserveExistingResidencyOwner,
             collectCompleteToolResponse: inferenceSource == .httpAPI && !request.context.isAgentRequest,
             responsesProviderOptions: request.providerOptions
         )
         params.reasoningBudgetTokens = request.generation.reasoningBudgetTokens
-        params.implicitOutputFillsContext = request.generation.maxOutputTokens == nil
-
 
         let services = self.services
         trace?.mark("route_resolve_local")
@@ -402,22 +345,14 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         )
         if case .service(let service, let effectiveModel) = localRoute {
             try Self.validateSamplingExtensions(params, for: service)
-            if jsonSchema != nil && !(service is MLXService) {
-                throw EngineError(kind: .invalidStructuredOutput(
-                    "JSON schema output is currently supported only by the local MLX runtime."))
-            }
             try await validateAgentReasoningDefaults(
                 request: request, service: service, effectiveModel: effectiveModel)
             return Dispatch(route: localRoute, params: params, remoteServices: [])
         }
 
-        if jsonSchema != nil {
-            throw EngineError(kind: .invalidStructuredOutput(
-                "JSON schema output is currently supported only by the local MLX runtime."))
-        }
         // Only touch remote provider state after local services decline the
-        // model. Provider startup can block on Keychain; local MLX requests
-        // must not inherit that unrelated startup dependency.
+        // model. Provider startup can block on Keychain; Apple Foundation
+        // requests must not inherit that unrelated startup dependency.
         trace?.mark("fetch_remote_services")
         var remoteServices = await remoteServicesProvider()
         trace?.mark("route_resolve")
@@ -671,17 +606,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         } else {
             coerced = normalized
         }
-        // Preserve the model's emitted top-level key order so persisted
-        // assistant tool_calls replay into vMLX's `_vmlx_tool_argument_orders`
-        // without invalidating the KV prefix on XML-tool models.
-        if let dict = coerced as? [String: Any],
-            let ordered = GenerationEventMapper.serializeJSONObjectPreservingTopLevelKeyOrder(
-                dict,
-                rawJSON: matched.raw
-            )
-        {
-            return ordered
-        }
         guard JSONSerialization.isValidJSONObject(coerced),
             let data = try? JSONSerialization.data(withJSONObject: coerced, options: .osaurusCanonical),
             let string = String(data: data, encoding: .utf8)
@@ -707,9 +631,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         return value
     }
 
-    /// Insights describes user-visible/API work, not the hidden KV prefill
-    /// generations used to warm a chat session.
-    ///
     /// Every in-process caller is logged here — chat UI, agents and
     /// subagents, scheduled/watcher/self-scheduled runs, channels, plugins —
     /// so the activity log is a complete record of model work on this Mac.
@@ -717,10 +638,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
     /// with request-level attribution (client IP, access key, audience) in
     /// `HTTPHandler.logRequest`: inbound HTTP API traffic and inbound P2P.
     static func shouldLogInferenceToInsights(
-        source: InferenceSource,
-        warmupPrefill: Bool
+        source: InferenceSource
     ) -> Bool {
-        guard !warmupPrefill else { return false }
         switch source {
         case .httpAPI, .p2p: return false
         default: return true
@@ -755,7 +674,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         tools: [Tool]? = nil,
         connection: RequestConnectionInfo? = nil,
         logPath: String? = nil,
-        warmupPrefill: Bool = false,
         attribution: InsightsService.ActivityAttribution = .none
     ) -> ChatCompletionResponse {
         let schemasByName = Dictionary(
@@ -817,9 +735,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         )
 
         if Self.shouldLogInferenceToInsights(
-            source: inferenceSource,
-            warmupPrefill: warmupPrefill
-        ) {
+            source: inferenceSource) {
             let durationMs = Date().timeIntervalSince(startTime) * 1000
             InsightsService.logInference(
                 source: inferenceSource,
@@ -874,8 +790,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             throw EngineError(kind: .modelNotFound(requested: request.model))
         }
         let source = loggedSource
-        let shouldLog = Self.shouldLogInferenceToInsights(source: source,
-            warmupPrefill: request.context.warmupPrefill)
+        let shouldLog = Self.shouldLogInferenceToInsights(source: source)
         let attribution = InsightsService.ActivityAttribution.current()
         let connection = shouldLog
             ? Self.remoteConnectionInfo(
@@ -915,7 +830,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             secretToolWasExposed: request.tools?.contains {
                 SecretArgumentScrubber.isSecretSetToolName($0.function.name)
             } ?? false,
-            warmupPrefill: request.context.warmupPrefill,
             attribution: attribution)
     }
 
@@ -1000,11 +914,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         case .service(let service, let effectiveModel):
 
             let source = self.loggedSource
-            let warmupPrefill = request.warmupPrefill
             let shouldLogToInsights = Self.shouldLogInferenceToInsights(
-                source: source,
-                warmupPrefill: warmupPrefill
-            )
+                source: source)
             // Who is driving this request (agent / session), read on the
             // caller's task — task-locals are invisible inside the detached
             // producer that eventually writes the row.
@@ -1081,7 +992,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 logPath: remoteConn?.path,
                 wireProbe: wireProbe,
                 secretToolWasExposed: secretToolWasExposed,
-                warmupPrefill: warmupPrefill,
                 attribution: attribution
             )
 
@@ -1182,7 +1092,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         case stats(StreamLogStats)
         case reasoning(String)
         case text(String)
-        case prefill, control
+        case control
         case drainFailure(String)
     }
 
@@ -1193,7 +1103,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 inputTokenCount: stats.inputTokenCount, stopReason: stats.stopReason))
         }
         if let text = StreamingReasoningHint.decode(delta) { return .reasoning(text) }
-        if StreamingPrefillProgressHint.decode(delta) != nil { return .prefill }
         if StreamingToolHint.isSentinel(delta) { return .control }
         return .text(delta)
     }
@@ -1203,7 +1112,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         case .inputTokenCount(let count): return .inputTokens(count)
         case .outputTextDelta(let text): return .text(text)
         case .reasoningDelta(let text): return .reasoning(text)
-        case .prefillProgress: return .prefill
         case .responseCompleted(let completion):
             return .stats(StreamLogStats(tokenCount: completion.tokenCount,
                 inputTokenCount: completion.inputTokenCount,
@@ -1262,24 +1170,15 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         logPath: String? = nil,
         wireProbe: WireTransportProbe? = nil,
         secretToolWasExposed: Bool = false,
-        warmupPrefill: Bool = false,
         attribution: InsightsService.ActivityAttribution = .none
     ) -> AsyncThrowingStream<Element, Error> {
         let (stream, continuation) = AsyncThrowingStream<Element, Error>.makeStream()
         let shouldLogToInsights = Self.shouldLogInferenceToInsights(
-            source: source,
-            warmupPrefill: warmupPrefill
-        )
+            source: source)
 
-        // vMLX emits the authoritative stats event before it performs its
-        // synchronous GPU drain and cache persistence.  The HTTP writer is
-        // allowed to finish the client-visible response as soon as it sees
-        // those stats, which can drop this wrapping stream while the producer
-        // is still unwinding the final upstream iteration.  Treating that
-        // narrow window as a client cancellation aborts the engine-owned
-        // drain and leaves the following request contending with unfinished
-        // Metal/cache work.  This lock-backed latch distinguishes that normal
-        // terminal race from a real pre-terminal disconnect.
+        // The HTTP writer may finish the client-visible response as soon as it
+        // sees the terminal stats, dropping this stream while the producer is
+        // still unwinding. This latch tells that race from a real disconnect.
         let lifecycle = StreamLoggingLifecycle()
 
         // Capture the background-task id at construction time (still on
@@ -1311,7 +1210,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             // (notably `MemoryService.distillSession` via
             // `DistillationCoordinator`) can defer until the user's
             // chat completes — see InferenceLoadCoordinator's header
-            // for the OOM/jetsam rationale on heavy MLX core models.
+            // for the memory rationale on heavy local core models.
             // The begin/end calls form a refcount so multiple
             // concurrent chat windows are tracked correctly.
             await InferenceLoadCoordinator.shared.beginChatGeneration()
@@ -1322,11 +1221,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 // care about microsecond accuracy.
                 Task { await InferenceLoadCoordinator.shared.endChatGeneration() }
             }
-
-            // Capture the MLX error sequence before generation so we can tell
-            // whether a (swallowed) MLX C++ forward-pass error fired during
-            // this stream and surface it instead of finishing blank.
-            let mlxErrorEpoch = MLXErrorRecovery.errorSequence()
 
             let startTime = Date()
             // Estimates remain useful for conservative live budget charging;
@@ -1359,7 +1253,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             var statsHintCount = 0
             var reasoningHintCount = 0
             var toolHintCount = 0
-            var prefillHintCount = 0
             var finishReason: InferenceLog.FinishReason = .stop
             var errorMsg: String? = nil
             var toolInvocation: (name: String, args: String)? = nil
@@ -1446,12 +1339,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                         continue
                     }
 
-                    if case .prefill = event {
-                        prefillHintCount += 1
-                        continuation.yield(element)
-                        continue
-                    }
-
                     // Artifacts returned by a teammate's host (Mode 2): pass
                     // through for `ChatSession` to import; not tokens.
 
@@ -1511,27 +1398,18 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
                 let totalTime = Date().timeIntervalSince(startTime)
                 let sentinelCount =
-                    statsHintCount + toolHintCount + prefillHintCount
+                    statsHintCount + toolHintCount
                 let zeroDeltaClassification =
                     deltaCount == 0
                     ? (sentinelCount > 0 ? "sentinel-only" : "empty")
                     : "non-empty"
                 print(
-                    "[Osaurus][Stream] Stream completed: \(deltaCount) content/reasoning deltas in \(String(format: "%.2f", totalTime))s classification=\(zeroDeltaClassification) reasoning=\(reasoningHintCount) stats=\(statsHintCount) toolHints=\(toolHintCount) prefillHints=\(prefillHintCount)"
+                    "[Osaurus][Stream] Stream completed: \(deltaCount) content/reasoning deltas in \(String(format: "%.2f", totalTime))s classification=\(zeroDeltaClassification) reasoning=\(reasoningHintCount) stats=\(statsHintCount) toolHints=\(toolHintCount)"
                 )
 
-                // A blank stream that coincides with a fresh MLX C++ error is
-                // almost certainly that error (the global handler swallowed the
-                // would-be fatalError, so generation just produced nothing).
-                // Surface it as a failed stream rather than an empty success.
                 if Task.isCancelled, !lifecycle.snapshot().terminalStatsObserved {
                     finishReason = .cancelled
                     continuation.finish(throwing: CancellationError())
-                } else if deltaCount == 0, let mlxErr = MLXErrorRecovery.errorSince(mlxErrorEpoch) {
-                    print("[Osaurus][Stream] Empty stream after MLX error: \(mlxErr)")
-                    finishReason = .error
-                    errorMsg = mlxErr
-                    continuation.finish(throwing: MLXForwardPassError(message: mlxErr))
                 } else {
                     continuation.finish()
                 }
@@ -1662,9 +1540,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             case .cancelled:
                 if !lifecycle.consumerDidCancel() {
                     // Logical generation is complete.  Keep the producer
-                    // alive long enough to drain the runtime-owned terminal
-                    // work; the vMLX solo lease and Metal gate are released
-                    // only after that drain finishes.
+                    // alive long enough to drain the terminal work.
                     print("[Osaurus][Stream] Consumer closed after terminal stats - draining producer")
                 } else {
                     print("[Osaurus][Stream] Consumer cancelled before terminal stats - stopping producer task")
@@ -1698,9 +1574,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         let temperature = request.temperature
         let maxTokens = request.resolvedMaxTokens
         let shouldLogToInsights = Self.shouldLogInferenceToInsights(
-            source: loggedSource,
-            warmupPrefill: request.warmupPrefill
-        )
+            source: loggedSource)
         // Capture the request body once so all four downstream log paths
         // (text-only, text-with-tools, tool-calls batch, tool-calls single)
         // surface the same prompt + tools in the Insights detail pane.
@@ -1741,10 +1615,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             defer {
                 Task { await InferenceLoadCoordinator.shared.endChatGeneration() }
             }
-            // Capture the MLX error sequence so a blank, error-coincident
-            // response is surfaced as a thrown error (→ HTTP 500 / failed
-            // chunk) instead of an empty 200.
-            let mlxErrorEpoch = MLXErrorRecovery.errorSequence()
             var resolvedInputTokens = inputTokens
             var resolvedInputTokenSource: RequestLog.TokenCountSource = .estimated
             // If tools were provided and the service supports them, use the message-based API
@@ -1804,11 +1674,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                         }
                         if StreamingToolHint.isSentinel(delta) { continue }
                         text += delta
-                    }
-                    if text.isEmpty, reasoning.isEmpty,
-                        let mlxErr = MLXErrorRecovery.errorSince(mlxErrorEpoch)
-                    {
-                        throw MLXForwardPassError(message: mlxErr)
                     }
                     if Self.requiresLocalToolCall(dispatchToolChoice) {
                         let preview = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1909,7 +1774,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                         tools: tools,
                         connection: remoteConn?.info,
                         logPath: loggedPath,
-                        warmupPrefill: request.warmupPrefill,
                         attribution: attribution
                     )
                 } catch let inv as ServiceToolInvocation {
@@ -1936,7 +1800,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                         tools: tools,
                         connection: remoteConn?.info,
                         logPath: loggedPath,
-                        warmupPrefill: request.warmupPrefill,
                         attribution: attribution
                     )
                 }
@@ -1986,11 +1849,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 }
                 if StreamingToolHint.isSentinel(delta) { continue }
                 text += delta
-            }
-            if text.isEmpty, reasoning.isEmpty,
-                let mlxErr = MLXErrorRecovery.errorSince(mlxErrorEpoch)
-            {
-                throw MLXForwardPassError(message: mlxErr)
             }
             let outputTokens = authoritativeOutputTokens ?? TokenEstimator.estimate(text + reasoning)
             let choice = ChatChoice(

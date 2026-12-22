@@ -156,7 +156,7 @@ struct GenerationEventMapperTests {
                                                     totalUnitCount: 65536, detail: "native-mtp")),
                     .info(info),
                 ]), modelName: "public--model", promptTokenCount: 65536,
-                suppressProgressUI: true, recordMTPLastRun: false,
+                recordMTPLastRun: false,
                 reportFailure: { recorder.record($0, model: $1, prompt: $2, generated: $3, context: $4) })
             {
                 if case .completionInfo = event { Issue.record("Failure must not become a successful completion") }
@@ -196,7 +196,7 @@ struct GenerationEventMapperTests {
                                                     totalUnitCount: 64, detail: operation)),
                     .info(info),
                 ]), modelName: "public--model", promptTokenCount: 64,
-                suppressProgressUI: true, recordMTPLastRun: false,
+                recordMTPLastRun: false,
                 reportFailure: { recorder.record($0, model: $1, prompt: $2, generated: $3, context: $4) })
             {}
             Issue.record("Expected the originating preparation failure")

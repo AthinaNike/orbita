@@ -271,7 +271,6 @@ struct GenerationEventMapperMTPFailureTests {
             for try await _ in GenerationEventMapper.map(
                 events: stream([.info(completion(stats: hasStats ? partial : nil, failure: failure))]),
                 modelName: model,
-                suppressProgressUI: suppressProgress,
                 recordMTPLastRun: suppressProgress,
                 reportFailure: { _, _, _, _, _ in }
             ) {}

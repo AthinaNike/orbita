@@ -118,50 +118,6 @@ struct ModelDetails: Codable, Sendable {
     let quantization_level: String?
 }
 
-extension ModelDetails {
-    /// Ollama-compatible details for local MLX models.
-    ///
-    /// Prefer resolved bundle metadata when the model id maps to a downloaded
-    /// directory. Fall back to strict family-name helpers for local aliases
-    /// such as `_dsv4_band_pe2`, because `/api/tags` is often used by clients
-    /// before the user loads the model and those aliases still need honest
-    /// family metadata instead of `unknown`.
-    static func localMLXModelDetails(for modelId: String) -> ModelDetails {
-        let modelInfo = ModelInfo.load(modelId: modelId)
-        let family = localMLXFamily(for: modelId, architecture: modelInfo?.model.architecture)
-
-        return ModelDetails(
-            parent_model: "",
-            format: "safetensors",
-            family: family,
-            families: [family],
-            parameter_size: modelInfo?.model.parameters ?? ModelMetadataParser.parameterCount(from: modelId) ?? "",
-            quantization_level: modelInfo?.model.quantization ?? ModelMetadataParser.quantizationOllama(from: modelId)
-                ?? ""
-        )
-    }
-
-    private static func localMLXFamily(for modelId: String, architecture: String?) -> String {
-        if let architecture,
-            !architecture.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            architecture.lowercased() != "unknown"
-        {
-            return architecture
-        }
-
-        if ModelFamilyNames.isDSV4Family(modelId) { return "deepseek_v4" }
-        if ModelFamilyNames.isQwenFamily(modelId) { return "qwen" }
-        if ModelFamilyNames.isGemmaFamily(modelId) { return "gemma" }
-        if ModelFamilyNames.isMiniMaxFamily(modelId) { return "minimax" }
-        if ModelFamilyNames.isLingFamily(modelId) { return "ling" }
-        if ModelFamilyNames.isZayaVLFamily(modelId) { return "zaya_vl" }
-        if ModelFamilyNames.isZayaFamily(modelId) { return "zaya" }
-        if ModelFamilyNames.isNemotronOmniFamily(modelId) { return "nemotron_omni" }
-
-        return "unknown"
-    }
-}
-
 /// Response for /models endpoint
 struct ModelsResponse: Codable, Sendable {
     var object: String = "list"
@@ -799,13 +755,6 @@ struct ChatCompletionRequest: Codable, Sendable {
     var thinking_token_budget: Int? = nil
     /// Request-local variables rendered by the active bundle's chat template.
     var chat_template_kwargs: [String: JSONValue]? = nil
-    /// Local-only marker for app/UI requests whose sampling values came from
-    /// profile defaults. Not decoded from OpenAI JSON and not forwarded to
-    /// remote providers.
-    var samplingParametersAreImplicit: Bool {
-        get { inferenceContext.samplingParametersAreImplicit }
-        set { inferenceContext.samplingParametersAreImplicit = newValue }
-    }
     /// Local-only marker set by agent-driven surfaces (the `/agents/{id}/run`
     /// endpoint, dispatch, and agent-bound Chat sessions) so `message_sent`
     /// telemetry can label the turn `is_agent`. Not decoded from OpenAI JSON
@@ -822,71 +771,6 @@ struct ChatCompletionRequest: Codable, Sendable {
         get { inferenceContext.idempotencyKey }
         set { inferenceContext.idempotencyKey = newValue }
     }
-    /// Local-only: when true, model-load and prefill progress are not surfaced
-    /// through `InferenceProgressManager` (background warm-up requests).
-    var suppressProgressUI: Bool {
-        get { inferenceContext.suppressProgressUI }
-        set { inferenceContext.suppressProgressUI = newValue }
-    }
-    /// Local-only: when true, the prompt is truncated to the processor's
-    /// canonical history cache boundary (rendered without the generation
-    /// prompt) before prefill. Background warm-up requests set this so the
-    /// KV the engine stores is an exact token-prefix of the next real send —
-    /// required for sliding-window models whose caches cannot be trimmed to
-    /// a boundary at store time.
-    var warmupPrefill: Bool {
-        get { inferenceContext.warmupPrefill }
-        set { inferenceContext.warmupPrefill = newValue }
-    }
-    /// Local-only: byte-exact reusable leading system-prompt text from
-    /// `SystemPromptComposer.staticPrefix`. vmlx uses this only as a
-    /// tokenizer-validated SSD-prefix boundary hint after the full prompt has
-    /// already been rendered; it is not decoded from OpenAI JSON and is not
-    /// forwarded to remote providers.
-    var cacheStableSystemPrefix: String? {
-        get { inferenceContext.cacheStableSystemPrefix }
-        set { inferenceContext.cacheStableSystemPrefix = newValue }
-    }
-    /// Local admission contract, checked against exact prepared tokens before prefill.
-    var admissionPositionLimit: Int? {
-        get { inferenceContext.admissionPositionLimit }
-        set { inferenceContext.admissionPositionLimit = newValue }
-    }
-    /// Internal delegation ceiling, not a user output reservation. Never decoded from API JSON.
-    var admissionOutputTokensAreImplicit: Bool {
-        get { inferenceContext.admissionOutputTokensAreImplicit }
-        set { inferenceContext.admissionOutputTokensAreImplicit = newValue }
-    }
-    /// Local-only: when true, this request's model load must not disturb a model
-    /// that is already resident or already loading — the runtime refuses the load
-    /// instead of evicting. Set by housekeeping that nobody is waiting on
-    /// (speculative warm-up, transcript cleanup, memory distillation). Never
-    /// set for a request a human is waiting on: those are
-    /// entitled to the GPU.
-    ///
-    /// Not decoded from OpenAI JSON, not sent to providers.
-    var backgroundModelLoad: Bool {
-        get { inferenceContext.backgroundModelLoad }
-        set { inferenceContext.backgroundModelLoad = newValue }
-    }
-    /// Internal direct-Send capability, never decoded from or encoded to the wire.
-    var alignmentRepairModel: String? {
-        get { inferenceContext.alignmentRepairModel }
-        set { inferenceContext.alignmentRepairModel = newValue }
-    }
-    /// Local-only: a nested subagent may reuse a model that another surface
-    /// already owns (for example an HTTP API model under manual multi-model
-    /// residency). In that case the child request must not relabel the
-    /// resident as Chat UI-owned, because the surrounding chat handoff would
-    /// then be allowed to unload unrelated API/plugin work. New child-loaded
-    /// models still acquire the normal Chat UI ownership marker.
-    ///
-    /// Not decoded from OpenAI JSON, not sent to providers.
-    var preserveExistingResidencyOwner: Bool {
-        get { inferenceContext.preserveExistingResidencyOwner }
-        set { inferenceContext.preserveExistingResidencyOwner = newValue }
-    }
-
     /// Resolved max tokens, preferring max_tokens then max_completion_tokens.
     var resolvedMaxTokens: Int? { max_tokens ?? max_completion_tokens }
 
@@ -1348,9 +1232,6 @@ struct ChatCompletionChunk: Codable, Sendable {
     /// Final usage chunk (OpenAI `stream_options.include_usage`). Populated
     /// only on the dedicated penultimate SSE chunk; nil on every other.
     var usage: Usage? = nil
-    /// Osaurus extension chunk for determinate local prefill progress. Emitted
-    /// with empty choices before the first token when the runtime reports it.
-    var osaurus_prefill: PrefillProgressState? = nil
     /// Osaurus extension chunk on `/agents/{id}/run`: a step that has to load
     /// its local model first says so (`loading`), then `ready` once it is
     /// in memory, so a client can say why the reply hasn't started.

@@ -376,7 +376,6 @@ struct MLXBatchAdapterTests {
 
     @Test func contextDerivedOutputTokens_replacesOnlyTheChatPlaceholder() throws {
         var placeholder = GenerationParameters(temperature: nil, maxTokens: 16_384, maxTokensExplicit: false)
-        placeholder.implicitOutputFillsContext = true
         func derive(
             _ generation: GenerationParameters, runtime: Int? = nil, bundle: Int? = nil,
             prompt: Int = 6_000, context: Int? = 262_144, kvCap: Int? = 65_536
@@ -398,7 +397,6 @@ struct MLXBatchAdapterTests {
         // An explicit request, or an implicit default that is not the chat
         // placeholder (raw completions' 256), is never replaced.
         var explicit = GenerationParameters(temperature: nil, maxTokens: 2_048, maxTokensExplicit: true)
-        explicit.implicitOutputFillsContext = true
         #expect(derive(explicit) == nil)
         #expect(derive(GenerationParameters(temperature: nil, maxTokens: 256, maxTokensExplicit: false)) == nil)
         // A delegated child's admission limit still bounds the derived value.
@@ -637,9 +635,7 @@ struct MLXBatchAdapterTests {
         )
         let prefillWarmup = GenerationParameters(
             temperature: 0,
-            maxTokens: 1,
-            warmupPrefill: true
-        )
+            maxTokens: 1)
 
         #expect(MLXBatchAdapter.shouldRecordAsLastEffectiveGeneration(visibleRequest))
         #expect(!MLXBatchAdapter.shouldRecordAsLastEffectiveGeneration(prefillWarmup))
@@ -803,9 +799,7 @@ struct MLXBatchAdapterTests {
             maxTokensExplicit: true,
             topPOverride: nil,
             minPOverride: nil,
-            repetitionPenalty: nil,
-            samplingParametersAreImplicit: true
-        )
+            repetitionPenalty: nil)
         let mtpBundleDefaults = LocalGenerationDefaults.Defaults(
             maxTokens: nil,
             temperature: 1.0,
@@ -902,9 +896,7 @@ struct MLXBatchAdapterTests {
             maxTokensExplicit: true,
             topPOverride: nil,
             minPOverride: nil,
-            repetitionPenalty: nil,
-            samplingParametersAreImplicit: true
-        )
+            repetitionPenalty: nil)
 
         // Ordinary chat turns report samplingParametersAreImplicit; dropping
         // MTP here is what made "MTP depth 2" in the UI never engage at all.
@@ -1495,9 +1487,7 @@ struct MLXBatchAdapterTests {
 
         // Per-agent `keepCacheInRAM = false` disables In-RAM Cache and falls back to native "fp16".
         let agentSSDOverride = ModelRuntime.effectiveCacheSettings(
-            inheriting: settings,
-            keepCacheInRAM: false
-        )
+            inheriting: settings)
         #expect(
             ModelRuntime.cacheKVModeTag(
                 for: agentSSDOverride.cache,

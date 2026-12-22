@@ -11,7 +11,6 @@ import AppKit
 import CoreGraphics
 import Darwin
 import Foundation
-import MLXLMCommon
 import os
 
 // MARK: - Input Diagnostics

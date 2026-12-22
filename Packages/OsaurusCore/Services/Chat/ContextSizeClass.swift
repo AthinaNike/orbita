@@ -198,9 +198,7 @@ public enum ContextSizeResolver {
         guard let modelId, !modelId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return .unknown }
 
-        // Foundation's nominal context isn't readable through
-        // `ModelInfo.load` (no MLX `config.json` on disk). Match the
-        // same alias rule as `FoundationModelService.handles` — that
+        // Match the same alias rule as `FoundationModelService.handles` — that
         // method lives on an actor (no shared singleton) so we
         // duplicate the three-line check rather than spin one up just
         // to call it.
@@ -224,53 +222,14 @@ public enum ContextSizeResolver {
             )
         }
 
-        // Cache-only: `resolve` runs synchronously inside chat view getters
-        // during layout, where `ModelInfo.load`'s cold-miss disk probe has hung
-        // the UI. A cold miss warms the memo off-main and reads the window as
-        // unknown for this pass; a later render resolves the real one.
-        //
-        // 🚨 But the cold pass must NOT change the compact preference, because
-        // that changes PROMPT SHAPE and therefore the KV prefix.
-        //
-        // Returning bare `.unknown` here did exactly that: `.unknown` defaults
-        // `prefersCompactPrompt` to false, while the warm branch below says the
-        // opposite for the same situation ("Unknown size on a local model also
-        // compacts"). An Ornith 9B conversation composed a VERBOSE system
-        // prompt on the first render and a COMPACT one once the memo warmed —
-        // different prefix, missed cache — on the very read sites this
-        // resolver's chokepoint exists to keep mutually consistent. A 35B model
-        // is non-compact either way, which is why it hid on the big models.
-        //
-        // The parameter count comes from the model ID, which needs no memo, so
-        // both paths can and now do agree.
-        guard let info = ModelInfo.loadCachedOrWarm(modelId: modelId),
-            let ctx = info.model.contextLength
-        else {
-            return ContextWindowInfo(
-                sizeClass: .normal,
-                contextLength: nil,
-                prefersCompactPrompt: prefersCompactPrompt(forModelId: trimmed)
-            )
-        }
-
-        let bucket = sizeClass(forContextLength: ctx)
-        if bucket != .normal {
-            return ContextWindowInfo(sizeClass: bucket, contextLength: ctx, prefersCompactPrompt: true)
-        }
-        // Large window: prefer compact only when the model is small enough that
-        // verbose-prompt tokenization isn't worth it.
         return ContextWindowInfo(
             sizeClass: .normal,
-            contextLength: ctx,
+            contextLength: nil,
             prefersCompactPrompt: prefersCompactPrompt(forModelId: trimmed)
         )
     }
 
     /// Compact preference from the model id alone.
-    ///
-    /// Shared by the cold-miss and warm paths so both agree — a cold pass that
-    /// disagreed with the warm one changed PROMPT SHAPE between renders and so
-    /// changed the KV prefix, which is the defect this consolidation fixes.
     ///
     /// An UNKNOWN parameter count resolves to `false` (verbose). Compaction is
     /// not purely cosmetic: the compact prompt swaps the expanded management

@@ -14,7 +14,7 @@ struct ChatModelControlsTests {
             generationSettings: .init(topP: 0.81, topK: 17, minP: 0.04,
                 repetitionPenalty: 1.1, frequencyPenalty: 0.2, presencePenalty: 0.3,
                 seed: 42, stop: ["END"], reasoningEffort: "low",
-                templateKwargs: ["extraction_schema": .string("kept")], speculativeDecoding: false),
+                templateKwargs: ["extraction_schema": .string("kept")]),
             autonomousExec: .init(enabled: false))
         AgentStore.save(agent)
         AgentManager.shared.refresh()
@@ -44,7 +44,7 @@ struct ChatModelControlsTests {
             let diskBefore = try Data(contentsOf: file)
             let server = ServerController.runtimeSettingsForConfigureTool().settings
             let options = ModelOptionsStore.shared.storedExplicitOptions(for: model)
-            first.updateModelControls([key: .init(reasoningEffort: "none", speculativeDecoding: true)])
+            first.updateModelControls([key: .init(reasoningEffort: "none")])
 
             let controls = first.captureGenerationControls()
             #expect(controls.agentSettings?.speculativeDecoding == true)
@@ -92,8 +92,8 @@ struct ChatModelControlsTests {
         try await ChatHistoryTestStorage.run {
             let agent = savedAgent()
             let chat = session(for: agent)
-            chat.updateModelControls([key: .init(enableThinking: false, speculativeDecoding: true),
-                "another-org/fixture-model": .init(reasoningEffort: "high", speculativeDecoding: false)])
+            chat.updateModelControls([key: .init(enableThinking: false),
+                "another-org/fixture-model": .init(reasoningEffort: "high")])
             chat.selectedModel = "FIXTURE-ORG/FIXTURE-MODEL"
             #expect(chat.captureGenerationControls().agentSettings?.enableThinking == false)
             #expect(chat.captureGenerationControls().agentSettings?.speculativeDecoding == true)
@@ -101,7 +101,7 @@ struct ChatModelControlsTests {
             #expect(chat.captureGenerationControls().reasoningEffort == "high")
             #expect(chat.captureGenerationControls().agentSettings?.speculativeDecoding == false)
             chat.selectedModel = model
-            chat.updateModelControls([key: .init(speculativeDecoding: true)])
+            chat.updateModelControls([key: .init()])
             #expect(chat.captureGenerationControls().reasoningEffort == "low")
             #expect(chat.captureGenerationControls().agentSettings?.speculativeDecoding == true)
             chat.updateModelControls([:])
@@ -123,7 +123,7 @@ struct ChatModelControlsTests {
         #expect(effort?.enableThinking == nil && effort?.reasoningEffort == "none")
         #expect(effort?.templateKwargs == ["custom": .string("kept")])
         #expect(saved.enableThinking == true && saved.reasoningEffort == "high")
-        #expect(ChatModelControls(speculativeDecoding: false).applying(to: saved)?.templateKwargs == saved.templateKwargs)
+        #expect(ChatModelControls().applying(to: saved)?.templateKwargs == saved.templateKwargs)
         #expect(ChatModelControls().applying(to: nil) == nil)
     }
 
@@ -132,10 +132,10 @@ struct ChatModelControlsTests {
         try await ChatHistoryTestStorage.run {
             let agent = savedAgent()
             let chat = session(for: agent)
-            chat.updateModelControls([key: .init(reasoningEffort: "none", speculativeDecoding: true)])
+            chat.updateModelControls([key: .init(reasoningEffort: "none")])
             chat.enqueueSend("Use the queued choices", attachments: [])
             let held = try #require(chat.queuedSend?.generationControls)
-            chat.updateModelControls([key: .init(enableThinking: true, speculativeDecoding: false)])
+            chat.updateModelControls([key: .init(enableThinking: true)])
             #expect(!chat.captureGenerationControls().matchesForSteering(held))
             let restored = try JSONDecoder().decode(ChatTurnGenerationControls.self, from: JSONEncoder().encode(held))
             for _ in 0..<3 {
@@ -154,7 +154,7 @@ struct ChatModelControlsTests {
         try await ChatHistoryTestStorage.run {
             let agent = savedAgent()
             let chat = session(for: agent)
-            chat.updateModelControls([key: .init(reasoningEffort: "none", speculativeDecoding: true)])
+            chat.updateModelControls([key: .init(reasoningEffort: "none")])
             let controls = chat.captureGenerationControls(overrides: .init(topP: 0.4, reasoningEffort: "medium"))
             var request = ResponsesInferenceRequest(model: model, input: [])
             controls.apply(to: &request)
@@ -169,8 +169,8 @@ struct ChatModelControlsTests {
     @Test("conversation controls survive JSON and synced history reopen; legacy sessions inherit")
     func persistence() async throws {
         try await ChatHistoryTestStorage.run {
-            let values: [String: ChatModelControls] = [key: .init(enableThinking: false, speculativeDecoding: false),
-                "second/model": .init(reasoningEffort: "none", speculativeDecoding: true)]
+            let values: [String: ChatModelControls] = [key: .init(enableThinking: false),
+                "second/model": .init(reasoningEffort: "none")]
             let data = ChatSessionData(selectedModel: model,
                 turns: [ChatTurnData(id: UUID(), role: .user, content: "preserved history")], modelControls: values)
             let roundTrip = try JSONDecoder().decode(ChatSessionData.self, from: JSONEncoder().encode(data))
@@ -258,7 +258,7 @@ struct ChatModelControlsTests {
                 #expect(ModelOptionsStore.shared.storedExplicitOptions(for: model) == nil)
                 #expect(session(for: agent).captureGenerationControls().reasoningEffort == "high")
                 #expect(throws: (any Error).self) {
-                    try ChatReasoningDefault.save(.init(speculativeDecoding: true), model: model, agentId: agent.id)
+                    try ChatReasoningDefault.save(.init(), model: model, agentId: agent.id)
                 }
             }
         }
@@ -317,7 +317,7 @@ struct ChatModelControlsTests {
             let chat = session(for: agent)
             let engine = ConversationControlsCaptureEngine()
             chat.chatEngineFactory = { _ in engine }
-            chat.updateModelControls([key: .init(reasoningEffort: "none", speculativeDecoding: true)])
+            chat.updateModelControls([key: .init(reasoningEffort: "none")])
             chat.send("Use this conversation's choices.")
             let deadline = ContinuousClock.now + .seconds(10)
             while await engine.request == nil, ContinuousClock.now < deadline {

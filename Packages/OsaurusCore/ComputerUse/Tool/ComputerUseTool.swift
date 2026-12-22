@@ -91,19 +91,17 @@ final class ComputerUseTool: OsaurusTool, PermissionedTool, @unchecked Sendable 
     init() {}
 
     /// Whether the active model can accept image input — gates whether the loop
-    /// may ever escalate to attaching a screenshot. Local bundles are checked via
-    /// the media-capability heuristic + VLM bundle detection; remote models trust
-    /// the router's advertised vision capability.
+    /// may ever escalate to attaching a screenshot, from what Ollama or the
+    /// provider's catalog declares.
     @MainActor
     static func modelAcceptsImages(_ modelId: String) -> Bool {
         let id = modelId.trimmingCharacters(in: .whitespacesAndNewlines)
         if id.isEmpty || id.caseInsensitiveCompare("foundation") == .orderedSame { return false }
-        if ModelMediaCapabilities.from(modelId: id).supportsImage { return true }
-        if ModelManager.findInstalledModel(named: id) != nil {
-            return VLMDetection.isVLM(modelId: id)
+        let providers = RemoteProviderManager.shared.configuration.providers
+        if OllamaModelCatalog.capabilities(forPrefixedModelId: id, providers: providers)?.contains("vision") == true {
+            return true
         }
-        let unprefixed = id.split(separator: "/").dropFirst().joined(separator: "/")
-        return false
+        return ModelPickerItemCache.shared.items.first { $0.id == id }?.isVLM == true
     }
 
     /// A short, model-facing description of the active autonomy stance, injected
@@ -214,14 +212,18 @@ final class ComputerUseTool: OsaurusTool, PermissionedTool, @unchecked Sendable 
 }
 
 extension VisionContext {
-    /// The vision posture of a run on `modelId`: image support, local vs
-    /// remote, the user's cloud-vision consent and scrub mode, and for a
-    /// local bundle the frame budget from its preprocessor config plus its
-    /// grounding profile (or the calibration it still needs).
+    /// The vision posture of a run on `modelId`: image support, whether it
+    /// runs on this Mac (Ollama, LM Studio) or remotely, the user's
+    /// cloud-vision consent and scrub mode, and for a model on this Mac its
+    /// calibrated grounding (or the calibration it still needs).
     @MainActor
     public static func resolved(for modelId: String) -> VisionContext {
         let acceptsImages = ComputerUseTool.modelAcceptsImages(modelId)
-        guard let localModel = ModelManager.findInstalledMLXModel(named: modelId) else {
+        let onThisMac = RemoteProviderManager.shared.configuration.providers.contains {
+            $0.isOnThisMac
+                && modelId.lowercased().hasPrefix(RemoteProviderManager.pickerPrefix(for: $0.name).lowercased() + "/")
+        }
+        guard onThisMac else {
             return VisionContext(
                 modelAcceptsImages: acceptsImages,
                 modelIsLocal: false,
@@ -229,13 +231,10 @@ extension VisionContext {
                 cloudScrubMode: CloudVisionConsent.shared.scrubMode
             )
         }
-        let budget = FrameBudget.resolve(modelDirectory: localModel.localDirectory)
         var grounding: GroundingProfile? = nil
         var pending: GroundingCalibrationKey? = nil
         if acceptsImages {
-            switch GroundingProfileResolver.resolve(
-                modelId: modelId, directory: localModel.localDirectory, budget: budget
-            ) {
+            switch GroundingProfileResolver.resolve(modelId: modelId) {
             case .resolved(let profile): grounding = profile
             case .marksOnly: break
             case .needsCalibration(let key): pending = key
@@ -246,7 +245,6 @@ extension VisionContext {
             modelIsLocal: true,
             cloudConsent: CloudVisionConsent.shared.isGranted,
             cloudScrubMode: CloudVisionConsent.shared.scrubMode,
-            frameBudget: budget,
             grounding: grounding,
             pendingCalibration: pending
         )

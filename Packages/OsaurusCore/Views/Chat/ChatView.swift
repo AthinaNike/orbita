@@ -8,7 +8,6 @@
 import AppKit
 import Combine
 import LocalAuthentication
-@preconcurrency import MLXLMCommon
 import SwiftUI
 
 /// Holds the derived, streaming-mutated `[ContentBlock]` list for the chat
@@ -37,15 +36,6 @@ struct QueuedSend: Equatable {
     var taskIntent: ChatTaskIntent? = nil
     var inferenceSourceOverride: RequestSource? = nil
     var generationControls: ChatTurnGenerationControls? = nil
-}
-
-/// A manual model change made after a conversation already has content.
-/// Prefix/KV caches are model-scoped, so the new model must rebuild context;
-/// it may also interpret the existing transcript differently. Kept as IDs so
-/// the composer resolves the freshest user-facing display names.
-struct ModelSwitchContinuityWarning: Equatable, Sendable {
-    let previousModelId: String
-    let newModelId: String
 }
 
 /// Equatable wrapper around `ChatEmptyState` so it only re-renders when one of
@@ -113,12 +103,10 @@ final class ChatSession: ObservableObject {
     /// the previous rendered bytes.
     ///
     /// The model-availability signals are here because spawn-target
-    /// runnability is live execution truth (`SpawnDescriptors`): a remote
-    /// provider connecting/disconnecting or a local model install/delete can
-    /// rewrite the spawn tool enums without any settings edit. The pipeline is
-    /// equality-guarded (`recomputePreviewContext` compares composed bytes),
-    /// so these fire a required rewarm only when the rendered prompt or tool
-    /// schema actually changed.
+    /// runnability is live execution truth (`SpawnDescriptors`): a provider
+    /// connecting or disconnecting can rewrite the spawn tool enums without
+    /// any settings edit. The pipeline is equality-guarded
+    /// (`recomputePreviewContext` compares composed bytes).
     static let promptShapeNotificationNames: [Notification.Name] = [
         .agentUpdated,
         .activeAgentChanged,
@@ -126,7 +114,6 @@ final class ChatSession: ObservableObject {
         .appConfigurationChanged,
         .agentChannelConfigurationChanged,
         .remoteProviderModelsChanged,
-        .localModelsChanged,
     ]
 
     @Published var turns: [ChatTurn] = [] {
@@ -247,8 +234,6 @@ final class ChatSession: ObservableObject {
     var delegatedToolFailure = DelegatedToolFailureState()
     /// The classified terminal tool failure of the active run, read when the
     /// loop closes the turn on it.
-    private var terminalToolOutcome: (runId: UUID, outcome: ChatRunOutcome)?
-    private var inFlightMarkerId: UUID?
 
     /// Last typed draft preserved when a send is cancelled
     /// (Cancel-send button in review sheet, or Task cancel during
@@ -350,9 +335,6 @@ final class ChatSession: ObservableObject {
     @Published private(set) var composerGeneration: Int = 0
     @Published var pendingAttachments: [Attachment] = []
     @Published var selectedModel: String? = nil
-    @Published var modelSwitchContinuityWarning: ModelSwitchContinuityWarning?
-    /// Proactive model + KV-cache warm-up for faster first-token latency.
-    let warmupController = ChatWarmupController()
     @Published var pickerItems: [ModelPickerItem] = []
     @Published var activeModelOptions: [String: ModelOptionValue] = [:]
     @Published var modelControls: [String: ChatModelControls] = [:]
@@ -471,19 +453,6 @@ final class ChatSession: ObservableObject {
     /// specific context), which the plain `hasActiveFolder` guard would
     /// otherwise block. Cleared by any user pick/clear and by `reset()`.
     var folderFromAgentDefault: Bool = false
-    /// Whether this session's model loads may evict a model someone else is using.
-    ///
-    /// Set from `DispatchRequest.loadIntent` at the trigger boundary. Headless
-    /// autonomous runs (cron fire, watcher, agent self-wake) arrive `.background`
-    /// and will decline rather than take the GPU from an active chat; everything
-    /// a human is waiting on -- including the "Run Now" buttons that share those
-    /// same code paths -- stays `.interactive`.
-    ///
-    /// This exists because the engine's own `RequestSource` has only four cases
-    /// (chatUI / httpAPI / plugin / p2p) and every headless session was being
-    /// flattened into `.chatUI` on its way to the model, losing the distinction
-    /// entirely.
-    var loadIntent: ModelLoadIntent = .interactive
     /// Enforced delegation budget for `.delegation`-dispatched sessions:
     /// (per-generation response-token cap, assistant tool-loop turn cap).
     /// Set once by `ExecutionContext` from the `DispatchRequest`; nil for
@@ -524,28 +493,9 @@ final class ChatSession: ObservableObject {
     /// Whether this run appended a new user turn. Regeneration sends reuse
     /// historical user turns and must not pop one during privacy-cancel rollback.
     private var appendedUserTurnForCurrentRun = false
-    /// True while a send is parked on the pre-send warm-up handshake (the
-    /// in-flight warm-up generation may still be loading the model). Drives a
-    /// placeholder typing-indicator row so the wait shows "Loading Model..."
-    /// instead of a silent gap under the user's message. Not `@Published`
-    /// (composer reads it through `isSendActiveForComposer`), so the sidebar
-    /// activity bridge hooks its transitions here.
-    private var awaitingPreSendHandshake = false {
-        didSet {
-            guard awaitingPreSendHandshake != oldValue else { return }
-            publishActivityState(
-                sessionId: sessionId,
-                working: isStreaming || awaitingPreSendHandshake,
-                waiting: promptQueue.current != nil || awaitingClarify != nil
-            )
-        }
-    }
-    /// Composer-facing activity includes the outer warm-up handshake, before
-    /// `isStreaming` flips. This keeps Stop/queue behavior available during a
-    /// long model switch instead of presenting a second ordinary Send button.
-    var isSendActiveForComposer: Bool {
-        isStreaming || awaitingPreSendHandshake
-    }
+    /// Composer-facing activity: keeps Stop and the queue available while a
+    /// run is open.
+    var isSendActiveForComposer: Bool { isStreaming }
 
     /// Grouped background dispatch must not take over a live turn, a paused
     /// permission/clarify exchange, or a compaction mutating this transcript.
@@ -564,7 +514,7 @@ final class ChatSession: ObservableObject {
     /// persisted session id. Waiting (a mounted clarify/secret card or a
     /// pending clarify answer) outranks working; neither means the entry is
     /// removed. Called with the NEW values from the Combine bridge in `init`
-    /// (publishers emit on willSet) and from `awaitingPreSendHandshake.didSet`.
+    /// (publishers emit on willSet).
     private func publishActivityState(sessionId: UUID?, working: Bool, waiting: Bool) {
         let status: SessionActivityMonitor.Status? =
             waiting ? .waitingForInput : (working ? .working : nil)
@@ -576,10 +526,6 @@ final class ChatSession: ObservableObject {
         }
         lastReportedActivitySessionId = sessionId
     }
-    /// Stable placeholder assistant turn rendered (never persisted, never in
-    /// `turns`) while `awaitingPreSendHandshake` is true. Stable identity so
-    /// the typing-indicator block id doesn't churn across rebuilds.
-    private let preSendHandshakePlaceholderTurn = ChatTurn(role: .assistant, content: "")
     /// Full transcript snapshot to restore when privacy review cancels a
     /// regeneration/edit-regeneration before the request leaves the device.
     private var turnsRollbackOnCancel: [ChatTurn]?
@@ -749,7 +695,6 @@ final class ChatSession: ObservableObject {
     /// Bridges this session's live activity (streaming / awaiting input) into
     /// `SessionActivityMonitor` keyed by session id, for the History sidebar.
     nonisolated(unsafe) private var activityMonitorCancellable: AnyCancellable?
-    nonisolated(unsafe) private var modelLoadCancellable: AnyCancellable?
 
     /// Callback when session needs to be saved (called after streaming completes)
     var onSessionChanged: (() -> Void)?
@@ -803,18 +748,6 @@ final class ChatSession: ObservableObject {
     var currentSendTaskForTesting: Task<Void, Never>? { currentTask }
     private var activeRunId: UUID?
     private var activeRunContext: RunContext?
-    /// A native image progress row still awaiting its terminal event.
-    private var pendingNativeImageTurnId: UUID?
-    /// Outer task that parks a send behind an in-flight model-switch/warm-up
-    /// handshake. Retaining it is required for lifecycle cancellation: a
-    /// fire-and-forget task can otherwise resume after Stop, reset, or a
-    /// session load and dispatch the user turn captured from the old chat.
-    private var preSendHandshakeTask: Task<Void, Never>?
-    /// Monotonic chat/session generation for pre-send handshakes. Every
-    /// lifecycle invalidation bumps this value; the suspended task and
-    /// `dispatchSend` both re-check their captured epoch before touching the
-    /// transcript or starting inference.
-    private var preSendHandshakeEpoch: UInt64 = 0
     /// Set to true at the start of `stop()` so `completeRunCleanup` knows the
     /// run was cancelled by the user (or by `sendNowInterrupting`) and must
     /// not auto-flush a queued send. Reset to false at the top of `send(...)`.
@@ -838,7 +771,6 @@ final class ChatSession: ObservableObject {
     // nonisolated(unsafe) allows deinit to access these for cleanup
     nonisolated(unsafe) private var remoteModelsObserver: NSObjectProtocol?
     nonisolated(unsafe) private var modelSelectionCancellable: AnyCancellable?
-    nonisolated(unsafe) private var modelOptionsCancellable: AnyCancellable?
     nonisolated(unsafe) private var agentAutoSpeakCancellable: AnyCancellable?
     /// Direct subscription to the shared model-picker cache. The
     /// `.remoteProviderModelsChanged` notification bridge above only
@@ -850,26 +782,18 @@ final class ChatSession: ObservableObject {
     /// Lock Model, or the locked model, can change while the chat is open.
     /// Provider connects also decide whether a locked model is available.
     nonisolated(unsafe) private var modelLockCancellable: AnyCancellable?
-    /// Runtime residency changes can originate outside this window (HTTP,
-    /// plugins, subagents, other chats). Observe them so a model evicted behind
-    /// the window's back cannot keep a stale green warm indicator.
-    nonisolated(unsafe) private var runtimeResidencyObserver: NSObjectProtocol?
     /// Flag to prevent auto-persist during initial load or programmatic resets
     private var isLoadingModel: Bool = false
     /// The model the user last picked by hand this session. Picker-list
-    /// rebuilds (`applyPickerItems`) fire whenever runtime state changes —
-    /// including the load the pick itself triggered — and previously let the
-    /// agent's saved default snap the selection back (stale chip: pick HY3,
-    /// chip reverts to Qwen, and the follow-up warm-up loads the WRONG model
-    /// over the user's in-flight load). A manual pick outranks the agent
-    /// default for as long as it remains a valid option.
+    /// rebuilds (`applyPickerItems`) must not let the agent's saved default
+    /// snap the selection back. A manual pick outranks the agent default for
+    /// as long as it remains a valid option.
     private var lastManualModelSelection: String?
     /// A restored window can hydrate before its model reaches the picker.
     /// Retain its choice across discovery without changing the agent default.
     /// A later manual pick or a different conversation replaces this intent.
     private var restoredWindowModelSelection: String?
 
-    nonisolated(unsafe) private var localModelsObserver: NSObjectProtocol?
     /// Observer for `.modelOptionsChanged`: the paired phone stored a model
     /// option, so reload the options when it's this window's model.
     nonisolated(unsafe) private var modelOptionsObserver: NSObjectProtocol?
@@ -987,8 +911,7 @@ final class ChatSession: ObservableObject {
         // Mirror live activity into the shared sidebar monitor. `@Published`
         // publishers emit the NEW value on willSet, so the closure computes
         // from the emitted values (the properties themselves are still stale
-        // at this point); `awaitingPreSendHandshake` isn't published and
-        // reports through its own `didSet` instead.
+        // at this point).
         activityMonitorCancellable = Publishers.CombineLatest4(
             $isStreaming,
             $sessionId,
@@ -999,27 +922,10 @@ final class ChatSession: ObservableObject {
             guard let self else { return }
             self.publishActivityState(
                 sessionId: sessionId,
-                working: isStreaming || self.awaitingPreSendHandshake,
+                working: isStreaming,
                 waiting: promptItem != nil || clarify != nil
             )
         }
-
-        // Label this chat's typing row "Loading model…" only while a cold load
-        // was requested by this session's own request.
-        modelLoadCancellable = InferenceProgressManager.shared.$loadingSessionIDs
-            .combineLatest($sessionId)
-            .sink { [weak self] loading, sessionId in
-                guard let self, let turn = self.turns.last, turn.role == .assistant else { return }
-                let isLoading =
-                    self.isStreaming && (sessionId.map { loading[$0.uuidString] != nil } ?? false)
-                let cause =
-                    isLoading
-                    ? sessionId.flatMap { InferenceProgressManager.shared.reloadCauses[$0.uuidString] } : nil
-                guard turn.isLoadingModel != isLoading || turn.modelReloadCause != cause else { return }
-                turn.isLoadingModel = isLoading
-                turn.modelReloadCause = cause
-                self.rebuildVisibleBlocks()
-            }
 
         // Same bridge for the per-session folder state: the folder chip and
         // context previews render from `folderState`, whose mutations must
@@ -1054,20 +960,6 @@ final class ChatSession: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 await self.refreshPickerItems()
-                self.loadActiveModelOptions(for: self.selectedModel)
-            }
-        }
-
-        localModelsObserver = NotificationCenter.default.addObserver(
-            forName: .localModelsChanged,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                guard let self else { return }
-                await self.refreshPickerItems()
-                // Capability discovery can finish without changing the model
-                // list. Rehydrate explicit controls even in that case.
                 self.loadActiveModelOptions(for: self.selectedModel)
             }
         }
@@ -1118,30 +1010,6 @@ final class ChatSession: ObservableObject {
         .sink { [weak self] _ in
             Task { @MainActor in self?.applyModelLockChange() }
         }
-
-        runtimeResidencyObserver = NotificationCenter.default.addObserver(
-            forName: .modelRuntimeResidencyChanged,
-            object: nil,
-            queue: .main
-        ) { [weak self] note in
-            guard let snapshot = note.object as? ModelRuntimeResidencySnapshot else { return }
-            Task { @MainActor in
-                guard let self else { return }
-                let isSessionActive =
-                    self.windowState.map {
-                    ChatWindowManager.shared.isChatWindowActive(id: $0.windowId)
-                } ?? false
-                self.warmupController.handleRuntimeResidencyChanged(
-                    session: self,
-                    snapshot: snapshot,
-                    isSessionActive: isSessionActive
-                )
-            }
-        }
-        // Seed the residency-backed model dot before any runtime change
-        // fires — a freshly opened chat must show whether the selected
-        // model is already loaded, not a hardcoded default.
-        warmupController.seedRuntimeResidency(session: self)
 
         // Re-derive visible blocks when the activity-rollup toggle flips in
         // Chat settings; the memoizer's display pass re-reads the flag, so a
@@ -1238,38 +1106,8 @@ final class ChatSession: ObservableObject {
             .sink { [weak self] newModel in
                 guard let self = self, !self.isLoadingModel else { return }
                 guard let model = newModel else { return }
-                // Sending dismisses the advisory, so while one is up no turn
-                // has run on a newer model and the conversation still belongs
-                // to the model it was raised for.
-                // Compare against that one, so further hops keep naming it and
-                // switching back to it clears the advisory.
-                let previousModel = self.modelSwitchContinuityWarning?.previousModelId ?? self.selectedModel
-                // A shared-agent tab is remote for the whole switch, not only
-                // once the provider is bound: `adoptAgent` clears the provider
-                // id and applies the local default model before the rebind
-                // pins the remote one, and a pairing repair swaps providers
-                // mid-connect. The stamped workspace context is the stable
-                // signal, so those pin transitions never read as a user
-                // switching models.
                 let pid = self.agentId ?? Agent.defaultId
                 let isLocked = AgentManager.shared.lockedModel(for: pid) != nil
-                if !isLocked, Self.shouldWarnAboutModelSwitch(
-                    previousModel: previousModel,
-                    newModel: model,
-                    hasConversation: self.hasVisibleThreadMessages,
-                    previousModelIsLocal: previousModel.map(self.isLocalChatModel) ?? false,
-                    newModelIsMedia: self.isMediaModel(model)
-                ), let previousModel
-                {
-                    self.modelSwitchContinuityWarning = ModelSwitchContinuityWarning(
-                        previousModelId: previousModel,
-                        newModelId: model
-                    )
-                } else {
-                    // Any non-warning switch leaves an earlier advisory naming
-                    // models that are no longer both in play.
-                    self.modelSwitchContinuityWarning = nil
-                }
                 self.lastManualModelSelection = model
                 self.restoredWindowModelSelection = nil
                 // A locked agent's model changes only in its settings.
@@ -1283,26 +1121,6 @@ final class ChatSession: ObservableObject {
                 // Keep the user's draft attachments across model changes.
                 // Send validates their modalities against the new model and
                 // reports incompatibility instead of silently deleting files.
-
-                // Selection only records the choice (and re-evaluates the
-                // residency dot). Loading, eviction and prefill happen on
-                // the first Send, through the ordinary request path.
-                self.warmupController.handleModelSelectionChange(session: self, to: model)
-            }
-
-        // Model-option toggles (Thinking, reasoning effort) change both the
-        // rendered prompt tokens and the runtime's cache-scope salt, so a
-        // previously warmed prefix no longer matches — re-warm under the new
-        // options. Debounced so a quick toggle-and-back doesn't run two
-        // warm-up generations.
-        modelOptionsCancellable =
-            $activeModelOptions
-            .dropFirst()
-            .removeDuplicates()
-            .debounce(for: .milliseconds(400), scheduler: RunLoop.main)
-            .sink { [weak self] _ in
-                guard let self, !self.isStreaming else { return }
-                self.invalidateWarmupAfterContextShapeChange()
             }
 
         // Keep the welcome-screen context-budget estimate in sync with the
@@ -1324,8 +1142,7 @@ final class ChatSession: ObservableObject {
         //     sandbox status. A sandbox toggle still re-prices via
         //     .agentUpdated (autonomous flag) + .toolsListChanged (tools).
         // The map closure must be @Sendable: several of these notifications
-        // (.localModelsChanged from the models scan queue,
-        // .remoteProviderModelsChanged from provider connects) post from
+        // (.remoteProviderModelsChanged from provider connects) post from
         // background threads, and a closure that inherited this init's
         // MainActor isolation would trap the runtime's isolation check when
         // Combine invokes it synchronously on the posting thread. The
@@ -1390,50 +1207,15 @@ final class ChatSession: ObservableObject {
         }
     }
 
-    /// Whether a `selectedModel` change mid-conversation deserves the cache /
-    /// continuity advisory.
-    /// Only a switch away from an on-device MLX model drops an Osaurus-held
-    /// prefix/KV cache, so remote, Foundation, Claude Code and media models
-    /// never warn, and neither does a switch into a media model (it never
-    /// reads the transcript).
-    nonisolated static func shouldWarnAboutModelSwitch(
-        previousModel: String?,
-        newModel: String,
-        hasConversation: Bool,
-        previousModelIsLocal: Bool,
-        newModelIsMedia: Bool
-    ) -> Bool {
-        guard hasConversation, let previousModel else { return false }
-        guard previousModelIsLocal, !newModelIsMedia else { return false }
-        return previousModel.caseInsensitiveCompare(newModel) != .orderedSame
-    }
-
-    /// True when `modelId` is an on-device MLX chat model in the picker.
-    /// Unknown ids (uninstalled, provider gone) count as not local.
-    private func isLocalChatModel(_ modelId: String) -> Bool {
-        guard let item = pickerItems.first(where: { $0.id == modelId }) else { return false }
-        if case .local = item.source, item.mediaModel == nil { return true }
-        return false
-    }
-
-    private func isMediaModel(_ modelId: String) -> Bool {
-        pickerItems.first(where: { $0.id == modelId })?.isMediaGeneration == true
-    }
-
     deinit {
         print("[ChatSession] deinit")
         if let clarifyId = clarifyAttentionId {
             // Nothing can answer the question once its chat is gone.
             Task { @MainActor in AttentionCenter.shared.retract(id: clarifyId) }
         }
-        preSendHandshakeEpoch &+= 1
-        preSendHandshakeTask?.cancel()
         currentTask?.cancel()
         ForegroundReservationCenter.shared.release(foregroundReservation)
         if let observer = remoteModelsObserver {
-            NotificationCenter.default.removeObserver(observer)
-        }
-        if let observer = localModelsObserver {
             NotificationCenter.default.removeObserver(observer)
         }
         if let observer = modelOptionsObserver {
@@ -1452,18 +1234,13 @@ final class ChatSession: ObservableObject {
         if let observer = storageMutationObserver {
             NotificationCenter.default.removeObserver(observer)
         }
-        if let observer = runtimeResidencyObserver {
-            NotificationCenter.default.removeObserver(observer)
-        }
         modelSelectionCancellable = nil
-        modelOptionsCancellable = nil
         agentAutoSpeakCancellable = nil
         promptQueueCancellable = nil
         workflowDialogCancellable = nil
         browserRunExpansionCancellable = nil
         runProgressCancellable = nil
         activityMonitorCancellable = nil
-        modelLoadCancellable = nil
         contextEstimateCancellable = nil
         modelCacheCancellable = nil
         modelLockCancellable = nil
@@ -1625,30 +1402,9 @@ final class ChatSession: ObservableObject {
         return locked
     }
 
-    /// Resolve an agent-configured model string to a picker item id.
-    ///
-    /// Agent configs written through the server API or JSON can name a local
-    /// model by its short installed alias (e.g. "my-model-4bit") rather than
-    /// the canonical "Org/Repo" id picker items carry. The engine and the
-    /// subagent resolution path both accept those aliases via
-    /// `ModelManager.findInstalledModel(named:)`, so selection must too —
-    /// otherwise a dispatched (channel / schedule / delegation) session
-    /// silently falls back to the first chat-capable model instead of the
-    /// agent's configured one. `aliasResolver` is injectable for tests; the
-    /// default consults the non-blocking installed-model cache.
-    static func resolvePickerModelId(
-        _ configured: String,
-        in items: [ModelPickerItem],
-        aliasResolver: (String) -> String? = {
-            ModelManager.findInstalledModelFromCache(named: $0)?.id
-        }
-    ) -> String? {
-        if items.contains(where: { $0.id == configured }) { return configured }
-        guard
-            let resolved = aliasResolver(configured),
-            items.contains(where: { $0.id == resolved })
-        else { return nil }
-        return resolved
+    /// The configured model when the picker lists it.
+    static func resolvePickerModelId(_ configured: String, in items: [ModelPickerItem]) -> String? {
+        items.contains { $0.id == configured } ? configured : nil
     }
 
     func refreshPickerItems() async {
@@ -1663,13 +1419,6 @@ final class ChatSession: ObservableObject {
     func applyPickerItems(_ newOptions: [ModelPickerItem]) {
         let newOptionIds = newOptions.map { $0.id }
         let optionsChanged = pickerItems.map({ $0.id }) != newOptionIds
-        let previousSelectedFamily = selectedModel.map { modelId in
-            ModelFamilyGuidance.family(
-                for: modelId,
-                modelType: pickerItems.first(where: { $0.id == modelId })?.modelType
-            )
-        }
-
         isDiscoveringModels = false
 
         guard optionsChanged else {
@@ -1683,29 +1432,6 @@ final class ChatSession: ObservableObject {
             if pickerItems != newOptions {
                 pickerItems = newOptions
                 loadActiveModelOptions(for: selectedModel)
-
-                // A local scanner can enrich an already-listed bundle with
-                // its authoritative config.json `model_type` without changing
-                // the model id. Family guidance is part of the static prompt
-                // prefix, so a family change must drop the old preview/send
-                // context and warm claim. Otherwise the UI can remain green
-                // for a prefix composed under generic guidance while the next
-                // real send correctly switches to Qwen/Gemma guidance and
-                // cold-prefills. This is metadata-driven invalidation only;
-                // it does not alter model output, sampling, or template state.
-                let refreshedSelectedFamily = selectedModel.map { modelId in
-                    ModelFamilyGuidance.family(
-                        for: modelId,
-                        modelType: newOptions.first(where: { $0.id == modelId })?.modelType
-                    )
-                }
-                if previousSelectedFamily != refreshedSelectedFamily {
-                    cachedPreviewContext = nil
-                    PreviewContextCache.shared.invalidate()
-                    cachedContext = nil
-                    warmupController.invalidateWarmState()
-                    objectWillChange.send()
-                }
             }
             return
         }
@@ -1713,9 +1439,8 @@ final class ChatSession: ObservableObject {
         // Options changed (e.g., remote models loaded) - re-check agent's preferred model.
         // This corrects the initial fallback to "foundation" when remote models weren't yet available.
         // A model the user picked by hand outranks the agent's saved default:
-        // rebuilds fire on runtime state changes (including the load that the
-        // pick itself started), and letting the default win here snapped the
-        // chip back to the old model and warm-loaded it over the user's pick.
+        // rebuilds fire on provider changes, and letting the default win here
+        // would snap the chip back to the old model.
         let effectiveModel = AgentManager.shared.effectiveModel(for: agentId ?? Agent.defaultId)
         let newSelected: String?
 
@@ -1754,50 +1479,16 @@ final class ChatSession: ObservableObject {
         return Self.modelSupportsImages(modelId: model, pickerItems: pickerItems)
     }
 
-    /// View-facing counterpart of `selectedModelSupportsImages` for SwiftUI
-    /// bodies (the composer's `supportsImages:`). Never reads the bundle on
-    /// the calling thread: a cold `LocalVisionEvidence` cache used to open
-    /// every safetensors shard on main during layout and hang the window.
-    /// A pending read resolves as false until `evidenceReady` re-renders the
-    /// composer. Send paths must keep using `selectedModelSupportsImages`.
-    var composerSupportsImages: Bool {
-        guard let model = selectedModel else { return false }
-        return Self.modelSupportsImagesSnapshot(modelId: model, pickerItems: pickerItems)
-    }
-
-    /// Whether `modelId` can accept image input. Local models are gated on
-    /// detected VLM capability; remote provider models are trusted to accept
-    /// images. A plain remote provider exposes a flat model list with no
-    /// capability metadata, so a remote item's `isVLM` is false even for
-    /// genuinely vision-capable models (e.g. current GPT / Claude / Gemini
-    /// releases). Gating on it silently dropped attached images from the
-    /// outbound request while the UI still displayed them in the bubble —
-    /// far worse than the alternative failure, where a text-only remote
-    /// model rejects the image part with a visible provider error.
+    /// Whether `modelId` can accept image input. A provider exposes a flat
+    /// model list with no capability metadata, so a remote item's `isVLM` is
+    /// false even for genuinely vision-capable models. Gating on it silently
+    /// dropped attached images from the outbound request while the UI still
+    /// displayed them in the bubble — far worse than the alternative failure,
+    /// where a text-only model rejects the image with a visible provider error.
     nonisolated static func modelSupportsImages(modelId: String, pickerItems: [ModelPickerItem]) -> Bool {
-        resolveSupportsImages(modelId: modelId, pickerItems: pickerItems, readsBundle: true)
-    }
-
-    /// Cache-only variant of `modelSupportsImages` for SwiftUI getters. Local
-    /// bundle evidence comes from `mediaCapabilitiesSnapshot`, which never
-    /// touches disk on the calling thread; nil (read pending) means false.
-    nonisolated static func modelSupportsImagesSnapshot(modelId: String, pickerItems: [ModelPickerItem]) -> Bool {
-        resolveSupportsImages(modelId: modelId, pickerItems: pickerItems, readsBundle: false)
-    }
-
-    private nonisolated static func resolveSupportsImages(
-        modelId: String, pickerItems: [ModelPickerItem], readsBundle: Bool
-    ) -> Bool {
         if modelId.lowercased() == "foundation" { return false }
-        if let local = ModelManager.findInstalledMLXModelFromCache(named: modelId) {
-            if readsBundle { return local.mediaCapabilities.supportsImage }
-            return local.mediaCapabilitiesSnapshot?.supportsImage ?? false
-        }
         guard let option = pickerItems.first(where: { $0.id == modelId }) else { return false }
-        // Image-edit models accept image input (osaurus image-edit feature).
-        if option.imageCapabilities?.imageEdit == true { return true }
-        if option.mediaModel?.kind == .imageToVideo { return true }
-        if option.isVLM { return true }
+        if option.mediaModel?.kind == .imageToVideo || option.isVLM { return true }
         if case .remote = option.source { return !option.isEmbedding }
         return false
     }
@@ -1811,31 +1502,10 @@ final class ChatSession: ObservableObject {
     }
 
     /// Media capabilities the SEND path gates on. Must resolve exactly like
-    /// the composer's attach gate (`FloatingInputCard.mediaCapabilityDescriptor`)
-    /// — the name-only matcher requires a "-vl" suffix that community bundles
-    /// like "Qwen3.6-35B-A3B-6bit" don't carry, so gating the send on it
-    /// silently dropped a video the composer had happily accepted: the model
-    /// then answers "I don't see any video". Same failure class as the remote
-    /// image drop documented on `modelSupportsImages`.
-    /// The SEND gate, and it is a second site: the picker deciding a modality
-    /// is allowed does not make `buildUserChatMessage` include it. This getter
-    /// used to omit the checkpoint audio fact, so on gemma-4 E2B — a bundle
-    /// that carries `embed_audio.embedding_projection` — the picker accepted a
-    /// `.wav`, the chip appeared, and then `supportsAudio` was false here, so
-    /// the audio was dropped and the plain (partless) initializer ran.
-    /// Instrumented live: the user message reached the engine with
-    /// `parts= images=0 audios=0` while an image turn in the same session
-    /// reached it with `images=1`.
+    /// the composer's attach gate (`FloatingInputCard.mediaCapabilityDescriptor`).
     private var selectedModelSendCapabilities: ModelMediaCapabilities.Capabilities {
-        guard let model = selectedModel else { return .textOnly }
-        let localModel = ModelManager.findInstalledMLXModelFromCache(named: model)
-        return ModelMediaCapabilities.composerCapabilities(
-            modelId: model,
-            fallbackSupportsImages: selectedModelSupportsImages,
-            localModelType: localModel?.modelType,
-            localHasAudioTensors: localModel?.hasAudioTensors ?? false,
-            localCapabilities: localModel?.mediaCapabilities
-        )
+        guard selectedModel != nil else { return .textOnly }
+        return ModelMediaCapabilities.composerCapabilities(fallbackSupportsImages: selectedModelSupportsImages)
     }
 
     /// Get the currently selected ModelPickerItem
@@ -1848,7 +1518,7 @@ final class ChatSession: ObservableObject {
         guard let model = selectedModel else { return nil }
         return pickerItems.first {
             $0.id == model
-                && ($0.source.isImageGeneration || $0.mediaModel?.kind == .image)
+                && $0.mediaModel?.kind == .image
         }
     }
 
@@ -1861,78 +1531,11 @@ final class ChatSession: ObservableObject {
 
     private func applyImageModelDefaults(for model: String?) {
         guard let model,
-            let item = pickerItems.first(where: { $0.id == model && $0.isMediaGeneration })
+            let media = pickerItems.first(where: { $0.id == model })?.mediaModel
         else { return }
         var settings = imageComposerSettings
-        if let media = item.mediaModel {
-            settings.applyMediaDefaults(media.constraints)
-        } else {
-        settings.applyModelDefaults(steps: item.imageDefaultSteps, guidance: item.imageDefaultGuidance)
-        }
+        settings.applyMediaDefaults(media.constraints)
         imageComposerSettings = settings
-    }
-
-    /// True when the selected model is a local model — the kind that runs on
-    /// the device's shared inference context. Covers both osaurus-downloaded
-    /// models and externally-discovered ones (LM Studio, Hugging Face cache),
-    /// since `findInstalledModel` resolves the merged local catalog. Foundation
-    /// (Apple on-device) and remote provider models run on separate engines and
-    /// don't contend. Resolved against the catalog so it doesn't depend on
-    /// `pickerItems` being populated.
-    var selectedModelIsLocal: Bool {
-        // A harness agent never generates on the local runtime, whatever
-        // model the picker last held.
-        guard let model = selectedModel, !isHarnessAgentActive else { return false }
-        // Cache-only: this getter runs in main-actor/view contexts where the
-        // blocking lookup can park on the cold-cache disk scan for seconds.
-        return ModelManager.findInstalledModelFromCache(named: model) != nil
-    }
-
-    /// True while this session is streaming a reply from a local model.
-    var isStreamingLocalModel: Bool {
-        isStreaming && selectedModelIsLocal
-    }
-
-    /// A local generation would collide with one already running in another
-    /// window. The shared inference context runs a single generation at a time,
-    /// and loading this model could evict (and cancel) the active one — so the
-    /// caller surfaces an alert and refuses the send instead.
-    var localModelBusyInOtherWindow: Bool {
-        // Two chats targeting the exact same resident local model share its
-        // BatchEngine cleanly.
-        selectedModelIsLocal
-            && ChatWindowManager.shared.isOtherWindowStreamingLocalModel(
-                excluding: windowState?.windowId,
-                forModel: selectedModel
-            )
-    }
-
-    /// Whether `send` must refuse because of `localModelBusyInOtherWindow`.
-    ///
-    /// Delegated child sessions are exempt. Their orchestrating parent is
-    /// itself a chat run whose `isStreaming` stays true for the whole turn —
-    /// including the spawn tool call that is parked awaiting THIS child — so
-    /// the cross-window busy guard would always count the parent and
-    /// silently no-op the delegated send (leaving the child task running
-    /// until its wall-clock deadline). The parent's generation is idle while
-    /// it awaits the child, and local-model arbitration for delegations
-    /// already happened reject-before-evict in the spawn pipeline
-    /// (`SubagentAdmission` + `SubagentResidency` coexistence/handoff), so
-    /// this user-facing refusal must not apply.
-    var refusesLocalBusySend: Bool {
-        Self.refusesLocalBusySend(
-            source: source,
-            localModelBusyInOtherWindow: localModelBusyInOtherWindow
-        )
-    }
-
-    /// Pure contract for `refusesLocalBusySend` (unit-testable without live
-    /// window/registry state).
-    static func refusesLocalBusySend(
-        source: SessionSource,
-        localModelBusyInOtherWindow: Bool
-    ) -> Bool {
-        source != .delegation && localModelBusyInOtherWindow
     }
 
     /// Backing store for the streaming-mutated `visibleBlocks` / group-header map.
@@ -1995,15 +1598,7 @@ final class ChatSession: ObservableObject {
         // run closes and Stop disappears.
         var activeTurnId = isStreaming ? turns.last?.id : nil
 
-        // While a send waits on the pre-send warm-up handshake there is no
-        // assistant turn yet; render a placeholder typing-indicator group so
-        // the model-load/prefill wait is visible. The placeholder never
-        // enters `turns` — it exists only in this rebuild's block input.
         var effectiveTurns = turns
-        if awaitingPreSendHandshake, !isStreaming, !turns.isEmpty {
-            effectiveTurns.append(preSendHandshakePlaceholderTurn)
-            streamingTurnId = preSendHandshakePlaceholderTurn.id
-        }
         // An authored line typing out draws as a live reply: a same-id copy
         // holding the words shown so far, typing dots while that is none.
         if let typeOut = authoredTypeOut, !isStreaming, let last = effectiveTurns.last, last.id == typeOut.turnId {
@@ -2424,13 +2019,11 @@ final class ChatSession: ObservableObject {
         // a single main-thread compose (APPLE-MACOS-3E9 app hang).
         let executionMode = estimatedChatExecutionMode(agentId: effectiveId)
         let model = selectedModel
-        let modelType = selectedPickerItem?.modelType
         let source = runtimeSource
         let key = PreviewContextCache.key(
             agentId: effectiveId,
             executionMode: executionMode,
             model: model,
-            modelType: modelType,
             source: source
         )
         return PreviewContextCache.shared.context(forKey: key) {
@@ -2438,8 +2031,7 @@ final class ChatSession: ObservableObject {
                 SystemPromptComposer.composePreviewContext(
                     agentId: effectiveId,
                     executionMode: executionMode,
-                    model: model,
-                    modelType: modelType
+                    model: model
                 )
             }
         }
@@ -2690,22 +2282,7 @@ final class ChatSession: ObservableObject {
     func sendCurrent(directUserSend: Bool = false) {
         do { try nextTurnOverrides.validate(); turnParametersError = nil }
         catch { turnParametersError = error.localizedDescription; return }
-        // A normal UI send can arrive before SwiftUI has redrawn the composer
-        // into its queue/Stop state. Preserve that draft in the existing
-        // single-slot queue instead of clearing it and dropping it behind the
-        // retained handshake task.
-        if preSendHandshakeTask != nil {
-            enqueueSend(input, attachments: pendingAttachments)
-            return
-        }
         guard !isStreaming else { return }
-        // One local generation at a time across all windows: the shared
-        // inference context can't run two, and loading a second would evict and
-        // cancel the active one. Surface the alert and keep the draft intact.
-        if localModelBusyInOtherWindow {
-            windowState?.showLocalModelBusyAlert = true
-            return
-        }
         // Auto LLM compaction: when the estimated next send crosses the
         // near-limit threshold and there's an uncovered older span, compact
         // FIRST (dialog shows live progress; first run asks for a model),
@@ -2725,36 +2302,9 @@ final class ChatSession: ObservableObject {
         send(text, attachments: attachments, directUserSend: directUserSend)
     }
 
-    /// Pre-send warm-up handshake: wait for an in-flight model switch
-    /// (stale warm-up unwind + eviction) to settle, then wait for any
-    /// in-flight warm-up generation to finish so its prefilled KV prefix is
-    /// stored and the real request can prefix-hit. Does NOT start new
-    /// warm-up work.
-    private static func prepareForSendWarmup(
-        using warmupController: ChatWarmupController
-    ) async -> Bool {
-        await warmupController.awaitRetiringWork()
-        guard !Task.isCancelled else { return false }
-        await warmupController.awaitActiveModelSwitch()
-        // Stop/reset/session-load may cancel this outer handshake while the
-        // model switch is suspended. The controller is reused by the incoming
-        // chat, so a stale task must not cancel that chat's newly scheduled
-        // warm-up after the old switch finally unwinds.
-        guard !Task.isCancelled else { return false }
-        // The switch task's last step schedules a fresh warm-up; this send
-        // owns the next generation, so drop that scheduled warm-up before it
-        // starts (a warm-up that already reached generation is covered by
-        // the await below and only pre-warms this send's own prefix).
-        warmupController.cancelScheduledWarmup()
-        await warmupController.awaitRequiredContextWarmup()
-        guard !Task.isCancelled else { return false }
-        await warmupController.awaitInFlightWarmup()
-        return !Task.isCancelled
-    }
-
     /// `preservesCancelledMarker` distinguishes the user's Stop button (the
     /// transcript must record that a run was cancelled — see the trim guard)
-    /// from internal lifecycle stops (explicit model unload) where the run
+    /// from internal lifecycle stops where the run
     /// dying is a side effect the user never chose; those keep the historical
     /// clean trim so no ghost "cancelled" row appears in the transcript.
     func stop(preservesCancelledMarker: Bool = true) {
@@ -2767,13 +2317,7 @@ final class ChatSession: ObservableObject {
         // the user hit Stop. The marker decision below must not depend on
         // state the cleanup path is about to reset.
         let hadActiveSend =
-            isSendActiveForComposer || isStreaming || activeRunId != nil
-            || currentTask != nil || awaitingPreSendHandshake
-        let wasAwaitingPreSendHandshake = awaitingPreSendHandshake
-        invalidatePreSendHandshake()
-        if wasAwaitingPreSendHandshake {
-            warmupController.cancelPendingWorkForUserStop()
-        }
+            isStreaming || activeRunId != nil || currentTask != nil
         // Resolve every mounted/queued prompt (secret, clarify) BEFORE
         // cancelling the run: a tool call parked on a prompt continuation
         // does not observe task cancellation, so without this drain Stop
@@ -2782,13 +2326,6 @@ final class ChatSession: ObservableObject {
         promptQueue.drainAll()
         if preservesCancelledMarker { cancelParkedWorkflowRuns() }
         stopRequested = true
-        if preservesCancelledMarker, let turnId = pendingNativeImageTurnId,
-            let turn = turns.first(where: { $0.id == turnId && $0.role == .assistant })
-        {
-            turn.content = L("Image generation cancelled.")
-            isDirty = true
-        }
-        pendingNativeImageTurnId = nil
         let task = currentTask
         task?.cancel()
         if let runId = activeRunId {
@@ -2797,7 +2334,7 @@ final class ChatSession: ObservableObject {
             completeRunCleanup()
         }
         // A user Stop that cancels the send before the run task appended its
-        // assistant turn (the pre-send handshake window, or simply a Stop
+        // assistant turn (a Stop
         // that wins the race to the first append — CI machines hit the
         // latter on a plain send) leaves the transcript ending on the user
         // row with no record that a run happened. Append the cancelled
@@ -2813,35 +2350,6 @@ final class ChatSession: ObservableObject {
             isDirty = true
             rebuildVisibleBlocks()
         }
-    }
-
-    /// Put this session on the same cancellation path as its visible Stop
-    /// control before an explicit model-cache unload tears down the runtime.
-    /// Cancelling only the runtime producer ends its stream without telling
-    /// the chat lifecycle that the run was stopped; cleanup can then classify
-    /// the partial response as successful and immediately warm-load the model
-    /// the user just unloaded.
-    func prepareForExplicitModelUnload() {
-        warmupController.cancelPendingWorkForExplicitModelUnload()
-        if isSendActiveForComposer {
-            // Lifecycle stop: the user chose to unload a model, not to cancel
-            // a chat turn — suppress the cancelled marker so the transcript
-            // keeps the historical clean trim.
-            stop(preservesCancelledMarker: false)
-        }
-    }
-
-    /// Cancel a send that is still waiting on the pre-send warm-up handshake
-    /// and invalidate its captured chat identity. Cancellation alone is not a
-    /// sufficient guard because the model-switch/warm-up operation being
-    /// awaited may finish normally (or ignore cooperative cancellation).
-    private func invalidatePreSendHandshake() {
-        preSendHandshakeEpoch &+= 1
-        preSendHandshakeTask?.cancel()
-        preSendHandshakeTask = nil
-        guard awaitingPreSendHandshake else { return }
-        awaitingPreSendHandshake = false
-        rebuildVisibleBlocks()
     }
 
     // MARK: - Queued Send (Cursor-style interrupt UX)
@@ -2982,7 +2490,7 @@ final class ChatSession: ObservableObject {
     func sendNowInterrupting() {
         guard let pending = queuedSend else { return }
         queuedSend = nil
-        if isStreaming || activeRunId != nil || preSendHandshakeTask != nil {
+        if isStreaming || activeRunId != nil {
             stop()
         }
         if let skillId = pending.oneOffSkillId {
@@ -3222,12 +2730,10 @@ final class ChatSession: ObservableObject {
         pendingOneOffSkillId = nil
         queuedSend = nil
         remoteSteers = []
-        modelSwitchContinuityWarning = nil
         voiceInputState = .idle
         showVoiceOverlay = false
         transientSessionIdForCurrentRun = nil
         appendedUserTurnForCurrentRun = false
-        awaitingPreSendHandshake = false
         turnsRollbackOnCancel = nil
         suppressQueuedSendFlushForCurrentRun = false
         pendingWorkingFolderContinuation = false
@@ -3297,7 +2803,6 @@ final class ChatSession: ObservableObject {
         visibleBlocksStore.blocks = []
         visibleBlocksStore.groupHeaderMap = [:]
 
-        warmupController.reset()
 
         applyEffectiveModel(for: agentId)
         rebuildVisibleBlocks()
@@ -3357,12 +2862,8 @@ final class ChatSession: ObservableObject {
     /// Composer callback: record the card's current text without touching
     /// `input`, so a keystroke never re-renders the chat.
     func noteComposerDraft(_ text: String) {
-        let wasEmpty = unsentComposerText.isEmpty
         composerDraft = text
         composerDraftIsAuthoritative = true
-        if wasEmpty, !text.isEmpty {
-            warmupController.handleUserStartedTyping(session: self)
-        }
     }
 
     /// Bring `input` up to date with the keystroke mirror so a composer
@@ -3555,7 +3056,6 @@ final class ChatSession: ObservableObject {
             conversationSummary = summary
             save()
             rebuildVisibleBlocks()
-            invalidateWarmupAfterContextShapeChange()
             compactionState = .completed(savedTokens: summary.savedTokensEstimate)
             finishCompaction(success: true)
         } catch {
@@ -3663,14 +3163,6 @@ final class ChatSession: ObservableObject {
                 // longer line up — its identity validation resets it on the
                 // next trim, effectively rebasing at the summary boundary.
                 self.rebuildVisibleBlocks()
-                // Rewarm the post-compaction shape (system + summary + recent
-                // turns) as required-context work: the prefill it stores (KV +
-                // disk L2) is an exact prefix of the next send, which awaits
-                // it in the pre-send handshake and prefix-hits instead of
-                // cold-re-prefilling past the static system prefix. The warm
-                // fingerprint folds in the summary identity, so the stale
-                // pre-compaction warm claim can't coalesce this away.
-                self.invalidateWarmupAfterContextShapeChange()
                 self.compactionState = .completed(savedTokens: summary.savedTokensEstimate)
                 self.finishCompaction(success: true)
             } catch let compactionError as ContextCompactionError
@@ -3742,7 +3234,7 @@ final class ChatSession: ObservableObject {
     /// comparison baseline. When a settings observer clears that baseline,
     /// SwiftUI can lazily compose the new preview during the intervening
     /// redraw; the later equality detector then compares new-to-new and
-    /// leaves a stale warm-prefix claim green. Observer-driven source changes
+    /// misses the change. Observer-driven source changes
     /// therefore preserve the preview until `recomputePreviewContext()` has
     /// compared it with the newly composed bytes.
     func invalidateTokenCache(preservingPromptShapeBaseline: Bool = false) {
@@ -3772,14 +3264,6 @@ final class ChatSession: ObservableObject {
         @discardableResult
         func resyncBudgetEstimateForTests() -> Bool {
             recomputePreviewContext()
-        }
-
-        /// Test seam for the authoritative pre-send prompt reconciliation.
-        /// Unlike the 80 ms UI-estimate debounce, this runs synchronously and
-        /// therefore covers a Settings Save -> immediate Send sequence.
-        @discardableResult
-        func reconcilePromptShapeBeforeSendForTests() -> Bool {
-            reconcilePromptShapeBeforeSend()
         }
 
         /// Test seam: make the pre-send reconcile the ONLY consumer of a
@@ -3961,7 +3445,6 @@ final class ChatSession: ObservableObject {
         remoteSteers = []
         transientSessionIdForCurrentRun = nil
         appendedUserTurnForCurrentRun = false
-        awaitingPreSendHandshake = false
         turnsRollbackOnCancel = nil
         suppressQueuedSendFlushForCurrentRun = false
         isDirty = false  // Fresh load, not dirty
@@ -3973,11 +3456,8 @@ final class ChatSession: ObservableObject {
         frozenScreenContext = nil
         cachedScreenContextTokens = 0
         isScreenContextFrozen = false
-        let showsInterruptedRun = applyInterruptedRunNotice(sessionId: data.id)
         suppressVisibleBlockRebuild = false
         rebuildVisibleBlocks()
-        warmupController.reset()
-        if showsInterruptedRun { save() }
 
         // Workflow calls this chat was waiting on when it was last saved
         // (the runs resume on relaunch); any that ended land now.
@@ -3993,7 +3473,7 @@ final class ChatSession: ObservableObject {
     }
 
     /// Brings this idle session up to date with a newer stored copy, keeping the draft, model and folder. Returns false while a
-    /// run, a pre-send handshake or unsaved edits make it unsafe; the caller
+    /// run, or unsaved edits make it unsafe; the caller
     /// retries once the session settles.
     var canApplyRemoteChanges: Bool {
         !isSendActiveForComposer && activeRunId == nil && !isDirty
@@ -4128,8 +3608,7 @@ final class ChatSession: ObservableObject {
     /// that folds prompt sections + tool schemas) plus `toolTokens` plus the
     /// full rendered prompt bytes — the last one catches edits that only
     /// rewrite a DYNAMIC section (e.g. a channel-destination mode change),
-    /// which leave `cacheHint` untouched but must still invalidate the
-    /// warm-up so the send doesn't diverge against a stale warmed prefix.
+    /// which leave `cacheHint` untouched.
     /// Consecutive previews of unchanged state are byte-identical, so a
     /// burst of redundant signals (e.g. a sandbox toggle firing both
     /// `.agentUpdated` and `.toolsListChanged`) still collapses to no
@@ -4181,29 +3660,8 @@ final class ChatSession: ObservableObject {
     /// folder / model signals that feed the pipeline, and doing the
     /// `MemoryContextAssembler` read here once per signal, multiplied across
     /// open chat windows, saturated the cooperative pool (see #1324).
-    @discardableResult
-    private func reconcilePromptShapeBeforeSend() -> Bool {
-        let hadPromptShapeBaseline = cachedPreviewContext != nil
-        guard recomputePreviewContext() else { return false }
-
-        // Nil -> first preview is initialization, not evidence that a warmed
-        // prompt became stale. Treating it as a required shape rewarm moves an
-        // immediate first send into an unnecessary async handshake (and delays
-        // its crash-safe persistence). A real Settings/agent/tool change has
-        // an established old preview — preserved by the source observers —
-        // and still takes the required-rewarm path below.
-        guard hadPromptShapeBaseline else {
-            objectWillChange.send()
-            return false
-        }
-
-        invalidateWarmupAfterContextShapeChange()
-        objectWillChange.send()
-        return true
-    }
-
     private func refreshPreviewEstimate() {
-        reconcilePromptShapeBeforeSend()
+        if recomputePreviewContext() { objectWillChange.send() }
     }
 
     /// Re-resolve every input the welcome-screen preview estimate needs —
@@ -4217,20 +3675,7 @@ final class ChatSession: ObservableObject {
         #if DEBUG
             if suppressLifecycleContextRefreshForTests { return }
         #endif
-        // Same stale-warm-claim contract as `reconcilePromptShapeBeforeSend`:
-        // when this lifecycle refresh consumes an established preview baseline
-        // and observes a real shape change (e.g. a Settings save that landed
-        // while a storage-key rotation deferred the recompose), the previously
-        // warmed prefix is stale and must be invalidated here — the pre-send
-        // reconcile afterwards truthfully sees "no change" because this call
-        // already advanced the baseline. Session reset/load are unaffected:
-        // they clear the baseline (nil → no invalidation) and reset the
-        // warmup controller themselves.
-        let hadPromptShapeBaseline = cachedPreviewContext != nil
         let previewChanged = recomputePreviewContext()
-        if previewChanged, hadPromptShapeBaseline {
-            invalidateWarmupAfterContextShapeChange()
-        }
         let memoryChanged = await refreshMemoryTokens()
         let screenChanged = await refreshScreenContextPreview()
         if previewChanged || memoryChanged || screenChanged {
@@ -4366,24 +3811,6 @@ final class ChatSession: ObservableObject {
         send("", taskIntent: .hostContinuation)
     }
 
-    /// Close the chat whose local model work was cut off by the app ending,
-    /// once: on its unfinished reply, or on a new reply after the request.
-    private func applyInterruptedRunNotice(sessionId: UUID) -> Bool {
-        guard let entry = InFlightRunMarker.shared.claimInterrupted(sessionId: sessionId.uuidString)
-        else { return false }
-        let outcome = ChatRunOutcome(interrupted: entry)
-        let closing: ChatTurn
-        if let last = turns.last, last.role == .assistant, last.runOutcome == nil {
-            closing = last
-        } else {
-            closing = ChatTurn(role: .assistant, content: "")
-            turns.append(closing)
-        }
-        closing.content = outcome.contentAppendingTitle(closing.content)
-        closing.runOutcome = outcome
-        return true
-    }
-
     /// The turn Regenerate starts from for `turnId`. A notice that closed a
     /// run on a failed tool call reruns the step that made the call, so the
     /// model does not resume from the failure it was told not to retry.
@@ -4403,17 +3830,11 @@ final class ChatSession: ObservableObject {
     /// Close `turn` on `outcome`: the outcome sentence after any partial
     /// reply (what a later turn reads), the live details for the notice, and
     /// one content-free telemetry event.
-    private func close(_ turn: ChatTurn, on outcome: ChatRunOutcome, model: String?) async {
-        var outcome = outcome
-        if outcome.cause == .memory {
-            outcome.freeableModels = await ModelRuntime.shared.unusedResidentModelNames(keeping: model)
-            outcome.hasReclaimableCache = await ModelRuntime.shared.reclaimableCacheBytes() > 0
-        }
+    private func close(_ turn: ChatTurn, on outcome: ChatRunOutcome) {
         turn.pendingToolName = nil
         turn.clearPendingToolArgs()
         turn.content = outcome.contentAppendingTitle(turn.content)
         turn.runOutcome = outcome
-        let local = model.map { ModelManager.findInstalledModelFromCache(named: $0) != nil } == true
         rebuildVisibleBlocks()
     }
 
@@ -4684,19 +4105,10 @@ final class ChatSession: ObservableObject {
 
     private func beginRun(_ runId: UUID, context: RunContext) {
         delegatedToolFailure.begin(runID: runId)
-        terminalToolOutcome = nil
-        InFlightRunMarker.shared.end(inFlightMarkerId)
-        inFlightMarkerId = nil
-        if let model = selectedModel,
-            ModelManager.findInstalledModelFromCache(named: model) != nil
-        {
-            inFlightMarkerId = InFlightRunMarker.shared.begin(
-                .generation, model: model, sessionId: sessionId?.uuidString)
-        }
         activeRunId = runId
         activeRunContext = context
         // An interactive turn holds a foreground reservation so queued
-        // background work that would swap its local model out waits.
+        // background work waits.
         // Dispatched (background) sessions are tasks themselves.
         ForegroundReservationCenter.shared.release(foregroundReservation)
         foregroundReservation =
@@ -4747,14 +4159,12 @@ final class ChatSession: ObservableObject {
     }
 
     private func completeRunCleanup(
-        settledInference: (model: String, speculativeDecoding: Bool?)? = nil
+        settledModel: String? = nil
     ) {
         // `stop()` also lands here when idle (every session switch / reset).
         let hadLiveRun = isStreaming || currentTask != nil
         currentTask = nil
         isStreaming = false
-        InFlightRunMarker.shared.end(inFlightMarkerId)
-        inFlightMarkerId = nil
         ForegroundReservationCenter.shared.release(foregroundReservation)
         foregroundReservation = nil
         // Successful run finished — drop the saved draft so a later
@@ -4773,8 +4183,7 @@ final class ChatSession: ObservableObject {
         markUnfinishedToolCallsInterrupted()
         finishOrchestratorTurn(
             turnRan: hadLiveRun,
-            model: settledInference?.model ?? selectedModel,
-            speculativeDecoding: settledInference?.speculativeDecoding)
+            model: settledModel ?? selectedModel)
         rebuildVisibleBlocks()
         save()
         OnboardingFirstRun.shared.runEnded(in: self)
@@ -4816,7 +4225,7 @@ final class ChatSession: ObservableObject {
     /// Without `turnRan` nothing is committed: marking the session dirty
     /// would make the next save re-stamp `updatedAt` on a chat the user only
     /// navigated away from.
-    private func finishOrchestratorTurn(turnRan: Bool, model: String?, speculativeDecoding: Bool?) {
+    private func finishOrchestratorTurn(turnRan: Bool, model: String?) {
         let ending = orchestratorTurnEnding
         orchestratorTurnEnding = nil
         stateExtractionToken = nil
@@ -4836,7 +4245,7 @@ final class ChatSession: ObservableObject {
             let model
         else { return }
         extractSessionState(
-            previous: finished, turn: orchestratorTurnLines(), model: model, speculativeDecoding: speculativeDecoding)
+            previous: finished, turn: orchestratorTurnLines(), model: model)
     }
 
     /// `SessionStateExtraction` after a settled turn. Its object lands only
@@ -4844,15 +4253,13 @@ final class ChatSession: ObservableObject {
     private func extractSessionState(
         previous: SessionState,
         turn: [SessionStateExtraction.Line],
-        model: String,
-        speculativeDecoding: Bool?
-    ) {
+        model: String) {
         let token = UUID()
         stateExtractionToken = token
         stateExtractionTask?.cancel()
         stateExtractionTask = Task { @MainActor [weak self] in
             let extracted = await SessionStateExtraction.extract(
-                previous: previous, turn: turn, model: model, speculativeDecoding: speculativeDecoding)
+                previous: previous, turn: turn, model: model)
             guard !Task.isCancelled, let self, self.stateExtractionToken == token else { return }
             self.stateExtractionToken = nil
             self.stateExtractionTask = nil
@@ -4985,7 +4392,7 @@ final class ChatSession: ObservableObject {
     /// main actor, and every failure silently keeps the preview title that
     /// `save()` already applied. `autoTitleGenerationStarted` latches per
     /// attempt — but a failed generation re-arms it, so a transient miss
-    /// (timeout, background-load refusal while another model is resident,
+    /// (timeout,
     /// open breaker) gets one fresh attempt on each later clean completion.
     /// A clean chat run means a model is resident (or remote) right now, which
     /// is the cheapest moment to summarize legacy agents that still have no
@@ -5195,7 +4602,7 @@ final class ChatSession: ObservableObject {
     @discardableResult
     func sendPreparedAsk(label: String, dispatch: ServiceToolInvocation?) -> Bool {
         let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isStreaming, activeRunId == nil, preSendHandshakeTask == nil else { return false }
+        guard !trimmed.isEmpty, !isStreaming, activeRunId == nil else { return false }
         pendingHostDispatch = dispatch.map { (trimmed, $0) }
         bypassesOnboardingRouter = true
         send(trimmed)
@@ -5418,7 +4825,7 @@ final class ChatSession: ObservableObject {
     private func finalizeRun(
         runId: UUID?,
         persistConversationArtifacts: Bool,
-        settledInference: (model: String, speculativeDecoding: Bool?)? = nil
+        settledModel: String? = nil
     ) {
         guard let runId, activeRunId == runId else {
             if activeRunId == nil, isStreaming {
@@ -5428,8 +4835,6 @@ final class ChatSession: ObservableObject {
         }
 
         delegatedToolFailure.finish(runID: runId)
-        InFlightRunMarker.shared.end(inFlightMarkerId)
-        inFlightMarkerId = nil
         let context = activeRunContext
         let runCompletedCleanly = !stopRequested && lastStreamError == nil
 
@@ -5451,7 +4856,7 @@ final class ChatSession: ObservableObject {
 
         activeRunId = nil
         activeRunContext = nil
-        completeRunCleanup(settledInference: settledInference)
+        completeRunCleanup(settledModel: settledModel)
 
         guard persistConversationArtifacts, let context else { return }
 
@@ -5632,7 +5037,6 @@ final class ChatSession: ObservableObject {
         currentTurn.unclosedReasoning = false
         currentTurn.completedAt = nil
         currentTurn.lastOutputAt = nil
-        currentTurn.prefillProgress = nil
         // Same contract for the session-level flag: the previous step's
         // typed completion set it, and `isStreaming` (which resets it) stays
         // true across the whole run. Callers already reset it before awaiting
@@ -5650,7 +5054,6 @@ final class ChatSession: ObservableObject {
         // can't persist on the finalized turn. No-op for real pending calls
         // (the committed `\u{FFFE}tool:` name overwrites the sentinel first).
         defer {
-            currentTurn.prefillProgress = nil
             currentTurn.finalizeThinkingDuration()
             currentTurn.finalizeRemoteToolActivity()
             Self.clearPendingToolCallProgressPlaceholder(on: currentTurn)
@@ -5660,7 +5063,6 @@ final class ChatSession: ObservableObject {
         var uiToolSentinelCount = 0
         var uiReasoningItemCount = 0
         var uiStatsHintCount = 0
-        var uiPrefillHintCount = 0
         var firstDeltaTime: Date?
         // Throttle key for streaming tool-call argument rebuilds.
         var lastToolArgRebuildAt: Date = .distantPast
@@ -5738,7 +5140,6 @@ final class ChatSession: ObservableObject {
                     }
                 }
                 if event.isGeneratedOutput {
-                    currentTurn.prefillProgress = nil
                     let now = Date()
                     if firstDeltaTime == nil {
                         firstDeltaTime = now
@@ -5945,7 +5346,6 @@ final class ChatSession: ObservableObject {
                     }
                     guard isRunActive(runId) else { throw CancellationError() }
                     currentTurn.finalizeThinkingDuration()
-                    currentTurn.prefillProgress = nil
                     if case .cancelled = stats.status { throw CancellationError() }
                     capturedInvocations = stats.dispatchableFunctionCalls.map {
                         ServiceToolInvocation(
@@ -5969,12 +5369,6 @@ final class ChatSession: ObservableObject {
                     // Execute the complete ordered batch at logical completion;
                     // the engine keeps draining its GPU/cache lease independently.
                     if !capturedInvocations.isEmpty { break responseLoop }
-                } else if case .prefillProgress(let progress) = event {
-                    uiPrefillHintCount += 1
-                    if !receivedCompletion {
-                        currentTurn.prefillProgress = progress.stage == .complete ? nil : progress
-                        rebuildVisibleBlocks()
-                    }
                 } else if case .reasoningDelta(let reasoning) = event {
                     uiReasoningDeltaCount += 1
                     let now = Date()
@@ -6109,13 +5503,12 @@ final class ChatSession: ObservableObject {
             } ?? -1
         let uiSentinelOnlyCount =
             uiToolSentinelCount + uiReasoningItemCount + uiStatsHintCount
-            + uiPrefillHintCount
         let uiStreamClassification =
             uiDeltaCount == 0 && uiReasoningDeltaCount == 0 && capturedInvocations.isEmpty
             ? (uiSentinelOnlyCount > 0 ? "sentinel-only" : "empty")
             : "non-empty"
         print(
-            "[Osaurus][UI] Stream consumption completed: contentDeltas=\(uiDeltaCount) reasoningDeltas=\(uiReasoningDeltaCount) classification=\(uiStreamClassification) in \(String(format: "%.2f", totalTime))s, lastOutput→completion tailMs=\(visibleTailMs), final contentLen=\(currentTurn.contentLength), toolSentinels=\(uiToolSentinelCount), reasoningItems=\(uiReasoningItemCount), stats=\(uiStatsHintCount), prefill=\(uiPrefillHintCount), capturedTools=\(capturedInvocations.count)"
+            "[Osaurus][UI] Stream consumption completed: contentDeltas=\(uiDeltaCount) reasoningDeltas=\(uiReasoningDeltaCount) classification=\(uiStreamClassification) in \(String(format: "%.2f", totalTime))s, lastOutput→completion tailMs=\(visibleTailMs), final contentLen=\(currentTurn.contentLength), toolSentinels=\(uiToolSentinelCount), reasoningItems=\(uiReasoningItemCount), stats=\(uiStatsHintCount), capturedTools=\(capturedInvocations.count)"
         )
 
         return (capturedInvocations, currentTurn)
@@ -6219,15 +5612,15 @@ final class ChatSession: ObservableObject {
         }
     #endif
 
-    /// True when `id` names an on-device image-generation model in the picker
-    /// catalog. Drives the image-vs-LLM branch in `send`.
+    /// True when `id` names an image model in the picker catalog. Drives the
+    /// image-vs-LLM branch in `send`.
     func isImageGenerationModel(_ id: String?) -> Bool {
         #if DEBUG
             if forceChatEngineRouteForTests { return false }
         #endif
         guard let id, !id.isEmpty else { return false }
         return ModelPickerItemCache.shared.items.contains {
-            $0.id == id && ($0.source.isImageGeneration || $0.mediaModel?.kind == .image)
+            $0.id == id && $0.mediaModel?.kind == .image
         }
     }
 
@@ -6244,24 +5637,8 @@ final class ChatSession: ObservableObject {
         }
     }
 
-    /// Record presentation ownership before the native producer starts. Stop
-    /// can then replace progress synchronously, before cleanup saves the turn.
-    func beginNativeImagePresentation(on turn: ChatTurn) {
-        pendingNativeImageTurnId = turn.id
-        turn.content = L("Generating image…")
-    }
-
-    func finishNativeImagePresentation(on turn: ChatTurn) {
-        if pendingNativeImageTurnId == turn.id {
-            pendingNativeImageTurnId = nil
-        }
-    }
-
-    /// Run a text→image generation for the active image model, streaming
-    /// progress into `turn` and rendering the final PNG as a markdown image
-    /// (the existing assistant markdown renderer displays `file://` images).
-    /// Honors the run lifecycle: cancelling `currentTask` cancels the consume
-    /// loop, which soft-cancels the underlying job.
+    /// Run an image generation or edit with the selected provider model.
+    /// Cancelling `currentTask` cancels the request.
     func runImageGeneration(
         prompt promptText: String,
         attachments: [Attachment],
@@ -6274,124 +5651,39 @@ final class ChatSession: ObservableObject {
             rebuildVisibleBlocks()
             return
         }
-        let prompt: String
-        do {
-            prompt = try ImageComposerRequestBuilder.prompt(text: promptText, attachments: attachments)
-        } catch {
-            turn.content = "\(L("Image generation failed:")) \(error.localizedDescription)"
-            rebuildVisibleBlocks()
-            return
+        // Large pastes are document attachments: their text belongs to the
+        // prompt. Other documents are not something an image model reads.
+        var parts = [promptText]
+        for attachment in attachments where attachment.isPastedContent {
+            guard let content = attachment.loadDocumentContent() else {
+                let error = CocoaError(
+                    .fileReadUnknown, userInfo: [NSFilePathErrorKey: Attachment.pastedContentFilename])
+                turn.content = "\(L("Image generation failed:")) \(error.localizedDescription)"
+                rebuildVisibleBlocks()
+                return
+            }
+            parts.append(content)
         }
+        let prompt = parts.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .joined(separator: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty else {
             turn.content = L("Enter a prompt to generate an image.")
             rebuildVisibleBlocks()
             return
         }
-        guard let imageItem = selectedImagePickerItem else {
+        guard let model = selectedImagePickerItem?.mediaModel else {
             turn.content = L("Image generation failed: selected model is not an image model.")
             rebuildVisibleBlocks()
             return
         }
-        if let mediaModel = imageItem.mediaModel {
-            await runRemoteImageGeneration(
-                prompt: prompt,
-                attachments: attachments,
-                settings: settings,
-                model: mediaModel,
-                into: turn,
-                runId: runId
-            )
-            return
-        }
-
-        beginNativeImagePresentation(on: turn)
-        defer {
-            turn.imageStep = nil
-            finishNativeImagePresentation(on: turn)
-        }
-        rebuildVisibleBlocks()
-
-        var lastRebuild = Date.distantPast
-        func refresh(force: Bool = false) {
-            let now = Date()
-            if force || now.timeIntervalSince(lastRebuild) >= 0.1 {
-                lastRebuild = now
-                rebuildVisibleBlocks()
-            }
-        }
-
-        var reachedTerminal = false
-        let sourceImages = attachments.loadImages()
-        let stream: AsyncThrowingStream<ImageGenerationEvent, Error>
-        do {
-            let request = try ImageComposerRequestBuilder.build(
-                item: imageItem, prompt: prompt, sourceImages: sourceImages,
-                expectedSourceCount: attachments.filter(\.isImage).count, settings: settings
-            )
-            switch request {
-            case .generate(let params):
-                stream = await ImageGenerationService.shared.generate(params, jobID: runId.uuidString)
-            case .edit(let params):
-                stream = await ImageGenerationService.shared.edit(params, jobID: runId.uuidString)
-            }
-        } catch {
-            turn.content = (error as? ImageComposerRequestBuilder.RequestError)?.localizedMessage
-                ?? String(describing: error)
-            rebuildVisibleBlocks()
-            return
-        }
-        do {
-            for try await event in stream {
-                noteRunProgress(.discrete)
-                guard isRunActive(runId) else { break }
-                switch event {
-                case .loadingModel:
-                    turn.content = L("Loading image model…")
-                    refresh()
-                case .step(let step, let total, _):
-                    turn.imageStep = (step, total)
-                    turn.content = "\(L("Generating image…")) \(step)/\(total)"
-                    refresh()
-                case .preview:
-                    break
-                case .imageCompleted:
-                    // The terminal event publishes the ordered gallery together.
-                    // Intermediate events must not settle the chat/model lease.
-                    break
-                case .completed(let images):
-                    finishNativeImagePresentation(on: turn)
-                    reachedTerminal = true
-                    if images.isEmpty {
-                        turn.content = L("Image generation produced no image.")
-                    } else {
-                        turn.content =
-                            images
-                            .map { ImageComposerRequestBuilder.generatedImageMarkdown(url: $0.url) }
-                            .joined(separator: "\n\n")
-                    }
-                    refresh(force: true)
-                case .failed(let message, _):
-                    finishNativeImagePresentation(on: turn)
-                    reachedTerminal = true
-                    turn.content = "\(L("Image generation failed:")) \(message)"
-                    refresh(force: true)
-                case .cancelled:
-                    finishNativeImagePresentation(on: turn)
-                    if !reachedTerminal {
-                        reachedTerminal = true
-                        turn.content = L("Image generation cancelled.")
-                    }
-                    refresh(force: true)
-                }
-            }
-        } catch {
-            guard isRunActive(runId) else { return }
-            if !reachedTerminal {
-                turn.content = "\(L("Image generation failed:")) \(error)"
-                refresh(force: true)
-            }
-        }
-        isDirty = true
+        await runRemoteImageGeneration(
+            prompt: prompt,
+            attachments: attachments,
+            settings: settings,
+            model: model,
+            into: turn,
+            runId: runId
+        )
     }
 
     private func runRemoteImageGeneration(
@@ -6462,7 +5754,7 @@ final class ChatSession: ObservableObject {
             var approvalValues: [String: Any] = [
                 "prompt": prompt,
                 "resolved_model": model.displayName,
-                "backend": Self.mediaBackendDescription(model),
+                "backend": model.providerName,
                 "billing_notice": "Approving starts a billable remote image generation.",
             ]
             if let privacy = model.privacy {
@@ -6520,15 +5812,6 @@ final class ChatSession: ObservableObject {
         }
         isDirty = true
         rebuildVisibleBlocks()
-    }
-
-    private static func mediaBackendDescription(_ model: MediaModelInfo) -> String {
-        switch model.target.backend {
-        case .local:
-            return "Local"
-        case .remoteProvider:
-            return model.providerName
-        }
     }
 
     func runVideoGeneration(
@@ -6594,9 +5877,8 @@ final class ChatSession: ObservableObject {
                 "resolved_model": model.displayName,
                 "duration": duration,
                 "quote_usd": quote.usd,
-                "billing_notice": model.target.backend == .local
-                    ? "Approving runs this video locally on your Mac."
-                    : "Approving queues a billable remote job that cannot be cancelled upstream.",
+                "billing_notice": 
+                    "Approving queues a billable remote job that cannot be cancelled upstream.",
             ]
             approvalValues["resolution"] = settings.resolution
             approvalValues["aspect_ratio"] = settings.aspectRatio
@@ -6762,12 +6044,7 @@ final class ChatSession: ObservableObject {
         generationControls: ChatTurnGenerationControls? = nil,
         turnOverrides: ChatTurnOverrides? = nil
     ) {
-        let alignmentRepairModel = directUserSend && source == .chat
-            ? selectedModel.flatMap { ModelManager.findInstalledModel(named: $0)?.id } : nil
-        // The user's clock starts here, not when generation does. Everything
-        // below — the warm-up handshake especially, which can wait out a whole
-        // container load — happens before there is a trace to record it, so the
-        // reported TTFT excluded it and the wait was unattributable. See #2347.
+        // The user's clock starts here, not when generation does.
         let sendRequestedAt = Date()
         let author = nextSendAuthor
         nextSendAuthor = nil
@@ -6789,27 +6066,6 @@ final class ChatSession: ObservableObject {
         // continue it again (`HostContinuationInbox.maxChain`).
         if taskIntent != .hostContinuation, let sessionId {
             HostContinuationInbox.shared.noteTurn(sessionId: sessionId)
-        }
-        // `isStreaming` does not flip until the pre-send handshake finishes.
-        // Treat the retained handshake as an active send so a second Send
-        // cannot queue another captured turn into the same lifecycle gap.
-        guard preSendHandshakeTask == nil else {
-            restoreTurnsRollbackAfterAbortedRegeneration()
-            return
-        }
-        guard activeRunId == nil, !isStreaming else {
-            restoreTurnsRollbackAfterAbortedRegeneration()
-            return
-        }
-        // Authoritative guard for every send path (interactive, regeneration,
-        // queued, VAD, programmatic): never start a local generation while
-        // another window is already running one. `sendCurrent` checks this
-        // first so the draft survives; this backstops the rest. Delegated
-        // child sessions are exempt (see `refusesLocalBusySend`).
-        if refusesLocalBusySend {
-            windowState?.showLocalModelBusyAlert = true
-            restoreTurnsRollbackAfterAbortedRegeneration()
-            return
         }
         if hasContent, !bypassesOnboarding, source == .chat, OnboardingFirstRun.shared.routesTypedMessage(in: self) {
             OnboardingFirstRun.shared.routeTyped(trimmed, attachments: attachments, in: self)
@@ -6847,15 +6103,10 @@ final class ChatSession: ObservableObject {
 
         // Settings notifications intentionally debounce preview work by 80 ms
         // to coalesce UI churn. A user can still click Send inside that
-        // window. Recompose from the authoritative stores *before* deciding
-        // whether a warm-up handshake is needed; if the rendered bytes
-        // changed, this synchronously invalidates the stale green claim and
-        // creates required rewarm work that the send below must await.
-        //
-        // This is an equality-guarded source reconciliation, not a blind
-        // delay. The later debounced notification observes the same bytes and
-        // becomes a no-op.
-        reconcilePromptShapeBeforeSend()
+        // window. Recompose from the authoritative stores before
+        // composing the request, so the send uses the newest state. The later
+        // debounced notification observes the same bytes and becomes a no-op.
+        refreshPreviewEstimate()
 
         // The Architect's draft is keyed by session id, so the chat needs a
         // real one before its first tool call. Direct sidebar edits and the
@@ -6880,127 +6131,31 @@ final class ChatSession: ObservableObject {
                 .document(filename: "agent-draft-context.md", content: context, fileSize: context.utf8.count))
         }
 
-        // Lazy loading: no pre-send warm-up exists for any family (the DSV4
-        // pre-send prefix request is gone with it). The model loads and the
-        // real request prefills inside dispatchSend's ordinary path.
-        warmupController.cancelScheduledWarmup()
-
-        // Common case: nothing pending — dispatch synchronously so the user
-        // turn is appended inside send() (callers and tests rely on this).
-        // Only a model switch still settling or an in-flight warm-up
-        // generation requires the async handshake first.
-        guard warmupController.needsPreSendHandshake else {
-            dispatchSend(
-                trimmed: trimmed,
-                taskIntent: resolvedTaskIntent,
-                attachments: attachments,
-                hasContent: hasContent,
-                sendRequestedAt: sendRequestedAt,
-                alignmentRepairModel: alignmentRepairModel,
-                author: author,
-                generationControls: controls,
-                storedTurnOptions: storedTurnOptions
-            )
-            return
-        }
-
-        // The handshake can wait out an entire model load (the in-flight
-        // warm-up generation loads the container first), so the user's
-        // message must appear NOW — not when the model finishes loading.
-        // Append the turn eagerly; dispatchSend skips the append, and the
-        // post-handshake guards roll it back if the dispatch aborts.
-        var preAppendedUserTurn: ChatTurn?
-        var preAppendIntroducedFirstTurn = false
-        if hasContent {
-            preAppendIntroducedFirstTurn = turns.isEmpty
-            let turn = ChatTurn(role: .user, content: trimmed, attachments: attachments)
-            turn.author = author
-            turn.generationControls = controls
-            turns.append(turn)
-            preAppendedUserTurn = turn
-        }
-        // Show the typing-indicator row (which surfaces "Loading Model..." /
-        // prefill progress) while the send waits on the warm-up, so the wait
-        // isn't a silent gap between the user's message and the run starting.
-        awaitingPreSendHandshake = true
-        rebuildVisibleBlocks()
-
-        let handshakeEpoch = preSendHandshakeEpoch
-        let controller = warmupController
-        preSendHandshakeTask = Task { @MainActor [weak self] in
-            // Capture the controller rather than `self` across the await so
-            // this retained task cannot keep a torn-down ChatSession alive.
-            let warmupHandshakeCompleted = await Self.prepareForSendWarmup(using: controller)
-            guard
-                warmupHandshakeCompleted,
-                let self,
-                !Task.isCancelled,
-                self.preSendHandshakeEpoch == handshakeEpoch
-            else { return }
-
-            self.preSendHandshakeTask = nil
-            self.awaitingPreSendHandshake = false
-            self.dispatchSend(
-                trimmed: trimmed,
-                taskIntent: resolvedTaskIntent,
-                attachments: attachments,
-                hasContent: hasContent,
-                preAppendedUserTurn: preAppendedUserTurn,
-                preAppendIntroducedFirstTurn: preAppendIntroducedFirstTurn,
-                expectedPreSendHandshakeEpoch: handshakeEpoch,
-                sendRequestedAt: sendRequestedAt,
-                awaitedPreSendHandshake: true,
-                alignmentRepairModel: alignmentRepairModel,
-                generationControls: controls,
-                storedTurnOptions: storedTurnOptions
-            )
-        }
+        dispatchSend(
+            trimmed: trimmed,
+            taskIntent: resolvedTaskIntent,
+            attachments: attachments,
+            hasContent: hasContent,
+            sendRequestedAt: sendRequestedAt,
+            author: author,
+            generationControls: controls,
+            storedTurnOptions: storedTurnOptions
+        )
     }
 
-    /// Continuation of `send(_:attachments:)` after the pre-send warm-up
-    /// handshake. Re-checks the run/busy guards because the handshake
-    /// yielded the MainActor.
+    /// Appends the user turn synchronously (callers and tests rely on this)
+    /// and starts the run.
     private func dispatchSend(
         trimmed: String,
         taskIntent: ChatTaskIntent,
         attachments: [Attachment],
         hasContent: Bool,
-        preAppendedUserTurn: ChatTurn? = nil,
-        preAppendIntroducedFirstTurn: Bool = false,
-        expectedPreSendHandshakeEpoch: UInt64? = nil,
         sendRequestedAt: Date = Date(),
-        awaitedPreSendHandshake: Bool = false,
-        alignmentRepairModel: String? = nil,
         author: ParticipantRef? = nil,
         generationControls: ChatTurnGenerationControls,
         storedTurnOptions: [String: ModelOptionValue]?
     ) {
-        // The pre-send task already checks this after its await. Keep the same
-        // guard at the dispatch boundary so future refactors cannot restore
-        // the old behavior where a reset transcript caused the captured turn
-        // to be re-appended and launched in the new chat.
-        if let expectedPreSendHandshakeEpoch,
-            expectedPreSendHandshakeEpoch != preSendHandshakeEpoch
-        {
-            return
-        }
         guard activeRunId == nil, !isStreaming else {
-            rollbackPreAppendedUserTurn(
-                preAppendedUserTurn,
-                restoringDraft: (trimmed, attachments)
-            )
-            restoreTurnsRollbackAfterAbortedRegeneration()
-            return
-        }
-        if refusesLocalBusySend {
-            windowState?.showLocalModelBusyAlert = true
-            // `sendCurrent` already cleared the composer, and the warm-up
-            // await above widened the window in which another window can
-            // grab the runtime. Put the draft back instead of dropping it.
-            rollbackPreAppendedUserTurn(preAppendedUserTurn, restoringDraft: nil)
-            if hasContent {
-                restoreAbortedSendDraft(text: trimmed, attachments: attachments, controls: generationControls)
-            }
             restoreTurnsRollbackAfterAbortedRegeneration()
             return
         }
@@ -7038,24 +6193,11 @@ final class ChatSession: ObservableObject {
         awaitingClarify = nil
 
         if hasContent {
-            // The pre-appended turn normally still sits in `turns`; it only
-            // disappears if the transcript was reset during the handshake
-            // (new chat / session load), in which case re-appending here
-            // restores the old dispatch-time-append behavior.
-            let preAppendedTurnPresent = preAppendedUserTurn.map { pre in
-                turns.contains { $0.id == pre.id }
-            }
-            let sendIntroducesFirstTurn =
-                preAppendedTurnPresent == true ? preAppendIntroducedFirstTurn : turns.isEmpty
-
-            if let pre = preAppendedUserTurn {
-                if preAppendedTurnPresent == false { turns.append(pre) }
-            } else {
-                let userTurn = ChatTurn(role: .user, content: trimmed, attachments: attachments)
-                userTurn.author = author
-                userTurn.generationControls = generationControls
-                turns.append(userTurn)
-            }
+            let sendIntroducesFirstTurn = turns.isEmpty
+            let userTurn = ChatTurn(role: .user, content: trimmed, attachments: attachments)
+            userTurn.author = author
+            userTurn.generationControls = generationControls
+            turns.append(userTurn)
             appendedUserTurnForCurrentRun = true
             // Stash the draft so we can put it back if the user cancels
             // out of the privacy review sheet. The text and attachments
@@ -7118,7 +6260,6 @@ final class ChatSession: ObservableObject {
             ?? (prompt: trimmed, attachments: attachments)
         let turnModelId = selectedModel
         let turnHarness = harnessSelection
-        let turnModelType = selectedPickerItem?.modelType
         let turnSupportsImages = selectedModelSupportsImages
         let turnSupportsAudio = selectedModelSupportsAudio
         let turnSupportsVideo = selectedModelSupportsVideo
@@ -7127,32 +6268,18 @@ final class ChatSession: ObservableObject {
         let storedTurnModelOptions = storedTurnOptions
 
         currentTask = Task { @MainActor [weak self] in
-            let turnHold: ConversationResidencyHold?
-            if let turnModelId {
-                turnHold = await ModelRuntime.shared.beginTurnResidencyHold(modelName: turnModelId)
-            } else {
-                turnHold = nil
-            }
-            defer {
-                if let turnHold {
-                    Task { await ModelRuntime.shared.releaseConversationResidencyHold(turnHold) }
-                }
-            }
             guard let self else { return }
             guard self.isRunActive(runId) else { return }
             // Freeze prompt-affecting controls only after recovering a saved
-            // explicit Thinking choice that launch-time cold-cache
-            // normalization may have provisionally hidden. No default is
-            // synthesized: absent choices still defer to the bundle.
+            // explicit Thinking choice. No default is synthesized: absent
+            // choices still defer to the provider.
             var turnGenerationControls = generationControls
             if !generationControls.hasResolvedReasoning {
-                turnGenerationControls = await ChatTurnGenerationControls.captureForSend(
+                turnGenerationControls = ChatTurnGenerationControls.captureForSend(
                     modelId: turnModelId,
                     activeModelOptions: turnModelOptions,
                     storedExplicitOptions: storedTurnModelOptions
-                ) { modelId in
-                    _ = await LocalReasoningCapability.resolveForDispatch(modelId: modelId)
-                }
+                )
             }
             turnGenerationControls.hasResolvedReasoning = true
             guard self.isRunActive(runId) else { return }
@@ -7244,15 +6371,13 @@ final class ChatSession: ObservableObject {
                     finalizeRun(
                         runId: runId,
                         persistConversationArtifacts: shouldPersistConversationArtifacts,
-                        settledInference: turnModelId.map {
-                            (model: $0, speculativeDecoding: turnGenerationControls.agentSettings?.speculativeDecoding)
-                        }
+                        settledModel: turnModelId
                     )
                 }
 
                 var assistantTurn = ChatTurn(role: .assistant, content: "")
                 // The footer's total response time runs from the keypress, so
-                // it covers the pre-send warm-up (model load) and setup above.
+                // it covers the setup above.
                 assistantTurn.requestedAt = sendRequestedAt
                 turns.append(assistantTurn)
                 // Must refresh block memoizer before first delta — otherwise visibleBlocks stays
@@ -7274,20 +6399,19 @@ final class ChatSession: ObservableObject {
                     return
                 }
 
-                // Image-generation models route through ImageGenerationService
-                // (a second MLX graph, gated exclusive to LLM eval) instead of
-                // the chat engine. The same run lifecycle (defer finalizeRun,
+                // Image and video models route through the provider's media API
+                // instead of the chat engine. The same run lifecycle (defer finalizeRun,
                 // currentTask cancellation) applies.
-                                    if self.isVideoGenerationModel(turnModelId) {
-                                        await self.runVideoGeneration(
-                                            prompt: trimmed,
-                                            attachments: attachments,
-                                            settings: imageSettings,
-                                            into: assistantTurn,
-                                            runId: runId
-                                        )
-                                        return
-                                    }
+                if self.isVideoGenerationModel(turnModelId) {
+                    await self.runVideoGeneration(
+                        prompt: trimmed,
+                        attachments: attachments,
+                        settings: imageSettings,
+                        into: assistantTurn,
+                        runId: runId
+                    )
+                    return
+                }
                 if self.isImageGenerationModel(turnModelId) {
                     await self.runImageGeneration(
                         prompt: imageInput.prompt,
@@ -7316,7 +6440,6 @@ final class ChatSession: ObservableObject {
                     start: sendRequestedAt.timeIntervalSinceReferenceDate
                 )
                 ttftTrace?.mark("pre_send_wait")
-                ttftTrace?.set("awaited_pre_send_handshake", awaitedPreSendHandshake)
                 do {
                     if let unavailable = self.lockedModelUnavailable {
                         throw ChatEngine.EngineError(
@@ -7484,7 +6607,6 @@ final class ChatSession: ObservableObject {
                             agentId: effectiveAgentId,
                             executionMode: executionMode,
                             model: turnModelId,
-                            modelType: turnModelType,
                             query: trimmed,
                             messages: priorUserMessages,
                             // Tool availability belongs to the active agent.
@@ -7647,8 +6769,6 @@ final class ChatSession: ObservableObject {
                     var effectiveMaxTokensForAgent = turnGenerationControls.agentDefaultsCaptured == true
                         ? turnGenerationControls.maxOutputTokens
                         : AgentManager.shared.effectiveMaxTokens(for: effectiveAgentId)
-                    let admissionOutputTokensAreImplicit = self.delegationBudget != nil
-                        && effectiveMaxTokensForAgent == nil
                     if let delegationBudget = self.delegationBudget {
                         // Delegated child: the contract's per-generation
                         // response ceiling is ENFORCED here (admission
@@ -8748,10 +7868,6 @@ final class ChatSession: ObservableObject {
                                 toolChoice: requestedToolChoice,
                                 sessionID: self.sessionId?.uuidString
                             )
-                            req.context.admissionPositionLimit = self.delegationBudget?.contextPositions
-                            req.context.admissionOutputTokensAreImplicit = admissionOutputTokensAreImplicit
-                            req.context.samplingParametersAreImplicit = true
-                            req.context.cacheStableSystemPrefix = context.staticPrefix
                             // Freeze agent semantics for the whole logical run.
                             // Tool schemas stay present on ordinary iterations,
                             // but the cap finalizer below intentionally removes
@@ -8759,10 +7875,8 @@ final class ChatSession: ObservableObject {
                             // same reasoning policy.
                             req.context.isAgentRequest = !iterationToolSpecs.isEmpty
                             turnGenerationControls.apply(to: &req)
-                            req.context.backgroundModelLoad = (self.loadIntent == .background)
                             // Only the first inference of this direct Send. Tool
                             // continuations and parent restoration cannot authorize repair.
-                            req.context.alignmentRepairModel = attempt == 1 ? alignmentRepairModel : nil
                             req.context.ttftTrace = ttftTrace
                             // Correlate the Insights log this send produces back to the
                             // assistant turn, so the per-message "Insights" button can
@@ -9094,8 +8208,8 @@ final class ChatSession: ObservableObject {
                             if let outcome = ChatRunOutcome.classify(
                                 loopFallback: text, architect: effectiveAgentId == Agent.architectId)
                             {
-                                await self.close(
-                                    assistantTurn, on: outcome, model: turnModelId)
+                                self.close(
+                                    assistantTurn, on: outcome)
                                 return
                             }
                             if text == AgentToolLoop.lengthExhaustedFallback {
@@ -9116,11 +8230,6 @@ final class ChatSession: ObservableObject {
                             // result. Close that stopped turn visibly with the
                             // canonical envelope message instead of leaving a
                             // blank assistant bubble / eternal-looking task.
-                            if let stored = self.terminalToolOutcome, stored.runId == runId {
-                                await self.close(
-                                    assistantTurn, on: stored.outcome, model: turnModelId)
-                                return
-                            }
                             assistantTurn.pendingToolName = nil
                             assistantTurn.clearPendingToolArgs()
                             let prefix = L("The requested action was not completed.")
@@ -9171,7 +8280,6 @@ final class ChatSession: ObservableObject {
                     loopHooks.recordTerminalToolRejection = { [weak self] envelope in
                         guard let self, self.activeRunId == runId else { return }
                         self.delegatedToolFailure.record(envelope, runID: runId)
-                        self.terminalToolOutcome = ChatRunOutcome.classify(envelope: envelope).map { (runId, $0) }
                     }
                     // What this run may execute, read live: the driver folds
                     // `osaurus_help!!` onto `osaurus_help` only when the
@@ -9268,7 +8376,7 @@ final class ChatSession: ObservableObject {
                         var outcome = ChatRunOutcome(kind: .contextTooLong)
                         outcome.contextLimitedByCap = overBudgetWindowSource == .userCap
                         assistantTurn.content = ""
-                        await close(assistantTurn, on: outcome, model: turnModelId)
+                        close(assistantTurn, on: outcome)
                         lastStreamError = overBudgetText
                     }
 
@@ -9299,8 +8407,8 @@ final class ChatSession: ObservableObject {
                         // bounded retry failed (or visible partial content made
                         // replay unsafe), then keep cleanup from warming or
                         // announcing this as a completed task.
-                        await close(
-                            assistantTurn, on: ChatRunOutcome(kind: .reasoningOnly), model: turnModelId)
+                        close(
+                            assistantTurn, on: ChatRunOutcome(kind: .reasoningOnly))
                         lastStreamError = AgentToolLoop.incompleteReasoningFallback
                     }
 
@@ -9346,13 +8454,8 @@ final class ChatSession: ObservableObject {
                                 toolChoice: nil,
                                 sessionID: sessionId?.uuidString
                                 )
-                                finalReq.context.admissionPositionLimit = self.delegationBudget?.contextPositions
-                                finalReq.context.admissionOutputTokensAreImplicit = admissionOutputTokensAreImplicit
-                                finalReq.context.samplingParametersAreImplicit = true
-                                finalReq.context.cacheStableSystemPrefix = context.staticPrefix
                                 finalReq.context.isAgentRequest = !toolSpecs.isEmpty
                                 turnGenerationControls.apply(to: &finalReq)
-                                finalReq.context.backgroundModelLoad = (loadIntent == .background)
                                 finalReq.context.turnId = assistantTurn.id
                                 // Distinct logical step (the post-cap summarizing
                                 // call) so it bills once and dedupes on its own
@@ -9416,7 +8519,7 @@ final class ChatSession: ObservableObject {
                                 ChatRunOutcome.Fact(label: L("Unfinished to-dos"), value: String(pending))
                             ]
                             assistantTurn.content = ""
-                            await close(assistantTurn, on: outcome, model: turnModelId)
+                            close(assistantTurn, on: outcome)
                             lastStreamError = message
                         } else {
                             await streamToolFreeWrapUp(
@@ -9501,7 +8604,7 @@ final class ChatSession: ObservableObject {
                     lastStreamError = privacyFilterMessage
                 } catch {
                     if let outcome = ChatRunOutcome.classify(error: error) {
-                        await close(assistantTurn, on: outcome, model: turnModelId)
+                        close(assistantTurn, on: outcome)
                         lastStreamError = error.localizedDescription
                         return
                     }
@@ -9554,12 +8657,6 @@ final class ChatSession: ObservableObject {
             await ChatExecutionContext.$currentReasoningEffort.withValue(
                 turnGenerationControls.reasoningEffort
             ) { [self] () async -> Void in
-            await ChatExecutionContext.$currentSpeculativeDecoding.withValue(
-                turnGenerationControls.agentSettings?.speculativeDecoding
-            ) { [self] () async -> Void in
-            await ChatExecutionContext.$currentKeepCacheInRAM.withValue(
-                turnGenerationControls.agentSettings?.keepCacheInRAM
-            ) { [self] () async -> Void in
             // Same flag `turnToMessage` uses to encode tool-turn images, so
             // `file_read` never stages an image the request would drop.
             await ChatExecutionContext.$toolResultImagesEnabled.withValue(
@@ -9567,8 +8664,6 @@ final class ChatSession: ObservableObject {
             ) { [self] () async -> Void in
                 await runTurn()
             }  // ChatExecutionContext.$toolResultImagesEnabled.withValue
-            }  // ChatExecutionContext.$currentKeepCacheInRAM.withValue
-            }  // ChatExecutionContext.$currentSpeculativeDecoding.withValue
             }  // ChatExecutionContext.$currentReasoningEffort.withValue
             }  // ChatExecutionContext.$currentEnableThinking.withValue
             }  // ChatExecutionContext.$currentModelName.withValue
@@ -9636,10 +8731,6 @@ final class ChatSession: ObservableObject {
         turns.map { ChatTurn(from: ChatTurnData(from: $0)) }
     }
 
-    /// Undo the eager user-turn append from `send()`'s pre-send-handshake
-    /// path when the post-handshake dispatch aborts (a run started or
-    /// another window grabbed the local runtime while we waited). Restores
-    /// the draft when asked so the user's text isn't silently dropped.
     /// Restore only the draft this aborted send owned. A newly authored
     /// one-turn override remains the composer's newer choice.
     func restoreAbortedSendDraft(text: String, attachments: [Attachment], controls: ChatTurnGenerationControls?) {
@@ -9647,20 +8738,6 @@ final class ChatSession: ObservableObject {
         input = text
         pendingAttachments = attachments
         if nextTurnOverrides.isEmpty, let controls { nextTurnOverrides = controls.overrides }
-    }
-
-    private func rollbackPreAppendedUserTurn(
-        _ turn: ChatTurn?,
-        restoringDraft draft: (text: String, attachments: [Attachment])?
-    ) {
-        guard let turn else { return }
-        if let index = turns.lastIndex(where: { $0.id == turn.id }) {
-            turns.remove(at: index)
-            rebuildVisibleBlocks()
-        }
-        if let draft {
-            restoreAbortedSendDraft(text: draft.text, attachments: draft.attachments, controls: turn.generationControls)
-        }
     }
 
     private func restoreTurnsRollbackAfterAbortedRegeneration() {
@@ -9841,77 +8918,6 @@ struct ChatView: View {
     /// Convenience accessor for the window's theme
     private var theme: ThemeProtocol { windowState.theme }
 
-    /// The run blocking this send, when it is a detached background task rather
-    /// than another open window. `nil` means a visible window owns the slot and
-    /// the original "wait for that reply" wording is accurate.
-    private var blockingDetachedTaskId: UUID? {
-        BackgroundTaskManager.shared.detachedTaskStreamingLocalModel(
-            excludingSession: session,
-            forModel: session.selectedModel)
-    }
-
-    /// The sibling TAB in this window whose local-model run holds the slot,
-    /// if that is the blocker. Tabs share the single inference slot exactly
-    /// like windows do, but the fix is one click away: jump to that tab.
-    private var blockingSiblingTab: ChatTab? {
-        windowState.tabs.first {
-            $0.session !== session
-                && $0.session.isStreamingLocalModel
-                && ChatWindowManager.localModelConflicts(
-                    streamingModel: $0.session.selectedModel,
-                    requestedModel: session.selectedModel
-                )
-        }
-    }
-
-    /// Telling someone to "wait for that reply to finish" is only true while a
-    /// window still shows the reply. When the owning window was closed the run
-    /// detaches and keeps the single local-model slot, so that sentence sends
-    /// the user to look for something that does not exist — reported in #2343,
-    /// where the only way out was restarting the app.
-    private var localModelBusyMessage: String {
-        if blockingDetachedTaskId != nil {
-            return L(
-                "Only one local model can run at a time. A reply is still running in the background from a chat window you closed. Reopen it to watch it finish, stop it to free the model, or switch this chat to a remote model."
-            )
-        }
-        if blockingSiblingTab != nil {
-            return L(
-                "Only one local model can run at a time, and another tab in this window is using it right now. Wait for that reply to finish, stop it, or switch this chat to a remote model."
-            )
-        }
-        return L(
-            "Only one local model can run at a time, and another chat window is using it right now. Wait for that reply to finish, or switch this chat to a remote model."
-        )
-    }
-
-    /// The cancel capability already existed (`BackgroundTaskManager.cancelTask`)
-    /// and so did the reattach path (`openTaskWindow`); neither was reachable
-    /// from the point where the user is actually blocked. Offer both here, and
-    /// only here — this deliberately does not change whether a backgrounded run
-    /// keeps the lock, which is a product decision left open in #2343.
-    private var localModelBusyButtons: [AlertButtonConfig] {
-        guard let taskId = blockingDetachedTaskId else {
-            if let tab = blockingSiblingTab {
-                return [
-                    .destructive(L("Stop it")) { tab.session.stop() },
-                    .primary(L("Go to that tab")) { windowState.selectTab(id: tab.id) },
-                    .cancel(L("Not now")),
-                ]
-            }
-            return [.cancel(L("OK"))]
-        }
-        return [
-            .destructive(L("Stop it")) {
-                BackgroundTaskManager.shared.cancelTask(taskId)
-            },
-            .primary(L("Reopen it")) {
-                BackgroundTaskManager.shared.openTaskWindow(taskId)
-            },
-            .cancel(L("Not now")),
-        ]
-    }
-
     /// Convenience accessor for the window ID
     private var windowId: UUID { windowState.windowId }
 
@@ -10088,12 +9094,6 @@ struct ChatView: View {
                     .cancel(L("Cancel")),
                     .destructive(L("Delete")) { performDeleteAssistantMessage() },
                 ]
-            )
-            .themedAlert(
-                L("A local model is already running"),
-                isPresented: $windowState.showLocalModelBusyAlert,
-                message: localModelBusyMessage,
-                buttons: localModelBusyButtons
             )
             .themedAlertScope(.chat(windowState.windowId))
             .overlay(ThemedAlertHost(scope: .chat(windowState.windowId)))
@@ -10696,7 +9696,7 @@ struct ChatView: View {
                                 // long pause a big model spends loading from
                                 // disk while the typing-indicator shimmer is up.
                                 isPrivacyReviewSheetVisible: pendingRedactionReview != nil,
-                                supportsImages: observedSession.composerSupportsImages,
+                                supportsImages: observedSession.selectedModelSupportsImages,
                                 estimatedContextTokens: observedSession.estimatedContextTokens,
                                 appliesAgentReasoningDefault: observedSession.appliesAgentReasoningDefault,
                                 contextBreakdown: observedSession.estimatedContextBreakdown,
@@ -10723,11 +9723,6 @@ struct ChatView: View {
                                 onClearChat: { observedSession.reset() },
                                 onDraftChange: { observedSession.noteComposerDraft($0) },
                                 onWillRehydrate: { observedSession.promoteComposerDraft() },
-                                modelSwitchContinuityWarning:
-                                    observedSession.modelSwitchContinuityWarning,
-                                onDismissModelSwitchContinuityWarning: {
-                                    observedSession.modelSwitchContinuityWarning = nil
-                                },
                                 onCaptureScreenshot: { observedSession.captureScreenshotFromSlashCommand() },
                                 onGenerateTitle: { observedSession.generateTitleFromSlashCommand() },
                                 onSkillSelected: { skillId in
@@ -10753,7 +9748,6 @@ struct ChatView: View {
                                 onCompactConversation: {
                                     observedSession.requestManualCompaction()
                                 },
-                                warmupController: observedSession.warmupController,
                                 folderState: observedSession.folderState,
                                 placeholderIdeas: composerPlaceholderIdeas,
                                 minimumEditorHeight: isCreationLayout ? 48 : 52,
@@ -12043,21 +11037,9 @@ extension ChatView {
         let hasToolCalls = !(turn.toolCalls?.isEmpty ?? true)
         let isSummarized = session.conversationSummary?.coveredTurnIds.contains(turnId) ?? false
 
-        // Primary line: local models reuse the KV cache on the longest common
-        // token prefix, so deleting from the middle of the conversation forces
-        // the turns after the deletion point to be re-processed on the next send
-        // — surface that heads-up. Remote models manage their own caching, so
-        // they get the plain description instead of a bare dialog.
-        var lines: [String] = []
-        if session.selectedModelIsLocal {
-            lines.append(
-                L("Deleting from the middle of the conversation may make the next reply take a little longer to start, since everything after this point has to be reprocessed.")
-            )
-        } else {
-            lines.append(
-                L("This removes this response from the conversation. It won't be sent to the model on later turns.")
-            )
-        }
+        var lines = [
+            L("This removes this response from the conversation. It won't be sent to the model on later turns.")
+        ]
         if hasToolCalls {
             lines.append(
                 L("Any tool calls in this response and their results will be removed together.")

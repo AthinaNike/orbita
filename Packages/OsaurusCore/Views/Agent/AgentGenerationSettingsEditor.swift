@@ -1,5 +1,4 @@
 import SwiftUI
-@preconcurrency import MLXLMCommon
 
 /// Custom-agent settings only. Editing never writes the shared per-model option store;
 /// the chat model picker's "Save as default" does.
@@ -8,7 +7,6 @@ struct AgentGenerationSettingsEditor: View {
     @Environment(\.settingsLandingPending) private var pendingLanding
     @Environment(\.settingsGroupRowWidth) private var groupRowWidth
     let modelID: String?
-    let modelIsLocal: Bool
     let catalogCapabilities: ModelReasoningCapabilities?
     let savedTemperature: Float?
     let savedMaxTokens: Int?
@@ -23,13 +21,8 @@ struct AgentGenerationSettingsEditor: View {
     @State private var draft = AgentGenerationDraft()
     @State private var choices: AgentGenerationReasoningChoices?
     @State private var error: String?
-    @State private var capabilityRevision = 0
     @State private var editorWidth: CGFloat = 0
     @State private var showTemplateParameters = false
-    @State private var modelDefaults = LocalGenerationDefaults.Defaults.empty
-    @State private var runtimeDefaults = VMLXServerGenerationDefaults()
-    @State private var defaultsModelID: String?
-    @State private var applicability = AgentGenerationApplicability.unrestricted
     @State private var appTopP: Float?
     @State private var modelOptions: [String: ModelOptionValue] = [:]
 
@@ -38,43 +31,21 @@ struct AgentGenerationSettingsEditor: View {
     }
 
     private var inherited: AgentGenerationInheritedValues {
-        .resolve(
-            modelID: defaultsModelID == modelID ? modelID : nil,
-            isLocal: modelIsLocal,
-            modelDefaults: modelDefaults,
-            runtime: runtimeDefaults,
-            appTopP: appTopP,
-            modelOptions: modelOptions,
-            draft: draft
-        )
+        .resolve(appTopP: appTopP)
     }
 
     /// Until the editor has measured itself, the enclosing disclosure's row
     /// width stands in so the first frame already uses the final layout.
     private var layoutWidth: CGFloat { editorWidth > 0 ? editorWidth : groupRowWidth }
 
-    private var currentApplicability: AgentGenerationApplicability {
-        defaultsModelID == modelID ? applicability : .unrestricted
-    }
-
     private struct CapabilityKey: Hashable {
         let modelID: String?
-        let isLocal: Bool
         let catalog: ModelReasoningCapabilities?
-        let revision: Int
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.space.s24) {
             header
-            if currentApplicability == .nativeBlockDiffusion {
-                Text(
-                    "This model uses its native denoising schedule. Temperature, probability filters and repetition penalties are not used. Saved overrides are kept for models that use them.",
-                    bundle: .module
-                )
-                .font(SettingsFont.rowDescription).foregroundColor(theme.text.tertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
             group("Sampling", subtitle: "How tokens are chosen") {
                 parameter(
                     "Temperature",
@@ -100,8 +71,6 @@ struct AgentGenerationSettingsEditor: View {
                     field: .maxTokens
                 )
                 reasoningControls
-                speculationControls
-                cacheInRAMControls
                 stopSequences
             }
             group("Repetition", subtitle: "Discourage repeated text") {
@@ -148,7 +117,7 @@ struct AgentGenerationSettingsEditor: View {
                     )
                         .disabled(
                             (choices == nil || choices?.modelID != modelID)
-                                && (draft.reasoningEffort != "" || draft.thinking != "inherit" || draft.speculation != "inherit")
+                                && (draft.reasoningEffort != "" || draft.thinking != "inherit")
                         )
                 }
             }
@@ -175,33 +144,14 @@ struct AgentGenerationSettingsEditor: View {
         .task(
             id: CapabilityKey(
                 modelID: modelID,
-                isLocal: modelIsLocal,
-                catalog: catalogCapabilities,
-                revision: capabilityRevision
+                catalog: catalogCapabilities
             )
         ) {
             choices = nil
-            defaultsModelID = nil
             appTopP = ChatConfigurationStore.load().topPOverride
             modelOptions = modelID.flatMap { ModelOptionsStore.shared.loadOptions(for: $0) } ?? [:]
-            let id = modelID
-            let local = modelIsLocal
-            let snapshot = await Task.detached(priority: .utility) {
-                let effectiveLocal =
-                    local || (id.flatMap { LocalReasoningCapability.localDirectory(forModelId: $0) } != nil)
-                let runtime = await RuntimeConfig.snapshot()
-                let bundle = id.flatMap { effectiveLocal ? LocalGenerationDefaults.defaults(forModelId: $0) : nil } ?? .empty
-                let applicability = AgentGenerationApplicability.resolve(modelID: id, isLocal: effectiveLocal)
-                return (runtime.generation, bundle, applicability, effectiveLocal)
-            }.value
-            guard !Task.isCancelled else { return }
-            runtimeDefaults = snapshot.0
-            modelDefaults = snapshot.1
-            applicability = snapshot.2
-            defaultsModelID = modelID
             guard let modelID else { return }
-            var resolved = await AgentGenerationReasoningChoices.resolve(
-                modelID: modelID, isLocal: snapshot.3, includeSpeculation: true)
+            var resolved = await AgentGenerationReasoningChoices.resolve(modelID: modelID)
             guard !Task.isCancelled else { return }
             // Dispatch validates against the registry contract; the catalog only fills a gap.
             if resolved.efforts == nil, let catalogCapabilities, !catalogCapabilities.isEmpty {
@@ -209,69 +159,8 @@ struct AgentGenerationSettingsEditor: View {
             }
             choices = resolved
         }
-        .onReceive(NotificationCenter.default.publisher(for: ServerRuntimeSettingsStore.didSaveNotification)) { _ in
-            capabilityRevision += 1
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .localModelsChanged)) { _ in
-            capabilityRevision += 1
-        }
         .onReceive(NotificationCenter.default.publisher(for: .modelOptionsChanged)) { _ in
             modelOptions = modelID.flatMap { ModelOptionsStore.shared.loadOptions(for: $0) } ?? [:]
-        }
-    }
-
-    @ViewBuilder
-    private var speculationControls: some View {
-        if let choices, choices.modelID == modelID {
-            if let status = choices.speculation, status.speculationAvailable {
-                rowLabel("Speculative Decoding", "Off uses ordinary decoding. On requests adaptive drafting without changing sampling.")
-                AssignedBaseSegmentedPicker(
-                    selection: $draft.speculation,
-                    options: [.init("inherit", "Inherit"), .init("off", "Off (AR)")]
-                        + (status.speculationBlocked ? [] : [.init("on", "On (Adaptive)")])
-                )
-                .fixedSize()
-                .accessibilityLabel(Text("Speculative Decoding", bundle: .module))
-                .settingsLandingAnchor("agents.generation.speculativeDecoding")
-                Text(status.speculationCapabilityDescription)
-                    .font(SettingsFont.rowDescription).foregroundColor(theme.text.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if draft.speculation != "inherit",
-                choices.speculation?.speculationAvailable != true
-                    || (draft.speculation == "on" && choices.speculation?.speculationBlocked == true)
-            {
-                HStack {
-                    Text("Saved speculation override is unavailable for this model.", bundle: .module)
-                        .font(SettingsFont.rowDescription).foregroundColor(theme.status.warning.foreground)
-                    SettingsButton(.tertiary, "Use Inherit", size: .compact) { draft.speculation = "inherit" }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var cacheInRAMControls: some View {
-        let isLocalTarget = modelIsLocal || (modelID.flatMap { LocalReasoningCapability.localDirectory(forModelId: $0) } != nil)
-        if isLocalTarget || modelID == nil || draft.keepCacheInRAM != "inherit" {
-            rowLabel(
-                "Keep Cache in RAM",
-                "Off uses SSD caching to keep RAM near the model's disk size. On keeps KV cache state in unified RAM for this agent."
-            )
-            AssignedBaseSegmentedPicker(
-                selection: $draft.keepCacheInRAM,
-                options: [.init("inherit", "Inherit"), .init("off", "Off (SSD)"), .init("on", "On (RAM)")]
-            )
-            .fixedSize()
-            .accessibilityLabel(Text("Keep Cache in RAM", bundle: .module))
-            .settingsLandingAnchor("agents.generation.keepCacheInRAM")
-            if modelID != nil && !isLocalTarget && draft.keepCacheInRAM != "inherit" {
-                HStack {
-                    Text("Saved RAM cache override requires a local model on this host.", bundle: .module)
-                        .font(SettingsFont.rowDescription).foregroundColor(theme.status.warning.foreground)
-                    SettingsButton(.tertiary, "Use Inherit", size: .compact) { draft.keepCacheInRAM = "inherit" }
-                }
-            }
         }
     }
 
@@ -393,12 +282,6 @@ struct AgentGenerationSettingsEditor: View {
                     .padding(.horizontal, theme.space.s8).padding(.vertical, theme.space.s4)
                     .background(theme.selection.background, in: Capsule())
                     .fixedSize()
-                let inactive = currentApplicability.inactiveOverrideCount(in: draft)
-                if inactive > 0 {
-                    Text("\(inactive) not used by this model", bundle: .module)
-                        .font(SettingsFont.rowDescription).foregroundColor(theme.text.tertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
         }
     }
@@ -661,7 +544,7 @@ struct AgentGenerationSettingsEditor: View {
             try draft.commitStopSequence()
             let values = try draft.validated()
             if let settings = values.settings {
-                if settings.reasoningEffort != nil || settings.enableThinking != nil || settings.speculativeDecoding != nil {
+                if settings.reasoningEffort != nil || settings.enableThinking != nil {
                     guard let choices, choices.modelID == modelID else {
                         throw ChatTurnOverrides.ValidationError.invalid(
                             "Choose a model and wait for its reasoning controls to be detected."

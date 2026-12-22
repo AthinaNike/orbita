@@ -644,8 +644,7 @@ struct AgentDraftPanel: View {
             onClose: { editingGeneration = false },
             content: {
                 AgentGenerationSettingsEditor(
-                    modelID: modelID, modelIsLocal: model?.source == .local,
-                    catalogCapabilities: model?.reasoningCapabilities,
+                    modelID: modelID, catalogCapabilities: model?.reasoningCapabilities,
                     savedTemperature: draft.agent.temperature, savedMaxTokens: draft.agent.maxTokens,
                     savedSettings: draft.agent.generationSettings,
                     onSave: { values in

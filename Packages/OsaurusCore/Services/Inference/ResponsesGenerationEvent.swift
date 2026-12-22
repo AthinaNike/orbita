@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Internal generation events. Text, tool previews and completion are distinct;
 /// callers never need to parse a transport sentinel or throw a tool as an error.
@@ -7,7 +6,6 @@ enum ResponsesGenerationEvent: Sendable {
     case inputTokenCount(Int)
     case outputTextDelta(String)
     case reasoningDelta(String)
-    case prefillProgress(PrefillProgressState)
     case toolEnvelopeDelta(String)
     case functionCallAdded(ResponsesFunctionCall)
     case functionNamePreview(String)
@@ -74,7 +72,6 @@ struct ResponsesGenerationCompletion: Sendable {
     let unclosedReasoning: Bool
     let stopReason: String?
     let promptTokensPerSecond: Double?
-    let mtp: MTPStatsSummary?
     var inputTokenCount: Int? = nil
     var cachedInputTokenCount: Int? = nil
     /// Nil when the request carried no thinking budget.
@@ -91,126 +88,5 @@ struct ResponsesGenerationCompletion: Sendable {
 enum ResponsesGenerationStream {
     enum StreamError: Error {
         case missingCompletion
-    }
-
-    /// Adapt the typed native runtime without a JSON/string round trip. Keep
-    /// draining after completion so normal tool dispatch cannot cancel cache
-    /// persistence. Only cancellation of the consumer cancels the producer.
-    static func native(
-        _ upstream: AsyncThrowingStream<ModelRuntimeEvent, Error>,
-        responseID: String = "resp_" + UUID().uuidString,
-        waitForProducerDrain: @escaping @Sendable () async -> Void = {}
-    ) -> AsyncThrowingStream<ResponsesGenerationEvent, Error> {
-        let (stream, continuation) = AsyncThrowingStream<ResponsesGenerationEvent, Error>.makeStream()
-        let responseCompleted = OSAllocatedUnfairLock(initialState: false)
-        let producer = Task {
-            var calls: [ResponsesFunctionCall] = []
-            var inputTokens: Int?
-            var cachedInputTokens: Int?
-            var reasoningBudget: ReasoningBudgetReport?
-            var completed = false
-            var hasCompletedToolPreview = false
-            do {
-                for try await event in upstream {
-                    // Reach next() after cancellation even when a buffered event
-                    // won the race; AsyncThrowingStream then cancels upstream.
-                    if Task.isCancelled { continue }
-                    if completed { continue }
-                    switch event {
-                    case .inputTokenCount(let count):
-                        inputTokens = count
-                        continuation.yield(.inputTokenCount(count))
-                    case .cachedInputTokenCount(let count):
-                        // Prompt tokens restored from the prefix cache (L1/L2/L3 hit): reported as
-                        // usage.prompt_tokens_details.cached_tokens on the completion.
-                        cachedInputTokens = count
-                    case .reasoningBudget(let report):
-                        reasoningBudget = report
-                    case .tokens(let text):
-                        continuation.yield(.outputTextDelta(text))
-                    case .reasoning(let text):
-                        continuation.yield(.reasoningDelta(text))
-                    case .prefillProgress(let progress):
-                        continuation.yield(.prefillProgress(progress))
-                    case .toolCallProgress(let delta):
-                        if hasCompletedToolPreview {
-                            continuation.yield(.functionPreviewReset)
-                            hasCompletedToolPreview = false
-                        }
-                        continuation.yield(.toolEnvelopeDelta(delta))
-                    case .toolInvocation(let name, let arguments):
-                        // The native parser has no transport ID. Assign it once
-                        // at the parsed-item boundary and reuse it at completion.
-                        let call = ResponsesFunctionCall(
-                            id: "fc_\(responseID)_\(calls.count)",
-                            callID: "call_\(responseID)_\(calls.count)",
-                            name: name,
-                            arguments: arguments
-                        )
-                        calls.append(call)
-                        hasCompletedToolPreview = true
-                        continuation.yield(.functionCallAdded(call))
-                    case .completionInfo(let count, let speed, let unclosed, let reason, let prefill, let mtp):
-                        let status: ResponsesGenerationCompletion.Status
-                        switch reason {
-                        case "length": status = .incomplete
-                        case "cancelled": status = .cancelled
-                        default: status = .completed
-                        }
-                        completed = true
-                        responseCompleted.withLock { $0 = true }
-                        continuation.yield(
-                            .responseCompleted(
-                                ResponsesGenerationCompletion(
-                                    responseID: responseID,
-                                    status: status,
-                                    functionCalls: calls,
-                                    tokenCount: count,
-                                    tokensPerSecond: speed,
-                                    unclosedReasoning: unclosed,
-                                    stopReason: reason,
-                                    promptTokensPerSecond: prefill,
-                                    mtp: mtp,
-                                    inputTokenCount: inputTokens,
-                                    cachedInputTokenCount: cachedInputTokens,
-                                    reasoningBudget: reasoningBudget
-                                )
-                            )
-                        )
-                    }
-                }
-                await waitForProducerDrain()
-                if Task.isCancelled {
-                    continuation.finish(throwing: CancellationError())
-                } else if completed {
-                    continuation.yield(.drained)
-                    continuation.finish()
-                } else {
-                    continuation.finish(throwing: StreamError.missingCompletion)
-                }
-            } catch {
-                if Task.isCancelled {
-                    continuation.finish(throwing: CancellationError())
-                    await waitForProducerDrain()
-                } else if completed {
-                    await waitForProducerDrain()
-                    continuation.yield(.drainFailed(error.localizedDescription))
-                    continuation.finish()
-                } else {
-                    continuation.finish(throwing: error)
-                    await waitForProducerDrain()
-                }
-            }
-        }
-        continuation.onTermination = { termination in
-            // Closing a completed response to start the next tool step must
-            // not abort the previous producer's GPU/cache cleanup.
-            if case .cancelled = termination,
-                !responseCompleted.withLock({ $0 })
-            {
-                producer.cancel()
-            }
-        }
-        return stream
     }
 }

@@ -567,7 +567,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
     ) async throws -> String {
         if parameters.responseSchema != nil,
             case .unsupported(let reason) = StructuredOutputCapability.support(
-                for: requestedModel ?? "", providerType: provider.providerType, isLocalMLX: false,
+                for: requestedModel ?? "", providerType: provider.providerType,
                 foundationAvailable: false)
         {
             throw StructuredOutputError.unsupportedModel(model: requestedModel ?? provider.name, reason: reason)

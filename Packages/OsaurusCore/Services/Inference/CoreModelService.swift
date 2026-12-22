@@ -210,7 +210,6 @@ public actor CoreModelService {
         modelOverride: String? = nil,
         fallBackOnResidencyRefusal: Bool = false,
         modelOptions: [String: ModelOptionValue],
-        speculativeDecoding: Bool? = nil,
         purpose: String? = nil
     ) async throws -> String {
         // A per-call override wins over the shared Core Model setting; empty
@@ -236,22 +235,7 @@ public actor CoreModelService {
         let params = GenerationParameters(
             temperature: temperature.map { Float($0) },
             maxTokens: maxTokens,
-            modelOptions: modelOptions,
-            speculativeDecoding: speculativeDecoding,
-            // Carried all the way into `ModelRuntime.loadContainer`, which refuses
-            // a background load *at the moment it would evict* — atomically, inside
-            // the actor. Probing residency from out here and then loading on a
-            // later actor hop is a check-then-act race: whatever the probe saw can
-            // change before the load runs.
-            loadIntent: intent == .background ? .background : .interactive,
-            // Utilities borrow a resident model; they must not overwrite the
-            // chat/API/agent owner used by window-close cleanup and handoff.
-            preserveExistingResidencyOwner: true,
-            // Every CoreModelService one-shot is an internal utility (title,
-            // follow-ups, memory distillation, transcript cleanup) whose prompt
-            // is never resumed — the engine must not persist its boundaries.
-            auxiliaryCacheIntent: true
-        )
+            modelOptions: modelOptions)
 
         let distinctFallback: String? = {
             guard let fb = fallback, fb != configured else { return nil }
@@ -336,11 +320,7 @@ public actor CoreModelService {
             maxTokens: maxTokens,
             modelOptions: [:],
             requestSource: requestSource,
-            privacyReviewMode: privacyReviewMode,
-            loadIntent: .interactive,
-            preserveExistingResidencyOwner: true,
-            auxiliaryCacheIntent: true
-        )
+            privacyReviewMode: privacyReviewMode)
         // Scalar and array roots are wrapped here, once, so every backend
         // (cloud `strictWire`, local `localWire`, and Foundation Models'
         // `GenerationSchema`, which takes the schema as is) returns the
@@ -385,9 +365,6 @@ public actor CoreModelService {
             modelOptions: local ? ["disableThinking": .bool(true)] : [:],
             requestSource: requestSource,
             privacyReviewMode: privacyReviewMode,
-            loadIntent: .interactive,
-            preserveExistingResidencyOwner: true,
-            auxiliaryCacheIntent: true,
             requireCompleteOutput: true
         )
         return try await withTimeout(seconds: timeout) {

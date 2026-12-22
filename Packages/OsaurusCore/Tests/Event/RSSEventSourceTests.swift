@@ -124,7 +124,7 @@ struct RSSEventSourceTests {
         let payload = EventPayload.feed(
             event: event, firedAt: Date(), url: url.absoluteString, feedTitle: "Feed", item: FeedItem.example(now: Date()))
         let occurrence = EventOccurrence(
-            eventId: event.id, payload: payload, dedupeKey: "rss:item-1", isExternal: true, loadIntent: .background)
+            eventId: event.id, payload: payload, dedupeKey: "rss:item-1", isExternal: true)
         let first = manager.submit(occurrence)
         #expect(first.accepted)
         _ = await EventPipelineFixtures.settled(manager, first.runId)

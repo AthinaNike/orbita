@@ -450,14 +450,6 @@ final class ChatTurn: ObservableObject, Identifiable {
     /// Ephemeral phase, separate from whether this turn contains reasoning.
     /// Later reasoning can resume after a confirmed content/tool boundary.
     var isReasoningActive: Bool { thinkingStartedAt != nil }
-    /// Request-owned prompt progress; never restored as a live phase.
-    var prefillProgress: PrefillProgressState?
-    /// True while this turn's request waits on a cold model load; never saved.
-    var isLoadingModel = false
-    /// Why that model left memory, when it is loading again; never saved.
-    var modelReloadCause: ModelUnloadCause?
-    /// The diffusion step an on-device image run is on; never saved.
-    var imageStep: (step: Int, total: Int)?
     /// Tool name detected during streaming before the full invocation is ready.
     var pendingToolName: String? = nil {
         didSet {

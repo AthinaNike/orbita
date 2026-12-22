@@ -47,7 +47,6 @@ enum AgenticNodeExecutor {
                     model: model, messages: messages, temperature: nil, max_tokens: nil, stream: false,
                     top_p: nil, frequency_penalty: nil, presence_penalty: nil, stop: nil, n: nil,
                     tools: tools, tool_choice: nil, session_id: nil)
-                request.samplingParametersAreImplicit = true
                 request.isAgentRequest = true
                 let response = try await engine.completeChat(request: request)
                 let message = response.choices.first?.message

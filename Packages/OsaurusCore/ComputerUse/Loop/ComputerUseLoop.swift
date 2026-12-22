@@ -2773,7 +2773,6 @@ public enum ComputerUseLoop {
         request.tools = [tool ?? AgentAction.toolSpec(pointing: pointing)]
         request.toolChoice = AgentAction.forcedToolChoice
         request.sessionID = sessionId
-        request.context.samplingParametersAreImplicit = true
         request.context.isAgentRequest = true
         request.generation.enableThinking = enableThinking
         request.generation.reasoningEffort = reasoningEffort

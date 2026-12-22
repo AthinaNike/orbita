@@ -88,7 +88,6 @@ enum AgentTurnWorker: TaskWorker {
             externalSessionKey: key.key,
             reattachSession: key.reattach,
             externalSurface: occurrence.isExternal,
-            loadIntent: occurrence.loadIntent,
             unattended: isUnattended(event: event, occurrence: occurrence),
             queueId: event.delivery.queueId,
             taskOrigin: .automation,

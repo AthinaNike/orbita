@@ -40,7 +40,7 @@ struct DiskCacheProtectionAndBudgetTests {
 
         // Default safeAuto + Keep Cache in RAM ON: profile fills memoryLimitMB=128
         // and memoryPercent=15. With no explicit user MB limit, budget must follow 15%.
-        var ramOn = ModelRuntime.effectiveCacheSettings(inheriting: base, keepCacheInRAM: true)
+        var ramOn = ModelRuntime.effectiveCacheSettings(inheriting: base)
         ramOn.cache = ramOn.resolvedMemorySafetyPlan().cache
         #expect(ramOn.cache.prefix.memoryLimitMB == 128)
         #expect(ramOn.cache.prefix.memoryPercent == 15)
@@ -53,7 +53,7 @@ struct DiskCacheProtectionAndBudgetTests {
         #expect(safeAuto128 == Int(Double(host128GB) * 0.15))
 
         // Strict (10% of 32 GB) and Performance (20% of 64 GB) scale cleanly.
-        var strict = ModelRuntime.effectiveCacheSettings(inheriting: base, keepCacheInRAM: true)
+        var strict = ModelRuntime.effectiveCacheSettings(inheriting: base)
         strict.memorySafety.mode = .strict
         strict.cache = strict.resolvedMemorySafetyPlan().cache
         let strict32 = ModelRuntime.keepCacheInRAMResidentByteBudget(
@@ -64,7 +64,7 @@ struct DiskCacheProtectionAndBudgetTests {
         )
         #expect(strict32 == Int(Double(host32GB) * 0.10))
 
-        var perf = ModelRuntime.effectiveCacheSettings(inheriting: base, keepCacheInRAM: true)
+        var perf = ModelRuntime.effectiveCacheSettings(inheriting: base)
         perf.memorySafety.mode = .performance
         perf.cache = perf.resolvedMemorySafetyPlan().cache
         let perf64 = ModelRuntime.keepCacheInRAMResidentByteBudget(

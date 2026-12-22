@@ -719,7 +719,6 @@ enum AgentLoopBudget {
 
     enum ContextWindowSource: String, Equatable, Sendable {
         case foundationFixed
-        case bundleMetadata
         case providerMetadata
         case metadataFallback
         /// The global Context Window Cap was lower than the model's window, so
@@ -804,8 +803,7 @@ enum AgentLoopBudget {
     static let defaultResponseReservation = 4_096
 
     /// Resolve the model's usable context window: Foundation ids first
-    /// (fixed window), then local bundle metadata (`ModelInfo.contextLength`),
-    /// then already-discovered provider metadata from the model picker, and
+    /// (fixed window), then already-discovered provider metadata from the model picker, and
     /// finally the user-configured unknown-metadata fallback. This is THE
     /// definition of "how big is the window" — the UI uses
     /// `resolveContextWindowSync`, which must stay behavior-identical.
@@ -828,11 +826,6 @@ enum AgentLoopBudget {
             )
         }
         let cap = await MainActor.run { ChatConfigurationStore.load().contextLengthCap }
-        if let info = ModelInfo.load(modelId: modelId), let ctx = info.model.contextLength {
-            return applyingContextCaps(
-                ContextWindowResolution(tokens: ctx, source: .bundleMetadata),
-                globalCap: cap, agentCap: agentContextLengthCap)
-        }
         if let providerContext = await MainActor.run(body: {
             providerContextWindow(modelId: modelId)
         }) {
@@ -876,17 +869,7 @@ enum AgentLoopBudget {
                 source: .foundationFixed
             )
         }
-        // Serve the memo or warm it off-thread — never probe disk here. This runs
-        // on every layout pass (context chip, send gate), and `ModelInfo.load`'s
-        // cold path (`findModelDirectory` + `config.json` read) blocks the main
-        // thread long enough to trip the app-hang detector. A transient nil on a
-        // cold cache falls through to the conservative store/fallback value.
         let cap = ChatConfigurationStore.load().contextLengthCap
-        if let info = ModelInfo.loadCachedOrWarm(modelId: modelId), let ctx = info.model.contextLength {
-            return applyingContextCaps(
-                ContextWindowResolution(tokens: ctx, source: .bundleMetadata),
-                globalCap: cap, agentCap: agentContextLengthCap)
-        }
         if let providerContext = providerContextWindow(modelId: modelId) {
             return applyingContextCaps(
                 ContextWindowResolution(
@@ -2391,37 +2374,11 @@ enum AgentToolLoop {
     /// `isolation` inherits the caller's actor isolation (`#isolation`) so
     /// non-Sendable hooks/state never cross an isolation boundary: chat
     /// drives the loop on the MainActor; HTTP/plugin drive it nonisolated.
-    ///
-    /// The whole run holds the local models it generates with resident
-    /// (`ConversationResidencyHold`): a tool that runs longer than the idle
-    /// setting no longer unloads the model between two steps of one turn. The
-    /// hold is released on every exit path (result, throw, cancellation), and
-    /// the idle timer then counts from the loop's end.
     static func run(
         policy: AgentLoopPolicy,
         state: AgentTaskState,
         hooks: AgentLoopHooks,
         isolation: isolated (any Actor)? = #isolation
-    ) async throws -> RunResult {
-        let hold = ConversationResidencyHold()
-        let result: RunResult
-        do {
-            result = try await ConversationResidencyHoldContext.$current.withValue(hold) {
-                try await runHoldingResidency(policy: policy, state: state, hooks: hooks, isolation: isolation)
-            }
-        } catch {
-            await ModelRuntime.shared.releaseConversationResidencyHold(hold)
-            throw error
-        }
-        await ModelRuntime.shared.releaseConversationResidencyHold(hold)
-        return result
-    }
-
-    private static func runHoldingResidency(
-        policy: AgentLoopPolicy,
-        state: AgentTaskState,
-        hooks: AgentLoopHooks,
-        isolation: isolated (any Actor)?
     ) async throws -> RunResult {
         var iteration = 0
         // The `tool_not_found` notice lists what the request may execute;

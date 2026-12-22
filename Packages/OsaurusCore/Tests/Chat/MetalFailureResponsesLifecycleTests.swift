@@ -179,7 +179,7 @@ struct MetalFailureResponsesLifecycleTests {
         defer { Task { await source.release.signal() } }
         let mapped = GenerationEventMapper.map(
             events: AsyncStream(unfolding: { await source.next() }, onCancel: { sourceProbe.cancel() }),
-            modelName: model, promptTokenCount: 73, suppressProgressUI: true,
+            modelName: model, promptTokenCount: 73,
             onConsumerCancellation: { sourceProbe.cancel() },
             reportFailure: { value, _, prompt, generated, _ in
                 sourceProbe.report(value, prompt: prompt, generated: generated)
@@ -203,7 +203,7 @@ struct MetalFailureResponsesLifecycleTests {
                     continuation.yield(.info(GenerateCompletionInfo(promptTokenCount: 73,
                         generationTokenCount: 4, promptTime: 0.2, generationTime: 0.1, stopReason: .stop)))
                     continuation.finish()
-                }, promptTokenCount: 73, suppressProgressUI: true))
+                }, promptTokenCount: 73))
         }])
         let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
         let turn = UUID()
