@@ -11,9 +11,10 @@ Ogni requisito ha un codice (RF = funzionale, RNF = non funzionale) e uno stato:
 | ✅ Fatto | Presente su `main` |
 | ✅ 0.3.0 | Arrivato con la 0.3.0 (PR 7, documenti ed email): nel codice, ma senza ancora una prova dal vivo registrata nell'app |
 | 🔶 Parziale | Il motore esiste nel codice ma non è esposto dove serve, oppure copre solo una parte |
+| ✅ 0.4.0 | Preparato per la 0.4.0: provato con i controlli automatici, la prova nell'app è nella lista di prova della release |
 | ❌ Manca | Da fare |
 
-I nomi interni del codice (`Osaurus…`, `OsaurusCore`) restano quelli del progetto originale per poter seguire gli aggiornamenti di Osaurus.
+I nomi interni del codice (`Osaurus…`, `OsaurusCore`) restano quelli del progetto originale perché rinominarli costa molto e non cambia nulla per chi usa l'app. Dalla 0.4.0 ORBITA è un fork alleggerito e non segue più Osaurus funzione per funzione.
 
 ---
 
@@ -21,7 +22,7 @@ I nomi interni del codice (`Osaurus…`, `OsaurusCore`) restano quelli del proge
 
 ORBITA è l'harness personale di Veronica: un'app per Mac basata su Osaurus (licenza MIT, import @ `85a5e5b`) che fa girare agenti, memoria e strumenti in locale, con interfaccia in italiano, grafica HUD propria e senza servizi cloud obbligatori.
 
-**Macchina di riferimento:** MacBook con M2 Pro e 16 GB di memoria unificata, macOS 15.5 o successivo, modelli serviti da Ollama (e in alternativa LM Studio o MLX interno).
+**Macchina di riferimento:** MacBook con M2 Pro e 16 GB di memoria unificata, macOS 15.5 o successivo, modelli serviti da Ollama (in alternativa LM Studio).
 
 **Utente:** una persona sola (Veronica). Nessun account, nessuna sincronizzazione tra dispositivi.
 
@@ -35,9 +36,9 @@ ORBITA è l'harness personale di Veronica: un'app per Mac basata su Osaurus (lic
 |---|---|---|
 | RF-01 | Collegare **Ollama** in locale come provider senza chiave (preset `ollama`, istruzioni `ollama serve` / `ollama pull`). | ✅ Fatto |
 | RF-02 | Collegare **LM Studio** (`http://localhost:1234/v1`) e qualsiasi server compatibile OpenAI su localhost, senza autenticazione. | ✅ Fatto (onboarding "Use LM Studio or Ollama") |
-| RF-03 | Eseguire modelli MLX interni scaricati **direttamente da Hugging Face**, senza proxy Osaurus e senza "Mac vicini". | ✅ Fatto |
-| RF-04 | Provider cloud (OpenAI, Anthropic, OpenRouter…) solo se aggiunti esplicitamente dall'utente; nessuno attivo di default. Osaurus Router sempre spento. | ✅ Fatto |
-| RF-05 | I parametri di generazione predefiniti vengono dal `generation_config.json` del modello o dal backend, salvo override esplicito dell'utente (regola di `AGENTS.md`). | ✅ Fatto (ereditato da Osaurus) |
+| RF-03 | I modelli locali passano **solo da Ollama o LM Studio**: niente motore MLX interno e niente download da Hugging Face dentro ORBITA (restano i download delle voci e della dettatura). | ✅ 0.4.0 |
+| RF-04 | Provider cloud (OpenAI, Anthropic, OpenRouter…) solo se aggiunti esplicitamente dall'utente; nessuno attivo di default. Osaurus Router tolto dal codice. | ✅ 0.4.0 |
+| RF-05 | I parametri di generazione predefiniti vengono dal backend che esegue il modello (il Modelfile di Ollama, le impostazioni di LM Studio o del provider), salvo override esplicito dell'utente (regola di `AGENTS.md`). | ✅ Fatto (ereditato da Osaurus) |
 | RF-06 | Selettore modello senza colonne o voci di servizi Osaurus non usati. | ✅ Fatto |
 | RF-07 | Collegare con un clic dalla Home un server ORBITA/Ollama locale già acceso come provider. | ✅ Fatto (PR 4) |
 | RF-08 | Server locale di ORBITA compatibile con le API OpenAI, Anthropic e Ollama su **porta 1338**, per usare i modelli da altre app. | ✅ Fatto |
@@ -66,7 +67,7 @@ ORBITA è l'harness personale di Veronica: un'app per Mac basata su Osaurus (lic
 | RF-23 | Browser, computer use, plugin e server MCP. | ✅ Fatto (ereditati) |
 | RF-24 | Workflow per lavori ricorrenti, con widget in Home. | ✅ Fatto |
 | RF-25 | Memoria per agente (attivabile per singolo agente). | ✅ Fatto |
-| RF-26 | **Rimossi**: sync chat Mac/iPhone, agenti su altri Mac, chiamate all'iPhone, condivisione modelli con Mac vicini, chat cifrata TEE, aggiornamenti verso i server Osaurus. | ✅ Fatto |
+| RF-26 | **Rimossi**: sync chat Mac/iPhone, agenti su altri Mac, chiamate all'iPhone, condivisione modelli con Mac vicini, chat cifrata TEE, aggiornamenti verso i server Osaurus. Dalla 0.4.0 anche: account e servizi cloud Osaurus (Router, Workspaces, accesso ai siti, condivisione e negozio dei modelli di workflow, relay), abbinamento iPhone, canali Discord, Telegram, Slack, WhatsApp e iMessage, motore MLX interno, generazione di immagini e video in locale, riconoscimento dei dati personali con un modello AI. L\'app Messaggi resta disponibile per gli agenti; come canali restano email, n8n e HTTP personalizzato. | ✅ 0.4.0 |
 
 ### 2.4 Documenti: Word, PowerPoint, PDF
 
@@ -154,9 +155,9 @@ Situazione in breve: il **motore** di lettura e modifica di Word, PowerPoint ed 
 | ID | Requisito | Stato |
 |---|---|---|
 | RNF-01 | Con un modello locale, ORBITA funziona **senza internet** (esclusi ricerca web e download dei modelli). | ✅ Fatto |
-| RNF-02 | Nessuna telemetria d'uso: Aptabase mai avviato, nessun interruttore nell'onboarding. | ✅ Fatto |
-| RNF-03 | Nessun aggiornamento automatico verso server esterni (`UpdaterService.isDisabled = true`); aggiornamenti via Homebrew. | ✅ Fatto |
-| RNF-04 | Nessun invio di crash report. Oggi `CrashReportingService` (Sentry) è opt-out e parte se la build ha un `SENTRY_DSN`. | 🔶 Da verificare: confermare che le build ORBITA abbiano il DSN vuoto, oppure spegnerlo nel codice come per la telemetria |
+| RNF-02 | Nessuna telemetria d'uso: Aptabase tolto dal codice. | ✅ 0.4.0 |
+| RNF-03 | Nessun aggiornamento automatico verso server esterni: Sparkle tolto dal codice; aggiornamenti via Homebrew. | ✅ 0.4.0 |
+| RNF-04 | Nessun invio di crash report: Sentry tolto dal codice. | ✅ 0.4.0 |
 | RNF-05 | Chat salvate solo in locale (`~/.orbita/conversations`, archivio SQLite al posto di OsaurusSync). | ✅ Fatto |
 | RNF-06 | I tool documento ed email lavorano tutto in locale: niente Python, niente rete, niente credenziali (PDFKit, emitter interni, Mail via AppleScript). | ✅ 0.3.0 |
 
@@ -184,10 +185,10 @@ Situazione in breve: il **motore** di lettura e modifica di Word, PowerPoint ed 
 
 | ID | Requisito | Stato |
 |---|---|---|
-| RNF-30 | Ogni modifica passa `make test` (con `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1`, `OSAURUS_TEST_ROOT`, `OSU_MODELS_DIR`) e, per tool e agenti, una prova dal vivo nell'app compilata. | Regola |
+| RNF-30 | Ogni modifica passa `make test` (con `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1` e `OSAURUS_TEST_ROOT`) e, per tool e agenti, una prova dal vivo nell'app compilata. | Regola |
 | RNF-31 | I tool della 0.3.0 vanno provati su Mac: `swift test --filter 'Office\|AppleApp\|SettingsSearch\|ToolOutputSchema\|BuiltinToolResilience'`, poi .docx/.pptx aperti in Word/Keynote, PDF reali, email con allegato in bozza e poi invio con card. | ❌ Da fare: la PR 7 è stata unita senza una prova dal vivo registrata |
 | RNF-32 | Distribuzione con Homebrew (`brew install --cask orbita`) e DMG; app non firmata, primo avvio con "Apri comunque". | ✅ Fatto (cask 0.2.0) |
-| RNF-33 | Nomi interni del codice invariati per poter riportare gli aggiornamenti di Osaurus. | ✅ Fatto |
+| RNF-33 | Nomi interni del codice invariati (`Osaurus…`). | ✅ Fatto |
 
 ---
 
@@ -197,5 +198,4 @@ Situazione in breve: il **motore** di lettura e modifica di Word, PowerPoint ed 
 2. **Lettura e modifica di Word e PowerPoint per Ufficio** (RF-15, 35, 36, 41, 42): nuovi tool `word_read`, `word_edit`, `powerpoint_read`, `powerpoint_edit` sopra `DocumentEditService`, con copia nuova.
 3. **Lettura PDF completa e altre modifiche PDF** (RF-52, 56): `pdf_read`, `pdf_edit` (elimina/riordina pagine, note, evidenziazioni).
 4. **Lettura posta per Ufficio** (RF-65, 66, 67): attivare il gruppo Mail sull'agente, stessa regola di conferma per le risposte, salvataggio allegati.
-5. **Crash report** (RNF-04): decidere se spegnerli nel codice.
-6. Aggiunte minori: slide nuove e note del relatore (RF-43), conversione Word/PPT in PDF (RF-38, 44), cartella di output configurabile (RF-83), guida ai modelli per 16 GB (RF-09).
+5. Aggiunte minori: slide nuove e note del relatore (RF-43), conversione Word/PPT in PDF (RF-38, 44), cartella di output configurabile (RF-83), guida ai modelli per 16 GB (RF-09).

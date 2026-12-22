@@ -28,9 +28,8 @@ All of the above are listed in the Xcode project's `knownRegions`, so the
 "help wanted" locales already have empty columns ready in the String Catalog
 editor. "Required" means CI enforces that maintained keys have a value. It
 does not mean every screen is translated: new features often ship English-only
-and are filled in later. Live per-language coverage, the review backlog, and
-the call for contributors are in **[TRANSLATORS.md](TRANSLATORS.md)**
-(regenerate the table with `python3 scripts/i18n/coverage.py`). Add any
+and are filled in later. Live coverage:
+`python3 scripts/i18n/coverage.py`. Add any
 further locales to `knownRegions` when expanding support.
 
 ## Swift API
@@ -64,7 +63,7 @@ Each localized value carries a state, and it is the only review signal the catal
 | `needs_review` | Usable, but machine/AI-assisted or written by a non-native speaker. Shipped as-is; queued for native review. |
 | `new` / missing | Falls back to English at runtime. |
 
-Mark machine- or AI-assisted output `needs_review` (Xcode: right-click → **Mark for Review**; JSON flow: `apply-ko.py --state needs_review`), and never bulk-promote `needs_review` to `translated` without a native reviewer. Never copy the English text into a locale to make it "complete"; leaving it untranslated keeps it visible in the backlog. Contributor-facing guidelines are in [TRANSLATORS.md](TRANSLATORS.md#translation-guidelines).
+Mark machine- or AI-assisted output `needs_review` (Xcode: right-click → **Mark for Review**), and never bulk-promote `needs_review` to `translated` without a native reviewer. Never copy the English text into a locale to make it "complete"; leaving it untranslated keeps it visible in the backlog.
 
 ## Adding a new language
 

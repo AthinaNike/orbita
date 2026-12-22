@@ -146,7 +146,7 @@ Only markdown paths can be written. Each call shows one approval card with the p
 - **Lexical** — SQLite FTS5 (BM25). The query sanitizer strips everything except alphanumerics, whitespace, `-`, and `_`; quotes and prefix-matches each term (`"term"*`); and joins terms with ` OR ` to maximize recall under the non-stemming `unicode61 remove_diacritics 2` tokenizer.
 - **Vector** — VecturaKit per-collection buckets, with a default similarity threshold and a fetch multiplier that over-fetches so a later tag filter still returns enough hits. Vector ids are deterministic so re-indexing is stable.
 
-Results from both arms are merged, deduplicated, score-sorted, and capped at `top_k`. When the vector store is unavailable — or vector work isn't allowed because an MLX model is resident — search **falls back to pure FTS**, and a further `LIKE` fallback covers queries that won't tokenize.
+Results from both arms are merged, deduplicated, score-sorted, and capped at `top_k`. When the vector store is unavailable, search **falls back to pure FTS**, and a further `LIKE` fallback covers queries that won't tokenize.
 
 ---
 

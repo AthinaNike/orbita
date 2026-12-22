@@ -29,8 +29,7 @@ Every row carries a **locality**:
 | `remote` | Request-derived data crossed the network (cloud provider, hosted search, a channel…). |
 
 Locality is set by the emitter when it knows; otherwise inferred from the
-connection (remote inference / remote agent-run mode, Secure Channel or
-direct transport) or from an egress destination (`RequestLog.inferLocality`).
+connection (remote inference) or from an egress destination (`RequestLog.inferLocality`).
 
 ---
 
@@ -141,8 +140,8 @@ facts (query, result count, audio seconds, media size…). Keys named
 | `web_search`           | `/search/<category>`; query, providers tried, result count.                                                                                      | remote                  | `SearchProviderManager`                                                                      |
 | `url_extract`          | `/contents`; URLs fetched for readability / `search_and_extract`.                                                                                 | remote                  | `SearchReadability`, Router contents                                                         |
 | `mcp_tool_call`        | `/mcp/<provider>/<tool>`; arguments, result preview, transport.                                                                                   | local (stdio) / remote  | `MCPProviderManager`                                                                         |
-| `channel_delivery`     | `/channels/<connection>/<room>`; method `PUBLISH` (proactive post) or `REPLY` (auto-reply to an inbound message). Metadata only, plus `attachments` data class when files were sent. | remote (iMessage: local) | `ChannelActivityLogger` ← `AgentChannelPublishService`, `AgentChannelInboundRelay`           |
-| `inbound_api`          | Any inbound HTTP request not classified above (incl. paired-peer requests, which are also egress: the response goes back over the Secure Channel), and each agent change an iPhone asks for through Sync (method `SYNC`, path `/manage/<op>`, participant the iPhone; details `op`, `request_id`, `error`, never field values). | local / remote (P2P)    | `HTTPHandler`, `SyncManageFeed`                                                              |
+| `channel_delivery`     | `/channels/<connection>/<room>`; method `PUBLISH` (proactive post) or `REPLY` (auto-reply to an inbound message). Metadata only, plus `attachments` data class when files were sent. | remote | `ChannelActivityLogger` ← `AgentChannelPublishService`, `AgentChannelInboundRelay`           |
+| `inbound_api`          | Any inbound HTTP request not classified above. | local / remote    | `HTTPHandler`                                                              |
 | `plugin_call`          | Plugin host API calls.                                                                                                                            | local                   | Plugin host                                                                                  |
 | `plugin_log`           | Plugin log lines (hidden by default; **Filter → Show plugin console logs**).                                                                      | local                   | Plugin host                                                                                  |
 | `embedding`            | One row per embedding batch (`/internal/embeddings`, or `/v1/embeddings` / `/api/embed` for API callers). Metadata only: `texts`, `chars`, `dims`, `purpose` (`memory_search`, `memory_index`, `tool_search`, `tool_index`, `skill_search`, `skill_index`, `knowledge_search`, `knowledge_index`, `method_search`, `method_index`, `plugin_embed`; absent for `/v1/embeddings`). | local                   | `MetalSafeEmbedder` (all local embedding funnels through it), `HTTPHandler`                  |

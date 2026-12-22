@@ -15,7 +15,6 @@ run it during normal development iterations.
 ```bash
 OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1 \
 OSAURUS_TEST_ROOT=/tmp/osaurus-test \
-OSU_MODELS_DIR=/tmp/osaurus-test-models \
 swift test --package-path Packages/OsaurusCore --filter "SuiteOrTestName"
 ```
 
@@ -29,7 +28,6 @@ swift test --package-path Packages/OsaurusCore --filter "SuiteOrTestName"
 ```bash
 OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1 \
 OSAURUS_TEST_ROOT=/tmp/osaurus-test \
-OSU_MODELS_DIR=/tmp/osaurus-test-models \
 make test
 ```
 

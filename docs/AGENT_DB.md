@@ -315,4 +315,3 @@ Posters include the Mode chip in [`NextRunPanelView`](../Packages/OsaurusCore/Vi
 - [Memory](MEMORY.md) — Per-agent and per-project conversational memory. Orthogonal to Agent DB; an agent can use neither, either, or both.
 - [Storage](STORAGE.md) — Key management, SQLCipher encryption, and the full list of on-disk artifacts.
 - [Agent Loop](AGENT_LOOP.md) — The chat loop, the always-on `todo` / `complete` / `clarify` tools, and how `db_*` slots into the same `ToolRegistry`.
-- [Features Overview](FEATURES.md) — Complete feature inventory.

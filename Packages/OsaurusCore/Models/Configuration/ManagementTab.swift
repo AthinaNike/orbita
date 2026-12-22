@@ -262,7 +262,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     public var subtitle: String {
         switch self {
         case .orchestrator: LCached("The built-in agent every chat starts with: identity, model and folder.")
-        case .delegation: LCached("Which agents Osaurus hands work to, whether it asks first, limits, and local model handoff.")
+        case .delegation: LCached("Which agents Osaurus hands work to, whether it asks first, and limits.")
         case .architect: LCached("The built-in workflow designer: instructions, model and permissions.")
         case .configurator: LCached("The built-in helper that explains Osaurus and changes settings: instructions, model and temperature.")
         case .commands: LCached("Your / commands: reusable prompts you type in the composer.")

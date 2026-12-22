@@ -249,7 +249,7 @@ Workflow and agent template files name MCP servers by name and may carry `mcp_se
 | **Supabase** | Developer | OAuth |  | `https://mcp.supabase.com/mcp` |
 | **Vercel** | Developer | OAuth |  | `https://mcp.vercel.com/` |
 
-Every URL was probed live on October 3, 2026. Re-run the read-only probe with `scripts/live-proof/probe-mcp-templates.sh` (unauthenticated `initialize` plus OAuth discovery; for servers that need no sign-in it also lists tools and makes one anonymous tool call, and reports `CALLAUTH` when that call is refused; it exits non-zero if any template URL is dead). If a vendor changes their endpoint, you can always tap **Custom Server** and enter the new one without an app update.
+Every URL was probed live on October 3, 2026. If a vendor changes their endpoint, you can always tap **Custom Server** and enter the new one without an app update.
 
 ### Why some popular providers are missing
 
@@ -289,7 +289,7 @@ Click the row's edit menu. Edit-mode skips the catalog and opens the freeform ed
 
 Each provider row has a copyable diagnostics section in the expanded details.
 It reports connection state, auth mode, transport, proxy policy, and the best
-repro path. The copied text is safe to paste in an issue or Discord thread; it
+repro path. The copied text is safe to paste in an issue; it
 does not include bearer tokens, OAuth tokens, request bodies, env values, or raw
 headers.
 
@@ -744,5 +744,4 @@ Existing pre-OAuth `mcp.json` files keep working unchanged; missing fields defau
 ## Related Documentation
 
 - [Remote Providers](REMOTE_PROVIDERS.md) — Connect to inference APIs
-- [FEATURES.md](FEATURES.md) — Feature inventory
 - [README](../README.md) — Quick start guide

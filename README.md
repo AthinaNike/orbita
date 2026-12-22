@@ -15,11 +15,11 @@
 
 ## Cos'è
 
-ORBITA è un'app per Mac che fa girare modelli di intelligenza artificiale **direttamente sul tuo computer**. Ci chatti come con ChatGPT, ma il modello è sul tuo disco: le conversazioni restano tue, e funziona anche senza internet.
+ORBITA è un'app per Mac che fa girare modelli di intelligenza artificiale **direttamente sul tuo computer**. Ci chatti come con ChatGPT, ma il modello gira sul tuo Mac: le conversazioni restano tue, e funziona anche senza internet.
 
 Con ORBITA puoi:
 
-- **chattare con modelli locali** (scaricati da Hugging Face), o collegare un provider cloud se vuoi;
+- **chattare con modelli locali** serviti da **Ollama** (o LM Studio), o collegare un provider cloud se vuoi;
 - **creare agenti** con istruzioni, strumenti e memoria propri;
 - **cercare sul web** con DuckDuckGo (gratis, senza chiavi), con Brave e Bing come riserva;
 - **usare strumenti**: file, browser, app di Apple, plugin e server MCP;
@@ -34,6 +34,7 @@ ORBITA è una versione personalizzata di [Osaurus](https://github.com/osaurus-ai
 
 - Un Mac con chip **Apple Silicon** (M1 o successivi).
 - **macOS 15.5** (Sequoia) o successivo.
+- **[Ollama](https://ollama.com)** (o LM Studio) per i modelli locali.
 - Spazio su disco per i modelli: da 2–3 GB per i più piccoli a decine di GB per i più grandi.
 
 ### Con Homebrew (consigliato)
@@ -71,13 +72,13 @@ Dalle volte successive si apre normalmente con un doppio clic.
 
 ## Differenze rispetto a Osaurus
 
-ORBITA tiene tutto sul tuo Mac. Rispetto a Osaurus sono state **tolte** queste funzioni, che dipendevano da componenti o servizi non open source:
+ORBITA tiene tutto sul tuo Mac. Rispetto a Osaurus sono state **tolte** queste funzioni:
 
-- la sincronizzazione delle chat tra Mac e iPhone, e gli agenti eseguiti su un altro Mac;
-- le chiamate dell'agente all'iPhone;
-- la condivisione dei modelli con i Mac vicini (i modelli si scaricano direttamente da Hugging Face);
-- la chat cifrata (TEE) con l'Osaurus Router e la sua ricerca web "premium";
-- gli aggiornamenti automatici verso i server di Osaurus.
+- i servizi cloud di Osaurus: account e crediti (Router), Workspaces, accesso ai siti, negozio dei modelli di workflow, relay;
+- la sincronizzazione delle chat tra Mac e iPhone, le chiamate all'iPhone e gli agenti eseguiti su un altro Mac;
+- il motore MLX interno e i download da Hugging Face: i modelli locali li gestisce Ollama o LM Studio;
+- i canali Discord, Telegram, Slack, WhatsApp e iMessage (restano email, n8n e HTTP; l'app Messaggi resta uno strumento degli agenti);
+- telemetria, segnalazione degli errori e aggiornamenti automatici verso server esterni.
 
 Inoltre ORBITA **convive con Osaurus** sullo stesso Mac senza toccarne i dati:
 
@@ -108,19 +109,19 @@ cd orbita && git lfs pull
 make app XCODEBUILD_FLAGS='-skipPackagePluginValidation -skipMacroValidation CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER='
 ```
 
-L'app compilata si trova in `build/DerivedData/Build/Products/Release/osaurus.app` (nel Finder compare come **ORBITA**). La compilazione Release richiede parecchio tempo; durante le build lunghe puoi anteporre `caffeinate -i` al comando, così il Mac non va in stop.
+L'app compilata si trova in `build/DerivedData/Build/Products/Release/ORBITA.app`. La compilazione Release richiede parecchio tempo; durante le build lunghe puoi anteporre `caffeinate -i` al comando, così il Mac non va in stop.
 
 Test rapidi del pacchetto principale:
 
 ```bash
-OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1 OSAURUS_TEST_ROOT=/tmp/orbita-test OSU_MODELS_DIR=/tmp/orbita-test-models make test
+OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1 OSAURUS_TEST_ROOT=/tmp/orbita-test make test
 ```
 
-I nomi interni del codice (moduli Swift, file, prefissi `Osaurus…`) sono rimasti quelli del progetto originale, per poter seguire più facilmente gli aggiornamenti di Osaurus.
+I nomi interni del codice (moduli Swift, file, prefissi `Osaurus…`) sono rimasti quelli del progetto originale.
 
 ## Crediti
 
-ORBITA deriva da **[Osaurus](https://github.com/osaurus-ai/osaurus)**, di Osaurus, Inc., distribuito con licenza MIT. Tutto il lavoro di base (motore dei modelli, agenti, strumenti, interfaccia) è loro: grazie! 🦖
+ORBITA deriva da **[Osaurus](https://github.com/osaurus-ai/osaurus)**, di Osaurus, Inc., distribuito con licenza MIT. Tutto il lavoro di base (agenti, strumenti, interfaccia) è loro: grazie! 🦖
 
 Le modifiche di ORBITA sono di Veronica, con la stessa licenza MIT. Vedi [LICENSE](LICENSE).
 

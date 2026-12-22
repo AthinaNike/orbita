@@ -114,15 +114,11 @@ tools: # global tool enablement / permission policies
 delegation: # Orchestrator delegation: who it may spawn, permission, worker limits
   local_text_enabled: true
   spawnable_agents: ["Research Agent"] # replaces the pool
-  spawnable_workspace_agents: [] # teammates' shared agents as Name@Workspace
-  workspace_auto_join: {} # "<workspace>": false stops its shared agents auto-joining
   permission_defaults:
     spawn: always_allow # ask | deny | always_allow
-    spawn_workspace: ask # teammates' shared agents ask by default
   budget_max_tokens: 8192 # 256..65536 per worker turn
   budget_max_turns: 24 # 1..100 tool-call rounds per worker
   budget_max_seconds: 900 # 15..3600
-  ram_safety_preflight: true # false is HIGH RISK
 
 commands: # user template slash commands (built-ins stay)
   - name: standup
@@ -140,11 +136,6 @@ knowledge_collections: # folder-backed knowledge collections
 
 channels: # channel routing (credentials/routes stay in Settings)
   write_enabled: true # global kill switch; re-enabling is HIGH RISK
-  telegram:
-    default_read_limit: 25 # 1..100 messages per read
-    sender_allowlist: ["123456789"] # replaces the list
-    require_mention: true
-    bot_token_ref: env:TELEGRAM_BOT_TOKEN # write-only secret reference
 
 mcp_servers: # user-added MCP servers (plugin-owned stay put)
   - name: GitHub
@@ -163,9 +154,6 @@ mcp_servers: # user-added MCP servers (plugin-owned stay put)
       API_TOKEN: env:FS_MCP_TOKEN # write-only: env KEY -> secret ref
     execution_host: sandbox # sandbox | host (host is HIGH RISK)
     enabled: true
-
-models: # desired installed local MLX models (HF repo ids)
-  - mlx-community/Qwen2.5-7B-Instruct-4bit
 
 plugins: # desired installed plugins (registry ids). Apple apps are built in — see capabilities.apple_apps above.
   - osaurus.fetch

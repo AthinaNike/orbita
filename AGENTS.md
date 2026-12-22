@@ -18,13 +18,15 @@ documenti ed email, server locale sulla porta 1338) e si toglie il resto.
 - **Backend dei modelli:** Ollama in locale è il backend dei modelli locali. LM Studio
   e server compatibili OpenAI su localhost restano possibili. I provider cloud
   si usano solo se Veronica li aggiunge a mano.
-- **Da togliere, un pezzo per PR:** il runtime MLX interno (vMLX, cache,
-  download dei modelli da Hugging Face e relative impostazioni), perché i
-  modelli locali passano da Ollama; poi le funzioni che ORBITA non usa (canali
-  esterni come Discord, Telegram, Slack, WhatsApp e iMessage; abbinamento
-  iPhone; Sparkle; Aptabase; Sentry; documenti e script di prova delle release
-  di Osaurus). Ogni rimozione toglie anche impostazioni, righe del catalogo,
-  guida, test e traduzioni collegate, così non restano controlli morti.
+- **Già tolto con la 0.4.0, da non reintrodurre:** il runtime MLX interno (vMLX,
+  cache, download dei modelli da Hugging Face), i servizi cloud di Osaurus
+  (Router, Workspaces, accesso ai siti, negozio dei modelli, relay), i canali
+  Discord, Telegram, Slack, WhatsApp e iMessage, l'abbinamento iPhone, Sparkle,
+  Aptabase, Sentry, le valutazioni (`OsaurusEvals`) e gli script di prova delle
+  release di Osaurus. Come canali restano email, n8n e HTTP personalizzato;
+  l'app Messaggi resta uno strumento degli agenti.
+- Ogni rimozione toglie anche impostazioni, righe del catalogo, guida, test e
+  traduzioni collegate, così non restano controlli morti.
 - I nomi interni (`Osaurus…`, `OsaurusCore`, `osaurus.xcworkspace`) restano
   com'erano: rinominarli costa molto e non cambia nulla per chi usa l'app.
 - Prima di una rimozione grande, controlla le PR aperte e non toccare file che
@@ -39,18 +41,15 @@ macOS: un container Linux può leggere e modificare il codice ma non compilarlo.
 - `make app` / `make cli`: compilano l'app (`ORBITA.app`) e la CLI con
   `xcodebuild` su `osaurus.xcworkspace`.
 
-Per i test che non hanno bisogno del portachiavi né dei modelli installati:
+Per i test che non hanno bisogno del portachiavi:
 
 ```bash
 OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1 \
 OSAURUS_TEST_ROOT=/tmp/osaurus-test \
-OSU_MODELS_DIR=/tmp/osaurus-test-models \
 make test
 ```
 
-`OSU_MODELS_DIR` su una cartella vuota evita che i test carichino modelli veri
-dentro SwiftPM (che non ha i kernel Metal e si ferma con
-`MLXArray.swift precondition failed`). I test che richiedono il portachiavi
+I test che richiedono il portachiavi
 (per esempio `PluginAgentScopingTests`) falliscono con quel flag: vanno lanciati
 senza quando serve la prova reale.
 
@@ -118,8 +117,8 @@ probe si tolgono nella stessa PR.
 
 - Macchina di riferimento: M2 Pro con 16 GB. Il modello di tutti i giorni deve
   lasciare memoria all'app e al sistema (ordine di 8–12B a 4 bit).
-- I parametri di generazione predefiniti vengono dal modello o dal backend
-  (`generation_config.json`, Modelfile di Ollama), salvo override esplicito
+- I parametri di generazione predefiniti vengono dal backend che esegue il
+  modello (per esempio il Modelfile di Ollama), salvo override esplicito
   dell'utente.
 - Niente tag di ragionamento forzati, riparazioni del parser, filtri
   sull'output o modifiche al template per far sembrare un modello coerente. Se

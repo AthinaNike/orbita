@@ -12,10 +12,8 @@
 //  - names the in-flight operation(s) from `MainThreadOperationLedger`
 //    (subsystem + operation identifiers only, never content), so the log
 //    line is actionable instead of the old generic "main thread blocked";
-//  - persists a last-stall record to `~/.osaurus/diagnostics/` for support;
-//  - forwards a privacy-safe stall record to Sentry (breadcrumb + throttled
-//    event with an operation-based fingerprint) so field hangs stop
-//    collapsing into one omnibus issue group.
+//  - persists a last-stall record to `~/.orbita/diagnostics/`. Nothing leaves
+//    this Mac.
 //
 //  It never asserts or crashes — it only observes.
 //
@@ -38,14 +36,6 @@ final class MainThreadWatchdog: @unchecked Sendable {
     private let diagnosticsDirectoryOverride: URL?
     private var timer: DispatchSourceTimer?
     private let queue = DispatchQueue(label: "com.osaurus.watchdog", qos: .background)
-
-    /// Consecutive-breach tracking: one stall episode produces one Sentry
-    /// event (on its first breach), not one per watchdog tick.
-    private var inStallEpisode = false
-    /// Wall-clock throttle between Sentry stall events, so a machine having
-    /// a very bad day cannot flood the project.
-    private var lastReportedAt: Date?
-    private let minReportInterval: TimeInterval = 120
 
     /// Tighter threshold in DEBUG (catch jank early during development), more
     /// conservative in release (only report genuine, user-visible hangs).
@@ -75,8 +65,6 @@ final class MainThreadWatchdog: @unchecked Sendable {
             }
             if semaphore.wait(timeout: .now() + threshold) == .timedOut {
                 self?.handleBreach()
-            } else {
-                self?.inStallEpisode = false
             }
         }
         source.resume()
@@ -107,18 +95,6 @@ final class MainThreadWatchdog: @unchecked Sendable {
         )
 
         persistLastStall(operations: operations)
-
-        // First breach of an episode only; subsequent ticks of the same
-        // stall add nothing (the main thread hasn't moved).
-        let isEpisodeStart = !inStallEpisode
-        inStallEpisode = true
-        guard isEpisodeStart else { return }
-
-        let now = Date()
-        if let last = lastReportedAt, now.timeIntervalSince(last) < minReportInterval {
-            return
-        }
-        lastReportedAt = now
     }
 
     /// Persist a privacy-safe record of the most recent stall so support can

@@ -1,6 +1,6 @@
 {
   "generated": true,
-  "description": "Open source libraries used by Osaurus",
+  "description": "Open source libraries used by ORBITA",
   "acknowledgements": [
     {
       "name": "Aachartkit Swift",
@@ -21,7 +21,7 @@
     {
       "name": "Containerization",
       "identity": "containerization",
-      "version": "0.31.0",
+      "version": "0.54.0",
       "repository": "https://github.com/apple/containerization.git",
       "license": "Unknown",
       "licenseUrl": ""
@@ -30,14 +30,14 @@
       "name": "EventSource",
       "identity": "eventsource",
       "version": "1.4.1",
-      "repository": "https://github.com/mattt/EventSource.git",
+      "repository": "https://github.com/mattt/eventsource.git",
       "license": "MIT",
       "licenseUrl": "https://github.com/mattt/EventSource/blob/main/LICENSE"
     },
     {
       "name": "FluidAudio",
       "identity": "fluidaudio",
-      "version": "0.14.1",
+      "version": "0.18.3",
       "repository": "https://github.com/FluidInference/FluidAudio.git",
       "license": "Apache 2.0",
       "licenseUrl": "https://github.com/FluidInference/FluidAudio/blob/main/LICENSE"
@@ -45,7 +45,7 @@
     {
       "name": "Grpc Swift 2",
       "identity": "grpc-swift-2",
-      "version": "2.4.1",
+      "version": "2.4.0",
       "repository": "https://github.com/grpc/grpc-swift-2.git",
       "license": "Unknown",
       "licenseUrl": ""
@@ -53,7 +53,7 @@
     {
       "name": "Grpc Swift Nio Transport",
       "identity": "grpc-swift-nio-transport",
-      "version": "2.7.0",
+      "version": "2.9.2",
       "repository": "https://github.com/grpc/grpc-swift-nio-transport.git",
       "license": "Unknown",
       "licenseUrl": ""
@@ -75,28 +75,12 @@
       "licenseUrl": ""
     },
     {
-      "name": "imsg",
-      "identity": "imsg",
-      "version": "0.13.4",
-      "repository": "https://github.com/openclaw/imsg",
-      "license": "MIT",
-      "licenseUrl": "https://github.com/openclaw/imsg/blob/main/LICENSE"
-    },
-    {
       "name": "IkigaJSON",
       "identity": "ikigajson",
-      "version": "2.4.4",
+      "version": "2.4.3",
       "repository": "https://github.com/orlandos-nl/IkigaJSON",
       "license": "MIT",
       "licenseUrl": "https://github.com/orlandos-nl/IkigaJSON/blob/master/LICENSE"
-    },
-    {
-      "name": "Jinja",
-      "identity": "jinja",
-      "version": "2.3.5",
-      "repository": "https://github.com/huggingface/swift-jinja",
-      "license": "Unknown",
-      "licenseUrl": ""
     },
     {
       "name": "potion-base-4M (embedding model)",
@@ -107,12 +91,12 @@
       "licenseUrl": "https://huggingface.co/minishlab/potion-base-4M"
     },
     {
-      "name": "Sparkle",
-      "identity": "sparkle",
-      "version": "2.9.2",
-      "repository": "https://github.com/sparkle-project/Sparkle",
-      "license": "MIT",
-      "licenseUrl": "https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE"
+      "name": "Rive Ios",
+      "identity": "rive-ios",
+      "version": "6.29.0",
+      "repository": "https://github.com/rive-app/rive-ios",
+      "license": "Unknown",
+      "licenseUrl": ""
     },
     {
       "name": "Swift Algorithms",
@@ -141,7 +125,7 @@
     {
       "name": "Swift Async Algorithms",
       "identity": "swift-async-algorithms",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "repository": "https://github.com/apple/swift-async-algorithms.git",
       "license": "Unknown",
       "licenseUrl": ""
@@ -157,7 +141,7 @@
     {
       "name": "Swift Certificates",
       "identity": "swift-certificates",
-      "version": "1.19.1",
+      "version": "1.19.0",
       "repository": "https://github.com/apple/swift-certificates.git",
       "license": "Unknown",
       "licenseUrl": ""
@@ -195,14 +179,6 @@
       "licenseUrl": ""
     },
     {
-      "name": "Swift Embeddings",
-      "identity": "swift-embeddings",
-      "version": "62b67b6f",
-      "repository": "https://github.com/jkrukowski/swift-embeddings.git",
-      "license": "Unknown",
-      "licenseUrl": ""
-    },
-    {
       "name": "Swift Http Structured Headers",
       "identity": "swift-http-structured-headers",
       "version": "1.7.0",
@@ -213,26 +189,10 @@
     {
       "name": "Swift Http Types",
       "identity": "swift-http-types",
-      "version": "1.5.1",
+      "version": "1.6.0",
       "repository": "https://github.com/apple/swift-http-types.git",
       "license": "Unknown",
       "licenseUrl": ""
-    },
-    {
-      "name": "Swift Huggingface",
-      "identity": "swift-huggingface",
-      "version": "0.9.0",
-      "repository": "https://github.com/huggingface/swift-huggingface.git",
-      "license": "Unknown",
-      "licenseUrl": ""
-    },
-    {
-      "name": "Swift Jinja",
-      "identity": "swift-jinja",
-      "version": "2.3.6",
-      "repository": "https://github.com/huggingface/swift-jinja.git",
-      "license": "Apache 2.0",
-      "licenseUrl": "https://github.com/huggingface/swift-jinja/blob/main/LICENSE"
     },
     {
       "name": "Swift Log",
@@ -293,16 +253,8 @@
     {
       "name": "Swift Protobuf",
       "identity": "swift-protobuf",
-      "version": "1.38.0",
+      "version": "1.37.0",
       "repository": "https://github.com/apple/swift-protobuf.git",
-      "license": "Unknown",
-      "licenseUrl": ""
-    },
-    {
-      "name": "Swift Safetensors",
-      "identity": "swift-safetensors",
-      "version": "0.1.1",
-      "repository": "https://github.com/jkrukowski/swift-safetensors.git",
       "license": "Unknown",
       "licenseUrl": ""
     },
@@ -317,16 +269,8 @@
     {
       "name": "Swift Secp256K1",
       "identity": "swift-secp256k1",
-      "version": "0.21.1",
+      "version": "0.23.2",
       "repository": "https://github.com/21-DOT-DEV/swift-secp256k1",
-      "license": "Unknown",
-      "licenseUrl": ""
-    },
-    {
-      "name": "Swift Sentencepiece",
-      "identity": "swift-sentencepiece",
-      "version": "0.0.6",
-      "repository": "https://github.com/jkrukowski/swift-sentencepiece",
       "license": "Unknown",
       "licenseUrl": ""
     },
@@ -347,28 +291,12 @@
       "licenseUrl": ""
     },
     {
-      "name": "Swift Syntax",
-      "identity": "swift-syntax",
-      "version": "600.0.1",
-      "repository": "https://github.com/swiftlang/swift-syntax.git",
-      "license": "Unknown",
-      "licenseUrl": ""
-    },
-    {
       "name": "Swift System",
       "identity": "swift-system",
       "version": "1.6.4",
       "repository": "https://github.com/apple/swift-system.git",
       "license": "Apache 2.0",
       "licenseUrl": "https://github.com/apple/swift-system/blob/main/LICENSE.txt"
-    },
-    {
-      "name": "Swift Transformers",
-      "identity": "swift-transformers",
-      "version": "1.3.3",
-      "repository": "https://github.com/huggingface/swift-transformers.git",
-      "license": "Apache 2.0",
-      "licenseUrl": "https://github.com/huggingface/swift-transformers/blob/main/LICENSE"
     },
     {
       "name": "Swiftmath",
@@ -381,24 +309,16 @@
     {
       "name": "Vecturakit",
       "identity": "vecturakit",
-      "version": "a1b93774",
+      "version": "3bc52538",
       "repository": "https://github.com/rryam/VecturaKit",
       "license": "Unknown",
       "licenseUrl": ""
     },
     {
-      "name": "vMLX Swift",
-      "identity": "vmlx-swift",
-      "version": "0b85cad0",
-      "repository": "https://github.com/osaurus-ai/vmlx-swift",
-      "license": "MIT",
-      "licenseUrl": "https://github.com/osaurus-ai/vmlx-swift/blob/main/LICENSE"
-    },
-    {
-      "name": "Yyjson",
-      "identity": "yyjson",
-      "version": "0.12.0",
-      "repository": "https://github.com/ibireme/yyjson.git",
+      "name": "Yams",
+      "identity": "yams",
+      "version": "5.4.0",
+      "repository": "https://github.com/jpsim/Yams.git",
       "license": "Unknown",
       "licenseUrl": ""
     },

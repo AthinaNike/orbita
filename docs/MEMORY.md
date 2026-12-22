@@ -164,7 +164,7 @@ There is no "pick one section" step any more. A message with no recall phrasing 
 | Episodes | 0.30 | 0.19 | 1.0 |
 | Transcript | 0.50 | 0.25 | 0.5 |
 
-A signal that points at a lane (a possessive or recall verb for pinned facts, a temporal or prior-context phrase for episodes, literal recall for the transcript) doubles its weight and cuts its lexical floor by a third. It never lowers the vector floor. The vector floors are calibrated for the built-in `potion-base-4M` embedder: unrelated facts peaked at 0.174 and relevant facts that share no words with the query scored 0.13–0.25 (see [Evaluating Memory](#evaluating-memory)). Vector search is skipped while a local MLX chat model is resident, so local-model chat runs on the lexical floor alone.
+A signal that points at a lane (a possessive or recall verb for pinned facts, a temporal or prior-context phrase for episodes, literal recall for the transcript) doubles its weight and cuts its lexical floor by a third. It never lowers the vector floor. The vector floors are calibrated for the built-in `potion-base-4M` embedder: unrelated facts peaked at 0.174 and relevant facts that share no words with the query scored 0.13–0.25 (see [Vector Floors and Known Gaps](#vector-floors-and-known-gaps)). Vector search is skipped while a local MLX chat model is resident, so local-model chat runs on the lexical floor alone.
 
 **Fusion.** Each lane's surviving hits are ranked, and a hit's fused score is `weight / (10 + rank + 1)`. Hits are packed in fused order until the budget runs out, then rendered grouped by lane. Pinned facts render as `- [yyyy-MM-dd] fact`, using the date the fact became true when it has a key and its creation date otherwise, so the model can reason about order and recency.
 
@@ -353,55 +353,17 @@ The built-in store is always the primary memory. You can add **one** external me
 
 ---
 
-## Evaluating Memory
-
-Two lanes measure memory end to end. Run both before and after any change to the read path, the planner, distillation or the embedder.
-
-**Deterministic Memory suite** (`Packages/OsaurusEvals/Suites/Memory`, 13 cases). Each case seeds an isolated store with pinned facts, episodes or overrides, sends one or more turns through the real composition path and checks the injected block and the answer. It covers plain recall, precision against a distractor, episode recall, identity overrides, multi-fact synthesis, multi-turn carry-forward, no-memory abstention, and the LongMemEval shapes: knowledge update, temporal order, abstention on a near miss, recall with no trigger phrase, and a non-English query. Every turn's notes list each candidate with its lane, scores and outcome.
-
-```bash
-make evals-report EVALS_SUITE=Packages/OsaurusEvals/Suites/Memory MODEL=foundation \
-  EVALS_OUT=build/evals/memory.json
-```
-
-**LongMemEval-S** (`scripts/benchmark/ingest_longmemeval.py`, `make bench-lme-setup`, `make bench-lme-dev`, `make bench-lme-full`). Each question gets a throwaway agent, with memory switched on (`POST /agents` creates agents with it off). Its ~50 haystack sessions are ingested with their original dates through `POST /memory/ingest`, the injected block is captured through `POST /memory/context`, and the question is asked through `POST /agents/{id}/run`. The question date goes in the agent's system prompt rather than the question, so retrieval sees only the question, as in the reference protocol; the injected block's "Current date" line still shows the real date. The dev lane is a stratified sample (`LME_PER_TYPE` per question type); the full lane is all 500. Grade with `judge_longmemeval.py`, pointed at any OpenAI-compatible judge (`JUDGE_BASE_URL`, `JUDGE_MODEL`); a local Osaurus model keeps the run on-device. Always run it against an isolated app (`scripts/live-proof/launch-keychain-free-osaurus.sh`) whose `memory.json` sets `episodeRetentionDays: 0`, because the sessions are dated 2023 and ingesting them into your real profile would pollute it.
-
-### Results
-
-Deterministic Memory suite, answer model `foundation` (Apple on-device), source `1d0cd2f` plus this change:
-
-| Run | Embedder | Score | Failures |
-|---|---|---|---|
-| Baseline (single-section gate) | `potion-base-4M` | 10/13 | identity-override-applies (answer ignored the injected nickname), knowledge-update-newest-wins (both gyms injected), recall-without-trigger (gate skipped memory) |
-| Fused recall, uncalibrated floors (vector 0.35) | `potion-base-4M` | 11/13 | identity-override-applies (answer), recall-without-trigger (penicillin fact at vector 0.199, below floor) |
-| Fused recall, calibrated floors (vector 0.19) | `potion-base-4M` | 12/13 | identity-override-applies (answer; the injected block is correct) |
-| Fused recall, calibrated floors | `Qwen3-Embedding-0.6B-4bit-DWQ` | 13/13 | — (identity-override-applies passed on this run; it is answer-side variance) |
-
-Smaller local answer models were blocked on the baseline: Nanbeige 4.2 3B (JANG_6M) scored 0/13 because every answer hit the length cap inside its reasoning, so its rows say nothing about retrieval. The Gemma 4 E2B (JANG_4M) row did not run at all: every case failed with `modelNotFound` because the local bundle folder has no weights.
+## Vector Floors and Known Gaps
 
 **Vector floor calibration.** A 10-fact store was probed with five queries that relate to one fact without sharing a word with it, and five unrelated queries:
 
 | Embedder | Unrelated-hit ceiling | Relevant no-shared-word hits | Related recalled at 0.19 | False injections at 0.19 |
 |---|---|---|---|---|
 | `potion-base-4M` | 0.174 | 0.128 – 0.245 | 3/5 | 0 |
-| `Qwen3-Embedding-0.6B-4bit-DWQ` | 0.145 | 0.142 – 0.254 | 3/5 | 3 (the half-marathon fact scored 0.19–0.23 for the car, dinner and string-practice queries) |
 
-The floor sits between the built-in embedder's noise ceiling and the lowest relevant hit worth keeping. The transformer embedder scores relevant seeded facts higher on the suite, but on the larger probe one fact dominated unrelated queries, so it is not an improvement here and the built-in default stays. Whether Osaurus's last-token pooling for this bundle matches the reference implementation was not verified; treat the Qwen rows as measured, not as a ceiling for that model. Both samples are small: re-run the probe before moving a floor.
+The floor sits between the built-in embedder's noise ceiling and the lowest relevant hit worth keeping. The sample is small: re-run the probe before moving a floor.
 
-**What the `foundation` rows prove.** The suite recalls through the production `MemoryCoordinator` and prepends with the production `injectMemoryPrefix`, but it doesn't go through the composer's context-size check. In the app, models with a window of 8K tokens or less (Apple's on-device model is one) get no memory injection at all, so these rows measure retrieval and the answer model's use of the block, not what an Apple-model chat sees. LongMemEval goes through `POST /agents/{id}/run`, so its answer model must have a larger window.
-
-LongMemEval-S dev sample, one question per type (7), each run in its own isolated app. Answer model `OsaurusAI/Raptor-0.7-4B-JANG_6M` with its bundle's generation defaults; distillation on the default core model (`foundation`); judge the same Raptor bundle, local, `JUDGE_MAX_TOKENS=1024`. Both builds are source `1d0cd2f`; "this change" adds the work above.
-
-| Build | Judge score | Manual review | Memory tokens (avg) | tok/s (avg, range) |
-|---|---|---|---|---|
-| `main` (single-section gate) | 3/7 | 2/7 | not measurable (`main` has no `/memory/context`) | 53.5 (48.8 – 57.6) |
-| This change (fused recall, supersession) | 3/7 | 3/7 | 550 | 47.4 (37.5 – 53.2) |
-
-Both builds pass temporal reasoning, knowledge update and abstention, and fail the other four types. On knowledge update, `main` answered "about an hour each day … and two hours a day", the old and new value together; the judge passed it and manual review does not. This change answered "about two hours" alone. Failures on this change: single-session-user (distillation kept "managed interns in a startup role" and lost "marketing specialist"), single-session-assistant (the assistant-said chapter number wasn't injected), preference (generic kitchen tips; the preference wasn't recalled) and multi-session (the initial plant count of 8 wasn't recalled). Seven questions is a smoke test: one answer flips a category. Run `make bench-lme-dev` (10 per type) or `make bench-lme-full` before claiming a gain. The tok/s gap is not a regression measurement: this change's prompts carry the injected block and its run shared the machine with a Release build.
-
-**Running LongMemEval locally.** A reasoning judge needs `JUDGE_MAX_TOKENS` well above the reference evaluator's 10; at 10 it never closes its reasoning and grades nothing. Identity overrides are global, and distillation appends to them, so facts from one question's haystack (names, teams) reach later questions' agents. There is no API to reset them between questions. Read a run's answers with that in mind, or use a fresh test root per question.
-
-**Known gaps.** A relevant fact with no shared word reaches the model only through the vector lane, and vector search is off while a local MLX chat model is resident, so with local models the no-trigger case depends on lexical overlap. Chats on models with an 8K-or-smaller window (including Apple's on-device model) get no memory. Distillation can append a restatement of an existing pinned fact to the identity overrides ("Your gym locker number is 312" next to the pinned "gym locker number is 312"), so the same fact is injected twice and, as an override, for every agent.
+**Known gaps.** A relevant fact with no shared word reaches the model only through the vector lane. Chats on models with an 8K-or-smaller window (including Apple's on-device model) get no memory. Distillation can append a restatement of an existing pinned fact to the identity overrides ("Your gym locker number is 312" next to the pinned "gym locker number is 312"), so the same fact is injected twice and, as an override, for every agent.
 
 ---
 

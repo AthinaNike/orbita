@@ -1127,7 +1127,7 @@ struct WorkflowAgentsStep: View {
                 StepDoneBanner(text: L("Every agent this workflow asks is reachable from this Mac."))
             }
             Text(
-                "Agent steps hand a task to another agent, which answers with its own model, tools, and permissions. A teammate's shared agent runs on their Mac, which pays for it; only the task text is sent.",
+                "Agent steps hand a task to another agent, which answers with its own model, tools, and permissions.",
                 bundle: .module
             )
             .font(SettingsFont.caption)

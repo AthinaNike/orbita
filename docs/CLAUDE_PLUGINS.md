@@ -355,4 +355,3 @@ The installer keeps going if any single file fails to download or parse. Failure
 - [Skills](SKILLS.md) — Skill format, RAG selection, and built-in skills
 - [Remote MCP Providers](REMOTE_MCP_PROVIDERS.md) — Manual MCP setup and HTTP/SSE transport details
 - [Automations](AUTOMATIONS.md) — Schedules and other triggers for agents and workflows
-- [Features Inventory](FEATURES.md#claude-plugin-import) — Canonical feature record

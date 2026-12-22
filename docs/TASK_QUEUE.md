@@ -218,7 +218,7 @@ handlers and the main actor.
   exit path (finish, Stop, error) goes through, or in `deinit` if the
   session goes away mid-turn.
 - **Interactive API**: held by the `HTTPInferenceAdmission.Token` of every
-  MLX-bearing route (chat completions, completions, messages, responses,
+  inference route (chat completions, messages, responses,
   Ollama, agent run) and released with the slot. An agent run usually omits
   `model`, so it re-reserves once the agent's model is resolved.
 - **Plugin completions**: `complete` and `complete_stream` hold one for the
@@ -455,7 +455,7 @@ agents, not data).
   (`originSessionId`, schema v3); live Foreground rows; queue choice hidden
   while only Default exists.
 - **Phase 2 (open)**: swimlane board with a time axis (the Foreground
-  section becomes its track); scheduler control of channel relay ordering and subagent waves;
+  section becomes its track); scheduler control of channel reply ordering and subagent waves;
   drag between queues; folding `refusesLocalBusySend` and the HTTP 503
   counter into reservation policy once reservations are live-proven.
 - **Phase 3**: model affinity, priority classes, retry/backoff and

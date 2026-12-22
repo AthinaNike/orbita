@@ -29,15 +29,7 @@ KNOWN_LICENSES: Dict[str, tuple] = {
     "swift-system": ("Apache 2.0", "https://github.com/apple/swift-system/blob/main/LICENSE.txt", "https://github.com/apple/swift-system"),
     "swift-argument-parser": ("Apache 2.0", "https://github.com/apple/swift-argument-parser/blob/main/LICENSE.txt", "https://github.com/apple/swift-argument-parser"),
     
-    # Hugging Face packages (Apache 2.0)
-    "swift-transformers": ("Apache 2.0", "https://github.com/huggingface/swift-transformers/blob/main/LICENSE", "https://github.com/huggingface/swift-transformers"),
-    "swift-jinja": ("Apache 2.0", "https://github.com/huggingface/swift-jinja/blob/main/LICENSE", "https://github.com/huggingface/swift-jinja"),
-    
-    # Consolidated vMLX package (MIT)
-    "vmlx-swift": ("MIT", "https://github.com/osaurus-ai/vmlx-swift/blob/main/LICENSE", "https://github.com/osaurus-ai/vmlx-swift"),
-    
     # Other packages
-    "sparkle": ("MIT", "https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE", "https://github.com/sparkle-project/Sparkle"),
     "fluidaudio": ("Apache 2.0", "https://github.com/FluidInference/FluidAudio/blob/main/LICENSE", "https://github.com/FluidInference/FluidAudio"),
     "swift-sdk": ("MIT", "https://github.com/modelcontextprotocol/swift-sdk/blob/main/LICENSE", "https://github.com/modelcontextprotocol/swift-sdk"),
     "ikigajson": ("MIT", "https://github.com/orlandos-nl/IkigaJSON/blob/master/LICENSE", "https://github.com/orlandos-nl/IkigaJSON"),
@@ -53,10 +45,6 @@ PACKAGE_NAMES: Dict[str, str] = {
     "swift-numerics": "Swift Numerics",
     "swift-system": "Swift System",
     "swift-argument-parser": "Swift Argument Parser",
-    "swift-transformers": "Swift Transformers",
-    "swift-jinja": "Swift Jinja",
-    "vmlx-swift": "vMLX Swift",
-    "sparkle": "Sparkle",
     "fluidaudio": "FluidAudio",
     "swift-sdk": "MCP Swift SDK",
     "ikigajson": "IkigaJSON",
@@ -154,7 +142,7 @@ def main():
     # Write output
     output = {
         "generated": True,
-        "description": "Open source libraries used by Osaurus",
+        "description": "Open source libraries used by ORBITA",
         "acknowledgements": acknowledgements
     }
     

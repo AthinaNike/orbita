@@ -186,7 +186,7 @@ model-list endpoint.
 ### Provider Diagnostics
 
 Each provider card and the connectivity center include copy buttons. Copied
-reports are safe to paste in GitHub or Discord: they list connection state,
+reports are safe to paste in GitHub: they list connection state,
 authentication state, model-discovery path, request format, and global proxy
 state without including API keys, OAuth tokens, request bodies, callback URLs,
 or raw headers.
@@ -213,7 +213,7 @@ Caller-supplied `seed` and `response_format: {type: "json_object"}` are
 forwarded rather than silently dropped, with per-format support:
 
 - **OpenAI-compatible chat completions** (OpenAI, Azure, xAI, OpenRouter,
-  Mistral, DeepSeek, custom OpenAI-compatible, Osaurus Router, Osaurus peers):
+  Mistral, DeepSeek, custom OpenAI-compatible):
   `seed` and `response_format` are sent as standard OpenAI fields. Whether the
   upstream honors them is provider-specific; unsupported values surface as
   the upstream's own error.
@@ -231,9 +231,6 @@ forwarded rather than silently dropped, with per-format support:
   which has no faithful mapping from schema-free `json_object` mode — so
   JSON mode is omitted on that wire and the model may still fence or
   preface its JSON.
-- **Remote agent runs (Mode 2)**: the remote agent owns its generation config.
-  Explicit seed or repetition-penalty overrides are rejected; the existing
-  host-owned handling of other sampling and JSON-mode settings is unchanged.
 
 Media inputs follow the same reject-loudly rule: audio (`input_audio`) and
 video (`video_url`) content parts have no mapping on the Anthropic and Gemini
@@ -244,12 +241,10 @@ the upstream's own validation.
 ### Prompt Caching on Remote Routes
 
 Multi-turn chats and agent loops re-send the same system prompt, tool schemas,
-and history every turn. Osaurus keeps that prefix byte-stable (see
-[JSON Determinism](JSON_DETERMINISM.md)) and then enables each provider's own
+and history every turn. Osaurus keeps that prefix byte-stable and then enables each provider's own
 prompt cache so repeated input bills at the provider's cached rate:
 
-- **OpenAI (`api.openai.com`), Azure OpenAI Foundry, OpenRouter, Osaurus
-  Router**: a session-scoped `prompt_cache_key` (`osaurus-session-{id}`) is
+- **OpenAI (`api.openai.com`), Azure OpenAI Foundry, OpenRouter**: a session-scoped `prompt_cache_key` (`osaurus-session-{id}`) is
   sent on every turn so one conversation stays on one cache shard. OpenRouter
   additionally receives `session_id` for sticky upstream routing. Other
   OpenAI-compatible hosts (xAI, DeepSeek, Fireworks, Mistral, custom) get
@@ -409,5 +404,4 @@ Toggle the switch on the provider card to enable or disable without deleting.
 ## Related Documentation
 
 - [OpenAI API Guide](OpenAI_API_GUIDE.md) — API usage and SDK examples
-- [FEATURES.md](FEATURES.md) — Feature inventory
 - [README](../README.md) — Quick start guide
