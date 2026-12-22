@@ -14,7 +14,6 @@ actor MediaGenerationCoordinator {
     static let shared = MediaGenerationCoordinator()
 
     private let jobs: MediaJobStore
-    private let cloud: OsaurusCloudMediaClient
     private var cloudModels: [MediaModelInfo] = []
     private var cloudSupported = false
     private var recoveryTasks: [UUID: Task<Void, Never>] = [:]
@@ -23,10 +22,8 @@ actor MediaGenerationCoordinator {
     init(
         jobs: MediaJobStore = .shared,
         cloud: OsaurusCloudMediaClient = OsaurusCloudMediaClient(),
-        isRouterEnabled: @escaping @Sendable () -> Bool = { OsaurusRouter.isEnabled }
     ) {
         self.jobs = jobs
-        self.cloud = cloud
         self.isRouterEnabled = isRouterEnabled
     }
 
@@ -36,7 +33,6 @@ actor MediaGenerationCoordinator {
     func refreshCloudCatalog() async {
         if isRouterEnabled() {
             do {
-                let availability = try await cloud.catalog()
                 // The switch can flip while the request is in flight.
                 if isRouterEnabled(), case .available(let models) = availability {
                     cloudModels = models
@@ -204,7 +200,6 @@ actor MediaGenerationCoordinator {
             guard cloudSupported else {
                 throw MediaGenerationError.unsupported("Osaurus Cloud media is not available.")
             }
-            let quote = try await cloud.quoteVideo(request)
             guard let micro = Decimal(string: quote.quoteMicroUSD) else {
                 throw MediaGenerationError.invalidResponse
             }
@@ -378,7 +373,6 @@ actor MediaGenerationCoordinator {
             guard cloudSupported else {
                 throw MediaGenerationError.unsupported("Osaurus Cloud media is not available.")
             }
-            let quote = try await cloud.quoteVideo(request)
             guard let micro = Decimal(string: quote.quoteMicroUSD) else {
                 throw MediaGenerationError.invalidResponse
             }
@@ -388,11 +382,6 @@ actor MediaGenerationCoordinator {
             try Self.requireApprovedQuote(approvedQuote, current: current)
             try Task.checkCancellation()
             let idempotencyKey = UUID().uuidString.lowercased()
-            let queued = try await cloud.queueVideo(
-                request,
-                quoteID: quote.quoteID,
-                idempotencyKey: idempotencyKey
-            )
             let job = DurableMediaJob(
                 id: UUID(),
                 backend: .osaurusCloud,
@@ -566,35 +555,6 @@ actor MediaGenerationCoordinator {
                 )
             }
             do {
-                let status = try await cloud.job(job.queueID)
-                switch status.status.uppercased() {
-                case "QUEUED", "RUNNING", "PROCESSING":
-                    retryDelay = 3
-                    progress(.running(progress: nil, etaSeconds: status.etaSeconds))
-                case "COMPLETED":
-                    let persisted = try await cloud.downloadAndCleanup(
-                        jobID: job.queueID,
-                        modelID: job.modelID,
-                        kind: job.kind
-                    )
-                    let media = persisted.media
-                    try await jobs.update(
-                        id: job.id,
-                        state: .completed,
-                        outputURL: media.url,
-                        cleanupPending: !persisted.cleanupSucceeded
-                    )
-                    progress(.completed(media))
-                    await notifyJobChanged()
-                    return media
-                case "FAILED":
-                    throw MediaGenerationError.server(
-                        status: 500,
-                        message: "Cloud video generation failed."
-                    )
-                default:
-                    throw MediaGenerationError.invalidResponse
-                }
             } catch let error as MediaGenerationError where Self.isTransient(error) {
                 progress(.running(progress: nil, etaSeconds: nil))
                 retryDelay = min(30, retryDelay * 2)

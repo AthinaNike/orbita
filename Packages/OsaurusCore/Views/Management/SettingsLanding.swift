@@ -29,9 +29,6 @@ enum SettingsLanding {
             case .keys: stateManager.keysSubTabRequest = subTab
             case .tools: stateManager.pendingToolsSubTab = subTab
             case .workspaces:
-                if let tab = WorkspaceDetailView.Tab(subTab: subTab) {
-                    WorkspacesService.shared.openFromSearch(tab: tab)
-                }
             case .agents:
                 // Agent detail tabs (`capabilities` for the Apple app groups)
                 // are routed by `AgentsView.routeSettingsLanding` from the

@@ -1163,13 +1163,9 @@ enum ConfigApplier {
     private static func applyRelay(_ desired: Bool?, to agentId: UUID) {
         guard let desired else { return }
         guard desired else {
-            // Recorded even when already off: a new agent gets its address
-            // later, and a paired phone must not turn it on then.
-            RelayTunnelManager.shared.keepTunnelOff(for: agentId)
             return
         }
         guard !RelayConfigurationStore.load().isEnabled(for: agentId) else { return }
-        RelayTunnelManager.shared.setTunnelEnabled(true, for: agentId)
     }
 
     // MARK: - Tools
@@ -1337,12 +1333,6 @@ enum ConfigApplier {
     static func resolveWorkspaceId(_ raw: String) -> String? {
         let folded = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !folded.isEmpty else { return nil }
-        for roster in WorkspaceRosterStore.shared.rosters {
-            if roster.id.lowercased() == folded { return roster.id }
-            if roster.workspace.name.trimmingCharacters(in: .whitespaces).lowercased() == folded {
-                return roster.id
-            }
-        }
         // Unknown to the roster right now (cold start / offline): accept an
         // id-shaped key verbatim so a document applied before the first
         // roster poll still records the user's choice.

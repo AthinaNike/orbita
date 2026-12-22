@@ -53,8 +53,6 @@ extension ResponsesGenerationStream {
                         continuation.yield(.reasoningItem(item))
                     } else if let billing = StreamingBillingHint.decode(delta) {
                         continuation.yield(.billing(billing))
-                    } else if let artifacts = StreamingArtifactHint.decode(delta) {
-                        continuation.yield(.artifacts(artifacts))
                     } else if let tool = StreamingAgentToolHint.decode(delta) {
                         continuation.yield(.agentTool(tool))
                     } else if let approval = StreamingOwnerApprovalHint.decode(delta) {

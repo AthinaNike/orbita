@@ -36,13 +36,8 @@ struct WorkflowsView: View {
     @ObservedObject var installed = InstalledWorkflowStore.shared
     @ObservedObject var templates = TemplateStore.shared
     @ObservedObject var agents = AgentManager.shared
-    @ObservedObject var registryRecords = WorkflowRegistryRecordStore.shared
     @ObservedObject var drafts = WorkflowDraftStore.shared
     @ObservedObject var runGlances = WorkflowRunGlances.shared
-    @ObservedObject var workspaces = WorkspacesService.shared
-    @ObservedObject var hostedLinks = HostedWorkflowLinkStore.shared
-    @State var runningLink: HostedWorkflowLink?
-    /// Where the sidebar sits; nil draws none.
     let sidebar: WorkflowsSidebarColumn?
     /// Read, not observed: it publishes on every step of every run. What
     /// the home shows of runs comes through `runGlances` and views that
@@ -80,8 +75,6 @@ struct WorkflowsView: View {
     struct ShareRequest: Identifiable {
         let id = UUID()
         let template: Template
-        let bindings: InstallBindings?
-        let entry: ShareWorkflowSheet.Entry
     }
 
     struct RunSheetRequest: Identifiable {
@@ -159,9 +152,6 @@ struct WorkflowsView: View {
             consumePendingShare()
             consumePendingDetail()
             consumePendingInstall()
-            // The numbers the rows show: the public read, never signed, so
-            // opening Workflows never asks to authenticate.
-            Task { await WorkflowShareService.shared.refreshAllStats() }
         }
         .task { await runs.loadRecentRunsIfNeeded() }
         .onPendingRequest(managementState.$pendingSetupSubject) { resumeParkedSetupIfNeeded() }
@@ -187,10 +177,6 @@ struct WorkflowsView: View {
                 },
                 onClose: { showingConnections = false })
             .environment(\.theme, theme)
-        }
-        .sheet(item: $runningLink) { link in
-            HostedWorkflowRunSheet(link: link) { runningLink = nil }
-                .environment(\.theme, theme)
         }
         .sheet(item: $runSheet) { request in
             WorkflowRunInputSheet(
@@ -338,7 +324,6 @@ struct WorkflowsView: View {
         case .workflow(let id)?: return installed.workflow(id: id)?.name ?? L("Workflow")
         case .run?: return L("Run")
         case .create?: return L("New Workflow")
-        case .workspace(let id)?: return WorkspacesService.shared.workspaces.first { $0.id == id }?.name ?? L("Workspace")
         case .activity?: return L("Activity")
         case nil: return L("Workflows")
         }
@@ -426,7 +411,6 @@ struct WorkflowsView: View {
             guard let workflow = installed.workflow(id: id) else { return }
             runOrSetUp(workflow)
         case .hosted(let id):
-            runningLink = hostedLinks.link(id: id)
         }
     }
 
@@ -632,12 +616,6 @@ struct WorkflowsView: View {
         importText = text
     }
 
-    /// Where Share opens for a template: its dashboard when published,
-    /// the chooser otherwise.
-    func shareEntry(for templateID: UUID) -> ShareWorkflowSheet.Entry {
-        registryRecords.record(for: templateID) != nil ? .manage : .choose
-    }
-
     func share(_ template: Template, entry: ShareWorkflowSheet.Entry) {
         sharing = ShareRequest(
             template: template, bindings: installed.workflow(templateID: template.id)?.bindings, entry: entry)
@@ -646,7 +624,6 @@ struct WorkflowsView: View {
     func takeDown(templateID: UUID, name: String) {
         Task { @MainActor in
             do {
-                try await WorkflowShareService.shared.unpublish(templateID: templateID)
                 _ = ToastManager.shared.success(
                     L("Took down \"\(name)\""), message: L("Its page no longer works. Publish again to bring it back."))
             } catch {
@@ -709,7 +686,6 @@ struct WorkflowsView: View {
     private static func countInstall(_ registry: RegistryImportSource?) {
         guard let registry else { return }
         Task { @MainActor in
-            let counted = await WorkflowShareService.shared.recordInstall(registry)
             print("[WorkflowsRegistry] install receipt \(registry.workflowID.uuidString.lowercased()) v\(registry.version) counted=\(String(describing: counted))")
         }
     }

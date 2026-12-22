@@ -297,7 +297,6 @@ extension WebSearchTool { public var outputSchema: JSONValue? { BuiltinToolOutpu
 extension SearchAndExtractTool { public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.searchAndExtract } }
 extension CurrentTimeTool { public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.currentTime } }
 extension CalculatorTool { public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.calculate } }
-extension AskOwnerTool { public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.askOwner } }
 extension ImageTool { public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.image } }
 extension VideoTool { public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.video } }
 extension BrowserUseTool { public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.browserUse } }

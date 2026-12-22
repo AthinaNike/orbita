@@ -15,7 +15,6 @@ import SwiftUI
 struct IdentityView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var osaurusID = OsaurusIDService.shared
     @EnvironmentObject private var server: ServerController
     private var theme: any ThemeProtocol { themeManager.currentTheme }
 
@@ -142,12 +141,6 @@ struct IdentityView: View {
             actionResultBanner(lastActionResult)
         }
 
-        // The human-facing identity first; the cryptographic material below.
-        OsaurusIDSection()
-            .settingsLandingAnchor("identity.osaurusId")
-        SignInWithOsaurusSection()
-            .settingsLandingAnchor("identity.signInWithOsaurus")
-
         ManagementChildLinks(parent: .identity)
 
         MasterAddressSection(
@@ -187,9 +180,6 @@ struct IdentityView: View {
             return "Set up your Osaurus Identity"
         case .ready:
             if drift?.hasDrift == true { return "Identity drift detected" }
-            if let handle = osaurusID.claimedHandle {
-                return "@\(handle) · Your identity is active"
-            }
             return "Your identity is active"
         }
     }
@@ -984,23 +974,13 @@ private struct AgentAddressesSection: View {
         do {
             guard let rotation = try agentManager.rotateAddress(of: agent) else { return }
             restartServerIfRunning()
-            // The relay and every workspace share pin the OLD address; move
-            // them or the agent goes dark for teammates and other devices.
-            RelayTunnelManager.shared.handleAddressRotated(
-                agentId: rotation.agentId, previousAddress: rotation.previousAddress
-            )
             if let previous = rotation.previousAddress {
-                // Owner-device keys for the old address were revoked with
-                // the rotation; drop their records so the device list is
-                // accurate and the phone re-redeems against the new address.
-                Task { await OwnerDeviceAccessHost.shared.forgetRecords(agentAddress: previous) }
             }
             onChange()
             if let previous = rotation.previousAddress, OsaurusRouter.isEnabled,
                 let rotated = agentManager.agent(for: rotation.agentId)
             {
                 Task { @MainActor in
-                    let migration = await WorkspacesService.shared.migrateShares(from: previous, to: rotated)
                     if !migration.failed.isEmpty {
                         errorMessage = L(
                             "Key rotated, but \(migration.failed.count) workspace share(s) still point at the old address. Re-share the agent there manually."

@@ -173,14 +173,6 @@ public enum ChatExecutionContext {
     /// their own row and let the inbound HTTP row stand alone.
     @TaskLocal static var currentRequestSource: RequestSource?
 
-    /// Workspace billing for the current execution, bound by the HTTP agent-run
-    /// surface when the inbound caller authenticated with a workspace-minted
-    /// access key (Workspaces shared-agent handshake). Takes precedence over the
-    /// `currentAgentId`-keyed billing preference in the router request
-    /// builder, and carries the redeeming teammate's `caller_attestation`
-    /// so pool spend is attributed to the teammate who asked.
-    @TaskLocal public static var workspaceBillingContext: OsaurusRouterWorkspaceContext?
-
     /// Exact model selected for the parent turn that dispatched the current
     /// tool. Residency handoff uses this identity instead of treating every
     /// chat-owned resident in the process as the invoking orchestrator.
@@ -559,12 +551,6 @@ public enum ChatExecutionContext {
     /// authorship. `nil` means the owner (or no person). Module-internal so
     /// out-of-module callers cannot claim an identity.
     @TaskLocal static var currentParticipant: Participant? = nil
-
-    /// How an `.ask` tool call is settled when this run's caller cannot
-    /// answer the approval card (a teammate or remote caller on a shared
-    /// agent). Bound by `/agents/{id}/run` from the agent's
-    /// `sharedToolApproval` policy; nil keeps the external-surface denial.
-    @TaskLocal static var ownerApprovalRoute: OwnerApprovalRoute? = nil
 
     /// A turn of the owner's phone call (`osaurus_voice_call`, §6.5): the
     /// reply is spoken, and a local model reads every token a tool returns

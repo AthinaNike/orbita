@@ -23,8 +23,6 @@ import SwiftUI
 struct N8nSettingsView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var agentManager = AgentManager.shared
-    /// Relay status feeds the pairing code's public URL candidate.
-    @ObservedObject private var relayManager = RelayTunnelManager.shared
     @Environment(\.dismiss) private var dismiss
 
     /// Existing connection to edit, or nil to create a new one.
@@ -314,11 +312,6 @@ struct N8nSettingsView: View {
     }
 
     // MARK: - Relay
-
-    private var boundAgentRelayStatus: AgentRelayStatus? {
-        guard let agent = shareableAgent else { return nil }
-        return relayManager.agentStatuses[agent.id] ?? .disconnected
-    }
 
     /// Public relay URL for the agent bound in Who answers?, once the relay
     /// reports the route is live.
@@ -702,30 +695,6 @@ struct N8nSettingsView: View {
                     : L("Optional for LAN: with Relay on, the same pairing code also works when n8n moves off your network.")
             )
             .settingsLandingAnchor("agentChannels.n8n.relay")
-
-            switch boundAgentRelayStatus {
-            case .connected(let url)?:
-                consequenceRow(icon: "checkmark.circle.fill", tone: .success, text: L("Relay connected — \(url)"))
-            case .connecting?:
-                HStack(spacing: theme.space.s8) {
-                    SettingsSpinner()
-                    Text("Connecting Relay… the pairing code appears in Pair when it is live.", bundle: .module)
-                        .font(SettingsFont.rowDescription)
-                        .foregroundColor(theme.text.secondary)
-                }
-            case .error(let message)?:
-                consequenceRow(icon: "xmark.octagon.fill", tone: .warning, text: L("Relay error: \(message)"))
-                relayEnableButton(title: L("Retry Relay"))
-            case .servedElsewhere?:
-                consequenceRow(
-                    icon: "exclamationmark.triangle.fill",
-                    tone: .warning,
-                    text: L("Another device is serving this agent's address on the relay. Re-enable here to take it back.")
-                )
-                relayEnableButton(title: L("Take over Relay on \(shareableAgent?.name ?? "")"))
-            case .disconnected?, nil:
-                relayEnableButton(title: L("Enable Relay on \(shareableAgent?.name ?? "")"))
-            }
         }
     }
 
@@ -1463,7 +1432,6 @@ struct N8nSettingsView: View {
 
     private func enableRelayOnBoundAgent() {
         guard let agent = shareableAgent else { return }
-        relayManager.setTunnelEnabled(true, for: agent.id)
         showStatus(L("Enabling Relay on \(agent.name)… the pairing code appears in Pair once it connects."), isError: false)
     }
 

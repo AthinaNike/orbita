@@ -1740,6 +1740,12 @@ struct RemoteProviderUnavailable: Error, LocalizedError, Equatable, Sendable {
             return L("Sign in to \(provider) again in Settings → Providers.")
         case .connectFailed:
             return L("Open Settings → Providers to see why \(provider) didn't connect, then retry.")
+        }
+    }
+
+    /// Whether trying again on its own may work.
+    var retryable: Bool {
+        switch reason {
         case .offline, .stillConnecting: return true
         case .connectFailed: return detail != nil
         case .disabled, .signInRequired, .notConnected: return false

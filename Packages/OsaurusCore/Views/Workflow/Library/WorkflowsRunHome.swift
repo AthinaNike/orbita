@@ -24,7 +24,6 @@ extension WorkflowsView {
                 onRun: runOrSetUp,
                 onSetUp: { setupSubject = .setup($0) },
                 onAllActivity: { windowState.showWorkflowsActivity(.init(filter: .ranOnTheirOwn)) })
-            PublishedByYouLine(kind: .workflow, anchor: "workflows.publishedByYou")
         }
     }
 

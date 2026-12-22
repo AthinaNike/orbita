@@ -18,7 +18,6 @@ struct ManagementView: View {
 
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var stateManager = ManagementStateManager.shared
-    @ObservedObject private var pairCoordinator = IncomingPairCoordinator.shared
     // Single fan-in for every sidebar-badge data source. Replaced
     // direct `@ObservedObject` references to ModelManager,
     // RemoteProviderManager, AgentManager, PluginRepositoryService,
@@ -37,10 +36,6 @@ struct ManagementView: View {
     // MARK: Local State
 
     @State private var searchText = ""
-
-    /// Captured at sheet-presentation time so the sheet body keeps a stable
-    /// reference even after the coordinator clears `pendingInvite` on dismiss.
-    @State private var presentingInvite: AgentInvite?
 
     // MARK: Properties
 
@@ -62,31 +57,10 @@ struct ManagementView: View {
             // a local @State (`presentingInvite`) gives the sheet a stable
             // identity to bind to even after the coordinator nils out, and
             // lets us route the user to the Agents tab on success.
-            .onChange(of: pairCoordinator.pendingInvite, initial: true) { _, newValue in
-                if let invite = newValue {
-                    presentingInvite = invite
-                }
-            }
             .sheet(
                 isPresented: Binding(
-                    get: { presentingInvite != nil },
-                    set: { newValue in
-                        if !newValue {
-                            presentingInvite = nil
-                            pairCoordinator.pendingInvite = nil
-                        }
-                    }
                 )
             ) {
-                if let invite = presentingInvite {
-                    IncomingPairSheet(
-                        invite: invite,
-                        onCompleted: { _ in
-                            stateManager.selectedTab = .agents
-                        }
-                    )
-                    .environment(\.theme, themeManager.currentTheme)
-                }
             }
     }
 }
@@ -166,13 +140,9 @@ private extension ManagementView {
         case .modelDefaults:
             ModelDefaultsView()
         case .credits:
-            CreditsView()
         case .workspaces:
-            WorkspacesView()
         case .access:
-            AccessView()
         case .connect:
-            OsaurusConnectView()
         case .models:
             LocalModelsView()
         case .imageGeneration:
@@ -318,13 +288,6 @@ private extension ManagementView {
         guard !ManagementTab.mainWindowCases.contains(oldTab) else { return }
 
         stateManager.recordTabChange(from: oldTab, to: newTab)
-
-        // Leave a trail of which screen was on-screen so a layout-engine app
-        // hang (no first-party frame in the stack) can be localized to a tab.
-        CrashReportingService.recordBreadcrumb(
-            category: "navigation",
-            message: "management.tab \(newTab.rawValue)"
-        )
 
         // Settings-engagement signal for tab switches while Settings is up;
         // opening Settings is counted in `ChatWindowState.showMainSurface`.

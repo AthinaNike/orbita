@@ -243,9 +243,6 @@ enum InstanceActions {
         // A run-loop callout, not a main-queue task: see the terminate note
         // in `OnboardingService.performFactoryReset`.
         RunLoop.main.perform(inModes: [.common]) {
-            CrashReportingService.shared.withAppHangTrackingPaused {
-                NSApplication.shared.terminate(nil)
-            }
         }
     }
 

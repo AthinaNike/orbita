@@ -2127,7 +2127,6 @@ final class NativeEmptyResponseNoticeView: NSView {
         titleLabel.font = theme.nsFont(.label, weight: .medium)
         titleLabel.textColor = NSColor(theme.text.primary)
 
-        let formattedCost = OsaurusRouter.formatMicroAsCredits(costMicro)
         let detail: String
         if outputTokens > 0 {
             detail = String(

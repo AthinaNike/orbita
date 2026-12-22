@@ -193,28 +193,6 @@ extension Participant {
             channelSenderId: sender.senderId
         )
     }
-
-    /// The caller of a hosted shared-agent run, from the session context the
-    /// HTTP handler stamped. Paired-phone runs are the owner's device.
-    static func caller(from context: WorkspaceSessionContext) -> Participant {
-        if let kind = context.callerKind {
-            return Participant(
-                kind: kind,
-                handle: context.callerHandle,
-                wallet: context.callerVerifiedWallet,
-                displayName: context.callerName,
-                agentName: context.callerAgentName,
-                agentAddress: context.callerAgentAddress,
-                ownerHandle: context.callerAgentOwnerHandle
-            ).markingUnverified(context.callerAgentIdentityUnverified == true)
-        }
-        return Participant(
-            kind: context.isDirectShare ? .invitePeer : .teammate,
-            handle: context.callerHandle,
-            wallet: context.callerVerifiedWallet,
-            displayName: context.callerName
-        )
-    }
 }
 
 // MARK: - Formatter

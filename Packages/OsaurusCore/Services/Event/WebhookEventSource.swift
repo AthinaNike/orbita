@@ -94,13 +94,7 @@ final class WebhookEventSource: EventSourceAdapter {
     /// otherwise through any connected agent (the route is not
     /// agent-scoped); nil when no tunnel is up.
     static func relayURL(for event: OsaurusEvent, token: String) -> String? {
-        let connected: [UUID] = RelayTunnelManager.shared.agentStatuses.compactMap { id, status in
-            if case .connected = status { return id }
-            return nil
-        }
         let preferred =
-            event.agentId.flatMap { connected.contains($0) ? $0 : nil }
-            ?? connected.sorted { $0.uuidString < $1.uuidString }.first
         guard let id = preferred, let address = AgentManager.shared.agent(for: id)?.agentAddress else { return nil }
         return RelayTunnelManager.publicURL(forAddress: address) + "/events/\(token)"
     }

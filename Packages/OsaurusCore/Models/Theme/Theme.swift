@@ -677,9 +677,6 @@ public class ThemeManager: ObservableObject {
     private var compileTask: Task<Void, Never>?
     private var storeObservation: AnyCancellable?
 
-    /// The design inspector owns the overlay in inspection builds.
-    private var installsThemes: Bool { !DevelopmentDesignInspector.isAvailable }
-
     private init() {
         let config = ServerConfigurationStore.load() ?? ServerConfiguration.default
         // Restore the persisted font zoom before any theme instance is built

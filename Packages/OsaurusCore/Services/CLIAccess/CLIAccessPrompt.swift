@@ -57,9 +57,6 @@ enum CLIAccessPrompt {
         defer { timer.invalidate() }
 
         NSApp.activate(ignoringOtherApps: true)
-        // `runModal` blocks the main run loop until answered; pause the hang
-        // watchdog so the wait is not reported as an app hang.
-        let response = CrashReportingService.shared.withAppHangTrackingPaused { alert.runModal() }
         if closedFlag.closed || response == .abort { return .closed }
         return response == .alertFirstButtonReturn ? .allowed : .denied
     }

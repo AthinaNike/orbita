@@ -114,17 +114,6 @@ extension SessionSource {
         }
     }
 
-    /// Origin clause for a row served for a remote caller that names them:
-    /// "for Alice · Workspace" for a workspace teammate, "for Alice · Shared"
-    /// for an invite-link peer (no workspace). Falls back to the plain
-    /// origin label.
-    public func originLabel(workspace: WorkspaceSessionContext?) -> String? {
-        if self == .workspace, let workspace, let caller = workspace.callerLabel {
-            return workspace.isDirectShare ? "for \(caller) · Shared" : "for \(caller) · Workspace"
-        }
-        return originLabel()
-    }
-
     /// SF Symbol used by the sidebar source badge.
     public var iconName: String {
         switch self {

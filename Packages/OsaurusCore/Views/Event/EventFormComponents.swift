@@ -711,7 +711,6 @@ struct ScheduleTimePicker: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("AM or PM")
-            .accessibilityValue(period)
         }
         .frame(minHeight: inspectionFieldHeight)
         .assignedTimeField(theme: theme, focused: isFocused, enabled: inspectionEnabled)
@@ -1120,7 +1119,6 @@ struct OnceTimePicker: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("AM or PM")
-            .accessibilityValue(period)
         }
         .frame(minHeight: inspectionFieldHeight)
         .assignedTimeField(theme: theme, focused: isFocused, enabled: inspectionEnabled)
@@ -1385,8 +1383,6 @@ struct AgentPicker: View {
     /// Local agent (`.local`) or a teammate's shared agent (`.workspace`).
     @Binding var selectedTarget: AgentDispatchTarget?
     let agents: [Agent]
-    /// Shared agents from every joined workspace, minus this instance's own.
-    let workspaceAgents: [WorkspaceAgentPickerOption]
 
     @State private var showingPopover = false
 
@@ -1399,21 +1395,11 @@ struct AgentPicker: View {
         return nil
     }
 
-    private var selectedWorkspaceOption: WorkspaceAgentPickerOption? {
-        guard let ref = selectedTarget?.workspaceRef else { return nil }
-        return WorkspaceAgentPickerOption.resolve(ref, in: workspaceAgents)
-    }
-
     private var selectedAgentName: String {
-        if let option = selectedWorkspaceOption { return option.name }
         return selectedAgent?.name ?? L("Default")
     }
 
     private var selectedAgentDescription: String? {
-        if let option = selectedWorkspaceOption {
-            let purpose = AgentDescriptionPolicy.normalized(option.description ?? "")
-            return purpose.isEmpty ? option.subtitle : "\(option.subtitle) — \(purpose)"
-        }
         if selectedAgentId == nil {
             return L("Uses the default system behavior")
         }

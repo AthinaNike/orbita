@@ -245,11 +245,6 @@ struct SandboxSecretSetTool: OsaurusTool, ContextualPermissionedTool, @unchecked
         // (6-digit pairing, over its HTTP prompts, MOBILE_PROTOCOL §16.5)
         // and store what it sends back, as the Mac's card does.
         if ChatExecutionContext.hasRemoteReviewer, let uuid = UUID(uuidString: agentId) {
-            let value = await RemoteSecretPromptQueue.shared.request(
-                key: key,
-                description: desc,
-                instructions: instructions
-            )
             guard let value, !value.isEmpty else { return SecretToolResult.cancelled(key: key) }
             guard SandboxCredentials.save(value, key: key, agentId: uuid, description: desc) else {
                 return ToolEnvelope.failure(

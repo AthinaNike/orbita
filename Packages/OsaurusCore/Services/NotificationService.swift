@@ -258,23 +258,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: - Publishing review
 
-    /// The Osaurus team approved or asked for changes on a submission.
-    /// Changes requested offers Revise with Architect beside Open Listing.
-    func postPublishReviewDecision(_ decision: PublishReviewDecision) {
-        guard let center else { return }
-        let content = UNMutableNotificationContent()
-        content.title = decision.title
-        content.body = decision.body
-        content.userInfo = [
-            "publishedTemplateId": decision.templateID.uuidString,
-            "publishedKind": decision.kind.rawValue,
-        ]
-        content.categoryIdentifier = decision.changesRequested ? reviewChangesCategoryId : reviewApprovedCategoryId
-        let request = UNNotificationRequest(
-            identifier: "publish-review-\(decision.templateID.uuidString)", content: content, trigger: nil)
-        center.add(request, withCompletionHandler: nil)
-    }
-
     // MARK: - UNUserNotificationCenterDelegate
 
     nonisolated func userNotificationCenter(

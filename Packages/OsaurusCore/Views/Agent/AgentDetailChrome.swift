@@ -179,7 +179,6 @@ struct AgentDetailIdentityLabel: View {
 /// actual navigation; this view only renders rows and reports taps.
 struct AgentSwitcherPopover: View {
     let localAgents: [Agent]
-    let remoteAgents: [RemoteAgent]
     /// Marked with a checkmark when the popover is shown from that agent's own
     /// detail view. At most one of these is non-nil in practice.
     let currentLocalAgentId: UUID?

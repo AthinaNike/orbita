@@ -35,8 +35,6 @@ public struct TemplateCascadePlan: Equatable, Sendable {
     }
 
     public enum State: Equatable, Sendable {
-        /// Live at this version or newer; the agent links to it.
-        case alreadyPublished(WorkflowRegistryRecord)
         /// Gets its own page (or a new version of it) before the agent.
         case willPublish
         /// Carries another Osaurus ID's address (signed or not); linked to
@@ -51,9 +49,6 @@ public struct TemplateCascadePlan: Equatable, Sendable {
     public struct Row: Equatable, Sendable, Identifiable {
         public let template: Template
         public let state: State
-        /// This Mac's record for the workflow, when it has one.
-        public let record: WorkflowRegistryRecord?
-
         public var id: UUID { template.id }
     }
 
@@ -147,9 +142,6 @@ public struct TemplateCascadePlan: Equatable, Sendable {
 /// What publishing an agent did for one bundled workflow.
 public struct TemplateCascadeResult: Equatable, Sendable, Identifiable {
     public enum Status: Equatable, Sendable {
-        /// Published (or a new version) with the agent.
-        case published(WorkflowRegistryRecord)
-        case alreadyPublished(WorkflowRegistryRecord)
         case linkedToAuthor(address: String)
         case bundledOnly(TemplateCascadePlan.Reason)
         /// Its own page didn't publish; the agent still carries it.
@@ -161,12 +153,4 @@ public struct TemplateCascadeResult: Equatable, Sendable, Identifiable {
     public let status: Status
 
     public var id: UUID { templateID }
-
-    /// The page the agent links to, when there is one on this Mac's records.
-    public var record: WorkflowRegistryRecord? {
-        switch status {
-        case .published(let r), .alreadyPublished(let r): return r
-        default: return nil
-        }
-    }
 }

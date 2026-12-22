@@ -553,11 +553,6 @@ private struct ChatTabItemView: View {
     @ObservedObject private var activityMonitor = SessionActivityMonitor.shared
     @ObservedObject private var projectManager = ProjectManager.shared
     @ObservedObject private var agentManager = AgentManager.shared
-    /// Workspace/shared agent tabs take their avatar and name from the shared
-    /// agent's identity (a workspace tab is stamped with the Default agent
-    /// locally, so the local agent would misrepresent it).
-    @ObservedObject private var rosterStore = WorkspaceRosterStore.shared
-    @ObservedObject private var remoteAgentManager = RemoteAgentManager.shared
 
     private static let avatarDiameter: CGFloat = 16
     private static let closeButtonSize: CGFloat = 15
@@ -589,23 +584,11 @@ private struct ChatTabItemView: View {
     /// such at a glance. Nil for ordinary chats.
     private var originIconName: String? {
         if kind != .chat { return "flowchart" }
-        if isFromPairedPhone { return "iphone" }
         return session.source == .chat ? nil : session.runtimeSource.iconName
-    }
-
-    /// A chat from the paired iPhone: one it started, or an older workspace
-    /// row that is the owner's own, so its tab reads as the iPhone's.
-    private var isFromPairedPhone: Bool {
-        RemoteSessionContinuation.isFromPairedPhone(
-            source: session.source,
-            externalSessionKey: session.externalSessionKey,
-            workspace: session.workspaceContext
-        )
     }
 
     private var originLabel: String? {
         if kind != .chat { return L("Workflow") }
-        if isFromPairedPhone { return "via Mobile" }
         guard session.source != .chat else { return nil }
         // A run hosted for a remote caller names them ("for Alice · Workspace").
         if session.source == .workspace, let context = session.workspaceContext, context.isServedForTeammate {
@@ -622,16 +605,6 @@ private struct ChatTabItemView: View {
 
     private var agent: Agent {
         agentManager.agent(for: session.agentId ?? Agent.defaultId) ?? .default
-    }
-
-    /// Identity of the shared agent this tab talks to, when it is one. Read-
-    /// only teammate conversations are local transcripts and keep the local
-    /// agent's chip.
-    private var sharedAgent: SharedAgentIdentity? {
-        guard let context = session.workspaceContext, !context.isServedForTeammate else { return nil }
-        _ = rosterStore.rosters
-        _ = remoteAgentManager.remoteAgents
-        return SharedAgentIdentity.resolve(address: context.agentAddress)
     }
 
     private var avatarMascotId: String? {

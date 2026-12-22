@@ -32,7 +32,6 @@ enum OsaurusMain {
         // by default. Ignore it so those writes fail with EPIPE and
         // surface as ordinary errors on the write path instead.
         signal(SIGPIPE, SIG_IGN)
-        DevelopmentDesignInspector.prepareProcess()
         InstanceLauncher.prepareProcess()
         osaurusApp.main()
     }
@@ -249,11 +248,6 @@ private extension osaurusApp {
             Divider()
 
             AppearanceMenuItems()
-            if DevelopmentDesignInspector.isAvailable {
-                Divider()
-                Button("Live Design Inspector") { Task { @MainActor in DevelopmentDesignInspector.show() } }
-                    .keyboardShortcut("d", modifiers: [.command, .option, .control])
-            }
         }
     }
 

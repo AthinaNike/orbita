@@ -36,7 +36,6 @@ public enum PromptItem: Identifiable {
     case clarify(ClarifyPromptState)
     case workflowDialog(WorkflowDialogPromptState)
     case workflowSave(WorkflowSavePromptState)
-    case ownerApproval(OwnerApprovalPromptState)
     case delegationReview(DelegationReviewPromptState)
 
     nonisolated public var id: ObjectIdentifier {

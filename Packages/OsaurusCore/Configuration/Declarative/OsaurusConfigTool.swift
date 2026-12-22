@@ -826,8 +826,6 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
             if !entry.agents.isEmpty { row["agents"] = entry.agents }
             return row
         }
-        await WorkspaceWorkflowCatalog.shared.refreshAll()
-        let offered = await MainActor.run { WorkspaceWorkflowCatalog.shared.available() }
         let available: [[String: Any]] = offered.map { item in
             var row: [String: Any] = [
                 "name": item.name, "workspace": item.workspaceName, "author": item.author, "kind": item.kind.rawValue,

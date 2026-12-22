@@ -1237,16 +1237,6 @@ enum ConfigPlanner {
                 kind: .update, changes: changes))
     }
 
-    static func sharedToolApprovalChange(_ policy: SharedToolApprovalPolicy) -> String {
-        switch policy.mode {
-        case .deny:
-            return "shared_tool_approval: deny (teammates' tool calls that need approval fail)"
-        case .askOwner:
-            return "shared_tool_approval: ask_owner (you approve teammates' tool calls; "
-                + "declined after \(Int(policy.effectiveTimeout))s)"
-        }
-    }
-
     /// Plan lines and risks for an agent's `runtime` and `claude_code` keys.
     @MainActor
     private static func diffRuntime(

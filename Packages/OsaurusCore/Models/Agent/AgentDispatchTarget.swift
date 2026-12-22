@@ -316,11 +316,6 @@ public enum AgentTargetResolver {
     /// Lowercased workspace id → display name for every loaded roster.
     public static func liveWorkspaceNames() -> [String: String] {
         var out: [String: String] = [:]
-        for entry in WorkspaceRosterStore.shared.rosters {
-            let name = entry.workspace.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !name.isEmpty else { continue }
-            out[entry.id.lowercased()] = name
-        }
         return out
     }
 
@@ -337,24 +332,14 @@ public enum AgentTargetResolver {
     /// Shared agents the user can run: every roster entry that is not one
     /// of this instance's own agents, once per (workspace, address).
     public static func liveSharedAgents() -> [(ref: WorkspaceAgentRef, name: String?)] {
-        let roster = WorkspaceRosterStore.shared
         var out: [(ref: WorkspaceAgentRef, name: String?)] = []
         var seen = Set<WorkspaceAgentRef>()
-        for entry in roster.rosters {
-            for agent in entry.agents where !roster.isHostedHere(address: agent.agentAddress) {
-                let ref = WorkspaceAgentRef(workspaceId: entry.id, agentAddress: agent.agentAddress)
-                guard seen.insert(ref).inserted else { continue }
-                let name = agent.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
-                out.append((ref, (name?.isEmpty == false) ? name : roster.lastKnownName(forAddress: ref.agentAddress)))
-            }
-        }
         return out
     }
 
     /// Display name for a ref from live roster state (falls back to the last
     /// name seen for the address, then a shortened address).
     public static func displayName(for ref: WorkspaceAgentRef) -> String {
-        let roster = WorkspaceRosterStore.shared
         if let name = roster.agent(forAddress: ref.agentAddress, workspaceId: ref.workspaceId)?.displayName?
             .trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty
         {
@@ -365,12 +350,6 @@ public enum AgentTargetResolver {
         {
             return paired.name
         }
-        if let last = roster.lastKnownName(forAddress: ref.agentAddress) { return last }
         return OsaurusRouterWorkspacePerson.shortWallet(ref.agentAddress)
-    }
-
-    /// Workspace display name for a ref, when the roster knows it.
-    public static func workspaceName(for ref: WorkspaceAgentRef) -> String? {
-        WorkspaceRosterStore.shared.rosters.first { $0.id == ref.workspaceId }?.workspace.name
     }
 }

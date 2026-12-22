@@ -92,12 +92,6 @@ final class RunProgressMonitor: ObservableObject {
         clearsLatch = false
         guard next != state else { return }
         state = next
-        if next == .stalled {
-            CrashReportingService.recordBreadcrumb(
-                category: "chat.run",
-                message: "run stalled: no progress for \(Int(idle))s"
-            )
-        }
     }
 
     private func bindSources() {

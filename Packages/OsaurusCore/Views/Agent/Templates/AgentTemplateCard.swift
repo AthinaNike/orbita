@@ -16,8 +16,6 @@ struct AgentTemplateCard: View {
 
     let template: AgentTemplate
     let isBuiltIn: Bool
-    /// What the registry last said about it, when this Mac published it.
-    var published: WorkflowRegistryRecord? = nil
     /// False when the template pins a model this Mac does not have; the
     /// model chip turns warning-coloured so the gap shows before Use.
     var modelAvailable: Bool = true

@@ -98,7 +98,6 @@ struct EventEditorSheet: View {
     @Environment(\.isEnabled) private var inspectionEnabled
     private var theme: any ThemeProtocol { inheritedTheme }
     @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var roster = WorkspaceRosterStore.shared
     @ObservedObject private var workflowStore = InstalledWorkflowStore.shared
     private var taskStore: TaskStore { .shared }
 
@@ -191,7 +190,6 @@ struct EventEditorSheet: View {
         .onChange(of: sources.webhook.provider) { _, provider in
             if template?.sourceKind == .webhook { template = .webhook(provider) }
         }
-        .onDisappear { roster.endObserving() }
     }
 
     // MARK: Header / footer
@@ -741,7 +739,6 @@ struct EventEditorSheet: View {
     }
 
     private func load() {
-        roster.beginObserving()
         guard !hasLoaded else { return }
         hasLoaded = true
         if let initialAgentId = request.initialAgentId { target = .local(initialAgentId) }

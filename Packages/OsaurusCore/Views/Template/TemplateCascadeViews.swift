@@ -140,7 +140,6 @@ enum TemplateCascadeCopy {
     }
 
     static func live(_ record: WorkflowRegistryRecord, agentVisibility: WorkflowVisibility) -> String {
-        let version = record.registryLatestVersion ?? record.version
         if agentLinks(to: record, agentVisibility: agentVisibility) {
             return L("Live at version \(version), \(record.visibility.title). The agent's page links to it.")
         }

@@ -339,38 +339,6 @@ enum WorkflowFailure {
                     "provider_misconfigured", .setup, retryable: false, type: type,
                     L("Fix the provider's address in Settings → Providers."))
             }
-        case let router as OsaurusRouterAPIError:
-            let type = "OsaurusRouterAPIError." + router.caseName
-            switch router {
-            case .noIdentity:
-                return make(
-                    "router_no_identity", .setup, retryable: false, type: type,
-                    L("Set up your Osaurus Identity, then retry."))
-            case .firstActionPending:
-                return make(
-                    "router_first_credit_pending", .person, retryable: false, type: type,
-                    L("Finish choosing your welcome credit, then retry."))
-            case .insufficientFunds, .belowMinimumTopUp:
-                return make(
-                    "insufficient_funds", .person, retryable: false, type: type,
-                    L("Add Osaurus credits, then retry."))
-            case .accountFrozen:
-                return make(
-                    "router_account_frozen", .person, retryable: false, type: type,
-                    L("Your Osaurus billing account is on hold; resolve it in Osaurus Credits."))
-            case .unauthorized:
-                return make(
-                    "provider_auth", .setup, retryable: false, type: type,
-                    L("The Router refused the request's signature. Check this Mac's clock and your Osaurus Identity."))
-            case .rateLimited:
-                return make("provider_rate_limited", .retry, retryable: true, type: type, retryHint)
-            case .transport, .invalidResponse:
-                return make("provider_error", .retry, retryable: true, type: type, retryHint)
-            case .server(_, _, let status) where status >= 500:
-                return make("provider_http_5xx", .retry, retryable: true, type: type, retryHint)
-            case .server, .invalidURL, .paidWebDisabled, .idempotencyConflict:
-                return make("provider_error", .workflow, retryable: false, type: type)
-            }
         default:
             return nil
         }
@@ -383,11 +351,6 @@ enum WorkflowFailure {
             -> NodeRunFailure
         {
             NodeRunFailure(kind: kind, retryable: retryable, errorType: type, fixIn: fixIn, hint: hint)
-        }
-        if OsaurusRouter.isWorkspaceInsufficientFundsError(message) {
-            return make(
-                "workspace_insufficient_funds", .person, retryable: false,
-                L("The workspace is out of credits. Ask its owner to add more, then retry."))
         }
         let status = httpStatus(in: message)
         if status == 402 || OsaurusRouter.isInsufficientFundsError(message) {
@@ -523,26 +486,6 @@ extension RemoteProviderServiceError {
         case .mcpEndpointDetected: return "mcpEndpointDetected"
         case .sessionReplaced: return "sessionReplaced"
         case .outputTruncated: return "outputTruncated"
-        }
-    }
-}
-
-extension OsaurusRouterAPIError {
-    var caseName: String {
-        switch self {
-        case .noIdentity: return "noIdentity"
-        case .firstActionPending: return "firstActionPending"
-        case .invalidURL: return "invalidURL"
-        case .invalidResponse: return "invalidResponse"
-        case .transport: return "transport"
-        case .server: return "server"
-        case .belowMinimumTopUp: return "belowMinimumTopUp"
-        case .insufficientFunds: return "insufficientFunds"
-        case .accountFrozen: return "accountFrozen"
-        case .unauthorized: return "unauthorized"
-        case .rateLimited: return "rateLimited"
-        case .paidWebDisabled: return "paidWebDisabled"
-        case .idempotencyConflict: return "idempotencyConflict"
         }
     }
 }

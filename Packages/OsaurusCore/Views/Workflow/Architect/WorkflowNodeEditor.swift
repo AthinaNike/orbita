@@ -458,7 +458,6 @@ struct WorkflowAgentMenu: View {
     @Binding var workspace: WorkspaceAgentRef?
 
     @ObservedObject private var agents = AgentManager.shared
-    @ObservedObject private var rosters = WorkspaceRosterStore.shared
 
     var body: some View {
         SettingsActionMenu(accessibilityLabel: L("Choose an agent")) {
@@ -492,7 +491,6 @@ struct WorkflowAgentMenu: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .task { if rosters.lastRefreshedAt == nil { await rosters.refresh(reason: .manual) } }
     }
 
     private func item(_ label: String, selected: Bool, _ action: @escaping () -> Void) -> some View {

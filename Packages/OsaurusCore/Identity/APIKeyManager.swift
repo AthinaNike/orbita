@@ -133,7 +133,6 @@ public final class APIKeyManager: @unchecked Sendable {
             Self.saveToKeychain(keys)
             return key.nonce
         }
-        if let nonce { InvitePeerIdentityStore.remove(keyNonce: nonce) }
         APIKeyValidatorEpoch.shared.bump()
     }
 
@@ -153,7 +152,6 @@ public final class APIKeyManager: @unchecked Sendable {
             Self.saveToKeychain(keys)
             return revoked
         }
-        InvitePeerIdentityStore.remove(keyNonces: nonces)
         APIKeyValidatorEpoch.shared.bump()
     }
 
@@ -170,7 +168,6 @@ public final class APIKeyManager: @unchecked Sendable {
             Self.saveToKeychain(keys)
             return key.nonce
         }
-        if let nonce { InvitePeerIdentityStore.remove(keyNonce: nonce) }
         APIKeyValidatorEpoch.shared.bump()
     }
 
@@ -228,7 +225,6 @@ public final class APIKeyManager: @unchecked Sendable {
             Self.saveToKeychain(keys)
             return all
         }
-        InvitePeerIdentityStore.remove(keyNonces: nonces)
         APIKeyValidatorEpoch.shared.bump()
     }
 

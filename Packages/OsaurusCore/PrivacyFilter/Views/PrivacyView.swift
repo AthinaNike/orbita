@@ -405,7 +405,6 @@ private struct PrivacyOverviewTab: View {
     let forgetAllRedactions: () -> Void
 
     @State private var showsNeverRedactEditor = false
-    @AppStorage(OsaurusRouter.encryptedChatDefaultsKey) private var encryptedChatEnabled = OsaurusRouter.encryptedChatDefault
 
     /// Usage-analytics consent. Mirrors `TelemetryService.shared.isEnabled`
     /// (opt-in: true only once granted). Applied immediately on change.
@@ -709,7 +708,6 @@ private struct PrivacyOverviewTab: View {
                 isOn: $crashReportingEnabled
             )
             .onChange(of: crashReportingEnabled) { _, newValue in
-                CrashReportingService.shared.setEnabled(newValue)
             }
         }
     }

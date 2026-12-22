@@ -706,7 +706,6 @@ public final class BackgroundTaskManager: ObservableObject {
         // stops serving the remote caller; the row is marked cancelled right
         // away for a responsive tab, and the run's late `finish` is a no-op.
         if state.isInboundRun {
-            InboundSharedRunBridge.shared.stopRequested(taskId: backgroundId)
             if state.status.isActive {
                 state.status = .cancelled
                 state.currentStep = nil
@@ -1127,48 +1126,6 @@ public final class BackgroundTaskManager: ObservableObject {
             return nil
         }
 
-        // A teammate's shared workspace agent runs on THEIR Mac: the local
-        // built-in-agent guard, per-agent tool grants and DB run logging
-        // don't apply, and the run must be refused up front (offline host,
-        // lapsed key, unshared) instead of failing mid-stream. Everything
-        // after preparation — registration, queueing, observation,
-        // completion — is the same funnel every local dispatch uses.
-        var workspacePrepared: WorkspaceAgentRunClient.Prepared?
-        if let ref = request.workspaceTarget {
-            // The relay probe + connect are network calls; HTTP callers never
-            // reach here (`/agents` resolves local only), so this is spawn,
-            // schedule, watcher or channel.
-            do {
-                workspacePrepared = try await WorkspaceAgentRunClient.shared.prepare(ref)
-            } catch {
-                let name = AgentTargetResolver.displayName(for: ref)
-                let message = WorkspaceAgentRunClient.message(for: error, agentName: name)
-                let reason = (error as? WorkspaceAgentRunError)?.auditReason ?? "error"
-                Task {
-                    await WorkspaceAuditLog.shared.recordOutboundRunRefused(
-                        ref: ref, agentName: name, source: request.source, reason: reason
-                    )
-                }
-                print("[BackgroundTaskManager] Refusing workspace dispatch to \(ref.key): \(message)")
-                workspaceDispatchRefusals[ref] = message
-                return nil
-            }
-        } else if request.syncReviewerScope == nil {
-            // Background dispatch is an external surface (HTTP / plugins /
-            // schedules). Built-in agents (the Default agent) are only
-            // reachable from the in-app Chat — refuse to route any non-Chat
-            // traffic to them, and refuse to silently default to the built-in
-            // agent when an anonymous request comes in. A chat hosted for one
-            // of the user's own synced devices (only `SyncHostRunner` sets
-            // `syncReviewerScope`) is the in-app Chat on that device.
-            if Agent.rejectBuiltInForExternalSurface(
-                request.agentId,
-                source: "background/dispatchChat"
-            ) != nil {
-                return nil
-            }
-        }
-
         guard isDispatchRequestValid(source: request.source, agentId: request.agentId) else { return nil }
 
         // KPI: an agent run accepted via background dispatch (HTTP dispatch
@@ -1190,13 +1147,8 @@ public final class BackgroundTaskManager: ObservableObject {
             print("[BackgroundTaskManager] Refusing to continue session \(id): not found, busy or not this agent's")
             return nil
         }
-        let callingAgentId = workspacePrepared == nil ? nil : Self.remoteCallingAgentId()
         let context: ExecutionContext
         if let existing = reattach {
-            // Same folder resolution as a fresh context: an explicit dispatch
-            // folder, else the agent's sticky working folder. A workspace
-            // (remote teammate) target never gets a local folder.
-            let folder = workspacePrepared == nil ? Self.resolveDispatchFolder(for: request) : nil
             context = ExecutionContext(
                 reattaching: existing.data,
                 reusing: existing.live,
@@ -1207,18 +1159,6 @@ public final class BackgroundTaskManager: ObservableObject {
                 delegationBudget: request.delegationContract,
                 delegationModel: request.delegationModel,
                 delegationWorkspaceMode: request.delegationWorkspaceMode,
-                callingAgentId: callingAgentId
-            )
-        } else if let workspacePrepared {
-            context = ExecutionContext(
-                id: request.id,
-                workspace: workspacePrepared,
-                title: request.title,
-                source: request.source,
-                automationKind: request.automationKind,
-                externalSessionKey: request.externalSessionKey,
-                loadIntent: request.loadIntent,
-                delegationBudget: request.delegationContract,
                 callingAgentId: callingAgentId
             )
         } else {
@@ -1248,19 +1188,6 @@ public final class BackgroundTaskManager: ObservableObject {
             target: request.target ?? .local(context.agentId)
         )
         state.automationKind = request.automationKind
-        if let workspacePrepared {
-            state.workspaceAgentName = workspacePrepared.displayName
-            let runKey = context.id.uuidString
-            let source = request.source
-            Task {
-                await WorkspaceAuditLog.shared.recordOutboundRunStarted(
-                    ref: workspacePrepared.ref,
-                    agentName: workspacePrepared.displayName,
-                    runKey: runKey,
-                    source: source
-                )
-            }
-        }
 
         // Plugin-originated dispatches buffer their `.started` event until
         // the trampoline returns, so the plugin's `on_task_event` callback
@@ -1276,8 +1203,6 @@ public final class BackgroundTaskManager: ObservableObject {
         // own reservation would stall both. Delegation has its own RAM
         // admission and residency handoff.
         let dispatchedFromTurn = request.isDelegatedRun || ChatExecutionContext.currentSessionSource != nil
-        let claim: ResourceClaim? =
-            workspacePrepared == nil && !dispatchedFromTurn ? ResourceArbiter.claim(forAgent: context.agentId) : nil
         if admittedTaskId == nil {
             recordTask(for: request, state: state, claim: claim)
         }
@@ -2178,8 +2103,6 @@ public final class BackgroundTaskManager: ObservableObject {
             // unshared, pool dry); refresh so the roster and spawn pool
             // reflect it before the next dispatch.
             if !success, ChatErrorMessages.isStaleWorkspaceBillingError(summary) {
-                WorkspacesService.scheduleBillingReconciliation()
-                Task { await WorkspaceRosterStore.shared.refresh(reason: .manual) }
             }
             Task {
                 await WorkspaceAuditLog.shared.recordOutboundRunFinished(

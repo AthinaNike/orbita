@@ -295,11 +295,8 @@ enum AgentWrapperCatalog {
     /// the way a launcher's prompt lists it (`SpawnWorkspaceAgentDescriptor`).
     @MainActor
     static func liveSharedAgents() -> [SharedAgent] {
-        let roster = WorkspaceRosterStore.shared
         return AgentTargetResolver.liveSharedAgents().map { entry in
             let ref = entry.ref
-            let description = roster.agent(forAddress: ref.agentAddress, workspaceId: ref.workspaceId)?
-                .description?.trimmingCharacters(in: .whitespacesAndNewlines)
             let name = AgentTargetResolver.displayName(for: ref)
             let workspace = AgentTargetResolver.workspaceName(for: ref) ?? ""
             return SharedAgent(

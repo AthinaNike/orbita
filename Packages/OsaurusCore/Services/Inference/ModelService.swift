@@ -98,17 +98,6 @@ struct GenerationParameters: Sendable {
     /// the same logical request can be deduped server-side and billed once.
     /// Local services and other remotes ignore it.
     let idempotencyKey: String?
-    /// True when the request targets a paired/discovered remote Osaurus *agent*
-    /// (Mode 2). `RemoteProviderService` uses this to route `.osaurus` providers
-    /// to `/agents/{address}/run` (the agent runs fully server-side) rather than
-    /// the plain OpenAI-compatible `/chat/completions` inference path (Mode 1).
-    /// Ignored by local services and non-Osaurus remotes.
-    let runAsRemoteAgent: Bool
-    /// Mode 2 only: the local agent on whose behalf the remote agent runs
-    /// (a helper this Mac's agent sent to a teammate's agent). The request
-    /// then carries an `osaurus_caller` declaration signed by that agent's
-    /// key. Nil when a person is the caller.
-    var remoteAgentCallerId: UUID? = nil
     /// When true, model-load and prefill progress are not surfaced through
     /// `InferenceProgressManager` (background warm-up requests).
     let suppressProgressUI: Bool
@@ -240,7 +229,6 @@ struct GenerationParameters: Sendable {
         self.activitySource = activitySource ?? requestSource
         self.ttftTrace = ttftTrace
         self.idempotencyKey = idempotencyKey
-        self.runAsRemoteAgent = runAsRemoteAgent
         self.suppressProgressUI = suppressProgressUI
         self.warmupPrefill = warmupPrefill
         self.cacheStableSystemPrefix = cacheStableSystemPrefix
@@ -774,20 +762,6 @@ enum StreamingInputTokenHint: Sendable {
 /// added later without changing the sentinel prefix.
 enum StreamingBillingHint: Sendable {
     private static let billingPrefix = "\u{FFFE}billing:"
-
-    static func encode(_ summary: RouterBillingSummary) -> String {
-        guard let data = try? JSONEncoder().encode(summary),
-            let json = String(data: data, encoding: .utf8)
-        else { return billingPrefix + "{}" }
-        return billingPrefix + json
-    }
-
-    static func decode(_ delta: String) -> RouterBillingSummary? {
-        guard delta.hasPrefix(billingPrefix) else { return nil }
-        let json = String(delta.dropFirst(billingPrefix.count))
-        guard let data = json.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(RouterBillingSummary.self, from: data)
-    }
 }
 
 protocol ModelService: Sendable {

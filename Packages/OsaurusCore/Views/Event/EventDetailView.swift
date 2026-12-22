@@ -14,7 +14,6 @@ struct EventDetailView: View {
     @Environment(\.theme) private var inheritedTheme
     @Environment(\.isEnabled) private var inspectionEnabled
     private var theme: any ThemeProtocol { inheritedTheme }
-    @ObservedObject private var relay = RelayTunnelManager.shared
     private var manager = EventManager.shared
 
     let eventId: UUID

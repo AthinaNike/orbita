@@ -141,7 +141,7 @@ final class VideoSubagentKind: SubagentKind, @unchecked Sendable {
             )
         }
         let request = makeRequest(model: model, source: approvedSource)
-        feed.emitPhase("quoted", detail: OsaurusRouter.formatUSDAsCredits(quote.usd))
+        feed.emitPhase("quoted", detail: USDPriceText.format(quote.usd))
         do {
             let media = try await MediaGenerationCoordinator.shared.generateVideo(
                 request,

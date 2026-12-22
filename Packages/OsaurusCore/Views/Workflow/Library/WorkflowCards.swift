@@ -27,7 +27,6 @@ enum WorkflowShareCopy {
     static func status(_ record: WorkflowRegistryRecord, includesReview: Bool = true) -> String {
         if record.removedByAdmin { return L("Removed") }
         if record.takenDown { return L("Taken down") }
-        let review = PublishReviewState(record: record)
         var parts = [L("Live"), review.isUnlistedUntilApproved ? L("Unlisted until approved") : record.visibility.title]
         if includesReview, let chip = review.chipText {
             parts.append(chip)
@@ -35,13 +34,6 @@ enum WorkflowShareCopy {
             parts.append(installs == 1 ? L("1 install") : L("\(installs) installs"))
         }
         return parts.joined(separator: " · ")
-    }
-
-    /// The glyph beside `status`.
-    static func statusIcon(_ record: WorkflowRegistryRecord) -> String {
-        guard record.isLive else { return "eye.slash" }
-        let review = PublishReviewState(record: record)
-        return review.chipText == nil ? record.visibility.symbol : review.chipIcon
     }
 
     /// What publishing `version` does: a Public listing goes to review
@@ -67,10 +59,8 @@ enum WorkflowShareCopy {
 /// registry; opens its dashboard.
 struct LiveBadge: View {
     @Environment(\.theme) private var theme
-    let record: WorkflowRegistryRecord
     let action: () -> Void
     var body: some View {
-        let review = PublishReviewState(record: record)
         Button(action: action) {
             if record.isLive, review.chipText != nil || review.unseen {
                 PublishReviewChip(record: record)
@@ -82,20 +72,11 @@ struct LiveBadge: View {
             }
         }
         .buttonStyle(.plain)
-        .help(help(review))
-    }
-
-    private func help(_ review: PublishReviewState) -> String {
-        guard record.isLive else { return L("Taken down. Click to publish again.") }
-        if review.chipText != nil || review.unseen { return L("\(review.detail()) Click to manage.") }
-        return L("Published on \(record.url.host ?? "store.osaurus.ai"). Click to manage.")
     }
 }
 
 /// Publish actions in a card's menu.
 struct PublishMenuItems: View {
-    let record: WorkflowRegistryRecord?
-    let version: Int
     let onPublish: () -> Void
     let onManage: () -> Void
     let onTakeDown: () -> Void
@@ -111,7 +92,6 @@ struct PublishMenuItems: View {
                 }
             }
             Button {
-                ShareLinkPasteboard.copy(record.url.absoluteString)
                 _ = ToastManager.shared.success(L("Copied the link"))
             } label: {
                 Label(L("Copy Link"), systemImage: "link")
@@ -136,8 +116,6 @@ struct PublishMenuItems: View {
 /// (opening the dashboard) after. Workflow and agent template cards share it.
 struct ShareFooterButton: View {
     @Environment(\.theme) private var theme
-    let record: WorkflowRegistryRecord?
-    let onShare: () -> Void
     let onManage: () -> Void
 
     var body: some View {
@@ -151,16 +129,6 @@ struct ShareFooterButton: View {
             SettingsButton(.secondary, "Share", icon: "square.and.arrow.up", size: .compact, action: onShare)
                 .help(L("Save a file or publish a page"))
         }
-    }
-
-    private func help(_ record: WorkflowRegistryRecord) -> String {
-        guard record.isLive else { return L("Taken down. Click to publish again.") }
-        let review = PublishReviewState(record: record)
-        if review.chipText != nil { return L("\(review.detail()) Click to manage.") }
-        if let agent = record.publishedWith.flatMap({ TemplateStore.shared.latest(id: $0)?.name }) {
-            return L("Published with the \(agent) agent. Click to manage.")
-        }
-        return L("Published. Click to manage.")
     }
 }
 
@@ -310,9 +278,6 @@ struct InstalledWorkflowCard: View {
     @Environment(\.theme) private var theme
 
     let workflow: InstalledWorkflow
-    let update: Template?
-    let published: WorkflowRegistryRecord?
-    let agentCount: Int
     let hasHistory: Bool
     let animationDelay: Double
     let hasAppeared: Bool
@@ -499,8 +464,6 @@ struct WorkflowTemplateCard: View {
 
     let template: Template
     let isBuiltIn: Bool
-    let published: WorkflowRegistryRecord?
-    let animationDelay: Double
     let hasAppeared: Bool
     let onOpen: () -> Void
     let onAdd: () -> Void

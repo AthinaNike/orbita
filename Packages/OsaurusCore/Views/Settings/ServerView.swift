@@ -167,7 +167,6 @@ private struct OverviewTabContent: View {
 /// callers with a valid access key are always allowed regardless.
 private struct LocalRouterSpendSection: View {
     @Environment(\.theme) private var theme
-    @State private var isEnabled = OsaurusRouter.allowsUnkeyedLoopbackSpend
 
     var body: some View {
         SettingsSection(title: "Osaurus Router") {
@@ -179,10 +178,6 @@ private struct LocalRouterSpendSection: View {
                 isOn: $isEnabled
             )
         }
-        .onChange(of: isEnabled) { _, newValue in
-            OsaurusRouter.setAllowsUnkeyedLoopbackSpend(newValue)
-        }
-        .onAppear { isEnabled = OsaurusRouter.allowsUnkeyedLoopbackSpend }
     }
 }
 

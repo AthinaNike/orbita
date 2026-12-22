@@ -1000,25 +1000,6 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                     "scope": "channels", "filter": filter,
                     "items": Self.filterByEnabledConnected(connections, filter: filter),
                 ]
-            case WorkspaceInspectPayload.workspacesScope:
-                payload = [
-                    "scope": scope,
-                    "items": WorkspaceInspectPayload.workspaces(),
-                    "note": WorkspaceInspectPayload.poolNote,
-                ]
-            case WorkspaceInspectPayload.sharedAgentsScope:
-                let rows = WorkspaceInspectPayload.sharedAgents()
-                let filtered: [[String: Any]]
-                switch filter {
-                case "online": filtered = rows.filter { ($0["presence"] as? String) == "online" }
-                case "in_pool": filtered = rows.filter { ($0["in_orchestrator_pool"] as? Bool) == true }
-                default: filtered = rows
-                }
-                payload = [
-                    "scope": scope, "filter": filter,
-                    "items": filtered,
-                    "note": WorkspaceInspectPayload.poolNote,
-                ]
             case "search":
                 let manager = SearchProviderManager.shared
                 let configured = manager.configuredProviderIds
@@ -1546,31 +1527,6 @@ extension OsaurusInspectTool {
                     ]
                 } else {
                     payload = nil
-                }
-            case WorkspaceInspectPayload.workspacesScope:
-                payload = WorkspaceInspectPayload.describeWorkspace(idStr)
-            case WorkspaceInspectPayload.sharedAgentsScope:
-                switch WorkspaceInspectPayload.describeSharedAgent(idStr) {
-                case .found(let row):
-                    payload = row
-                case .notFound:
-                    payload = nil
-                case .local(let localName):
-                    return ToolEnvelope.failure(
-                        kind: .invalidArgs,
-                        message: "`\(idStr)` is one of this Osaurus's own agents (`\(localName)`), not a "
-                            + "teammate's shared agent. Use {action: \"describe\", scope: \"agents\"}.",
-                        field: "id",
-                        tool: name
-                    )
-                case .ambiguous(let forms):
-                    return ToolEnvelope.failure(
-                        kind: .invalidArgs,
-                        message: "`\(idStr)` matches more than one shared agent. Use one of: "
-                            + forms.map { "`\($0)`" }.joined(separator: ", ") + ".",
-                        field: "id",
-                        tool: name
-                    )
                 }
             case "search":
                 let manager = SearchProviderManager.shared

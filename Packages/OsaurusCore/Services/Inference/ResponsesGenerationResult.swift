@@ -28,9 +28,6 @@ struct ResponsesGenerationResult: Sendable {
     let completion: ResponsesGenerationCompletion
     let inputTokenCount: Int?
     let providerOutputItems: [JSONValue]
-    let reasoningItem: StreamingReasoningItemHint.Item?
-    let billing: RouterBillingSummary?
-    let artifacts: [RemoteRunArtifact]
     let agentToolTraces: [StreamingAgentToolHint.Trace]
     let remoteToolCompletions: [StreamingToolHint.ToolCallDone]
     let compatibilityMetadata: [String]

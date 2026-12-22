@@ -132,15 +132,6 @@ public final class ExecutionContext: ObservableObject {
         session.loadIntent = loadIntent
         session.externalSessionKey = externalSessionKey
         session.dispatchTaskId = id
-        session.workspaceContext = WorkspaceSessionContext(
-            workspaceId: prepared.ref.workspaceId,
-            agentAddress: prepared.ref.agentAddress
-        )
-        session.headlessRemoteAgentBinding = .init(
-            providerId: prepared.providerId,
-            effectiveModel: prepared.effectiveModel,
-            callingAgentId: callingAgentId
-        )
         session.title = title ?? prepared.displayName
         self.chatSession = session
     }
@@ -195,13 +186,6 @@ public final class ExecutionContext: ObservableObject {
             session.delegationWorkspaceMode = delegationWorkspaceMode
         }
         if let prepared {
-            // Reattaching to a shared-agent conversation: re-install the
-            // Mode 2 binding (a fresh provider id after a re-pair is fine —
-            // the persisted row keys on the workspace ref, not the provider).
-            session.workspaceContext = WorkspaceSessionContext(
-                workspaceId: prepared.ref.workspaceId,
-                agentAddress: prepared.ref.agentAddress
-            )
             session.headlessRemoteAgentBinding = .init(
                 providerId: prepared.providerId,
                 effectiveModel: prepared.effectiveModel,

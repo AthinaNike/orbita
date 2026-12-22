@@ -689,17 +689,7 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         }
         var entries: [Entry] = state.agents.map { .local($0.id) }
         let localAgents = state.agents
-        for roster in WorkspaceRosterStore.shared.rosters {
-            for agent in roster.agents
-            where !WorkspaceRosterStore.isHostedHere(address: agent.agentAddress, localAgents: localAgents)
-            {
-                let entry = Entry.workspace(agent.agentAddress.lowercased(), roster.id)
-                if !entries.contains(entry) { entries.append(entry) }
-            }
-        }
         guard entries.count > 1 else { return }
-        let current: Entry =
-            state.workspaceAgentAddress.map { .workspace($0, state.session.workspaceContext?.workspaceId ?? "") } ?? .local(state.agentId)
         let count = entries.count
         let target: Int =
             if let index = entries.firstIndex(of: current) {
@@ -728,7 +718,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
             targetId = createWindow()
         }
         guard let state = windowStates[targetId] else { return }
-        state.switchToWorkspaceAgent(address: address, workspaceId: workspaceId)
     }
 
     /// Open (or focus) a chat window on one of THIS Mac's agents (used by
@@ -771,7 +760,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
     public func openNewChatWindow(withWorkspaceAgentAddress address: String, workspaceId: String? = nil) {
         let id = createWindow()
         guard let state = windowStates[id] else { return }
-        state.switchToWorkspaceAgent(address: address, workspaceId: workspaceId)
     }
 
     /// Open (or focus) a chat window and select the paired remote agent that
@@ -796,15 +784,8 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         }
 
         guard let state = windowStates[targetId] else { return }
-        // Refresh so the relay list reflects the latest paired providers before
-        // we look up the target agent (e.g. just-paired agents).
-        state.refreshPairedRelayAgents()
         guard let relay = state.pairedRelayAgents.first(where: { $0.providerId == providerId })
         else { return }
-
-        state.switchToWorkspaceAgent(address: relay.remoteAgentAddress,
-            workspaceId: RemoteAgentManager.shared.remoteAgent(forProviderId: providerId)?.workspaceId ?? ""
-        )
     }
 
     /// Find windows by agent ID
@@ -1703,9 +1684,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         // Refresh the residency-backed dot. Focus never loads a model or
         // cancels its idle deadline; the next Send loads on demand.
         windowStates[id]?.session.notifySessionBecameActive()
-        // Distinguishes "user was in a chat window" from a management tab when
-        // localizing a layout-engine app hang (no first-party frame in stack).
-        CrashReportingService.recordBreadcrumb(category: "navigation", message: "chat.window focused")
         print("[ChatWindowManager] Window \(id) became key")
     }
 
@@ -2316,8 +2294,6 @@ private struct WorkflowsTitleBarControls: View {
     @ObservedObject var windowState: ChatWindowState
     @ObservedObject private var installed = InstalledWorkflowStore.shared
     @ObservedObject private var drafts = WorkflowDraftStore.shared
-    @ObservedObject private var hostedLinks = HostedWorkflowLinkStore.shared
-    @ObservedObject private var workspaces = WorkspacesService.shared
 
     var body: some View {
         let hasSidebar = windowState.showsWorkflowLibrary

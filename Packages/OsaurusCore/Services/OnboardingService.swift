@@ -280,9 +280,6 @@ public final class OnboardingService: ObservableObject {
         // run-loop callout, AppKit's nested wait still drains the main
         // queue and the teardown completes normally.
         RunLoop.main.perform(inModes: [.common]) {
-            CrashReportingService.shared.withAppHangTrackingPaused {
-                NSApplication.shared.terminate(nil)
-            }
         }
     }
 

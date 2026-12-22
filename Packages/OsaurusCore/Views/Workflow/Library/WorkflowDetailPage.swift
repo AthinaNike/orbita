@@ -22,7 +22,6 @@ import SwiftUI
 struct WorkflowDetailPage<Actions: View>: View {
     @Environment(\.theme) private var theme
     @ObservedObject private var store = InstalledWorkflowStore.shared
-    @ObservedObject private var registryRecords = WorkflowRegistryRecordStore.shared
     @ObservedObject private var highlight = SettingsHighlightCoordinator.shared
     @StateObject private var model: WorkflowDetailModel
 
@@ -141,9 +140,6 @@ struct WorkflowDetailPage<Actions: View>: View {
     /// while something blocks the run. Everything else is in ⋯.
     private func header(_ workflow: InstalledWorkflow, needsSetup: Bool) -> some View {
         WorkflowPageHeader(title: workflow.name, subtitle: workflow.summary) {
-            if let published = registryRecords.record(for: workflow.templateID) {
-                publishedChip(published, workflow: workflow)
-            }
         } actions: {
             if needsSetup {
                 SettingsButton(.primary, "Set Up…", icon: "wrench.and.screwdriver", help: "Finish setup so it can run") {
@@ -169,7 +165,6 @@ struct WorkflowDetailPage<Actions: View>: View {
     /// review wants something. Click to manage.
     @ViewBuilder
     private func publishedChip(_ published: WorkflowRegistryRecord, workflow: InstalledWorkflow) -> some View {
-        let review = PublishReviewState(record: published)
         Button {
             onShare(workflow)
         } label: {
@@ -179,10 +174,6 @@ struct WorkflowDetailPage<Actions: View>: View {
         }
         .buttonStyle(.plain)
         .pointingHandCursor()
-        .help(
-            !published.isLive
-                ? L("Taken down. Click to publish again.")
-                : review.chipText != nil ? L("\(review.detail()) Click to manage.") : L("Published. Click to manage."))
         if published.isLive, review.chipText != nil || review.unseen {
             Button {
                 onShare(workflow)

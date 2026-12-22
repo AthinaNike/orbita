@@ -209,11 +209,6 @@ public final class ManagementBadgeStore: ObservableObject {
             workspaces: WorkspacesService.shared.workspaces.count,
             observedChannelCount: observedCount(for: .agentChannels)
         )
-        // A staged Workspaces deep link (subscription activation or invite link)
-        // is waiting for the user's confirmation tap — highlight until it's
-        // redeemed or discarded.
-        let workspacesActionPending =
-            WorkspacesService.shared.pendingActivation != nil || WorkspacesService.shared.pendingJoin != nil
 
         // Preserve previously-known values for the metrics we'll refresh
         // off-MainActor; otherwise the badge would flicker to 0 every
@@ -236,9 +231,6 @@ public final class ManagementBadgeStore: ObservableObject {
         }
         if !waitingApprovals.isEmpty {
             highlights.insert(.approvals)
-        }
-        if workspacesActionPending {
-            highlights.insert(.workspaces)
         }
         if channelsNeedAttention {
             highlights.insert(.agentChannels)

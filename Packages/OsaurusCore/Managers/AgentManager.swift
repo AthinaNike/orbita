@@ -1080,13 +1080,6 @@ public final class AgentManager: ObservableObject {
             current.agentDeviceScope = entry.path.deviceScope
             current.agentAddress = entry.address
             update(current)
-            // After the address change, so the old address resolves to the
-            // agent that kept it.
-            RelayTunnelManager.shared.handleAddressReassigned(agentId: entry.id, sharedAddress: previous)
-            MobileConnectLog.write(
-                "identity: \(entry.id.uuidString) shared \(previous.lowercased()) with an older agent; "
-                    + "gave it \(entry.address.lowercased())"
-            )
         }
     }
 

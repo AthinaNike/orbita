@@ -93,11 +93,6 @@ extension ResponseWriter {
 }
 
 final class SSEResponseWriter: ResponseWriter {
-    /// Set on a phone run that outlives its connection: every data frame is
-    /// kept for the phone to replay when it comes back (docs/MOBILE_PROTOCOL.md
-    /// §6.4), and the end of the stream ends the run.
-    var recorder: DetachedPhoneRun?
-    /// Reused per-stream encoder (channel writes are serialized on the NIO EventLoop).
     private let sseEncoder = IkigaJSONEncoder()
 
     private struct AgentToolTraceChunk: Encodable {
@@ -237,7 +232,6 @@ final class SSEResponseWriter: ResponseWriter {
         var created: Int
         var model: String
         var choices: [StreamChoice]
-        var osaurus_owner_approval: OwnerApprovalStatus
     }
 
     /// A tool call on a shared agent is waiting on (or was settled by) the
@@ -268,7 +262,6 @@ final class SSEResponseWriter: ResponseWriter {
         var created: Int
         var model: String
         var choices: [StreamChoice]
-        var osaurus_participant_message: ParticipantMessage.Wire
     }
 
     /// Someone else in a hosted conversation (the agent's owner) said

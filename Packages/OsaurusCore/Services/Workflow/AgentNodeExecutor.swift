@@ -145,13 +145,6 @@ enum AgentNodeExecutor {
         var policy: @Sendable (_ kindID: String, _ launcher: UUID) async -> SubagentPermissionPolicy
         var ask: @Sendable (_ target: Target, _ task: String) async -> ToolPermissionPromptService.PolicyApprovalOutcome
         var persistAlwaysAllow: @Sendable (_ kindID: String, _ launcher: UUID) async -> Void
-        /// The owner's answer for a step in a run someone else started; nil
-        /// when the shared agent has no way to ask them (teammate tool
-        /// calls set to Deny).
-        var askOwner: @Sendable (_ target: Target, _ task: String) async -> OwnerApprovalDecision?
-        var dispatch:
-            @Sendable (_ target: Target, _ task: String, _ seconds: Int, _ context: WorkflowNodeContext) async throws
-                -> Delegated
         /// Options-aware dispatch override. When set (e.g. `.live`), receives
         /// the validated `StepOptions` alongside the task; nil falls back to
         /// `dispatch` for unit-test mocks.
@@ -175,8 +168,6 @@ enum AgentNodeExecutor {
 
         static let live = Runtime(
             directory: {
-                let loaded = await MainActor.run { WorkspaceRosterStore.shared.lastRefreshedAt != nil }
-                if !loaded { await WorkspaceRosterStore.shared.refresh(reason: .manual) }
                 return await MainActor.run { Directory.live() }
             },
             allowed: { target, launcher in await MainActor.run { isAllowed(target, launcher: launcher) } },
@@ -353,7 +344,6 @@ enum AgentNodeExecutor {
                 target.name, kind: "denied",
                 decision.refusalMessage(
                     toolName: target.isShared ? "spawn_workspace" : "spawn",
-                    ownerLabel: await MainActor.run { OwnerApprovalService.shared.ownerLabel }))
         }
     }
 

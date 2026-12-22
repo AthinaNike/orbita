@@ -105,8 +105,6 @@ struct ArchitectSidebarPanel: View {
 struct ArchitectShareSheetRequest: Identifiable {
     let id = UUID()
     let template: Template
-    let bindings: InstallBindings?
-    let entry: ShareWorkflowSheet.Entry
 
     @MainActor
     init?(draft: WorkflowDraft, resubmits: Bool = false) {

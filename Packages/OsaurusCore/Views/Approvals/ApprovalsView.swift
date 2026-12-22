@@ -23,8 +23,6 @@ import SwiftUI
 struct ApprovalsView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var center: AttentionCenter
-    @ObservedObject private var waitingOnOthers = WaitingOnOthers.shared
-    @ObservedObject private var inbound = InboundSharedRunBridge.shared
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
 
@@ -120,24 +118,6 @@ struct InboxLiveRow: Identifiable, Equatable {
     let sessionId: UUID
     let startedAt: Date
     let isOwnDevice: Bool
-
-    @MainActor
-    static func rows(
-        inbound: [InboundSharedRunBridge.LiveRun]
-    ) -> [InboxLiveRow] {
-        inbound.map { run in
-            InboxLiveRow(
-                id: "run-\(run.runKey)",
-                who: ParticipantFormatter.short(run.caller),
-                avatarSeed: run.caller.wallet ?? run.caller.handle ?? ParticipantFormatter.short(run.caller),
-                agentId: run.agentId,
-                sessionId: run.taskId,
-                startedAt: run.startedAt,
-                isOwnDevice: false
-            )
-        }
-        .sorted { $0.startedAt < $1.startedAt }
-    }
 }
 
 private struct LiveNowRow: View {
@@ -171,8 +151,6 @@ private struct LiveNowRow: View {
 }
 
 private struct WaitingOnOthersRow: View {
-    let item: WaitingOnOthers.Item
-
     var body: some View {
         LibraryRow(
             title: String(format: L("Waiting for %@ to allow %@"), item.owner, item.tool),

@@ -215,13 +215,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             NSApp.setActivationPolicy(hideDockIcon ? .accessory : .regular)
         }
 
-        // A first-time redeem code is valid only when redemption is the
-        // wallet's first signed Router action. Prepare this persisted gate
-        // before any launch subsystem can attempt a signed request.
-        RouterCreditAcquisitionCoordinator.shared.prepareForLaunch(
-            isFreshInstall: OnboardingService.shared.isFreshInstall
-        )
-
         // Consolidate any agent records stranded in the legacy `Personas/`
         // directory into `agents/` before the first agent load. Enabling a
         // per-agent Database (or writing a custom avatar) creates `agents/`,
@@ -249,21 +242,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // `ConfigurationDomainBootstrap`.
         ConfigurationDomainBootstrap.registerBuiltIns()
 
-        // Teammates' shared agents join the Orchestrator's delegation pool as
-        // rosters load (removals persist as tombstones; unshared agents are
-        // pruned). Installed here rather than in the store so unit tests
-        // that replay roster fixtures never write the delegation config.
-        WorkspaceRosterStore.installSpawnPoolAutoJoin()
-        // Own agents shared into a workspace bill that workspace's pool by
-        // default (opt-out via the "Bill the workspace pool" switch). Same
-        // reasoning for installing here: roster fixtures in tests must not
-        // write the billing preference.
-        WorkspaceRosterStore.installDefaultPoolBilling()
-        // One `GET /workspaces` feeds both the chat roster and the Settings
-        // Workspaces list; the Settings service never refetches on the same
-        // trigger.
-        WorkspaceRosterStore.installWorkspaceListSync()
-
         // A phone paired with the 6-digit code before this launch: take the
         // keep-awake assertion and keep agents created from now on reachable
         // over the relay (the service's init does both). Kept beside Sync, also
@@ -271,7 +249,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // the first time one joins, the migration undoes the old pairing's
         // tunnels and key. Keep-awake holds while an iPhone syncs.
         _ = MobilePairingService.shared
-        MobileConnectMigration.start()
         // Phone chats from before they were titled by content, once. Waits for
         // the off-main store open so the list it scans is the real one and
         // `shared` isn't first created on main against an unopened store.
@@ -336,12 +313,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // unattributable coverage gap.
         FeatureTelemetry.stampLegacyBrainSourceIfNeeded()
 
-        // Install the crash + app-hang handler as early as possible so it
-        // covers the rest of launch. Crash reporting is opt-out (on unless the
-        // user turned it off, independent of analytics); no-ops only when
-        // disabled or when no Sentry DSN is configured.
-        CrashReportingService.shared.startIfConsented()
-
         // Detect repeated startup crashes and enter safe mode if needed
         LaunchGuard.checkOnLaunch()
 
@@ -394,15 +365,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // Configure local notifications
         NotificationService.shared.configureOnLaunch()
         AttentionCenter.shared.installDefaultChannels()
-
-        // Store review decisions arrive while a submission is pending.
-        RegistryReviewWatcher.shared.start()
-
-        // Welcome-credit auto-claim: instantiating the singleton installs its
-        // identity/app-activation observers, and the bootstrap retries a
-        // claim a previous (e.g. offline) session couldn't finish. The claim
-        // is wallet-signed and idempotent server-side.
-        WelcomeCreditService.shared.bootstrapAtLaunch()
 
         // Set up observers for server state changes
         setupObservers()
@@ -797,7 +759,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         if !keychainDisabledTestMode {
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(8))
-                WorkspaceSyncService.shared.start()
             }
         }
 
@@ -835,9 +796,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         Task.detached(priority: .utility) {
             BundledModelSeeder.seedIfNeeded()
         }
-        // Agents on a retired Raptor move to Raptor 0.7 once the download
-        // the Classic upgrade screen started has landed.
-        RaptorUpgrade.start()
 
         let presentOnboarding = OnboardingService.shared.shouldShowOnboarding
         // Login-item and CLI launches stay hidden in the menu bar (#2609).
@@ -875,9 +833,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
 
             if !keychainDisabledTestMode {
                 ToastWindowController.shared.setup()
-            }
-            if DevelopmentDesignInspector.isAvailable {
-                DevelopmentDesignInspector.show()
             }
 
             // Existing users who upgraded from a build without the onboarding
@@ -2704,18 +2659,8 @@ extension AppDelegate {
                 return
             }
 
-            if WorkspacesDeepLinkRouter.claims(url) {
-                showManagementWindow(initialTab: .workspaces)
-                _ = WorkspacesDeepLinkRouter.handle(url)
-                return
-            }
-
             // Claimed even when malformed so `auth` is never read as a
             // pairing address below.
-            if LoginWithOsaurusRequest.claims(url) {
-                await LoginWithOsaurusService.shared.handle(url)
-                return
-            }
 
             // default: pairing. bring Settings forward as the anchor
             // the approval is presented as its own NSPanel via PairingPromptService

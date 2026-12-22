@@ -87,33 +87,6 @@ final class PluginManager {
     /// Internal so unit tests can inspect the cache structure.
     var lastPushedTunnelURL: [String: [UUID: String?]] = [:]
 
-    /// Last `AgentRelayStatus` per agent, so `handleTunnelStatusChange`
-    /// can detect `non-.connected -> .connected(U)` reconnect
-    /// transitions (the agent's URL is usually unchanged across the
-    /// gap, so value-equality dedup would otherwise swallow the
-    /// redelivery and leave Telegram-style webhooks stale).
-    /// Internal for unit tests.
-    var lastObservedTunnelStatus: [UUID: AgentRelayStatus] = [:]
-
-    /// True when `status` is `.connected(_)`.
-    static func isConnectedStatus(_ status: AgentRelayStatus?) -> Bool {
-        guard let status else { return false }
-        if case .connected = status { return true }
-        return false
-    }
-
-    /// Relay-reconnect signal: `non-.connected -> .connected(_)` for
-    /// an agent we've already observed. First-ever observations
-    /// (`from == nil`) are NOT reconnects — `runFirstDeliverySweep`
-    /// already pushed the launch snapshot.
-    static func isReconnectTransition(
-        from old: AgentRelayStatus?,
-        to new: AgentRelayStatus
-    ) -> Bool {
-        guard old != nil else { return false }
-        return !isConnectedStatus(old) && isConnectedStatus(new)
-    }
-
     /// Pure decision function for `handleTunnelStatusChange`: returns
     /// true when the host should push `url` to `(pluginId, agentId)`,
     /// false when the prior push was identical and we should dedup.
@@ -504,7 +477,6 @@ final class PluginManager {
     /// the plugin currently inside the danger zone.
     private func runFirstDeliverySweep(from scanResult: PluginScanResult) {
         let agents = AgentManager.shared.agents
-        let statuses = RelayTunnelManager.shared.agentStatuses
         let agentIds = agents.map(\.id)
         let probeAgentId = agents.first?.id ?? Agent.defaultId
 
@@ -657,12 +629,6 @@ final class PluginManager {
     private func observeTunnelStatus() {
         guard tunnelObserver == nil else { return }
 
-        // Seed before wiring the sink so the first delivery on launch
-        // hits the no-op first-observation branch in
-        // `isReconnectTransition` instead of force-redelivering work
-        // `runFirstDeliverySweep` just performed synchronously.
-        lastObservedTunnelStatus = RelayTunnelManager.shared.agentStatuses
-
         tunnelObserver = RelayTunnelManager.shared.$agentStatuses
             .receive(on: DispatchQueue.main)
             .sink { [weak self] statuses in
@@ -765,41 +731,6 @@ final class PluginManager {
                 )
             }
         }.value
-    }
-
-    private func handleTunnelStatusChange(_ statuses: [UUID: AgentRelayStatus]) {
-        for (agentId, status) in statuses {
-            let oldStatus = lastObservedTunnelStatus[agentId]
-            lastObservedTunnelStatus[agentId] = status
-
-            // Reconnect: force-redeliver the full per-agent snapshot
-            // so plugins re-assert upstream registrations (Telegram
-            // `setWebhook`, OAuth refresh) even when the URL is
-            // unchanged across the disconnect window.
-            if Self.isReconnectTransition(from: oldStatus, to: status) {
-                deliverFullAgentSnapshot(agentId: agentId, status: status, force: true)
-                continue
-            }
-
-            for loaded in plugins where !loaded.routes.isEmpty {
-                let tunnelURL: String? = if case .connected(let url) = status { url } else { nil }
-
-                // Dedup against the value we last pushed for this
-                // `(plugin, agent)` pair, NOT the keychain entry — the
-                // plugin can mutate the keychain via `config_delete` and
-                // we still need to deliver the next status change.
-                guard
-                    Self.shouldPushTunnelURL(
-                        url: tunnelURL,
-                        pluginId: loaded.plugin.id,
-                        agentId: agentId,
-                        cache: lastPushedTunnelURL
-                    )
-                else { continue }
-
-                pushTunnelURL(tunnelURL, to: loaded, agentId: agentId)
-            }
-        }
     }
 
     /// Push the full per-agent config snapshot to every loaded plugin

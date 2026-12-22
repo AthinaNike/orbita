@@ -192,15 +192,6 @@ public final class WorkflowSavePromptState: ObservableObject {
         WorkflowDraftStore.shared.shareRequest = WorkflowShareRequest(draftID: draftID)
     }
 
-    /// The published listing this save answers a change request on.
-    var awaitingResubmit: WorkflowRegistryRecord? {
-        guard let saved,
-            let record = WorkflowRegistryRecordStore.shared.record(for: saved.templateID),
-            PublishReviewState(record: record).phase == .changesRequested
-        else { return nil }
-        return record
-    }
-
     /// Opens Share on the publish step, ready to resubmit this version.
     func resubmit() {
         guard saved != nil else { return }

@@ -21,8 +21,6 @@ enum ResponsesGenerationEvent: Sendable {
     case reasoningItem(StreamingReasoningItemHint.Item)
     /// Provider-tagged signed/redacted reasoning. Never a Responses Item.
     case anthropicThinkingBlock(JSONValue)
-    case billing(RouterBillingSummary)
-    case artifacts([RemoteRunArtifact])
     case agentTool(StreamingAgentToolHint.Trace)
     /// A shared agent's host is waiting on its owner to approve a tool call.
     case ownerApproval(StreamingOwnerApprovalHint.Status)

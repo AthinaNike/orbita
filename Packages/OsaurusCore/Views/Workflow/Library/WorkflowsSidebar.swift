@@ -23,10 +23,7 @@ struct WorkflowsSidebar: View {
     @ObservedObject var windowState: ChatWindowState
     @ObservedObject var overview: WorkflowsOverviewModel
     @ObservedObject private var installed = InstalledWorkflowStore.shared
-    @ObservedObject private var hostedLinks = HostedWorkflowLinkStore.shared
-    @ObservedObject private var registryRecords = WorkflowRegistryRecordStore.shared
     @ObservedObject private var drafts = WorkflowDraftStore.shared
-    @ObservedObject private var workspaces = WorkspacesService.shared
 
     let width: CGFloat
     let selection: ChatWindowState.WorkflowsSidebarSelection
@@ -67,14 +64,7 @@ struct WorkflowsSidebar: View {
     private var model: WorkflowsSidebarModel {
         WorkflowsSidebarModel.make(
             workflows: installed.workflows,
-            hostedLinks: hostedLinks.links,
             automations: overview.automationFacts,
-            publishedTemplateIDs: Set(installed.workflows.map(\.templateID).filter { registryRecords.record(for: $0) != nil }),
-            drafts: drafts.libraryDrafts,
-            workspaces: workspaces.workspaces.map { .init(id: $0.id, name: $0.name) },
-            query: query,
-            sort: sort,
-            lastRunAt: overview.lastRunAt,
             manualOrder: manualOrder)
     }
 
@@ -241,21 +231,13 @@ struct WorkflowsSidebar: View {
             }
         case .hosted(let id):
             label.assignedContextMenu {
-                Button { hostedLinks.setPinned(!row.isPinned, id: id) } label: {
-                    Label(row.isPinned ? L("Unpin") : L("Pin"), systemImage: row.isPinned ? "pin.slash" : "pin")
-                }
                 Button { onRun(row) } label: { Label(L("Run…"), systemImage: "play") }
                 Toggle(
                     L("ORBITA can run this for you"),
                     isOn: Binding(
-                        get: { hostedLinks.link(id: id)?.orchestratorVisible ?? false },
-                        set: { hostedLinks.setOrchestratorVisible($0, id: id) })
                 )
                 .settingsCheckbox()
                 Divider()
-                Button(role: .destructive) { hostedLinks.remove(id: id) } label: {
-                    Label(L("Remove from My Workflows"), systemImage: "minus.circle")
-                }
             }
         }
     }

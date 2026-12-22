@@ -73,39 +73,6 @@ final class NewAgentHighlightStore: ObservableObject {
                 self?.observeLocalAgents(Set(agents.map(\.id)))
             }
             .store(in: &cancellables)
-
-        // `$remoteAgents` is loaded synchronously in the manager's init, so
-        // its replayed first value is a complete baseline too. Only direct
-        // (invite-link) shares count here: workspace-managed pairings are
-        // created by roster auto-connect, possibly long after the agent
-        // itself appeared on the roster, and the roster tracker owns those.
-        RemoteAgentManager.shared.$remoteAgents
-            .sink { [weak self] remotes in
-                self?.observeRemoteAgents(
-                    Set(remotes.filter { !$0.isWorkspaceManaged }.map { $0.agentAddress.lowercased() })
-                )
-            }
-            .store(in: &cancellables)
-
-        // Rosters load asynchronously. The replayed first value is the
-        // pre-load `[]`, so skip it; the next emission is the first real
-        // roster. `@Published` emits before assignment, so on that first
-        // load `lastRefreshedAt` is still nil. When it is already set the
-        // first load happened without an emission (an empty roster),
-        // meaning this emission is a change, not the baseline.
-        let rosterStore = WorkspaceRosterStore.shared
-        rosterStore.$rosters
-            .dropFirst()
-            .sink { [weak self, weak rosterStore] rosters in
-                let addresses = Set(
-                    rosters.flatMap { $0.agents.map { $0.agentAddress.lowercased() } }
-                )
-                self?.observeRosterAgents(
-                    addresses,
-                    firstLoadAlreadyHappened: rosterStore?.lastRefreshedAt != nil
-                )
-            }
-            .store(in: &cancellables)
     }
 
     /// Test seam: a store with no live subscriptions.

@@ -218,7 +218,6 @@ final class AgentChannelInboundRelay {
                 return .suppressed("inbound_agent_unavailable")
             }
         case .workspace(let ref):
-            let roster = WorkspaceRosterStore.shared
             guard roster.agent(forAddress: ref.agentAddress, workspaceId: ref.workspaceId) != nil,
                 !roster.isHostedHere(address: ref.agentAddress)
             else {

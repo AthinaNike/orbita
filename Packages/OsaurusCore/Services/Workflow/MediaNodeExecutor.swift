@@ -859,7 +859,7 @@ enum MediaNodeExecutor {
                 tool: "image")
             let made = try await runtime.generateRemoteImage(request)
             if let cost = made.compactMap(\.settledCostUSD).reduce(nil, { ($0 ?? 0) + $1 }) {
-                logs.append(L("Provider charged \(OsaurusRouter.formatUSDAsCredits(cost))."))
+                logs.append(L("Provider charged \(USDPriceText.format(cost))."))
             }
             return made.map { Produced(url: $0.url, seed: nil, mimeType: $0.mimeType) }
         case .edit:
@@ -889,7 +889,7 @@ enum MediaNodeExecutor {
                 tool: "image")
             let made = try await runtime.generateRemoteImage(request)
             if let cost = made.compactMap(\.settledCostUSD).reduce(nil, { ($0 ?? 0) + $1 }) {
-                logs.append(L("Provider charged \(OsaurusRouter.formatUSDAsCredits(cost))."))
+                logs.append(L("Provider charged \(USDPriceText.format(cost))."))
             }
             return made.map { Produced(url: $0.url, seed: nil, mimeType: $0.mimeType) }
         case .upscale:
@@ -918,7 +918,7 @@ enum MediaNodeExecutor {
                 tool: "image")
             let made = try await runtime.generateRemoteImage(request)
             if let cost = made.compactMap(\.settledCostUSD).reduce(nil, { ($0 ?? 0) + $1 }) {
-                logs.append(L("Provider charged \(OsaurusRouter.formatUSDAsCredits(cost))."))
+                logs.append(L("Provider charged \(USDPriceText.format(cost))."))
             }
             return made.map { Produced(url: $0.url, seed: nil, mimeType: $0.mimeType) }
         case .video:
@@ -939,7 +939,7 @@ enum MediaNodeExecutor {
                 resolution: params.resolution ?? c.defaultResolution, audio: params.audio)
             let quote = try await runtime.quoteVideo(request)
             approval["quote_usd"] = .number(quote.usd)
-            logs.append(L("Quoted \(OsaurusRouter.formatUSDAsCredits(quote.usd))."))
+            logs.append(L("Quoted \(USDPriceText.format(quote.usd))."))
             try requireApproval(
                 await runtime.approveRemote("video", context.caller, JSONValue.object(approval).compactJSONString),
                 tool: "video")

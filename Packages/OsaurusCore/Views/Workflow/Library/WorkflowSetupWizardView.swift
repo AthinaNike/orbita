@@ -1128,7 +1128,6 @@ struct WorkflowAgentsStep: View {
     let onChoose: (String, String?) -> Void
 
     @ObservedObject private var agentStore = AgentManager.shared
-    @ObservedObject private var rosters = WorkspaceRosterStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.space.s14) {

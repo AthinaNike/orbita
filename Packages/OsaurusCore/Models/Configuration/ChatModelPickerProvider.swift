@@ -146,7 +146,6 @@ struct ChatModelPickerProvider: Identifiable, Equatable {
             kind: .osaurusCloud,
             models: cloudModels,
             availableModels: cloudCatalog,
-            encryptedModelIDs: Set(cloudCatalog.filter { $0.goesEncrypted(enabled: encryptedChatEnabled) }.map(\.id))
         )
         let connected = connectedOrder.map { entry in
             let models = sorted(connectedModels[entry.id] ?? [])
@@ -161,24 +160,8 @@ struct ChatModelPickerProvider: Identifiable, Equatable {
         return ordered(local: localProvider, cloud: cloudProvider, connected: connected, harnesses: harnesses)
     }
 
-    /// Keep placement policy separate from membership, so changing where an
-    /// inactive discovery entry sits cannot alter which models are selectable.
-    private static func ordered(
-        local: ChatModelPickerProvider,
-        cloud: ChatModelPickerProvider,
-        connected: [ChatModelPickerProvider],
-        harnesses: [ChatModelPickerProvider]
-    ) -> [ChatModelPickerProvider] {
-        // ORBITA has no Osaurus Cloud: its column shows only if Cloud models
-        // somehow arrive, never as an empty, greyed-out entry.
-        let showsCloud = OsaurusRouter.isAvailable || !cloud.availableModels.isEmpty
-        let builtIns = showsCloud ? [local, cloud] : [local]
-        return builtIns.filter(\.isActive) + connected + harnesses + builtIns.filter { !$0.isActive }
-    }
-
     /// Stable partition: encrypted models first, each group keeping its order.
     static nonisolated func encryptedFirst(_ models: [ModelPickerItem], enabled: Bool) -> [ModelPickerItem] {
-        models.filter { $0.goesEncrypted(enabled: enabled) } + models.filter { !$0.goesEncrypted(enabled: enabled) }
     }
 
     private static nonisolated func sorted(_ models: [ModelPickerItem]) -> [ModelPickerItem] {

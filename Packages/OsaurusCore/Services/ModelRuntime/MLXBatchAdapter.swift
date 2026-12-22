@@ -1819,14 +1819,6 @@ struct MLXBatchAdapter {
             throw error
         }
 
-        // Timeline breadcrumb for diagnosing main-thread hangs that surface with an
-        // unsymbolicated native (MLX/Metal) stack: records what inference was in flight.
-        // Identifiers and counts only, never prompt content.
-        CrashReportingService.recordBreadcrumb(
-            category: "inference.generate",
-            message: "begin model=\(modelName) input_tokens=\(prepared.promptTokens.count) batch=\(maxBatchSize)"
-        )
-
         let engine = await Registry.shared.engine(
             for: modelName,
             container: container,
@@ -2060,10 +2052,6 @@ struct MLXBatchAdapter {
         // ownership boundary; relying on an event's relative order would let
         // future producer cleanup overlap the next request's `prepareInput`.
         trace?.mark("batch_submit")
-        CrashReportingService.recordBreadcrumb(
-            category: "inference.generate",
-            message: "submit model=\(modelName) batch=\(maxBatchSize)"
-        )
         // Take the Metal gate's SHARED (generation) lock BEFORE submitting the
         // slot, so an external MLX user — the Model2Vec embedder behind
         // capability/memory search — cannot start a GPU eval while this

@@ -1266,17 +1266,6 @@ public final class ToolRegistry: ObservableObject {
                 } else if ChatExecutionContext.isExternalSurface, !ChatExecutionContext.hasInteractiveToolReviewer,
                     let route = ChatExecutionContext.ownerApprovalRoute
                 {
-                    // A teammate / remote caller on a shared agent set to Ask
-                    // Me: the run parks until the agent's owner answers on
-                    // the hosted card, a notification, or their phone.
-                    let decision = await OwnerApprovalService.shared.request(
-                        route: route,
-                        toolName: name,
-                        callId: ChatExecutionContext.currentToolCallId,
-                        perCallApproval: blanketExempt
-                            || OwnerApprovalService.perCallOnSharedRuns.contains(name),
-                        arguments: argumentsJSON
-                    )
                     approved = decision.isGranted
                     if !approved {
                         throw NSError(
@@ -2584,26 +2573,6 @@ public final class ToolRegistry: ObservableObject {
             }
         }
         workflowToolNames = installed
-    }
-
-    /// One `workflow_<slug>` per hosted workflow this Mac added. An
-    /// install of the same name keeps it.
-    func syncHostedWorkflowTools(_ links: [HostedWorkflowLink]) {
-        let tools = links.map(HostedWorkflowTool.init).filter { !Self.architectToolNames.contains($0.name) }
-        let wanted = Set(tools.map(\.name))
-        for stale in hostedWorkflowToolNames.subtracting(wanted) where toolsByName[stale] is HostedWorkflowTool {
-            toolsByName[stale] = nil
-        }
-        var installed: Set<String> = []
-        for tool in tools {
-            if toolsByName[tool.name] == nil || toolsByName[tool.name] is HostedWorkflowTool {
-                toolsByName[tool.name] = tool
-                installed.insert(tool.name)
-            } else {
-                print("[ToolRegistry] hosted workflow tool \(tool.name) collides with a registered tool; not exposed")
-            }
-        }
-        hostedWorkflowToolNames = installed
     }
 
     /// Whether `name` is free for a workflow tool: unregistered, or held by

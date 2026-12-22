@@ -954,7 +954,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         return wrapStreamWithLogging(inner, logEvent: Self.responsesLogEvent,
             source: source, turnId: turnID, parentTurnId: parentTurnID,
             requestId: request.context.idempotencyKey,
-            model: loggedModel?.isEmpty == false ? loggedModel! : effectiveModel,
+            model: effectiveModel,
             inputTokens: estimateInputTokens(request.input),
             temperature: request.generation.temperature,
             maxTokens: request.generation.maxOutputTokens,
@@ -1807,7 +1807,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 ? Self.remoteConnectionInfo(
                     for: service, model: effectiveModel)
                 : nil
-            let loggedModel = effectiveModel
             let loggedPath = remoteConn?.path ?? "/chat/completions"
 
             // Match the streaming path — register the chat generation
@@ -1939,7 +1938,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                             turnId: Self.loggedTurnId(request),
                             parentTurnId: Self.loggedParentTurnId(request),
                             requestId: requestId,
-                            model: loggedModel,
+                            model: effectiveModel,
                             inputTokens: resolvedInputTokens,
                             outputTokens: outputTokens,
                             inputTokenSource: resolvedInputTokenSource,
@@ -2107,7 +2106,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                     turnId: Self.loggedTurnId(request),
                     parentTurnId: Self.loggedParentTurnId(request),
                     requestId: requestId,
-                    model: loggedModel,
+                    model: effectiveModel,
                     inputTokens: resolvedInputTokens,
                     outputTokens: outputTokens,
                     inputTokenSource: resolvedInputTokenSource,

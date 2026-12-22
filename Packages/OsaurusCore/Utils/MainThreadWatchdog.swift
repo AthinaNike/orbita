@@ -119,16 +119,6 @@ final class MainThreadWatchdog: @unchecked Sendable {
             return
         }
         lastReportedAt = now
-        CrashReportingService.recordMainThreadStall(
-            thresholdSeconds: threshold,
-            operations: operations.map {
-                CrashReportingService.StallOperation(
-                    subsystem: $0.subsystem,
-                    operation: $0.operation,
-                    ageSeconds: $0.ageSeconds()
-                )
-            }
-        )
     }
 
     /// Persist a privacy-safe record of the most recent stall so support can

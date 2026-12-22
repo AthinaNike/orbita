@@ -331,12 +331,6 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
     public var claudeCode: ClaudeCodeAgentConfig?
     /// Which loop runs this agent's chats. Nil = Osaurus's built-in loop.
     public var runtime: AgentRuntime?
-    /// What happens when a teammate, invite-link peer or another person's
-    /// agent driving this shared agent reaches an `.ask` tool. Nil = deny
-    /// (the caller cannot answer the card); Ask Me parks the run for the
-    /// owner (`OwnerApprovalService`).
-    public var sharedToolApproval: SharedToolApprovalPolicy?
-    /// Per-agent plugin instruction overrides keyed by plugin ID
     public var pluginInstructions: [String: String]?
     /// Controls whether tools are selected automatically (RAG preflight) or manually by the user
     public var toolSelectionMode: ToolSelectionMode?

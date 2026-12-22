@@ -84,7 +84,6 @@ struct ChatEmptyState: View {
     /// Open the providers management surface from the no-models recovery
     /// state. nil hides the Connect-a-provider action.
     var onOpenProviders: (() -> Void)? = nil
-    var activeRelayAgent: PairedRelayAgent? = nil
     /// Mascot avatar id of the active remote agent (Mode 2), resolved from its
     /// live metadata on connect. nil = monogram fallback on the remote name.
     var remoteAgentAvatar: String? = nil
@@ -100,15 +99,6 @@ struct ChatEmptyState: View {
     /// variant: the chat isn't actually encrypted until the channel is up, so
     /// the badge shows "Securing connection…" instead of claiming E2E early.
     var isConnecting: Bool = false
-    /// Workspace/shared agent this tab talks to, when it is one. Present even
-    /// before the agent is paired or while the connect fails, so the hero
-    /// never falls back to the local mascot for a remote conversation.
-    var sharedAgent: SharedAgentIdentity?
-    /// Connection status of `sharedAgent`; drives the badge under the
-    /// greeting (one vocabulary with the composer lock notice) and hides the
-    /// quick actions while the composer is locked.
-    var sharedAgentStatus: SharedAgentStatus?
-    /// One of the user's agents on another of their Macs, which runs it.
     var hostedAgent: HostedAgentHero?
 
     @State private var hasAppeared = false
@@ -134,10 +124,6 @@ struct ChatEmptyState: View {
         if let shared = sharedAgent {
             let trimmed = shared.name.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty { return trimmed }
-        }
-        if let relay = activeRelayAgent {
-            let trimmed = relay.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? nil : trimmed
         }
         return nil
     }
@@ -230,12 +216,6 @@ struct ChatEmptyState: View {
         if let hosted = hostedAgent { return String(format: L("Your agent on %@"), hosted.hostName) }
         guard isRemoteChat, let shared = sharedAgent, !shared.isHostedHere else { return nil }
         let workspace = shared.workspaceName?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if shared.isOwnedElsewhere {
-            if let workspace, !workspace.isEmpty {
-                return String(format: L("Your agent on another device · %@"), workspace)
-            }
-            return L("Your agent on another device")
-        }
         guard let owner = shared.ownerName?.trimmingCharacters(in: .whitespacesAndNewlines), !owner.isEmpty
         else { return nil }
         if let workspace, !workspace.isEmpty {
@@ -294,9 +274,6 @@ struct ChatEmptyState: View {
             }
         }
         .onAppear {
-            // The Wrapped chip under the greeting waits on this check (cached
-            // after the first run; stats are built off the main thread).
-            Task { await WrappedAvailability.shared.eligible() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 withAnimation(theme.motion.slow) {
                     hasAppeared = true
@@ -437,23 +414,7 @@ struct ChatEmptyState: View {
         case readOnly
     }
 
-    /// Badge for a shared agent from its status. `connecting` and `ready`
-    /// keep the security semantics (the channel is what's being secured);
-    /// the other states name the reason the composer is locked so the badge
-    /// never claims encryption for a chat that can't send.
-    nonisolated static func badgeState(for status: SharedAgentStatus) -> SecurityBadgeState {
-        switch status {
-        case .ready: return .encrypted
-        case .checking, .connecting: return .connecting
-        case .offline: return .offline
-        case .notConnected: return .notConnected
-        case .unavailable, .accessRevoked: return .unavailable
-        case .readOnlyTeammate: return .readOnly
-        }
-    }
-
     private var securityBadgeState: SecurityBadgeState? {
-        if let status = sharedAgentStatus { return Self.badgeState(for: status) }
         if isConnecting { return .connecting }
         // Relay agent traffic is Secure Channel or refused, so a connected
         // relay agent is end-to-end encrypted.
@@ -482,12 +443,6 @@ struct ChatEmptyState: View {
 
     private func securityBadgeSymbol(_ state: SecurityBadgeState) -> String {
         switch state {
-        case .connecting: return SharedAgentStatus.connecting.symbolName
-        case .encrypted: return SharedAgentStatus.ready.symbolName
-        case .offline: return SharedAgentStatus.offline(lastSeen: nil).symbolName
-        case .notConnected: return SharedAgentStatus.notConnected(reason: nil, hasAttempted: false).symbolName
-        case .unavailable: return SharedAgentStatus.unavailable(reason: "", fix: .none).symbolName
-        case .readOnly: return SharedAgentStatus.readOnlyTeammate(callerName: nil).symbolName
         }
     }
 

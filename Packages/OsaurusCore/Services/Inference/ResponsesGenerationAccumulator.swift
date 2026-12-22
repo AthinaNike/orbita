@@ -13,8 +13,6 @@ struct ResponsesGenerationAccumulator: Sendable {
     var items: [JSONValue] = []
     var reasoningItem: StreamingReasoningItemHint.Item?
     var anthropicThinkingBlocks: [JSONValue] = []
-    var billing: RouterBillingSummary?
-    var artifacts: [RemoteRunArtifact] = []
     var traces: [StreamingAgentToolHint.Trace] = []
     var toolsDone: [StreamingToolHint.ToolCallDone] = []
     var metadata: [String] = []

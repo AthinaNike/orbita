@@ -138,10 +138,6 @@ struct ModelPickerItem: Identifiable, Hashable {
     /// choose a lower-cost model that can still run the agent experience.
     let supportsToolCalling: Bool?
 
-    /// Router privacy level (who can read a plaintext prompt) and whether the
-    /// end-to-end encrypted route serves the model. Nil / false off-router.
-    let privacyLevel: OsaurusRouterPrivacyLevel?
-    let supportsEncryptedChat: Bool
     /// The enclave-side model name of the encrypted route, when it serves this model.
     let encryptedUpstreamModel: String?
 
@@ -319,7 +315,7 @@ extension ModelPickerItem {
     static func fromMediaModel(_ model: MediaModelInfo, providerId: UUID) -> ModelPickerItem {
         let details = [
             model.privacy,
-            model.pricing?.minimumUSD.map { "From \(OsaurusRouter.formatUSDAsCredits($0))" },
+            model.pricing?.minimumUSD.map { "From \(USDPriceText.format($0))" },
         ]
         .compactMap { $0 }
         .joined(separator: " · ")
@@ -496,12 +492,6 @@ extension ModelPickerItem {
         )
     }
 
-    /// Whether this model's turns go end-to-end encrypted to its attested
-    /// enclave: the route serves it and the user has encrypted chat on.
-    func goesEncrypted(enabled: Bool = OsaurusRouter.isEncryptedChatEnabled) -> Bool {
-        supportsEncryptedChat && enabled
-    }
-
     /// Short display name from a (possibly provider-prefixed) model id: the
     /// segment after the last "/", e.g. "osaurus/<upstream>/model-b" -> "model-b".
     private static func displayName(fromModelId id: String) -> String {
@@ -511,79 +501,6 @@ extension ModelPickerItem {
 }
 
 // MARK: - Osaurus Router metadata presentation
-
-extension OsaurusRouterModel {
-    /// Compact one-line summary for the model picker: underlying provider,
-    /// input/output price, and context window. Prefers the router's
-    /// ready-to-show credits pricing (e.g. "<upstream> · 28.8 credits/M in ·
-    /// 100 credits/M out · 131K ctx"), falling back to the legacy `$` display
-    /// strings when the server doesn't ship the credits siblings.
-    var pickerDescription: String? {
-        var parts: [String] = []
-
-        let trimmedProvider = provider.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedProvider.isEmpty {
-            parts.append(trimmedProvider)
-        }
-
-        let inputCredits = inputCreditsDisplay?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let input = inputCredits.isEmpty
-            ? inputDisplay.trimmingCharacters(in: .whitespacesAndNewlines)
-            : inputCredits
-        if !input.isEmpty {
-            parts.append("\(input) in")
-        }
-
-        let outputCredits = outputCreditsDisplay?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let output = outputCredits.isEmpty
-            ? outputDisplay.trimmingCharacters(in: .whitespacesAndNewlines)
-            : outputCredits
-        if !output.isEmpty {
-            parts.append("\(output) out")
-        }
-
-        if let context = Self.formatContextLength(contextLength) {
-            parts.append("\(context) ctx")
-        }
-
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    /// True when the model advertises a vision/image capability, so the picker
-    /// can show its "Vision" badge. Capability keys vary, so match common ones.
-    var supportsVision: Bool {
-        guard let capabilities else { return false }
-        let visionKeys: Set<String> = ["vision", "image", "images", "multimodal"]
-        return capabilities.contains { key, value in
-            value && visionKeys.contains(key.lowercased())
-        }
-    }
-
-    /// Router catalogs currently use `tools`; accept common aliases so a
-    /// backend naming cleanup does not silently make first-run selection less
-    /// capable. Nil means the catalog did not make a claim either way.
-    var supportsToolCalling: Bool? {
-        guard let capabilities else { return nil }
-        let toolKeys: Set<String> = ["tools", "tool_calling", "function_calling"]
-        let matches = capabilities.filter { toolKeys.contains($0.key.lowercased()) }
-        guard !matches.isEmpty else { return nil }
-        return matches.contains { $0.value }
-    }
-
-    /// Human-friendly context window (e.g. 131072 -> "131K", 1048576 -> "1M").
-    static func formatContextLength(_ context: Int) -> String? {
-        guard context > 0 else { return nil }
-        if context >= 1_000_000 {
-            let millions = Double(context) / 1_000_000
-            let format = millions == millions.rounded() ? "%.0fM" : "%.1fM"
-            return String(format: format, millions)
-        }
-        if context >= 1000 {
-            return "\(context / 1000)K"
-        }
-        return "\(context)"
-    }
-}
 
 // MARK: - Default-selection capability heuristic
 

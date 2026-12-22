@@ -177,7 +177,6 @@ public final class BackgroundTaskState: ObservableObject, Identifiable {
     public func originLabel(pluginDisplayName: String? = nil) -> String? {
         let base = runtimeSource.originLabel(pluginDisplayName: pluginDisplayName)
         guard isWorkspaceRun else { return base }
-        let agent = workspaceAgentName ?? target.workspaceRef.map { OsaurusRouterWorkspacePerson.shortWallet($0.agentAddress) }
         let onAgent = "on \(agent ?? "workspace agent")"
         return base.map { "\($0) · \(onAgent)" } ?? onAgent
     }

@@ -145,7 +145,6 @@ public enum TemplateImportRouter {
             return
         }
         var registry = RegistryImportSource(templateURL: url)
-        let candidates = workspaceID.map { [$0] } ?? WorkspacesService.shared.workspaces.filter { !$0.isSuspended }.map(\.id)
         let progress = ToastManager.shared.loading(L("Opening template…"), message: url.host)
         Task { @MainActor in
             defer { ToastManager.shared.dismiss(id: progress) }
@@ -162,32 +161,6 @@ public enum TemplateImportRouter {
 
     /// The most workspaces one download tries before giving up.
     static let maxWorkspaceAttempts = 8
-
-    /// `fetch`, then on 403 again with an attestation for each candidate
-    /// workspace in turn until one is let in.
-    static func fetch(
-        _ url: URL, workspaceCandidates: [String],
-        attestation: @Sendable (String) async throws -> String = {
-            try await WorkspaceAttestationProvider.shared.attestation(for: $0)
-        },
-        configuration: URLSessionConfiguration? = nil
-    ) async throws -> Fetched {
-        do {
-            return try await fetch(url, configuration: configuration)
-        } catch FetchError.status(403) where !workspaceCandidates.isEmpty {
-            for workspaceID in workspaceCandidates.prefix(maxWorkspaceAttempts) {
-                guard let token = try? await attestation(workspaceID) else { continue }
-                do {
-                    var fetched = try await fetch(url, attestation: token, configuration: configuration)
-                    fetched.workspaceID = workspaceID
-                    return fetched
-                } catch FetchError.status(403) {
-                    continue
-                }
-            }
-            throw FetchError.workspaceRequired
-        }
-    }
 
     enum FetchError: LocalizedError, Equatable {
         case status(Int)

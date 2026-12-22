@@ -127,8 +127,6 @@ enum ArchitectLauncher {
     /// isn't on this Mac.
     @discardableResult
     static func revise(templateID: UUID, name: String, review: WorkflowsRegistryReview) -> Bool {
-        let brief = PublishReviewBrief.message(name: name, review: review)
-        let note = PublishReviewBrief.note(name: name, review: review)
         guard let workflow = InstalledWorkflowStore.shared.workflow(templateID: templateID) else {
             guard let template = TemplateStore.shared.allTemplates(kind: .workflow).first(where: { $0.id == templateID })
             else { return false }

@@ -777,9 +777,6 @@ struct ChatCompletionRequest: Codable, Sendable {
     /// conversation is the history (docs/MOBILE_PROTOCOL.md §21.3). Absent:
     /// the caller replays the conversation, as before.
     var osaurus_history: String? = nil
-    /// Shared-agent runs: a colleague's agent identifying itself, signed by
-    /// its agent key (docs/MOBILE_PROTOCOL.md §21.5).
-    var osaurus_caller: OsaurusCallerDeclaration? = nil
     /// Deterministic-sampling seed (OpenAI v1.x). When set, identical
     /// requests should yield identical completions on the same backend.
     var seed: Int? = nil
@@ -853,44 +850,6 @@ struct ChatCompletionRequest: Codable, Sendable {
     var idempotencyKey: String? {
         get { inferenceContext.idempotencyKey }
         set { inferenceContext.idempotencyKey = newValue }
-    }
-    /// Local-only marker set by a chat session that targets a paired/discovered
-    /// remote Osaurus *agent* (Mode 2). When true the request is routed to the
-    /// remote `/agents/{address}/run` endpoint so the agent runs fully
-    /// server-side (its own model + context + tools) and only text deltas
-    /// stream back. When false an `.osaurus` provider is used as a plain
-    /// OpenAI-compatible inference backend (`/chat/completions`, Mode 1). Not
-    /// decoded from OpenAI JSON and not forwarded to remote providers.
-    var runAsRemoteAgent: Bool {
-        get { inferenceContext.runAsRemoteAgent }
-        set { inferenceContext.runAsRemoteAgent = newValue }
-    }
-    /// Local-only: the remote agent's live effective model (the model the peer
-    /// will actually run), carried purely so the Insights log records *that*
-    /// instead of the local prefixed fallback (e.g. `coco/foundation`) the
-    /// picker pinned when the agent's real model isn't in the device catalog.
-    /// Only meaningful for Mode 2 (`runAsRemoteAgent`); over the wire Mode 2
-    /// omits `model` entirely (the peer resolves its own effective model).
-    /// Not decoded from OpenAI JSON and not forwarded to remote providers.
-    var remoteAgentLogModel: String? {
-        get { inferenceContext.remoteAgentLogModel }
-        set { inferenceContext.remoteAgentLogModel = newValue }
-    }
-    /// Local-only: the `RemoteProvider` id of the remote agent this Mode 2 run
-    /// targets. With `runAsRemoteAgent`, `ChatEngine` routes directly to this
-    /// provider's service instead of by model string, so a stale `selectedModel`
-    /// (e.g. a leftover prefix like `fugu/...`) can't redirect an agent run to a
-    /// different provider. Not decoded from OpenAI JSON, not sent to providers.
-    var remoteAgentProviderId: UUID? {
-        get { inferenceContext.remoteAgentProviderId }
-        set { inferenceContext.remoteAgentProviderId = newValue }
-    }
-    /// Local-only, Mode 2: the local agent on whose behalf the remote agent
-    /// runs, so the request carries an `osaurus_caller` signed by that
-    /// agent. Not decoded from OpenAI JSON, not sent to providers.
-    var remoteAgentCallerId: UUID? {
-        get { inferenceContext.remoteAgentCallerId }
-        set { inferenceContext.remoteAgentCallerId = newValue }
     }
     /// Local-only: when true, model-load and prefill progress are not surfaced
     /// through `InferenceProgressManager` (background warm-up requests).
@@ -1177,7 +1136,6 @@ extension ChatCompletionRequest {
         osaurus_voice_call = try osaurus.decodeIfPresent(Bool.self, forKey: .osaurus_voice_call)
         osaurus_privacy = try osaurus.decodeIfPresent(String.self, forKey: .osaurus_privacy)
         osaurus_history = try osaurus.decodeIfPresent(String.self, forKey: .osaurus_history)
-        osaurus_caller = try? osaurus.decodeIfPresent(OsaurusCallerDeclaration.self, forKey: .osaurus_caller)
     }
 }
 
@@ -1440,10 +1398,6 @@ struct ChatCompletionChunk: Codable, Sendable {
     /// its local model first says so (`loading`), then `ready` once it is
     /// in memory, so a client can say why the reply hasn't started.
     var osaurus_model_load: ModelLoadState? = nil
-    /// Osaurus extension chunk on a hosted `/agents/{id}/run`: the small
-    /// files the agent shared with `share_artifact`, emitted once with empty
-    /// choices right before the finish chunk (see `RemoteRunArtifacts`).
-    var osaurus_artifacts: [RemoteRunArtifact]? = nil
 }
 
 /// `osaurus_model_load` on an agent run's stream (MOBILE_PROTOCOL §6.5).

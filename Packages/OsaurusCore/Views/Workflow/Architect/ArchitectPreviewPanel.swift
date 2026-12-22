@@ -29,7 +29,6 @@ struct ArchitectPreviewPanel: View {
 
     @ObservedObject private var drafts = WorkflowDraftStore.shared
     @ObservedObject private var runs = WorkflowRunStore.shared
-    @ObservedObject private var registry = WorkflowRegistryRecordStore.shared
     @ObservedObject private var installed = InstalledWorkflowStore.shared
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -346,7 +345,6 @@ struct ArchitectPreviewPanel: View {
             .keyboardShortcut(.defaultAction)
             .settingsLandingAnchor("workflows.shareAfterSave")
         case .live:
-            let record = draft.templateID.flatMap { registry.record(for: $0) }
             SettingsButton(.secondary, "Manage…", help: L("Change who can see it, publish a new version, or take it down")) {
                 drafts.shareRequest = WorkflowShareRequest(draftID: draft.id)
             }
@@ -585,27 +583,6 @@ struct ArchitectPreviewPanel: View {
 
     @ViewBuilder
     private func page(_ draft: WorkflowDraft) -> some View {
-        if let record = draft.templateID.flatMap({ registry.record(for: $0) }) {
-            section(L("Its page")) {
-                HStack(spacing: theme.space.s8) {
-                    Text(verbatim: record.url.absoluteString)
-                        .textStyle(.caption)
-                        .foregroundStyle(theme.text.link)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .textSelection(.enabled)
-                    Spacer(minLength: theme.space.s8)
-                    if let installs = record.installCount, installs > 0 {
-                        Text(verbatim: installs == 1 ? L("1 install") : L("\(installs) installs"))
-                            .textStyle(.caption)
-                            .foregroundStyle(theme.text.tertiary)
-                    }
-                }
-                .padding(theme.space.s12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .settingsChrome(.inset)
-            }
-        }
     }
 
     // MARK: - Pieces
@@ -761,7 +738,6 @@ struct ArchitectPreviewPanel: View {
             }
             .buttonStyle(.plain)
             .pointingHandCursor()
-            .accessibilityValue(Text(isOpen ? "Expanded" : "Collapsed", bundle: .module))
             if isOpen {
                 content()
                     .frame(maxWidth: .infinity, alignment: .leading)

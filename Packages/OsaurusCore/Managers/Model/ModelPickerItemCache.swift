@@ -128,7 +128,6 @@ final class ModelPickerItemCache: ObservableObject {
             }
         }
         for name: Notification.Name in [
-            .osaurusIdentityChanged,
             .remoteProviderStatusChanged,
         ] {
             NotificationCenter.default.addObserver(
@@ -335,10 +334,6 @@ final class ModelPickerItemCache: ObservableObject {
             providers: manager.cachedAvailableModels(),
             codexMetadata: OpenAICodexOAuthService.lastModelDiscoverySummary?.modelMetadata ?? [:],
             osaurusRouterProviderId: RemoteProviderManager.osaurusRouterProviderId,
-            routerMetadata: { manager.osaurusRouterMetadata(for: $0) },
-            remoteContextLength: {
-                manager.customProviderContextLength(providerId: $0, unprefixedModelId: $1)
-            }
         )
         options.append(contentsOf: remote.items)
         for provider in manager.cachedMediaModels() {

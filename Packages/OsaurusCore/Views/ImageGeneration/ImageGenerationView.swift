@@ -235,7 +235,7 @@ struct ImageGenerationView: View {
     private func videoJobDetail(_ job: DurableMediaJob) -> String {
         var values = [job.state.rawValue.replacingOccurrences(of: "_", with: " ").capitalized]
         if let quote = job.quoteUSD {
-            values.append(OsaurusRouter.formatUSDAsCredits(quote))
+            values.append(USDPriceText.format(quote))
         }
         if let error = job.errorMessage, !error.isEmpty {
             values.append(error)
@@ -363,7 +363,7 @@ struct ImageVideoDefaultModelsGroup: View {
         options += zip(candidates, targets).map { item, target in
             let price =
                 item.mediaModel?.pricing?.minimumUSD.map {
-                    " · from \(OsaurusRouter.formatUSDAsCredits($0))"
+                    " · from \(USDPriceText.format($0))"
                 } ?? ""
             return .init(
                 tag: Optional(target),

@@ -77,9 +77,6 @@ final class ChatTurn: ObservableObject, Identifiable {
     /// Equal-length status updates (e.g. 10/16 → 11/16) still change the text.
     private(set) var contentRevision: UInt64 = 0
 
-    /// A reply another device is streaming into this chat, shown until its
-    /// message arrives. Never saved.
-    var isRemotePreview = false
     /// Cached `visibleContent` — the display cleaners (leaked action JSON,
     /// Gemini metadata, channel label) are O(n·braces) and the property is
     /// read several times per block build on the main thread. Invalidated
@@ -390,9 +387,6 @@ final class ChatTurn: ObservableObject, Identifiable {
     /// agent, channel sender, the owner in a hosted chat). Nil for ordinary
     /// one-person chats. See `ChatTurnData.author`.
     var author: ParticipantRef? = nil
-    /// Id of the host's `osaurus_participant_message` this turn shows, so a
-    /// replayed stream doesn't show it twice. Not persisted.
-    var remoteParticipantMessageId: String? = nil
     /// On a user turn sent to an agent hosted on another device: the run
     /// request. See `ChatTurnData.hostRun`.
     var hostRun: HostRunRequest? = nil
@@ -558,15 +552,6 @@ final class ChatTurn: ObservableObject, Identifiable {
         }
     }
     private var liveRunOutcome: ChatRunOutcome?
-    /// Osaurus Router billing snapshot captured from the in-stream summary
-    /// frame (cost, token counts, status). Persisted so a reloaded chat still
-    /// shows a billed-but-empty turn (and its "you were charged" notice)
-    /// instead of a silent gap. Nil for local models and non-router providers.
-    var routerBilling: RouterBillingSummary?
-    /// Ledger entry ids recorded during this live run. Ephemeral - not persisted;
-    /// the ledger owns the rows. A single assistant turn can contain multiple
-    /// router requests in agent/tool loops, so cleanup finalizes every billed row.
-    var billingEntryIds: Set<String> = []
 
     private static let maxArgPreviewLength = 500
     private static let maxFullArgAccumulation = 262_144
@@ -693,43 +678,6 @@ final class ChatTurn: ObservableObject, Identifiable {
             geminiThoughtSignature: call.geminiThoughtSignature)
         remoteToolUnobservedResults.removeValue(forKey: callId)
         remoteToolResults[callId] = result
-        remoteToolActivityTick &+= 1
-    }
-
-    /// The remote host's owner is deciding on one of its tool calls
-    /// (`osaurus_owner_approval`): a row that shimmers "Waiting for @owner to
-    /// approve <tool>" and settles to approved / declined.
-    @MainActor
-    func noteRemoteOwnerApproval(_ status: StreamingOwnerApprovalHint.Status) {
-        let rowId = "owner-approval-\(status.approvalId)"
-        var fields = ["owner": status.owner, "tool": status.name]
-        if status.phase != "waiting" { fields["phase"] = status.phase }
-        let arguments =
-            (try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]))
-            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        let call = ToolCall(
-            id: rowId,
-            type: "function",
-            function: ToolCallFunction(name: ToolDisplayName.ownerApprovalRowName, arguments: arguments)
-        )
-        if let index = remoteToolActivity.firstIndex(where: { $0.id == rowId }) {
-            remoteToolActivity[index] = call
-        } else {
-            remoteToolActivity.append(call)
-        }
-        switch status.phase {
-        case "waiting":
-            remoteToolResults.removeValue(forKey: rowId)
-        case "approved":
-            remoteToolResults[rowId] = L("Allowed by \(status.owner).")
-        default:
-            remoteToolResults[rowId] = ToolEnvelope.failure(
-                kind: .executionError,
-                message: status.phase == "timed_out"
-                    ? "The owner didn't answer in time." : "The owner denied this tool call.",
-                tool: status.name
-            )
-        }
         remoteToolActivityTick &+= 1
     }
 
@@ -866,7 +814,6 @@ extension ChatTurn {
         var injectedContextPrefix: String? = nil
         var modelContextExcluded: Bool? = nil
         var author: ParticipantRef? = nil
-        var remoteParticipantMessageId: String? = nil
         var reasoningItemId: String? = nil
         var reasoningEncrypted: String? = nil
         var responsesOutputItems: [JSONValue]? = nil
@@ -889,7 +836,6 @@ extension ChatTurn {
             injectedContextPrefix: injectedContextPrefix,
             modelContextExcluded: modelContextExcluded ? true : nil,
             author: author,
-            remoteParticipantMessageId: remoteParticipantMessageId,
             reasoningItemId: reasoningItemId,
             reasoningEncrypted: reasoningEncrypted,
             responsesOutputItems: responsesOutputItems.isEmpty ? nil : responsesOutputItems,
@@ -920,7 +866,6 @@ extension ChatTurn {
         turn.injectedContextPrefix = p.injectedContextPrefix
         turn.modelContextExcluded = p.modelContextExcluded ?? false
         turn.author = p.author
-        turn.remoteParticipantMessageId = p.remoteParticipantMessageId
         turn.reasoningItemId = p.reasoningItemId
         turn.reasoningEncrypted = p.reasoningEncrypted
         turn.responsesOutputItems = p.responsesOutputItems ?? []

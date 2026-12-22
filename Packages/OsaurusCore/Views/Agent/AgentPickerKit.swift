@@ -31,7 +31,6 @@ struct AgentPickerAvatar: View {
     let name: String
     let art: AgentPickerAvatarArt
     var isRemote: Bool = false
-    var presence: WorkspaceRosterStore.Presence? = nil
     var presenceHelp: String? = nil
     var diameter: CGFloat = AgentPickerRow.avatarDiameter
 
@@ -43,7 +42,6 @@ struct AgentPickerAvatar: View {
                         .offset(x: theme.space.s2, y: theme.space.s2)
                 } else if let presence {
                     Circle()
-                        .fill(presence.agentPickerIndicatorColor(theme: theme, enabled: enabled))
                         .frame(width: theme.space.s8, height: theme.space.s8)
                         .overlay(Circle().strokeBorder(theme.surface.raised, lineWidth: theme.stroke.default))
                         .offset(x: theme.space.s2, y: theme.space.s2)
@@ -98,7 +96,6 @@ struct AgentPickerRow: View {
     var subtitle: String? = nil
     let art: AgentPickerAvatarArt
     var isRemote: Bool = false
-    var presence: WorkspaceRosterStore.Presence? = nil
     var presenceHelp: String? = nil
     var isSelected: Bool = false
     var trailing: Trailing = .checkmark

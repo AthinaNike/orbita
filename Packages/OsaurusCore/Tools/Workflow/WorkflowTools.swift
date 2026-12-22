@@ -95,9 +95,6 @@ enum WorkflowToolCall {
         let agentID = caller.agentID
         Task {
             let agent = await MainActor.run { agentID.flatMap { AgentManager.shared.agent(for: $0) } }
-            await WorkspaceAuditLog.shared.recordWorkflowRun(
-                event, workspaceId: workspaceId, caller: participant, agentAddress: agent?.agentAddress,
-                agentName: agent?.name ?? caller.agentName, workflowName: workflow, runId: runID, details: details)
         }
     }
 
@@ -626,33 +623,6 @@ enum WorkflowToolCall {
                 kind: .invalidArgs, message: issues.map(\.description).joined(separator: "; "), field: first.path,
                 tool: tool)
         }
-        let target = HostedWorkflowClient.Target(
-            ref: link.ref, remoteWorkflowID: link.remoteWorkflowID, name: link.name, agentName: link.agentName,
-            hostLabel: link.hostLabel)
-        await MainActor.run { _ = HostedWorkflowRunCenter.shared.begin(link, id: trackID) }
-        let outcome = await HostedWorkflowClient.run(target, input: input) { status in
-            await MainActor.run { HostedWorkflowRunCenter.shared.update(trackID, phase: status.phase) }
-        }
-        await MainActor.run { HostedWorkflowRunCenter.shared.end(trackID) }
-        switch outcome {
-        case .success(let status):
-            guard let result = status.result else {
-                return ToolEnvelope.failure(
-                    kind: .executionError, message: "\(link.name) ended without a result.", tool: tool,
-                    retryable: false)
-            }
-            return envelope(result, workflow: link.name, tool: tool, resumes: false, waitingOn: .owner)
-        case .failure(let failure):
-            let kind: ToolEnvelope.Kind
-            switch failure {
-            case .refused: kind = .rejected
-            case .cancelled: kind = .executionError
-            case .unreachable, .tooOld: kind = .unavailable
-            }
-            return ToolEnvelope.failure(
-                kind: kind, message: "\(link.name) runs on \(link.hostLabel): \(failure.message)", tool: tool,
-                retryable: { if case .unreachable = failure { return true } else { return false } }())
-        }
     }
 
     struct WorkflowCallFailure: Error {
@@ -845,11 +815,8 @@ final class RunWorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked
             (id: UUID?, link: HostedWorkflowLink?, wrapper: AgentWrapper?, hidden: Bool, visible: [String]) =
                 await MainActor.run {
                     let store = InstalledWorkflowStore.shared
-                    let links = HostedWorkflowLinkStore.shared
                     let named = store.workflow(named: key)
                     let match = named.flatMap { $0.orchestratorVisible ? $0.id : nil }
-                    let link = named == nil ? links.link(named: key) : nil
-                    let wrapper = named == nil && link == nil ? AgentWrapperCatalog.wrapper(named: key) : nil
                     return (
                         match, link.flatMap { $0.orchestratorVisible ? $0 : nil }, wrapper,
                         (named != nil && match == nil) || (link != nil && link?.orchestratorVisible == false),
@@ -880,7 +847,6 @@ final class RunWorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked
             return await WorkflowToolCall.runHosted(link: link, input: input, tool: name)
         }
         guard let workflowID = resolved.id else {
-            let hiddenLink = await MainActor.run { HostedWorkflowLinkStore.shared.link(named: key) }
             if let hiddenLink, !hiddenLink.orchestratorVisible {
                 await WorkflowToolCall.recordRefusal(callerKind: .orchestrator, target: "hosted", reason: "not_visible")
                 return ToolEnvelope.failure(
@@ -900,7 +866,6 @@ final class RunWorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked
                     tool: name, retryable: false)
             }
             let list = resolved.visible.isEmpty ? "none" : resolved.visible.joined(separator: ", ")
-            let offered = await MainActor.run { WorkspaceWorkflowCatalog.shared.offeredNames(matching: key) }
             let hint =
                 offered.isEmpty
                 ? ""
@@ -1025,11 +990,6 @@ final class HostedWorkflowTool: OsaurusTool, @unchecked Sendable {
 
     func execute(argumentsJSON: String) async throws -> String {
         let agentID = ChatExecutionContext.currentAgentId
-        let link: HostedWorkflowLink? = await MainActor.run {
-            guard let agentID, AgentManager.shared.agent(for: agentID)?.settings.enabledWorkflowIDs.contains(linkID) == true
-            else { return nil }
-            return HostedWorkflowLinkStore.shared.link(id: linkID)
-        }
         guard let link else {
             return ToolEnvelope.failure(
                 kind: .unavailable, message: "\(name) is not enabled for this agent.", tool: name, retryable: false)

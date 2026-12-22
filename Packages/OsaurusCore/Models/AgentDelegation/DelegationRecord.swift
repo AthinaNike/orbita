@@ -146,7 +146,6 @@ enum DelegationRecordLoader {
             .prefix(limit)
         let manager = BackgroundTaskManager.shared
         let agents = AgentManager.shared
-        let rosters = WorkspaceRosterStore.shared.rosters
 
         func workspaceName(_ id: String?) -> String? {
             guard let id, !id.isEmpty else { return nil }

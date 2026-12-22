@@ -777,10 +777,6 @@ public struct AgentEntry: Equatable, Sendable {
     /// `builtin` or a registered harness runtime's name.
     public var runtime: String?
     public var claudeCode: AgentClaudeCodeEntry?
-    /// What an `.ask` tool does when someone other than the owner drives
-    /// this shared agent: `deny` (default) or `ask_owner`.
-    public var sharedToolApproval: SharedToolApprovalPolicy?
-    /// Approval cards for this agent's `.ask` tools
     /// (`AgentSettings.toolApprovalMode`): `use_global`, `ask`, or
     /// `never_ask` (high risk). Absent preserves it.
     public var toolApprovals: AgentToolApprovalMode?

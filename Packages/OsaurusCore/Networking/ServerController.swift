@@ -196,9 +196,6 @@ final class ServerController: ObservableObject {
                 configuration.exposeToNetwork ? self.getLocalIPAddress() : "127.0.0.1"
 
             print("[Osaurus] Starting NIO server on \(bindHost):\(configuration.port)")
-            MobileConnectLog.write(
-                "server: starting on \(bindHost):\(configuration.port) exposeToNetwork=\(configuration.exposeToNetwork) lan=\(localNetworkAddress)"
-            )
 
             // Ensure any previous instance is shut down
             try await stopServerIfNeeded()
@@ -216,9 +213,6 @@ final class ServerController: ObservableObject {
                     )
                     break
                 } catch where Self.isAddressInUse(error) && attempt < Self.bindAttempts {
-                    MobileConnectLog.write(
-                        "server: port \(configuration.port) busy, retrying (\(attempt)/\(Self.bindAttempts))"
-                    )
                     attempt += 1
                     try await Task.sleep(nanoseconds: 1_000_000_000)
                     server = OsaurusServer()
@@ -231,7 +225,6 @@ final class ServerController: ObservableObject {
             serverHealth = .running
             lastErrorMessage = nil
             FeatureTelemetry.serverStarted()
-            MobileConnectLog.write("server: listening on \(bindHost):\(configuration.port)")
             print("[Osaurus] NIO server started successfully on port \(configuration.port)")
             // One-line record of the effective inference policy so any
             // benchmark or bug report can state exactly which knobs were in
@@ -256,10 +249,8 @@ final class ServerController: ObservableObject {
             if configuration.exposeToNetwork {
                 MobileConnectAdvertiser.shared.startAdvertising(port: configuration.port)
             } else {
-                MobileConnectLog.write("server: not exposed to the network, nothing advertised")
                 MobileConnectAdvertiser.shared.stopAdvertising()
             }
-            RelayTunnelManager.shared.reconnectIfNeeded(port: configuration.port)
         } catch {
             handleServerError(error)
         }
@@ -283,8 +274,6 @@ final class ServerController: ObservableObject {
         if !isRestarting { serverHealth = .stopping }
         print("[Osaurus] Stopping NIO server...")
 
-        RelayTunnelManager.shared.disconnectAll()
-        MobileConnectAdvertiser.shared.stopAdvertising()
         isRunning = false
 
         // Stop the actor-backed server if present. The event-loop group is
@@ -307,11 +296,6 @@ final class ServerController: ObservableObject {
         guard serverActor != nil else { return }
 
         print("[Osaurus] Ensuring NIO server shutdown before app termination")
-        RelayTunnelManager.shared.disconnectAll()
-        // Stop mDNS on the quit path too — `stopServer` does this, but
-        // `ensureShutdown` is the only teardown the AppDelegate calls, so
-        // without this an advertised service could linger past quit.
-        MobileConnectAdvertiser.shared.stopAdvertising()
         isRunning = false
         serverHealth = .stopping
 
@@ -642,7 +626,6 @@ final class ServerController: ObservableObject {
     /// Handles server startup errors
     private func handleServerError(_ error: Error) {
         print("[Osaurus] Failed to start server: \(error)")
-        MobileConnectLog.write("server: FAILED to start on port \(configuration.port): \(error)")
         isRunning = false
         let desc = error.localizedDescription.lowercased()
         if Self.isAddressInUse(error) {

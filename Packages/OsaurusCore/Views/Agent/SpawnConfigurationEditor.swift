@@ -19,11 +19,6 @@ struct SpawnConfigurationEditor: View {
     @Environment(\.theme) private var theme
     @ObservedObject private var agentManager = AgentManager.shared
     @ObservedObject private var modelPickerCache = ModelPickerItemCache.shared
-    /// Shared-agent roster (names, workspace membership, cached presence).
-    /// Presence is rendered on the chips ONLY — it never reaches the prompt
-    /// or the tool schema, so a teammate going offline cannot reset the KV
-    /// prefix (see `SpawnDescriptors.resolveWorkspaceTargets`).
-    @ObservedObject private var roster = WorkspaceRosterStore.shared
 
     /// A custom agent cannot spawn itself. `nil` identifies the built-in
     /// Orchestrator, whose picker contains custom agents only.
@@ -143,17 +138,8 @@ struct SpawnConfigurationEditor: View {
                 }
             }
             .onAppear {
-                roster.beginObserving()
                 pruneMissingAgents()
             }
-            .onDisappear { roster.endObserving() }
-            .onReceive(agentManager.$agents) { _ in pruneMissingAgents() }
-            .onReceive(
-                NotificationCenter.default.publisher(
-                    for: ServerRuntimeSettingsStore.didSaveNotification
-                )
-                .receive(on: DispatchQueue.main)
-            ) { _ in runtimeSettingsRevision &+= 1 }
     }
 
     private func anchor(_ suffix: String) -> String? {
@@ -345,22 +331,6 @@ struct SpawnConfigurationEditor: View {
     private var workspaceAgentCandidates: [WorkspaceAgentCandidate] {
         var seen = Set<WorkspaceAgentRef>()
         var out: [WorkspaceAgentCandidate] = []
-        for entry in roster.rosters {
-            for agent in entry.agents where !roster.isHostedHere(address: agent.agentAddress) {
-                let ref = WorkspaceAgentRef(workspaceId: entry.id, agentAddress: agent.agentAddress)
-                guard seen.insert(ref).inserted else { continue }
-                let description = agent.description?.trimmingCharacters(in: .whitespacesAndNewlines)
-                out.append(
-                    WorkspaceAgentCandidate(
-                        ref: ref,
-                        name: AgentTargetResolver.displayName(for: ref),
-                        description: (description?.isEmpty == false) ? description : nil,
-                        workspaceName: entry.workspace.name,
-                        ownerName: agent.owner?.friendlyName
-                    )
-                )
-            }
-        }
         return out
     }
 
@@ -415,16 +385,12 @@ struct SpawnConfigurationEditor: View {
         candidate: WorkspaceAgentCandidate?,
         onRemove: @escaping () -> Void
     ) -> some View {
-        let presence = roster.presence(forAddress: ref.agentAddress, workspaceId: ref.workspaceId)
         let name = candidate?.name ?? AgentTargetResolver.displayName(for: ref)
         let workspaceName = candidate?.workspaceName ?? AgentTargetResolver.workspaceName(for: ref)
         return HStack(spacing: theme.space.s6) {
             if candidate != nil {
                 Circle()
-                    .fill(presenceColor(presence))
                     .frame(width: 7, height: 7)
-                    .help(presenceLabel(presence))
-                    .accessibilityLabel(Text(presenceLabel(presence)))
             }
             Text(name)
                 .font(SettingsFont.smallLabel)
@@ -450,18 +416,6 @@ struct SpawnConfigurationEditor: View {
         .help(ref.agentAddress)
     }
 
-    private func presenceColor(_ presence: WorkspaceRosterStore.Presence) -> Color {
-        presence.indicatorColor(theme: theme)
-    }
-
-    private func presenceLabel(_ presence: WorkspaceRosterStore.Presence) -> String {
-        switch presence {
-        case .online: return L("Online")
-        case .offline: return L("Offline")
-        case .unknown: return L("Presence unknown")
-        }
-    }
-
     private var workspaceAgentAddList: some View {
         let selected = spawnableWorkspaceAgents
         let query = workspaceAgentSearch.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -484,10 +438,6 @@ struct SpawnConfigurationEditor: View {
                 AgentPickerHint(text: "No matching shared agents.")
             } else {
                 ForEach(filtered) { candidate in
-                    let presence = roster.presence(
-                        forAddress: candidate.ref.agentAddress,
-                        workspaceId: candidate.ref.workspaceId
-                    )
                     AgentPickerRow(
                         name: "\(candidate.name)@\(candidate.workspaceName)",
                         subtitle: workspaceAgentSubtitle(candidate, presence: presence),
@@ -713,9 +663,6 @@ struct SpawnConfigurationEditor: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(
-                advancedExpanded ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module)
-            )
 
             if advancedExpanded {
                 VStack(alignment: .leading, spacing: theme.space.s10) {

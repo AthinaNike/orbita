@@ -1635,12 +1635,6 @@ public actor ModelRuntime {
             genLog.info(
                 "memory pressure: idle residency policy is 'never' — keeping resident models"
             )
-            // Timeline marker so hang reports show pressure arrived while the
-            // user's explicit residency setting kept weights loaded.
-            CrashReportingService.recordBreadcrumb(
-                category: "model.unload",
-                message: "memoryPressure skipped policy=never resident=\(modelCache.count)"
-            )
             return []
         }
         var unloaded: [String] = []
@@ -1648,10 +1642,6 @@ public actor ModelRuntime {
             guard await ModelLease.shared.count(for: name) == 0 else { continue }
             genLog.info(
                 "memory pressure: unloading idle model \(name, privacy: .public)"
-            )
-            CrashReportingService.recordBreadcrumb(
-                category: "model.unload",
-                message: "memoryPressure model=\(name)"
             )
             await unload(name: name, reason: .memoryPressure)
             unloaded.append(name)
@@ -4475,10 +4465,6 @@ public actor ModelRuntime {
             genLog.warning(
                 "loadContainer: RAM assessment marked refused for \(modelName, privacy: .public), but RAM pressure preflight is advisory; proceeding"
             )
-            CrashReportingService.recordBreadcrumb(
-                category: "model.load",
-                message: "ram-advisory model=\(modelName) verdict=refused"
-            )
         }
     }
 
@@ -5161,9 +5147,6 @@ public actor ModelRuntime {
         genLog.info(
             "loadContainer: begin model=\(name, privacy: .public) id=\(id, privacy: .public) policy=\(policy.rawValue, privacy: .public)"
         )
-        // Timeline breadcrumb so a main-thread hang that surfaces with an unsymbolicated
-        // native stack still shows whether a model load was in flight. Model id only, no PII.
-        CrashReportingService.recordBreadcrumb(category: "model.load", message: "begin model=\(name)")
 
         while true {
             try Task.checkCancellation()
@@ -5834,10 +5817,6 @@ public actor ModelRuntime {
             let elapsedMs = Int((CFAbsoluteTimeGetCurrent() - loadStartedAt) * 1000)
             genLog.info(
                 "loadContainer: task value returned model=\(name, privacy: .public) loadID=\(loadID, privacy: .public) elapsedMs=\(elapsedMs, privacy: .public)"
-            )
-            CrashReportingService.recordBreadcrumb(
-                category: "model.load",
-                message: "loaded model=\(name) elapsedMs=\(elapsedMs)"
             )
             let published = try await finishLoadedContainer(
                 name: name,

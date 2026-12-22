@@ -39,7 +39,6 @@ struct AgentsView: View {
 
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var remoteAgentManager = RemoteAgentManager.shared
     @ObservedObject private var managementState = ManagementStateManager.shared
     /// Drives the landing glow when a settings-search result targets this
     /// screen (`agents.*` anchors). Also observed so an open detail view pops
@@ -96,15 +95,10 @@ struct AgentsView: View {
         selectedAgent.flatMap { $0.isBuiltIn ? nil : $0 }
     }
 
-    private var remoteAgents: [RemoteAgent] {
-        remoteAgentManager.remoteAgents
-    }
-
     /// Token fingerprinting the visible cell set. Drives `gridDiffAnimation`
     /// so SwiftUI snapshot-diffs the grid when agents are added/removed.
     private var gridChangeToken: String {
         let local = customAgents.map { $0.id.uuidString }.joined(separator: ",")
-        let remote = remoteAgents.map { $0.id.uuidString }.joined(separator: ",")
         return "\(local)|\(remote)"
     }
 
@@ -287,11 +281,6 @@ struct AgentsView: View {
         .onChange(of: agentManager.agents) { _, _ in
             // Agent list may load asynchronously after the view appears.
             applyPendingAgentDetail()
-        }
-        .onChange(of: remoteAgentManager.remoteAgents) { _, _ in
-            // Paired remote agents can load after the view appears; retry the
-            // pending deep-link once the target record is known.
-            applyPendingRemoteAgentDetail()
         }
         .onPendingRequest(managementState.$pendingRemoteAgentDetailId) {
             applyPendingRemoteAgentDetail()
@@ -610,33 +599,10 @@ struct AgentsView: View {
         }
     }
 
-    /// Single source of truth for how a `RemoteAgentCard` is wired in either
-    /// the main grid or the standalone remote section.
-    private func remoteCardCell(remote: RemoteAgent, indexInGrid: Int) -> some View {
-        RemoteAgentCard(
-            remote: remote,
-            animationDelay: Double(indexInGrid) * 0.05,
-            hasAppeared: hasAppeared,
-            onSelect: {
-                withAnimation(Self.navTransition) { selectedRemoteAgentId = remote.id }
-            },
-            onChat: {
-                ChatWindowManager.shared.openChat(
-                    withRemoteAgentProviderId: remote.providerId
-                )
-            },
-            onRemove: {
-                _ = remoteAgentManager.remove(id: remote.id)
-                showSuccess("Removed remote agent")
-            }
-        )
-    }
-
     // MARK: - Header
 
     @ViewBuilder
     private var headerView: some View {
-        let totalCount = customAgents.count + remoteAgents.count
         switch section {
         case .agents:
             SettingsPageHeader(
@@ -807,10 +773,6 @@ struct AgentsView: View {
     private static func countInstall(_ registry: RegistryImportSource?, bundled: [Template]) {
         guard let registry else { return }
         Task { @MainActor in
-            let counted = await WorkflowShareService.shared.recordAgentInstall(registry, bundled: bundled)
-            for (id, value) in counted {
-                print("[WorkflowsRegistry] install receipt \(id.uuidString.lowercased()) counted=\(String(describing: value))")
-            }
         }
     }
 
@@ -907,7 +869,6 @@ private struct AgentCard: View {
     @Environment(\.isEnabled) private var inspectionEnabled
     private var theme: any ThemeProtocol { inheritedTheme }
     @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var rosterStore = WorkspaceRosterStore.shared
     private var eventManager = EventManager.shared
 
     let agent: Agent
@@ -1086,30 +1047,6 @@ private struct AgentCard: View {
             primaryButton: .destructive(L("Delete"), action: onDelete),
             secondaryButton: .cancel(L("Cancel"))
         )
-        .themedAlert(
-            L("Agent is shared"),
-            isPresented: $showDeleteBlockedByShare,
-            message: String(
-                format: L(
-                    "\"%@\" is shared with %@. Unshare it from the workspace first, then delete it. Teammates lose access when it's unshared."
-                ),
-                agent.name,
-                ListFormatter.localizedString(byJoining: sharedWorkspaces.map(\.name))
-            ),
-            primaryButton: sharedWorkspaces.count == 1
-                ? .primary(L("Open workspace"), action: {
-                    if let workspace = sharedWorkspaces.first {
-                        RemoteAgentWorkspaceAttribution.openWorkspace(id: workspace.id)
-                    }
-                })
-                : .primary(L("OK"), action: {}),
-            secondaryButton: sharedWorkspaces.count == 1 ? .cancel(L("OK")) : nil
-        )
-    }
-
-    /// Workspaces this agent is shared into; delete is refused while any.
-    private var sharedWorkspaces: [OsaurusRouterWorkspaceSummary] {
-        AgentSharedWithSection.sharedWorkspaces(for: agent, rosterStore: rosterStore)
     }
 
     // MARK: - Compact Stats
@@ -1622,9 +1559,6 @@ struct AgentDetailView: View {
     /// Delete was requested while the agent is shared with a workspace:
     /// explains that it has to be unshared first instead of confirming.
     @State private var showDeleteBlockedByShare = false
-    /// Observed so the delete gate follows roster changes (share / unshare
-    /// from anywhere).
-    @ObservedObject private var rosterStore = WorkspaceRosterStore.shared
     @State private var copiedRouteURL: String?
     @State private var pickerItems: [ModelPickerItem] = []
     @State private var selectedModel: String?
@@ -2197,19 +2131,6 @@ struct AgentDetailView: View {
             }
         )
         .settingsBackDestination(L("Agents"), verbatim: true) { onBack() }
-        .themedAlert(
-            L("Agent is shared"),
-            isPresented: $showDeleteBlockedByShare,
-            message: deleteBlockedMessage,
-            primaryButton: sharedWorkspaces.count == 1
-                ? .primary(L("Open workspace"), action: {
-                    if let workspace = sharedWorkspaces.first {
-                        RemoteAgentWorkspaceAttribution.openWorkspace(id: workspace.id)
-                    }
-                })
-                : .primary(L("OK"), action: {}),
-            secondaryButton: sharedWorkspaces.count == 1 ? .cancel(L("OK")) : nil
-        )
         .sheet(isPresented: $showingShareSheet) {
             ShareAgentSheet(agent: currentAgent)
                 .environment(\.theme, themeManager.currentTheme)
@@ -2239,7 +2160,6 @@ struct AgentDetailView: View {
     private var agentSwitcherPopover: some View {
         AgentSwitcherPopover(
             localAgents: agentManager.agents.filter { !$0.isBuiltIn },
-            remoteAgents: RemoteAgentManager.shared.remoteAgents,
             currentLocalAgentId: agent.id,
             currentRemoteAgentId: nil,
             onSelectLocal: { other in
@@ -2580,14 +2500,6 @@ struct AgentDetailView: View {
             AgentSharedWithSection(agent: currentAgent)
         }
     }
-
-    /// Workspaces this agent is shared into right now (roster-derived).
-    /// Workspaces this agent is currently shared into.
-    private var sharedWorkspaces: [OsaurusRouterWorkspaceSummary] {
-        AgentSharedWithSection.sharedWorkspaces(for: currentAgent, rosterStore: rosterStore)
-    }
-
-    private var sharedWorkspaceNames: [String] { sharedWorkspaces.map(\.name) }
 
     private var deleteAgentMessage: String {
         L(
@@ -6340,16 +6252,12 @@ private struct AgentDetailVoiceSection: View {
 /// (or `nil` when disconnected) and hands it to `content`. Used by
 /// `pluginRoutesCard` to keep the relay observation off the parent.
 private struct AgentRelayBaseURLProvider<Content: View>: View {
-    @ObservedObject private var relayManager = RelayTunnelManager.shared
     let agentId: UUID
     let pluginId: String
     @ViewBuilder let content: (String?) -> Content
 
     var body: some View {
         let tunnelBaseURL: String? = {
-            if case .connected(let baseURL) = relayManager.agentStatuses[agentId] {
-                return "\(baseURL)/plugins/\(pluginId)"
-            }
             return nil
         }()
         content(tunnelBaseURL)

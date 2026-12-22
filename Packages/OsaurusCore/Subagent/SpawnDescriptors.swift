@@ -395,30 +395,13 @@ public enum SpawnDescriptors {
         for refs: [WorkspaceAgentRef]
     ) -> [WorkspaceAgentSource] {
         guard !refs.isEmpty else { return [] }
-        let roster = WorkspaceRosterStore.shared
-        let remoteAgents = RemoteAgentManager.shared
         return refs.compactMap { ref -> WorkspaceAgentSource? in
-            let workspaceRoster = roster.rosters.first { $0.id == ref.workspaceId }
-            let listed = workspaceRoster?.agents.first {
-                $0.agentAddress.lowercased() == ref.agentAddress
-            }
             if listed == nil {
                 // Loaded roster that omits the agent → unshared.
                 if workspaceRoster != nil { return nil }
                 // Store refreshed and the workspace is gone → left/removed.
                 if roster.lastRefreshedAt != nil { return nil }
             }
-            // Never advertise one of this instance's own agents as a target.
-            if roster.isHostedHere(address: ref.agentAddress) { return nil }
-            let paired = remoteAgents.remoteAgent(
-                forAddress: ref.agentAddress, workspaceId: ref.workspaceId
-            )
-            let rosterName = listed?.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
-            let name =
-                (rosterName?.isEmpty == false ? rosterName : nil)
-                ?? (paired?.name.isEmpty == false ? paired?.name : nil)
-                ?? roster.lastKnownName(forAddress: ref.agentAddress)
-                ?? OsaurusRouterWorkspacePerson.shortWallet(ref.agentAddress)
             return WorkspaceAgentSource(
                 ref: ref,
                 name: name,
@@ -490,7 +473,6 @@ public enum SpawnDescriptors {
         // instead of once per agent: rebuilding them inside the loop was
         // O(agents x picker items) on the main actor and hung the UI.
         let availableIds = Set(pickerItems.lazy.map(\.id))
-        let standInId = ChatSession.osaurusRouterValueCandidate(in: pickerItems)?.id
         return agents.map { agent in
             // Advertise the model dispatch runs on: a local model still
             // downloading runs on its Cloud stand-in unless the agent is

@@ -217,26 +217,11 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
     /// each workspace, with the exact `agent` spec to write for each.
     @MainActor
     static func agents(tool: String) async -> String {
-        let roster = WorkspaceRosterStore.shared
         if roster.lastRefreshedAt == nil { await roster.refresh(reason: .manual) }
         let local = AgentManager.shared.agents.filter { $0.id != Agent.defaultId }.map { agent -> [String: Any] in
             ["name": agent.name, "spec": ["agent": agent.name]]
         }
         var shared: [[String: Any]] = []
-        for entry in roster.rosters {
-            for agent in entry.agents {
-                let ref = WorkspaceAgentRef(workspaceId: entry.id, agentAddress: agent.agentAddress)
-                let name = agent.displayName ?? AgentTargetResolver.displayName(for: ref)
-                shared.append([
-                    "name": name, "workspace": entry.workspace.name,
-                    "hosted_here": roster.isHostedHere(address: ref.agentAddress),
-                    "spec": [
-                        "agent": name,
-                        "workspace": ["workspace_id": ref.workspaceId, "agent_address": ref.agentAddress],
-                    ] as [String: Any],
-                ])
-            }
-        }
         return ToolEnvelope.success(
             tool: tool,
             result: [
@@ -447,7 +432,6 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
     }
 
     static func registry(query: String, limit: Int, tool: String) async -> String {
-        let base = WorkflowsRegistryAPIClient.defaultBaseURL
         var components = URLComponents(url: base.appendingPathComponent("workflows"), resolvingAgainstBaseURL: false)!
         // The registry also lists agent templates; only workflows can be adopted into a draft.
         components.queryItems = [

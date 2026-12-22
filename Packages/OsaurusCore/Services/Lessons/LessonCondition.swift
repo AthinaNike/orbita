@@ -158,7 +158,6 @@ enum LessonModelReading {
             kinds.insert(.remote)
             if providerId == RemoteProviderManager.osaurusRouterProviderId { kinds.insert(.osaurusCloud) }
         }
-        if item.goesEncrypted(enabled: encryptedChatEnabled) { kinds.insert(.encrypted) }
         if item.supportsToolCalling == false { kinds.insert(.noTools) }
         return kinds
     }

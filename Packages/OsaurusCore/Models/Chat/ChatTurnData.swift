@@ -72,11 +72,6 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
     /// An abandoned reasoning/protocol attempt can remain visible in the
     /// transcript without being replayed to the model. False for legacy turns.
     public var modelContextExcluded: Bool
-    /// Osaurus Router billing snapshot (cost, token counts, status) for this
-    /// assistant turn. Metadata only - no prompt/response text. Nil for local
-    /// models and non-router providers.
-    public var routerBilling: RouterBillingSummary?
-    /// Frozen memory / screen-context block this user turn was sent with
     /// (see `ChatTurn.injectedContextPrefix`). Persisted so a reloaded
     /// session replays the exact wire bytes of every past turn and the
     /// disk-backed prefix cache can still hit. Nil for non-user turns and
@@ -88,10 +83,6 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
     /// the owner speaking in a hosted conversation. Snapshot at write time.
     /// Nil for ordinary one-person chats and legacy sessions.
     public var author: ParticipantRef?
-    /// The host's id for a message its owner posted into this shared-agent
-    /// conversation, so it is shown once.
-    public var remoteParticipantMessageId: String?
-    /// On a user turn: the request for another device to run the agent.
     /// Nil for turns this device answers itself.
     public var hostRun: HostRunRequest?
     /// Set on a turn Osaurus wrote itself (the first-run opening). Nil for
@@ -162,11 +153,9 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
         self.inputTokenCount = inputTokenCount
         self.cachedInputTokenCount = cachedInputTokenCount
         self.modelContextExcluded = modelContextExcluded
-        self.routerBilling = routerBilling
         self.injectedContextPrefix = injectedContextPrefix
         self.toolCallLogs = toolCallLogs
         self.author = author
-        self.remoteParticipantMessageId = remoteParticipantMessageId
         self.hostRun = hostRun
         self.toolCallApprovalSkips = toolCallApprovalSkips
     }
@@ -208,11 +197,9 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
             try container.decodeIfPresent(Int.self, forKey: .cachedInputTokenCount)
         modelContextExcluded =
             try container.decodeIfPresent(Bool.self, forKey: .modelContextExcluded) ?? false
-        routerBilling = try container.decodeIfPresent(RouterBillingSummary.self, forKey: .routerBilling)
         generationControls = try container.decodeIfPresent(ChatTurnGenerationControls.self, forKey: .generationControls)
         injectedContextPrefix = try container.decodeIfPresent(String.self, forKey: .injectedContextPrefix)
         author = try? container.decodeIfPresent(ParticipantRef.self, forKey: .author)
-        remoteParticipantMessageId = try container.decodeIfPresent(String.self, forKey: .remoteParticipantMessageId)
         hostRun = try container.decodeIfPresent(HostRunRequest.self, forKey: .hostRun)
         origin = try? container.decodeIfPresent(ChatTurnOrigin.self, forKey: .origin)
         runLocation = try? container.decodeIfPresent(ChatRunLocation.self, forKey: .runLocation)
@@ -291,10 +278,8 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
         case reasoningItemId, reasoningEncrypted, responsesOutputItems, anthropicThinkingBlocks
         case inputTokenCount, cachedInputTokenCount
         case modelContextExcluded
-        case routerBilling
         case injectedContextPrefix
         case author
-        case remoteParticipantMessageId
         case hostRun
         case generationControls
         case origin, runLocation
@@ -349,10 +334,8 @@ extension ChatTurnData {
         self.inputTokenCount = turn.inputTokenCount
         self.cachedInputTokenCount = turn.cachedInputTokenCount
         self.modelContextExcluded = turn.modelContextExcluded
-        self.routerBilling = turn.routerBilling
         self.injectedContextPrefix = turn.injectedContextPrefix
         self.author = turn.author
-        self.remoteParticipantMessageId = turn.remoteParticipantMessageId
         self.hostRun = turn.hostRun
         self.generationControls = turn.generationControls
         self.origin = turn.origin
@@ -397,10 +380,8 @@ extension ChatTurn {
         self.inputTokenCount = data.inputTokenCount
         self.cachedInputTokenCount = data.cachedInputTokenCount
         self.modelContextExcluded = data.modelContextExcluded
-        self.routerBilling = data.routerBilling
         self.injectedContextPrefix = data.injectedContextPrefix
         self.author = data.author
-        self.remoteParticipantMessageId = data.remoteParticipantMessageId
         self.hostRun = data.hostRun
         self.generationControls = data.generationControls
         self.origin = data.origin

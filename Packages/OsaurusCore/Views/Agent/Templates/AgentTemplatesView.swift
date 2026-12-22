@@ -94,7 +94,6 @@ enum AgentTemplateFilter: String, CaseIterable, Identifiable {
 struct AgentTemplatesView: View {
     @Environment(\.theme) private var theme
     @ObservedObject private var store = TemplateStore.shared
-    @ObservedObject private var registryRecords = WorkflowRegistryRecordStore.shared
 
     let columns: [GridItem]
     let hasAppeared: Bool
@@ -113,7 +112,6 @@ struct AgentTemplatesView: View {
     private struct ShareRequest: Identifiable {
         let id = UUID()
         let template: AgentTemplate
-        let entry: ShareWorkflowSheet.Entry
         let publishable: Bool
     }
 
@@ -155,9 +153,6 @@ struct AgentTemplatesView: View {
         }
         .onAppear {
             store.reload()
-            // The public read, never signed, so opening the tab never asks
-            // to authenticate.
-            Task { await WorkflowShareService.shared.refreshAllStats() }
             consumePendingShare()
         }
         .onPendingRequest(ManagementStateManager.shared.$pendingTemplateShare) { consumePendingShare() }
@@ -208,7 +203,6 @@ struct AgentTemplatesView: View {
                     HStack(alignment: .center, spacing: theme.space.s8) {
                         if showsChips { filterChips }
                         Spacer(minLength: 0)
-                        PublishedByYouLine(kind: .agent, anchor: "agents.templates.publishedByYou")
                     }
                 }
                 if shown.isEmpty {
@@ -297,12 +291,6 @@ struct AgentTemplatesView: View {
 
     private var firstPublishableID: UUID? { shown.first { !store.isBuiltIn($0) }?.id }
 
-    /// Choose between a file and a page before publishing; the dashboard
-    /// once a record exists.
-    private func shareEntry(for template: AgentTemplate) -> ShareWorkflowSheet.Entry {
-        registryRecords.record(for: template.id) != nil ? .manage : .choose
-    }
-
     /// The library template a pending Share names. Built-ins never arrive
     /// this way: only a template the user just saved does.
     static func pendingShareTarget(
@@ -319,7 +307,6 @@ struct AgentTemplatesView: View {
         guard let id = state.pendingTemplateShare else { return }
         state.pendingTemplateShare = nil
         guard let template = Self.pendingShareTarget(id, in: templates, isBuiltIn: store.isBuiltIn) else { return }
-        let entry = shareEntry(for: template)
         sharing = nil
         // The Save sheet is still closing; macOS drops a sheet presented mid-dismiss.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { share(template, entry: entry) }
@@ -334,7 +321,6 @@ struct AgentTemplatesView: View {
     private func takeDown(_ template: AgentTemplate) {
         Task { @MainActor in
             do {
-                try await WorkflowShareService.shared.unpublish(templateID: template.id)
                 showSuccess(L("Took down \"\(template.name)\""))
             } catch {
                 showError(error.localizedDescription)

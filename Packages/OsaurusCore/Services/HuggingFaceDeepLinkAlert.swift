@@ -81,10 +81,6 @@ enum HuggingFaceDeepLinkAlert {
             alert.addButton(withTitle: "OK")
         }
 
-        // `runModal` intentionally blocks the main run loop until the user
-        // dismisses the alert; pause the hang watchdog so the wait isn't
-        // reported as an app hang (Sentry APPLE-MACOS-VE).
-        let response = CrashReportingService.shared.withAppHangTrackingPaused { alert.runModal() }
         return (offersToken && response == .alertFirstButtonReturn) ? .addToken : .dismissed
     }
 }

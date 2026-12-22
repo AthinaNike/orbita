@@ -70,7 +70,6 @@ public struct OnboardingView: View {
     @StateObject private var configureAIState = ConfigureAIState()
     @StateObject private var stage: OnboardingStage
     @StateObject private var pointer = OnboardingPointer()
-    @StateObject private var classicUpgradeState: ClassicUpgradeState
 
     // Identity, sandbox, and crash reporting are configured implicitly on
     // completion (see `configureImplicitDefaults`) rather than shown as their
@@ -88,7 +87,6 @@ public struct OnboardingView: View {
 
     public init(onComplete: @escaping () -> Void) {
         if OnboardingService.shared.shouldOfferClassicUpgrade {
-            let state = ClassicUpgradeState.live()
             self.init(
                 classicUpgrade: state,
                 needsModel: AgentManager.shared.effectiveModel(for: Agent.defaultId) == nil,
@@ -225,10 +223,6 @@ public struct OnboardingView: View {
                 state: welcomeState,
                 stage: stage,
                 onGetStarted: {
-                    // The welcome claim owns the wallet's first signed Router
-                    // action. Persist that choice before identity setup can
-                    // notify any Router observers.
-                    WelcomeCreditService.shared.selectForFirstLaunch()
                     // Commit the usage opt-in here (not on toggle) so the whole
                     // funnel from this point on is captured even if the user
                     // bails before the final step. Granting flushes the events
@@ -251,12 +245,6 @@ public struct OnboardingView: View {
                 }
             )
         case .classicUpgrade:
-            ClassicUpgradeChapterView(
-                state: classicUpgradeState,
-                stage: stage,
-                onAddTeam: addStarterTeam,
-                onKeep: { finishClassicKeep(skipped: false) }
-            )
         }
     }
 
@@ -450,9 +438,6 @@ public struct OnboardingView: View {
         // One-shot: the farewell beat below keeps the window interactive for
         // a moment, so a double-tap on Skip/CTA must not re-run completion.
         guard !isFinishing, !isSeedingTeam else { return }
-        // Skipping on any step is an explicit welcome-claim continuation
-        // (idempotent when "Get started" already selected it).
-        WelcomeCreditService.shared.selectForFirstLaunch()
 
         // No way out of the window leaves the first chat without a model.
         if skipStartsOnCloud {

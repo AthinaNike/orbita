@@ -23,7 +23,6 @@ struct AgentWorkflowsTab: View {
     @Environment(\.theme) private var theme
     @ObservedObject private var store = InstalledWorkflowStore.shared
     @ObservedObject private var agents = AgentManager.shared
-    @ObservedObject private var links = HostedWorkflowLinkStore.shared
 
     @State private var searchText = ""
     @State private var filter: Filter = .all
@@ -62,12 +61,6 @@ struct AgentWorkflowsTab: View {
     private var listedWorkflows: [InstalledWorkflow] {
         store.workflows.filter { w in
             isListed(id: w.id, searchText: [w.searchText, w.toolName, w.summary ?? ""].joined(separator: " "))
-        }
-    }
-
-    private var listedLinks: [HostedWorkflowLink] {
-        links.links.filter { link in
-            isListed(id: link.id, searchText: [link.name, link.toolName, link.summary ?? "", link.hostLabel].joined(separator: " "))
         }
     }
 
@@ -117,7 +110,6 @@ struct AgentWorkflowsTab: View {
     @ViewBuilder
     private var lists: some View {
         let installed = listedWorkflows
-        let hosted = listedLinks
         if installed.isEmpty && hosted.isEmpty {
             filteredEmptyState
         } else {

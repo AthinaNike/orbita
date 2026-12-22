@@ -93,12 +93,6 @@ struct DraftSavedState: Equatable {
             && WorkflowDiff.plainLines(from: saved, to: draft.definition).isEmpty
     }
 
-    /// A live listing: published from this Mac and neither taken down nor
-    /// removed.
-    static func isPublished(_ record: WorkflowRegistryRecord?) -> Bool {
-        record?.isLive ?? false
-    }
-
     @MainActor
     static func live(_ draft: WorkflowDraft) -> DraftSavedState {
         guard let templateID = draft.templateID else { return .unsaved }

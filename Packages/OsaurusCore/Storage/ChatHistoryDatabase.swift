@@ -1013,8 +1013,6 @@ public final class ChatHistoryDatabase: @unchecked Sendable {
         let folderPath = sqlite3_column_text(stmt, 13).map { String(cString: $0) }
         let pinned = sqlite3_column_int(stmt, 14) != 0
         let projectId = sqlite3_column_text(stmt, 15).map { String(cString: $0) }.flatMap { UUID(uuidString: $0) }
-        let workspace = WorkspaceSessionContext.decode(
-            json: sqlite3_column_text(stmt, 16).map { String(cString: $0) })
         let parked = ParkedWorkflowCall.decode(json: sqlite3_column_text(stmt, 17).map { String(cString: $0) })
         let automationKind = sqlite3_column_text(stmt, 18).map { String(cString: $0) }
             .flatMap(EventSourceKind.init(rawValue:))
@@ -1077,9 +1075,6 @@ public final class ChatHistoryDatabase: @unchecked Sendable {
             .map { String(cString: $0) }
             .flatMap(decodeJSON) ?? [:]
         let thinkingDuration = readNullableDouble(stmt, index: 14)
-        let routerBilling: RouterBillingSummary? = sqlite3_column_text(stmt, 15)
-            .map { String(cString: $0) }
-            .flatMap(decodeJSON)
         let terminalStopReason = sqlite3_column_text(stmt, 16).map { String(cString: $0) }
         let modelContextExcluded = sqlite3_column_int(stmt, 17) != 0
         let toolCallLogs: [String: SubagentRunLog] =
@@ -1122,7 +1117,6 @@ public final class ChatHistoryDatabase: @unchecked Sendable {
             inputTokenCount: readNullableInt(stmt, index: 28),
             cachedInputTokenCount: readNullableInt(stmt, index: 29),
             modelContextExcluded: modelContextExcluded,
-            routerBilling: routerBilling,
             injectedContextPrefix: injectedContextPrefix,
             toolCallLogs: toolCallLogs
         )
