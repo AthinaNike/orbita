@@ -586,7 +586,7 @@ struct SandboxToolRegistrarAttributionTests {
                 )
             }
             #expect(ctx.manifest.sections.map(\.id).last == "sandboxUnavailable")
-            #expect(ctx.prompt.contains("owned by another Osaurus process"))
+            #expect(ctx.prompt.contains("owned by another ORBITA process"))
             #expect(ctx.prompt.contains("already owned by PID 1"))
             #expect(!ctx.tools.map(\.function.name).contains(PromptWorkingFolderTool.toolName))
 

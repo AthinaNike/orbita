@@ -345,7 +345,7 @@ struct WorkflowRegistryContractTests {
             .from(code: code, message: nil, status: 400, latestVersion: latest, issues: [])
         }
         #expect(map("address_banned") == .addressBanned)
-        #expect(map("address_banned").errorDescription == "This Osaurus ID can't publish workflows.")
+        #expect(map("address_banned").errorDescription == "This ORBITA ID can't publish workflows.")
         #expect(map("workflow_removed_by_admin") == .workflowRemovedByAdmin)
         #expect(map("quota_exceeded") == .quotaExceeded)
         #expect(map("version_not_newer", latest: 3) == .versionNotNewer(latest: 3))
