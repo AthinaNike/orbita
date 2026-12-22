@@ -12367,12 +12367,6 @@ struct ChatView: View {
                                 .padding(.top, Self.headerHeight(theme))
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .transition(pageTransition)
-                        } else if windowState.mainSurface == .help {
-                            HelpView()
-                                .pageArrival()
-                                .padding(.top, Self.headerHeight(theme))
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .transition(pageTransition)
                         } else if windowState.mainSurface == .newAgent {
                             AgentCreatorMainDestination(windowState: windowState)
                                 .pageArrival()

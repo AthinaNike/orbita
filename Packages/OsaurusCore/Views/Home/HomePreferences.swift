@@ -16,7 +16,7 @@ final class HomePreferences: ObservableObject {
     /// The sections that can be turned off, in page order. Needs you is
     /// always on.
     enum Section: String, CaseIterable, Identifiable {
-        case startHere, lessons, board, fromTeam
+        case startHere, lessons, board
 
         var id: String { rawValue }
         /// Also the section's settings search id.
@@ -47,10 +47,9 @@ final class HomePreferences: ObservableObject {
         if shown { hidden.remove(section) } else { hidden.insert(section) }
     }
 
-    /// ORBITA's Home leads with its HUD. The Osaurus tutorials (Start here,
-    /// Lessons) and the Osaurus team's news, which is fetched from
-    /// osaurus.ai, start off; Customize turns them on.
-    static let hiddenByDefault: Set<Section> = [.startHere, .lessons, .fromTeam]
+    /// ORBITA's Home leads with its HUD. The tutorials (Start here,
+    /// Lessons) start off; Customize turns them on.
+    static let hiddenByDefault: Set<Section> = [.startHere, .lessons]
 
     /// Back to the default sections.
     func reset() {

@@ -2,31 +2,23 @@
 //  HomeView.swift
 //  osaurus
 //
-//  Main window → Home: what needs the person, what their workflows did,
-//  and what is new. The main page column under a header, with a wide left
-//  lane and a narrow right lane that stack in a narrow window.
+//  Main window → Home: what needs the person and what their workflows did,
+//  in the main page column under a header.
 //
 
 import SwiftUI
 
 enum HomeLayout {
-    /// The left lane at its widest.
+    /// A board column at its widest.
     static let leftLaneWidth: CGFloat = WorkflowLibraryLayout.columnWidth
-    /// The left lane never narrows past this beside the right lane.
+    /// A column never narrows past this.
     static let leftLaneMinimumWidth: CGFloat = 420
-    static let rightLaneWidth: CGFloat = 280
-
-    /// Whether the lanes stack in a column `width` wide (insets removed).
-    static func stacksLanes(width: CGFloat, gap: CGFloat) -> Bool {
-        width < leftLaneMinimumWidth + gap + rightLaneWidth
-    }
 }
 
 struct HomeView: View {
     @Environment(\.theme) private var theme
     let windowState: ChatWindowState
     @ObservedObject private var preferences = HomePreferences.shared
-    @ObservedObject private var announcements = AnnouncementsService.shared
     @ObservedObject private var lessons = LessonProgressStore.shared
 
     @State private var width: CGFloat = 0
@@ -41,7 +33,7 @@ struct HomeView: View {
                 // Osaurus greeting.
                 OrbitaHomeHUD(windowState: windowState, onCustomize: { customizing = true })
                     .homeDimmed(editingBoard)
-                lanes
+                sections
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -49,13 +41,6 @@ struct HomeView: View {
         }
         .scrollIndicators(.automatic)
         .background(OrbitaSpaceBackdrop(pulled: false, pointer: nil))
-        // Same 30-minute throttle as activation, like Help. A section that
-        // is off loads nothing.
-        .task(id: preferences.isShown(.fromTeam)) {
-            if preferences.isShown(.fromTeam) {
-                await AnnouncementsService.shared.refreshIfDue(trigger: .activation)
-            }
-        }
         .sheet(isPresented: $customizing) {
             CustomizeHomeSheet { customizing = false }
                 .environment(\.theme, theme)
@@ -80,33 +65,7 @@ struct HomeView: View {
         return HomeHeader.lessonsLine(LessonRunner.shared)
     }
 
-    /// The right lane's section hides while empty, so the lane shows only
-    /// while it is on and has something to show.
-    private var showsRightLane: Bool {
-        preferences.isShown(.fromTeam)
-            && !HomeAnnouncements.ordered(announcements.standingAnnouncements).isEmpty
-    }
-
-    @ViewBuilder
-    private var lanes: some View {
-        if !showsRightLane {
-            leftLane
-        } else if HomeLayout.stacksLanes(width: width, gap: theme.space.s32) {
-            VStack(alignment: .leading, spacing: theme.space.s32) {
-                leftLane
-                rightLane
-            }
-        } else {
-            HStack(alignment: .top, spacing: theme.space.s32) {
-                leftLane
-                    .frame(maxWidth: HomeLayout.leftLaneWidth, alignment: .topLeading)
-                rightLane
-                    .frame(width: HomeLayout.rightLaneWidth, alignment: .topLeading)
-            }
-        }
-    }
-
-    private var leftLane: some View {
+    private var sections: some View {
         VStack(alignment: .leading, spacing: theme.space.s32) {
             HomeModelNotice()
                 .homeDimmed(editingBoard)
@@ -131,16 +90,6 @@ struct HomeView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-    }
-
-    private var rightLane: some View {
-        VStack(alignment: .leading, spacing: theme.space.s32) {
-            if preferences.isShown(.fromTeam) {
-                HomeTeamSection(windowState: windowState)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .homeDimmed(editingBoard)
     }
 }
 

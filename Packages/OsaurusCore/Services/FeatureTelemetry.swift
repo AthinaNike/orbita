@@ -824,33 +824,6 @@ enum FeatureTelemetry {
 
     // MARK: - Router-served announcements (one-shot per slug)
 
-    /// A router announcement dialog was presented. Keyed by `slug` (the
-    /// dismissal key) so an announcement's shown/clicked counts survive
-    /// operator reschedules and copy edits under the same slug.
-    static func announcementShown(
-        slug: String,
-        service: TelemetryService = .shared
-    ) {
-        service.track("announcement_shown", ["slug": slug])
-    }
-
-    /// The user acted on a router announcement dialog. `action` is a closed
-    /// enum token: `dismiss` (Close, Escape, outside click) or `cta`
-    /// (one of the operator-defined buttons; `cta_kind` is `external_url`
-    /// or `deeplink` and `cta_index` its 0-based position).
-    static func announcementClicked(
-        slug: String,
-        action: String,
-        ctaKind: String? = nil,
-        ctaIndex: Int? = nil,
-        service: TelemetryService = .shared
-    ) {
-        var props: [String: Value] = ["slug": slug, "action": action]
-        if let ctaKind { props["cta_kind"] = ctaKind }
-        if let ctaIndex { props["cta_index"] = ctaIndex }
-        service.track("announcement_clicked", props)
-    }
-
     // MARK: - Import history prompt (post-onboarding, one-shot)
 
     /// The one-time post-onboarding import-history prompt was presented

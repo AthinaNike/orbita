@@ -36,9 +36,6 @@ protocol LessonHost: AnyObject {
     /// Opens the model picker in the message box, or says why the model
     /// can't change. Leaves an open picker open.
     func openModelPicker()
-    /// Opens Help's report form, its description starting with `context`
-    /// when nothing is written there yet.
-    func openSupport(context: String)
 }
 
 extension Notification.Name {
@@ -304,20 +301,5 @@ final class LiveLessonHost: LessonHost {
     func openModelPicker() {
         guard let window = ChatWindowManager.shared.lessonWindowState() else { return }
         NotificationCenter.default.post(name: .lessonOpenModelPicker, object: window.windowId)
-    }
-
-    func openSupport(context: String) {
-        let support = SupportService.shared
-        if support.draft.category == nil, support.draft.trimmedDescription.isEmpty {
-            var draft = SupportReportDraft()
-            draft.select(category: .bug)
-            draft.area = .other
-            draft.description = context + "\n\n"
-            support.draft = draft
-        }
-        let manager = ChatWindowManager.shared
-        guard let window = manager.lessonWindowState() else { return }
-        window.showMainSurface(.help)
-        manager.showWindow(id: window.windowId)
     }
 }

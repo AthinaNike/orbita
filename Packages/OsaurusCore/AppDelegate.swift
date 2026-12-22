@@ -894,24 +894,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
                 } else {
                     maybePromptForTelemetryConsent()
                 }
-
-                // Router-served announcements (launches, events). Fetched
-                // ~2s after launch, past the consent prompt's own 900ms
-                // settle so the two can never race for a scope; if consent
-                // is still pending the eligibility gate defers to the next
-                // activation. Silent launches skip it here;
-                // `applicationDidBecomeActive` re-checks on the next
-                // foreground activation (throttled by the service).
-                if !silentLaunch {
-                    Task { @MainActor [weak self] in
-                        try? await Task.sleep(for: .seconds(2))
-                        await AnnouncementsService.shared.refreshIfDue(trigger: .launch)
-                        self?.presentAnnouncementIfEligible()
-                        // Help replies: a request only while the user has a
-                        // report that is not closed, so the rail's Help dot
-                        // is right without them opening the page.
-                        await SupportService.shared.refreshIfDue(trigger: .launch)
-                    }
                 }
             }
 
@@ -1058,11 +1040,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
                     width: 420,
                     onDismiss: { [weak self] in
                         ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
-                        // On an upgrade launch this prompt precedes the
-                        // first-run announcement, which defers while it is up
-                        // and otherwise waits for the next activation. Chain
-                        // it so it lands in the same session.
-                        self?.presentAnnouncementIfEligible()
                     }
                 ),
                 scope: scope
@@ -1411,11 +1388,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         return false
     }
 
-    /// Foreground activation. Many users leave the app running for days, so
-    /// time-window features (router announcements) must re-check here — a
-    /// launch-only check would miss them. `AnnouncementsService`'s own
-    /// throttle and seen keys make this a cheap no-op when nothing is live
-    /// or everything has been dismissed.
     public func applicationDidBecomeActive(_ notification: Notification) {
         let promptForConsent = telemetryConsentDeferredToActivation
         telemetryConsentDeferredToActivation = false
@@ -1427,16 +1399,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             if promptForConsent {
                 self?.maybePromptForTelemetryConsent()
             }
-            // Foreground activation is the second natural fetch trigger for
-            // announcements; the service throttles it (30 min) so rapid app
-            // switching never turns into a stream of feed requests.
-            await AnnouncementsService.shared.refreshIfDue(trigger: .activation)
-            self?.presentAnnouncementIfEligible()
-            // Replies to the user's open Help reports, at most once per 5
-            // minutes, then polled while the app stays in front. No open
-            // report, no request.
-            await SupportService.shared.refreshIfDue(trigger: .activation)
-            SupportService.shared.startPolling { NSApp.isActive }
         }
     }
 
@@ -1461,13 +1423,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
                 NSMenuItem(title: "Replay Onboarding Intro", action: #selector(dockReplayOnboarding), keyEquivalent: "")
             )
             menu.addItem(onboardingDebugMenu())
-            menu.addItem(
-                NSMenuItem(
-                    title: "Reset Announcements & Fetch",
-                    action: #selector(dockResetAnnouncements),
-                    keyEquivalent: ""
-                )
-            )
             menu.addItem(
                 NSMenuItem(
                     title: "Reset & Test Import History Prompt",
@@ -1625,42 +1580,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             } else {
                 UserDefaults.standard.set(value, forKey: OnboardingScene.hourOverrideKey)
             }
-        }
-
-        /// Forget the seen flags of every cached announcement, force an
-        /// immediate refetch (bypassing the launch/activation throttles),
-        /// and run the normal eligibility/presentation path — including all
-        /// onboarding/modal/active-work deferrals — so the debug run
-        /// exercises the production coordination against the configured
-        /// router (point `ai.osaurus.router.baseURL` at staging to test a
-        /// draft campaign). Dismissing re-persists seen; pick this item
-        /// again to test another pass.
-        @objc private func dockResetAnnouncements() {
-            Task { @MainActor [weak self] in
-                let service = AnnouncementsService.shared
-                service.resetForDebugTesting()
-                await service.refreshIfDue(trigger: .debug)
-                // Seen flags of slugs that only arrived with this fetch.
-                service.resetForDebugTesting()
-                guard let self else { return }
-                self.debugReportAnnouncementDeferral(
-                    self.presentAnnouncementIfEligible(), cached: service.announcements.count)
-            }
-        }
-
-        /// The production presenter defers silently by design (the next
-        /// activation rechecks). For the dock test item that reads as
-        /// "nothing happened", so name the gate in a toast + log. The
-        /// flags stay cleared, so fixing the blocker and picking the item
-        /// again (or just re-activating the app) shows the dialog.
-        private func debugReportAnnouncementDeferral(_ reason: String?, cached: Int) {
-            guard let reason else { return }
-            NSLog("[Announcements] dialog deferred: \(reason) (\(cached) cached)")
-            ToastManager.shared.warning(
-                "Announcement deferred",
-                message: "\(reason) — \(cached) live on the router. Resolve it and pick the dock item again, or re-activate the app.",
-                timeout: 8
-            )
         }
 
         /// Clear the import prompt's seen flag and run the normal
@@ -2947,14 +2866,6 @@ extension AppDelegate {
         ModelPickerItemCache.shared.invalidateCache()
         let opened: @MainActor () -> Void = { [weak self] in
             self?.chatOverlayDidShow()
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(1))
-                // Fresh installs deferred any live announcement behind
-                // onboarding; recheck now that the chat window is up
-                // to host it. Its guard defers again while the import
-                // prompt is on screen.
-                self?.presentAnnouncementIfEligible()
-            }
         }
         if ChatWindowManager.shared.windowCount == 0 {
             OnboardingHandoff.run(from: window, opened: opened)
@@ -2962,10 +2873,6 @@ extension AppDelegate {
             window.close()
             ChatWindowManager.shared.showHomeSurface()
             chatOverlayDidShow()
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(1))
-                self?.presentAnnouncementIfEligible()
-            }
         }
     }
 
@@ -3256,151 +3163,6 @@ extension AppDelegate {
     }
 }
 
-// MARK: - Router Announcements Dialog
-extension AppDelegate {
-    /// Present the first unseen router-served announcement (launches,
-    /// events, heads-ups — see `AnnouncementsService`) when its own
-    /// gates allow it AND nothing critical is in progress. A blocked attempt
-    /// does NOT consume eligibility — the next launch/foreground activation
-    /// or onboarding completion simply rechecks while the announcement is
-    /// still live on the router.
-    ///
-    /// Presents from the service's cache only; the launch and activation
-    /// call sites refresh the feed first (`refreshIfDue`), the chained
-    /// first-run dialogs just recheck.
-    ///
-    /// Returns `nil` when a dialog was presented, otherwise a short,
-    /// developer-facing token naming the gate that deferred it. Production
-    /// callers ignore it; the DEBUG dock item surfaces it so a silent
-    /// deferral is diagnosable instead of looking like a no-op.
-    @MainActor
-    @discardableResult
-    func presentAnnouncementIfEligible() -> String? {
-        // Headless keychain-free live-proof launches never show UI; the
-        // keychain-free UI-proof mode (`OSAURUS_KEYCHAIN_FREE_SHOW_UI=1`)
-        // does, and is how this dialog is exercised without a signed build.
-        guard !keychainDisabledTestMode || keychainDisabledUIPresentationMode else {
-            return "keychain-free headless mode"
-        }
-
-        let service = AnnouncementsService.shared
-        guard let announcement = service.eligibleAnnouncement else {
-            return service.isPresenting ? "already presenting" : "no eligible announcement (none live or all seen)"
-        }
-
-        // Defer instead of stacking: onboarding flow (fresh installs see the
-        // dialog after it completes, via the onboarding-completion recheck),
-        // the pending telemetry-consent prompt, any AppKit modal or attached
-        // sheet, any themed alert anywhere, a blocking in-chat or Computer
-        // Use prompt awaiting the user, a streaming chat turn, or an active
-        // background agent task (the current Work Mode equivalent).
-        guard !OnboardingService.shared.shouldShowOnboarding else { return "onboarding pending" }
-        guard !TelemetryService.shared.needsConsentDecision else { return "telemetry consent pending" }
-        guard NSApp.modalWindow == nil else { return "AppKit modal window up" }
-        guard !NSApp.windows.contains(where: { $0.attachedSheet != nil }) else { return "attached sheet up" }
-        guard !ThemedAlertCenter.shared.hasAnyActiveAlert else { return "another themed alert is active" }
-        guard ComputerUsePromptQueue.shared.pending.isEmpty,
-            ComputerUsePromptQueue.shared.pendingConsent.isEmpty
-        else { return "Computer Use prompt pending" }
-        guard !ChatWindowManager.shared.isAnySessionStreaming else { return "a chat session is streaming" }
-        guard !ChatWindowManager.shared.hasAnyBlockingPromptOverlay else { return "blocking in-chat prompt up" }
-        guard !BackgroundTaskManager.shared.backgroundTasks.values.contains(where: { $0.status.isActive })
-        else { return "background agent task active" }
-
-        // Host in the user's landing window (same routing as the telemetry
-        // consent prompt) so the dialog behaves like an app modal and recedes
-        // when Osaurus deactivates. A chat window that exists but is hidden
-        // (Esc / hotkey toggle orders it out) must not host it — the alert
-        // would sit invisibly until the user happened to reopen that window
-        // — so fall through to the screen-level toast overlay instead.
-        let scope: ThemedAlertScope
-        if let chatId = ChatWindowManager.shared.lastFocusedWindowId,
-            ChatWindowManager.shared.getNSWindow(id: chatId)?.isVisible == true {
-            scope = .chat(chatId)
-        } else {
-            scope = .toastOverlay
-        }
-
-        // Seen is persisted at presentation time, so even a force-quit while
-        // the dialog is up can't make it reappear.
-        service.willPresent(announcement)
-        let slug = announcement.slug
-        FeatureTelemetry.announcementShown(slug: slug)
-
-        // The dismiss button carries the cancel role so Escape and an outside
-        // click follow the same permanent-dismiss path. With CTAs it is
-        // promoted to the corner X; alone it renders inline as the primary
-        // "Got it" and also takes Return.
-        let ctas = announcement.actionableCTAs
-        let dismissButton = AlertButtonConfig.cancel(ctas.isEmpty ? L("Got it") : L("Close")) {
-            service.markSeen(slug)
-            FeatureTelemetry.announcementClicked(slug: slug, action: "dismiss")
-        }
-
-        // Primary-styled CTA first: the dialog accent-styles (and binds
-        // Return to) the first role-nil button.
-        let ordered = ctas.enumerated().sorted { lhs, rhs in
-            if lhs.element.isPrimary != rhs.element.isPrimary { return lhs.element.isPrimary }
-            return lhs.offset < rhs.offset
-        }
-        var buttons: [AlertButtonConfig] = [dismissButton]
-        var seenLabels: Set<String> = [dismissButton.title]
-        for (index, cta) in ordered where cta.resolvedURL != nil {
-            // Button rows are keyed by title; a duplicate label would
-            // collapse two CTAs into one.
-            var label = cta.label
-            while !seenLabels.insert(label).inserted { label += " " }
-            buttons.append(
-                .primary(label) { [weak self] in
-                    service.markSeen(slug)
-                    FeatureTelemetry.announcementClicked(
-                        slug: slug, action: "cta", ctaKind: cta.kind, ctaIndex: index)
-                    self?.openAnnouncementCTA(cta)
-                })
-        }
-
-        let requestId = UUID()
-        ThemedAlertCenter.shared.present(
-            ThemedAlertRequest(
-                id: requestId,
-                title: announcement.title,
-                message: nil,
-                accessory: AnyView(
-                    AnnouncementDialogContent(
-                        body: announcement.body,
-                        imageURL: announcement.resolvedImageURL
-                    )
-                ),
-                buttons: buttons,
-                showsCloseButton: !ctas.isEmpty,
-                width: 400,
-                onDismiss: {
-                    service.didDismiss()
-                    ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
-                }
-            ),
-            scope: scope
-        )
-        return nil
-    }
-
-    /// An announcement button, from the dialog or from Help.
-    func openAnnouncementCTA(_ cta: OsaurusRouterAnnouncement.CTA) {
-        guard let url = cta.resolvedURL else { return }
-        if cta.isDeepLink {
-            handleOsaurusDeepLink(url)
-        } else {
-            // `open` makes a synchronous XPC round-trip to LaunchServices
-            // that can block for seconds while the browser cold-launches and
-            // hang the main thread; NSWorkspace is thread-safe, so fire it
-            // off main.
-            DispatchQueue.global(qos: .userInitiated).async {
-                NSWorkspace.shared.open(url)
-            }
-        }
-    }
-}
-
 // MARK: - Import History Prompt
 extension AppDelegate {
     /// Present the one-time post-onboarding "import your chat history"
@@ -3468,9 +3230,6 @@ extension AppDelegate {
                 onDismiss: { [weak self] in
                     gate.didDismiss()
                     ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
-                    // Run the next first-run dialog (if any) straight after
-                    // this one.
-                    self?.presentAnnouncementIfEligible()
                 }
             ),
             scope: scope

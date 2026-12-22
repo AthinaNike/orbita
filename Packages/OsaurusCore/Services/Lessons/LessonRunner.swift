@@ -333,32 +333,6 @@ final class LessonRunner: ObservableObject {
         open(lesson: id, source: .index)
     }
 
-    /// The lesson a report is about: the one on screen, else the one in
-    /// progress.
-    var lessonForReport: Lesson? {
-        switch page {
-        case .lesson(let id), .finished(let id): return catalog.lesson(id)
-        default: return activeLesson
-        }
-    }
-
-    /// Opens Help's report form, saying which lesson and step it is about.
-    func reportIssue() {
-        let context: String
-        if let lesson = lessonForReport {
-            if lesson.id == activeLesson?.id, case .lesson = page, let step = currentStep,
-                let number = lesson.steps.firstIndex(where: { $0.id == step.id }).map({ $0 + 1 })
-            {
-                context = L("Lesson: \(lesson.title), step \(number): \(step.title)")
-            } else {
-                context = L("Lesson: \(lesson.title)")
-            }
-        } else {
-            context = L("Lessons")
-        }
-        host.openSupport(context: context)
-    }
-
     private func markDone(_ step: LessonStep, of lesson: Lesson) {
         store.update {
             $0.lessons[lesson.id, default: .init()].doneSteps.insert(step.id)

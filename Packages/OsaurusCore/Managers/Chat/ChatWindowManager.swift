@@ -2415,7 +2415,6 @@ private struct ChatToolbarTrailingView: View {
                 }
                 .accessibilityLabel(contextToggleAccessibilityLabel)
             }
-            ToolbarHelpButton(windowState: windowState)
         }
         .environment(\.theme, windowState.theme)
     }

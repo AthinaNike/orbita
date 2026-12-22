@@ -341,7 +341,7 @@ enum LessonCount: String, Codable, CaseIterable, Sendable {
 
 /// Where the person is in the main window.
 enum LessonSurface: String, Codable, CaseIterable, Sendable {
-    case home, chat, workflows, insights, help, newAgent, settings
+    case home, chat, workflows, insights, newAgent, settings
 }
 
 // MARK: - Interview

@@ -452,7 +452,7 @@ final class ChatWindowState: ObservableObject {
     /// Main navigation is independent of the live chat/session lifecycle.
     /// `newAgent` is the New Agent creator: no rail entry, reached from New
     /// Agent buttons, with the way back in the title bar.
-    enum MainSurface: String { case home, chat, workflows, insights, help, newAgent, settings }
+    enum MainSurface: String { case home, chat, workflows, insights, newAgent, settings }
     @Published var mainSurface: MainSurface = .chat {
         willSet {
             recordSurfaceReturn(to: newValue)
@@ -865,10 +865,6 @@ final class ChatWindowState: ObservableObject {
                 CrashReportingService.recordBreadcrumb(category: "navigation", message: "insights.window")
                 FeatureTelemetry.settingsOpened(tab: .insights)
             }
-        } else if surface == .help {
-            if mainSurface != .help {
-                CrashReportingService.recordBreadcrumb(category: "navigation", message: "help.window")
-            }
         } else if surface == .home {
             if mainSurface != .home {
                 CrashReportingService.recordBreadcrumb(category: "navigation", message: "home.window")
@@ -999,17 +995,6 @@ final class ChatWindowState: ObservableObject {
         }
     }
 
-    /// The toolbar's Help button. Help opens as a jump, so the toolbar
-    /// offers the way back to the page it was clicked on; clicked on Help,
-    /// it goes back there (to Chat when Help was opened some other way).
-    func toggleHelp() {
-        guard mainSurface == .help else {
-            showMainSurface(.help)
-            return
-        }
-        if !returnToPreviousSurface() { showMainSurfaceFromRail(.chat) }
-    }
-
     /// Back to the page the jump on screen came from. False when the
     /// page on screen was not opened by one.
     @discardableResult
@@ -1021,7 +1006,7 @@ final class ChatWindowState: ObservableObject {
         switch back.surface {
         case .settings:
             showSettings(tab: back.settingsTab)
-        case .home, .insights, .help, .newAgent:
+        case .home, .insights, .newAgent:
             showMainSurface(back.surface)
         case .workflows:
             workflowsPath = back.workflowsPath
