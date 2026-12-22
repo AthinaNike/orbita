@@ -50,16 +50,6 @@ struct ManagementView: View {
             .tint(theme.action.primary.default.background)
             .onAppear(perform: handleAppear)
             .onChange(of: stateManager.selectedTab) { handleTabChange(from: $0, to: $1) }
-            // The pairing deeplink router publishes an invite here when an
-            // `osaurus://...?pair=...` URL is opened. Forwarding it through
-            // a local @State (`presentingInvite`) gives the sheet a stable
-            // identity to bind to even after the coordinator nils out, and
-            // lets us route the user to the Agents tab on success.
-            .sheet(
-                isPresented: Binding(
-                )
-            ) {
-            }
     }
 }
 
@@ -137,10 +127,6 @@ private extension ManagementView {
         switch tab {
         case .modelDefaults:
             ModelDefaultsView()
-        case .credits:
-        case .workspaces:
-        case .access:
-        case .connect:
         case .models:
             LocalModelsView()
         case .imageGeneration:

@@ -246,7 +246,6 @@ enum ConfigExporter {
         entry.workflows = workflows.isEmpty ? nil : workflows
         entry.runtime = ConfigHarness.runtimeKey(for: agent.runtime)
         entry.claudeCode = agent.claudeCode.map { ConfigHarness.export($0, includeConfigWrites: false) }
-        entry.sharedToolApproval = agent.sharedToolApproval
         entry.toolApprovals = agent.settings.toolApprovalMode == .useGlobal ? nil : agent.settings.toolApprovalMode
         if !agent.settings.toolPolicies.isEmpty {
             var tools = entry.tools ?? AgentToolsEntry()
@@ -329,12 +328,6 @@ enum ConfigExporter {
         // live agent are dropped (matching the store's own pruning intent).
         section.spawnableAgents = config.spawnableAgentIDs.compactMap { id in
             agents.first { $0.id == id }?.name
-        }
-        section.spawnableWorkspaceAgents = config.spawnableWorkspaceAgents.map(\.key)
-        if !config.workspaceAutoJoinDisabledIds.isEmpty {
-            section.workspaceAutoJoin = Dictionary(
-                uniqueKeysWithValues: config.workspaceAutoJoinDisabledIds.map { ($0, false) }
-            )
         }
         var defaults: [String: String] = [:]
         for kindId in ConfigAppBehaviorEnums.permissionKindIds {
@@ -435,7 +428,6 @@ enum ConfigExporter {
         var entry = ChannelPlatformSection()
         entry.writeEnabled = snapshot.writeEnabled
         entry.defaultReadLimit = snapshot.defaultReadLimit
-        entry.spaceAllowlist = snapshot.spaceAllowlist
         entry.readAllowlist = snapshot.readAllowlist
         entry.writeAllowlist = platform.hasWriteAllowlist ? snapshot.writeAllowlist : nil
         entry.senderAllowlist = snapshot.senderAllowlist
@@ -523,10 +515,7 @@ enum ConfigExporter {
 
 // MARK: - Small shared key mappings
 
-/// The `agent` value of an event entry: a custom agent NAME for
-/// an agent hosted here, or a workspace ref key (`<workspaceId>:<0x-address>`)
-/// for a teammate's shared agent. Names never contain a `0x` address suffix
-/// after a colon, so the two forms cannot collide.
+/// The `agent` value of an event entry: a custom agent NAME.
 enum ConfigAgentTargetReference {
     @MainActor
     static func export(_ target: AgentDispatchTarget?) -> String? {
@@ -535,15 +524,7 @@ enum ConfigAgentTargetReference {
             return nil
         case .local(let id):
             return AgentManager.shared.agents.first { $0.id == id }?.name
-        case .workspace(let ref):
-            return ref.key
         }
-    }
-
-    /// The workspace ref a document value names, or nil when it is a
-    /// (local) agent name.
-    static func workspaceRef(_ value: String) -> WorkspaceAgentRef? {
-        WorkspaceAgentRef(key: value.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Human label for the target a stored row currently runs on.
@@ -554,8 +535,6 @@ enum ConfigAgentTargetReference {
             return "(unknown)"
         case .local(let id):
             return AgentManager.shared.agents.first { $0.id == id }?.name ?? "(unknown)"
-        case .workspace(let ref):
-            return ref.key
         }
     }
 }

@@ -377,20 +377,5 @@ extension AgentChannelReactionTool {
 extension AgentChannelSendTypingTool {
     public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.channelProviderResult }
 }
-extension AgentChannelIMessageSendAttachmentTool {
-    public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.channelProviderResult }
-}
-extension AgentChannelWhatsAppSendAttachmentTool {
-    public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.channelProviderResult }
-}
-extension AgentChannelIMessageSendEffectTool {
-    public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.channelProviderResult }
-}
-extension AgentChannelIMessageCreatePollTool {
-    public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.channelProviderResult }
-}
-extension AgentChannelIMessageManageGroupTool {
-    public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.channelProviderResult }
-}
 extension FindDocumentsTool { var outputSchema: JSONValue? { BuiltinToolOutputSchemas.findDocuments } }
 extension OpenDocumentTool { var outputSchema: JSONValue? { BuiltinToolOutputSchemas.openDocument } }

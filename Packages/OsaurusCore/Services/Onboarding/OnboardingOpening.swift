@@ -24,7 +24,6 @@ enum OnboardingOpening {
         var next = [introLine]
         switch brain {
         case .none: next.append(OnboardingSteps.BrainStep().fallbackLine)
-        case .cloudConnecting: next.append(L("You can wait a moment, or choose another model."))
         default: next.append(OnboardingSteps.ChoiceStep().fallbackLine)
         }
         return hello + "\n\n" + next.joined(separator: " ")
@@ -39,14 +38,8 @@ enum OnboardingOpening {
         switch brain {
         case .local:
             return L("I am running right here, on this Mac.")
-        case .bridged:
-            return L("I am answering from Osaurus Cloud until your private model finishes downloading.")
-        case .downloadingLocked:
-            return L("Your private model is downloading. I can answer once it is ready, and you can pick a teammate now.")
         case .provider(let name):
             return String(format: L("I am running on %@."), name)
-        case .cloudConnecting:
-            return L("Osaurus Cloud is still connecting. I can answer as soon as it is ready.")
         case .none:
             return L("I do not have a model to run on yet.")
         }

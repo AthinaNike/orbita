@@ -101,9 +101,7 @@ struct ConfigurationView: View {
                 appearanceSection
                 startupSection
                 powerSection
-                updatesSection
                 notificationsSection
-                legalSection
                 factoryResetSection
             }
 
@@ -284,27 +282,6 @@ struct ConfigurationView: View {
         }
     }
 
-    // MARK: - Updates
-
-    private var updatesSection: some View {
-        SettingsSection(title: "Updates") {
-            SettingsPickerRow(
-                title: "Update Channel",
-                description: updateChannelDescription,
-                anchorId: "settings.general.updates",
-                selection: $updater.channel,
-                options: [
-                    .init(UpdateChannel.stable, "Stable"),
-                    .init(UpdateChannel.beta, "Beta"),
-                    .init(UpdateChannel.nightly, "Nightly"),
-                ]
-            )
-        }
-    }
-
-    private var updateChannelDescription: String {
-    }
-
     // MARK: - Notifications
 
     private var notificationsSection: some View {
@@ -338,19 +315,6 @@ struct ConfigurationView: View {
         }
     }
 
-    // MARK: - Legal
-
-    private var legalSection: some View {
-        SettingsSection(title: "Legal", anchorId: "settings.legal") {
-            SettingsLinkRow(title: "Terms of Service", actionTitle: "View") {
-                NSWorkspace.shared.open(OsaurusWebLinks.terms)
-            }
-            SettingsLinkRow(title: "Privacy Policy", actionTitle: "View") {
-                NSWorkspace.shared.open(OsaurusWebLinks.privacy)
-            }
-        }
-    }
-
     // MARK: - Factory Reset
 
     private var factoryResetSection: some View {
@@ -358,7 +322,7 @@ struct ConfigurationView: View {
             SettingsDestructiveRow(
                 title: "Factory Reset",
                 description:
-                    "Permanently deletes all data and settings — chat history, agents, memory, and your identity keys — then quits Osaurus. This cannot be undone.",
+                    "Permanently deletes all data and settings — chat history, agents, memory, and your identity keys — then quits ORBITA. This cannot be undone.",
                 actionTitle: "Factory reset…"
             ) {
                 showFactoryResetConfirmation()

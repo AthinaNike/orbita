@@ -571,7 +571,7 @@ public final class ChatWindowManager: NSObject, ObservableObject {
             withAnimation(state.theme.motion.springAnimation) { state.isSettingsSidebarCollapsed.toggle() }
             return
         }
-        if state.mainSurface == .insights || state.mainSurface == .help || state.mainSurface == .newAgent {
+        if state.mainSurface == .insights || state.mainSurface == .newAgent {
             return
         }
         withAnimation(state.theme.motion.quick) {
@@ -664,57 +664,22 @@ public final class ChatWindowManager: NSObject, ObservableObject {
 
     /// Next Agent (+1) / Previous Agent (-1): switch the focused chat window
     /// to the adjacent agent, wrapping at both ends. Mirrors picking that
-    /// entry in the toolbar's agent pill, so it is a no-op while a remote
-    /// agent is selected (cycling covers local agents only, matching what
-    /// `agentId` points at).
+    /// entry in the toolbar's agent pill.
     public func cycleAgentInFocusedWindow(offset: Int = 1) {
         guard let state = shortcutTargetState else { return }
-        // Legacy (non-workspace) Mode 2 selections aren't part of the cycle;
-        // team-agent tabs are, in sidebar order after the local agents.
-        if state.workspaceAgentAddress == nil,
-            state.selectedRelayAgent != nil
-        {
-            return
-        }
-        enum Entry: Equatable {
-            case local(UUID)
-            case workspace(String, String)
-        }
-        var entries: [Entry] = state.agents.map { .local($0.id) }
-        let localAgents = state.agents
-        guard entries.count > 1 else { return }
-        let count = entries.count
+        let ids = state.agents.map(\.id)
+        guard ids.count > 1 else { return }
+        let count = ids.count
         let target: Int =
-            if let index = entries.firstIndex(of: current) {
+            if let index = ids.firstIndex(of: state.agentId) {
                 ((index + offset) % count + count) % count
             } else {
                 offset > 0 ? 0 : count - 1
             }
-        switch entries[target] {
-        case .local(let id): state.switchAgent(to: id)
-        case .workspace(let address, let workspaceId): state.switchToWorkspaceAgent(address: address, workspaceId: workspaceId)
-        }
+        state.switchAgent(to: ids[target])
     }
 
-    /// Open (or focus) a chat window on a workspace teammate's shared agent,
-    /// the same way the sidebar row does (used by Settings ▸ Workspaces
-    /// "Chat" actions and deep links).
-    public func openChat(withWorkspaceAgentAddress address: String, workspaceId: String? = nil) {
-        let targetId: UUID
-        if let lastId = lastFocusedWindowId, windowStates[lastId] != nil {
-            targetId = lastId
-            showWindow(id: lastId)
-        } else if let firstId = windowStates.keys.first {
-            targetId = firstId
-            showWindow(id: firstId)
-        } else {
-            targetId = createWindow()
-        }
-        guard let state = windowStates[targetId] else { return }
-    }
-
-    /// Open (or focus) a chat window on one of THIS Mac's agents (used by
-    /// Settings ▸ Workspaces "Chat" on an own shared agent).
+    /// Open (or focus) a chat window on one of this Mac's agents.
     public func openChat(withAgentId agentId: UUID) {
         let targetId: UUID
         if let lastId = lastFocusedWindowId, windowStates[lastId] != nil {
@@ -746,39 +711,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         }
         showWindow(id: targetId)
         windowStates[targetId]?.openWorkflowTab(workflowID: workflowID, runID: runID, agentId: agentId)
-    }
-
-    /// Always open a NEW window on a shared agent (sidebar row context menu
-    /// "Open in New Window"), leaving the current window where it is.
-    public func openNewChatWindow(withWorkspaceAgentAddress address: String, workspaceId: String? = nil) {
-        let id = createWindow()
-        guard let state = windowStates[id] else { return }
-    }
-
-    /// Open (or focus) a chat window and select the paired remote agent that
-    /// owns `providerId`, so the conversation routes to that agent instead of
-    /// whatever the window was last pointed at. Every paired agent — a
-    /// workspace teammate's or one shared directly through an invite link —
-    /// takes the shared-agent tab path (`switchToWorkspaceAgent`): history
-    /// keyed by address, the sidebar row selected, connect queued through
-    /// the window state. It is the same path the sidebar's workspace and
-    /// "Shared with you" rows use, so opening an agent from Settings lands
-    /// in the same place as clicking its row.
-    public func openChat(withRemoteAgentProviderId providerId: UUID) {
-        let targetId: UUID
-        if let lastId = lastFocusedWindowId, windowStates[lastId] != nil {
-            targetId = lastId
-            showWindow(id: lastId)
-        } else if let firstId = windowStates.keys.first {
-            targetId = firstId
-            showWindow(id: firstId)
-        } else {
-            targetId = createWindow()
-        }
-
-        guard let state = windowStates[targetId] else { return }
-        guard let relay = state.pairedRelayAgents.first(where: { $0.providerId == providerId })
-        else { return }
     }
 
     /// Find windows by agent ID
@@ -2290,8 +2222,7 @@ private struct WorkflowsTitleBarControls: View {
 
     var body: some View {
         let hasSidebar = windowState.showsWorkflowLibrary
-            && !WorkflowsView.isFirstRun(
-                installed: installed, drafts: drafts, hostedLinks: hostedLinks, workspaces: workspaces)
+            && !WorkflowsView.isFirstRun(installed: installed, drafts: drafts)
         HStack(spacing: windowState.theme.space.s8) {
             if hasSidebar {
                 HeaderActionButton(

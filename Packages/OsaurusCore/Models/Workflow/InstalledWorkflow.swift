@@ -35,7 +35,7 @@ public struct InstallBindings: Codable, Equatable, Sendable {
     /// already exist ("Replace files in…" → Always allow).
     public var replaceGrants: [String]
     /// `AgentRequirement.id` -> the agent on this Mac's side that answers
-    /// it: a local agent's id, a shared agent's `WorkspaceAgentRef.key`, or
+    /// it: the agent's id, or
     /// `agentByName` when the person chose the agent the template names.
     /// An imported workflow's unbound requirement blocks setup.
     public var agents: [String: String]
@@ -110,12 +110,6 @@ public struct InstalledWorkflow: Codable, Equatable, Sendable, Identifiable {
     public var bindings: InstallBindings
     public var needsSetup: Bool
     public var orchestratorVisible: Bool
-    /// Opt-in: a workspace teammate (or guest, or their agent) chatting with
-    /// one of this Mac's shared agents may start this workflow through the
-    /// agent's `workflow_<slug>` tool. The run uses this Mac's keys,
-    /// connections and folders, so it is off until the owner turns it on,
-    /// and every call still goes through the agent's teammate approval.
-    public var teammatesCanRun: Bool
     /// Opt-in: this workflow's agent steps hand their task over without an
     /// approval card, including in runs nobody watches. Only this
     /// workflow's steps; never a teammate-started run, and never over a
@@ -168,7 +162,6 @@ public struct InstalledWorkflow: Codable, Equatable, Sendable, Identifiable {
         self.bindings = bindings
         self.needsSetup = needsSetup
         self.orchestratorVisible = orchestratorVisible
-        self.teammatesCanRun = false
         self.agentStepsAllowed = false
         self.selfHeal = selfHeal
         self.tags = Self.normalizedTags(tags)
@@ -267,7 +260,6 @@ public struct InstalledWorkflow: Codable, Equatable, Sendable, Identifiable {
         case templateVersion = "template_version"
         case needsSetup = "needs_setup"
         case orchestratorVisible = "orchestrator_visible"
-        case teammatesCanRun = "teammates_can_run"
         case agentStepsAllowed = "agent_steps_allowed"
         case selfHeal = "self_heal"
         case selfHealedSignature = "self_healed_signature"
@@ -290,7 +282,6 @@ public struct InstalledWorkflow: Codable, Equatable, Sendable, Identifiable {
         bindings = try c.decode(InstallBindings.self, forKey: .bindings)
         needsSetup = try c.decodeIfPresent(Bool.self, forKey: .needsSetup) ?? false
         orchestratorVisible = try c.decodeIfPresent(Bool.self, forKey: .orchestratorVisible) ?? true
-        teammatesCanRun = try c.decodeIfPresent(Bool.self, forKey: .teammatesCanRun) ?? false
         agentStepsAllowed = try c.decodeIfPresent(Bool.self, forKey: .agentStepsAllowed) ?? false
         selfHeal = try c.decodeIfPresent(Bool.self, forKey: .selfHeal) ?? false
         selfHealedSignature = try c.decodeIfPresent(String.self, forKey: .selfHealedSignature)

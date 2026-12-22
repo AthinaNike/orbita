@@ -66,11 +66,6 @@ enum SubagentModelKind: String, Codable, CaseIterable, Sendable {
 public struct SubagentPermissionDefaults: Codable, Equatable, Sendable {
     private var policies: [String: SubagentPermissionPolicy]
 
-    /// Permission kind for delegating to a teammate's shared (workspace)
-    /// agent. Separate from local `spawn` because a workspace run spends the
-    /// teammate's pool and leaves this Mac, so it stays on Ask by default.
-    public static let workspaceSpawnKindId = "spawn_workspace"
-
     public init(policies: [String: SubagentPermissionPolicy] = [:]) {
         self.policies = policies
     }
@@ -455,26 +450,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
     /// supersedes the kind's default model source; absent means "inherit". Custom
     /// agents carry their own `AgentSettings.subagentModelOverrides`.
     var subagentModelOverrides: [String: String]
-    /// The DEFAULT / main-chat agent's spawnable WORKSPACE agents: teammates'
-    /// shared agents (by durable `(workspaceId, agentAddress)`) the main chat
-    /// may delegate to over the relay. Shared agents on rosters the user
-    /// belongs to auto-join here (`SubagentConfigurationStore
-    /// .reconcileWorkspaceAgents`) unless tombstoned in
-    /// `removedWorkspaceAgents` or their workspace has auto-join off. Custom
-    /// agents carry their OWN list in `AgentSettings`. Membership here is
-    /// durable configuration; live presence is probed at spawn time and never
-    /// changes this list (or the prompt composed from it).
-    var spawnableWorkspaceAgents: [WorkspaceAgentRef]
-    /// Shared agents the user removed from the Orchestrator pool. Auto-join
-    /// skips these so a removal survives roster refreshes and re-shares;
-    /// re-adding an agent in the editor clears its tombstone. Pruned when the
-    /// agent leaves every roster.
-    var removedWorkspaceAgents: [WorkspaceAgentRef]
-    /// Workspace ids whose "Let the Orchestrator delegate to shared agents in
-    /// this workspace" toggle is OFF. Default (absent) is on for every
-    /// workspace; turning it off prunes that workspace's refs from the pool
-    /// and stops auto-joining them.
-    var workspaceAutoJoinDisabledIds: [String]
     /// The user's on/off choice per built-in helper, keyed by
     /// `BuiltInWorker.rawValue`. A helper absent from the map uses
     /// `BuiltInWorker.enabledByDefault`. Settings → Orchestrator → Built-in
@@ -508,9 +483,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         ramSafetyPreflightEnabled: Bool = true,
         subagentCoexistenceEnabled: Bool = false,
         subagentModelOverrides: [String: String] = [:],
-        spawnableWorkspaceAgents: [WorkspaceAgentRef] = [],
-        removedWorkspaceAgents: [WorkspaceAgentRef] = [],
-        workspaceAutoJoinDisabledIds: [String] = [],
         builtInWorkerOverrides: [String: Bool] = [:],
         reviewDelegations: Bool = false,
         saveDelegationDecisions: Bool = true
@@ -520,12 +492,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         self.saveDelegationDecisions = saveDelegationDecisions
         self.localTextDelegationEnabled = localTextDelegationEnabled
         self.spawnableAgentIDs = SpawnableAgentIdentity.normalizedIDs(spawnableAgentIDs)
-        self.spawnableWorkspaceAgents = Self.normalizedWorkspaceAgents(spawnableWorkspaceAgents)
-        // A ref cannot be both in the pool and tombstoned; the pool wins.
-        let pool = Set(self.spawnableWorkspaceAgents)
-        self.removedWorkspaceAgents = Self.normalizedWorkspaceAgents(removedWorkspaceAgents)
-            .filter { !pool.contains($0) }
-        self.workspaceAutoJoinDisabledIds = Self.normalizedWorkspaceIds(workspaceAutoJoinDisabledIds)
         self.spawnPoolSeeded = spawnPoolSeeded
         self.legacySpawnableAgentNames = spawnableAgentNames
         self.budgetDefaultsMigrated = budgetDefaultsMigrated
@@ -575,13 +541,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
             live: live,
             into: &merged
         )
-        mergeEditorField(
-            \.spawnableWorkspaceAgents,
-            editor: editor,
-            loadedBaseline: loadedBaseline,
-            live: live,
-            into: &merged
-        )
         // Editors never touch the seed sentinel; without this merge a stale
         // editor save would revert it to `false` and re-seed agents the user
         // deliberately removed from the pool.
@@ -594,20 +553,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         )
         mergeEditorField(
             \.legacySpawnableAgentNames,
-            editor: editor,
-            loadedBaseline: loadedBaseline,
-            live: live,
-            into: &merged
-        )
-        mergeEditorField(
-            \.removedWorkspaceAgents,
-            editor: editor,
-            loadedBaseline: loadedBaseline,
-            live: live,
-            into: &merged
-        )
-        mergeEditorField(
-            \.workspaceAutoJoinDisabledIds,
             editor: editor,
             loadedBaseline: loadedBaseline,
             live: live,
@@ -734,23 +679,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         !spawnableAgentIDs.isEmpty
     }
 
-    /// Whether the shared workspace agent is in the DEFAULT / main chat's
-    /// spawn pool. Custom agents use their own list via
-    /// `SubagentToolVisibility.spawnWorkspaceAgentAllowed`.
-    func isWorkspaceAgentSpawnable(_ ref: WorkspaceAgentRef) -> Bool {
-        spawnableWorkspaceAgents.contains(ref)
-    }
-
-    /// Whether the DEFAULT / main chat has at least one spawnable workspace agent.
-    var anyWorkspaceAgentSpawnable: Bool {
-        !spawnableWorkspaceAgents.isEmpty
-    }
-
-    /// Whether the Orchestrator auto-joins shared agents from this workspace.
-    func workspaceAutoJoinEnabled(_ workspaceId: String) -> Bool {
-        !workspaceAutoJoinDisabledIds.contains(workspaceId.lowercased())
-    }
-
     /// Whether the Orchestrator may offer and run this built-in helper.
     func isWorkerEnabled(_ worker: BuiltInWorker) -> Bool {
         builtInWorkerOverrides[worker.rawValue] ?? worker.enabledByDefault
@@ -790,9 +718,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
             ramSafetyPreflightEnabled: ramSafetyPreflightEnabled,
             subagentCoexistenceEnabled: subagentCoexistenceEnabled,
             subagentModelOverrides: subagentModelOverrides,
-            spawnableWorkspaceAgents: spawnableWorkspaceAgents,
-            removedWorkspaceAgents: removedWorkspaceAgents,
-            workspaceAutoJoinDisabledIds: workspaceAutoJoinDisabledIds,
             builtInWorkerOverrides: builtInWorkerOverrides,
             reviewDelegations: reviewDelegations,
             saveDelegationDecisions: saveDelegationDecisions
@@ -821,70 +746,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         var pruned = self
         pruned.spawnableAgentIDs = spawnableAgentIDs.filter { live.contains($0) }
         return pruned
-    }
-
-    /// Pure auto-join / prune step for shared workspace agents (see
-    /// `SubagentConfigurationStore.reconcileWorkspaceAgents`).
-    func reconcilingWorkspaceAgents(
-        rosterRefs: [WorkspaceAgentRef],
-        loadedWorkspaceIds: Set<String>
-    ) -> SubagentConfiguration {
-        let loaded = Set(loadedWorkspaceIds.map { $0.lowercased() })
-        let onRoster = Set(Self.normalizedWorkspaceAgents(rosterRefs))
-        var result = self
-        // Prune: a ref in a LOADED workspace that the roster no longer lists
-        // is gone (unshared / teammate left / workspace left). Refs in
-        // workspaces that have not loaded yet are trusted as-is.
-        func isStale(_ ref: WorkspaceAgentRef) -> Bool {
-            loaded.contains(ref.workspaceId.lowercased()) && !onRoster.contains(ref)
-        }
-        result.spawnableWorkspaceAgents.removeAll(where: isStale)
-        result.removedWorkspaceAgents.removeAll(where: isStale)
-        // A workspace with auto-join off contributes nothing to the pool.
-        result.spawnableWorkspaceAgents.removeAll { !workspaceAutoJoinEnabled($0.workspaceId) }
-        // Join: every roster ref that is neither pooled nor tombstoned.
-        let tombstoned = Set(result.removedWorkspaceAgents)
-        var pooled = Set(result.spawnableWorkspaceAgents)
-        for ref in Self.normalizedWorkspaceAgents(rosterRefs)
-        where !pooled.contains(ref) && !tombstoned.contains(ref)
-            && workspaceAutoJoinEnabled(ref.workspaceId)
-        {
-            result.spawnableWorkspaceAgents.append(ref)
-            pooled.insert(ref)
-        }
-        return result
-    }
-
-    /// User removal from the editor: drop the ref and remember the removal so
-    /// auto-join does not bring it back.
-    mutating func removeWorkspaceAgent(_ ref: WorkspaceAgentRef) {
-        spawnableWorkspaceAgents.removeAll { $0 == ref }
-        if !removedWorkspaceAgents.contains(ref) {
-            removedWorkspaceAgents.append(ref)
-        }
-    }
-
-    /// User re-add from the editor: pool the ref and clear its tombstone.
-    mutating func addWorkspaceAgent(_ ref: WorkspaceAgentRef) {
-        removedWorkspaceAgents.removeAll { $0 == ref }
-        if !spawnableWorkspaceAgents.contains(ref) {
-            spawnableWorkspaceAgents.append(ref)
-        }
-    }
-
-    /// Flip the per-workspace auto-join toggle. Turning it off prunes that
-    /// workspace's refs from the pool immediately.
-    mutating func setWorkspaceAutoJoin(_ enabled: Bool, workspaceId: String) {
-        let id = workspaceId.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !id.isEmpty else { return }
-        if enabled {
-            workspaceAutoJoinDisabledIds.removeAll { $0 == id }
-        } else {
-            if !workspaceAutoJoinDisabledIds.contains(id) {
-                workspaceAutoJoinDisabledIds.append(id)
-            }
-            spawnableWorkspaceAgents.removeAll { $0.workspaceId.lowercased() == id }
-        }
     }
 
     /// One-time upgrades applied on store load (see the two sentinels).
@@ -927,9 +788,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         case ramSafetyPreflightEnabled
         case subagentCoexistenceEnabled
         case subagentModelOverrides
-        case spawnableWorkspaceAgents
-        case removedWorkspaceAgents
-        case workspaceAutoJoinDisabledIds
         case builtInWorkerOverrides
         case reviewDelegations
         case saveDelegationDecisions
@@ -1020,23 +878,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
                 [String: String].self,
                 forKey: .subagentModelOverrides
             )) ?? [:],
-            // Lenient: a malformed ref list must never discard the whole
-            // delegation config; absent (older config) → no workspace targets.
-            // The removed `spawnableModelNames` / `spawnableModelNotes` /
-            // `spawnToolAccess` / `imageDelegationEnabled` /
-            // `appleScriptDelegationEnabled` keys are ignored.
-            spawnableWorkspaceAgents: (try? container.decodeIfPresent(
-                [WorkspaceAgentRef].self,
-                forKey: .spawnableWorkspaceAgents
-            )) ?? [],
-            removedWorkspaceAgents: (try? container.decodeIfPresent(
-                [WorkspaceAgentRef].self,
-                forKey: .removedWorkspaceAgents
-            )) ?? [],
-            workspaceAutoJoinDisabledIds: (try? container.decodeIfPresent(
-                [String].self,
-                forKey: .workspaceAutoJoinDisabledIds
-            )) ?? [],
             builtInWorkerOverrides: (try? container.decodeIfPresent(
                 [String: Bool].self,
                 forKey: .builtInWorkerOverrides
@@ -1089,20 +930,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
             forKey: .subagentCoexistenceEnabled
         )
         try container.encode(value.subagentModelOverrides, forKey: .subagentModelOverrides)
-        // Only written when non-empty so an untouched config keeps its exact
-        // legacy bytes (older builds ignore the keys either way).
-        if !value.spawnableWorkspaceAgents.isEmpty {
-            try container.encode(value.spawnableWorkspaceAgents, forKey: .spawnableWorkspaceAgents)
-        }
-        if !value.removedWorkspaceAgents.isEmpty {
-            try container.encode(value.removedWorkspaceAgents, forKey: .removedWorkspaceAgents)
-        }
-        if !value.workspaceAutoJoinDisabledIds.isEmpty {
-            try container.encode(
-                value.workspaceAutoJoinDisabledIds,
-                forKey: .workspaceAutoJoinDisabledIds
-            )
-        }
         if !value.builtInWorkerOverrides.isEmpty {
             try container.encode(value.builtInWorkerOverrides, forKey: .builtInWorkerOverrides)
         }
@@ -1112,33 +939,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         if !value.saveDelegationDecisions {
             try container.encode(false, forKey: .saveDelegationDecisions)
         }
-    }
-
-    /// Lowercase, trim, drop blanks, de-dupe (order kept).
-    static func normalizedWorkspaceIds(_ value: [String]) -> [String] {
-        var seen = Set<String>()
-        var result: [String] = []
-        for raw in value {
-            let id = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            guard !id.isEmpty, seen.insert(id).inserted else { continue }
-            result.append(id)
-        }
-        return result
-    }
-
-    /// De-dupe workspace refs (first occurrence wins, order kept) and drop
-    /// anything that is not a `<workspaceId>` + `0x…` address pair.
-    static func normalizedWorkspaceAgents(_ value: [WorkspaceAgentRef]) -> [WorkspaceAgentRef] {
-        var seen = Set<WorkspaceAgentRef>()
-        var result: [WorkspaceAgentRef] = []
-        for ref in value {
-            guard !ref.workspaceId.isEmpty,
-                WorkspaceAgentRef.looksLikeAddress(ref.agentAddress),
-                seen.insert(ref).inserted
-            else { continue }
-            result.append(ref)
-        }
-        return result
     }
 
     private static func normalizedModelId(_ value: String?) -> String? {
@@ -1182,9 +982,7 @@ struct SpawnSharedConfigurationAuthority: Equatable, Sendable {
 /// or tool grant of an already-approved Spawn operation.
 struct SpawnDefaultConfigurationAuthority: Equatable, Sendable {
     let spawnableAgentIDs: [UUID]
-    let spawnableWorkspaceAgents: [WorkspaceAgentRef]
     let permission: SubagentPermissionPolicy
-    let workspacePermission: SubagentPermissionPolicy
     let budgets: SubagentBudgets
     let modelOverride: String?
 }
@@ -1197,7 +995,6 @@ struct SpawnDefaultConfigurationAuthority: Equatable, Sendable {
 struct SpawnCustomLauncherAgentAuthority: Equatable, Sendable {
     let spawnDelegationEnabled: Bool
     let spawnableAgentIDs: [UUID]
-    let spawnableWorkspaceAgents: [WorkspaceAgentRef]
     let budgets: SubagentBudgets
     let modelOverride: String?
 
@@ -1205,7 +1002,6 @@ struct SpawnCustomLauncherAgentAuthority: Equatable, Sendable {
         let settings = agent.settings
         spawnDelegationEnabled = settings.spawnDelegationEnabled
         spawnableAgentIDs = settings.spawnableAgentIDs
-        spawnableWorkspaceAgents = settings.spawnableWorkspaceAgents
         budgets = settings.subagentBudgets.normalized
         let rawOverride = settings.subagentModelOverrides[
             SubagentCapabilityRegistry.spawn.id
@@ -1246,12 +1042,8 @@ extension SubagentConfiguration {
     var spawnDefaultAuthority: SpawnDefaultConfigurationAuthority {
         SpawnDefaultConfigurationAuthority(
             spawnableAgentIDs: spawnableAgentIDs,
-            spawnableWorkspaceAgents: spawnableWorkspaceAgents,
             permission: permissionDefaults.policy(
                 for: SubagentCapabilityRegistry.spawn.id
-            ),
-            workspacePermission: permissionDefaults.policy(
-                for: SubagentPermissionDefaults.workspaceSpawnKindId
             ),
             budgets: budgets.normalized,
             modelOverride: SubagentToolVisibility.effectiveSubagentModel(
@@ -1283,7 +1075,6 @@ struct SpawnLauncherAuthority: Equatable, Sendable {
     let ramSafetyPreflightEnabled: Bool
     let subagentCoexistenceEnabled: Bool
     let spawnableAgentIDs: [UUID]
-    let spawnableWorkspaceAgents: [WorkspaceAgentRef]
     let budgets: SubagentBudgets
     let modelOverride: String?
 
@@ -1310,15 +1101,6 @@ struct SpawnLauncherAuthority: Equatable, Sendable {
                 perAgentEnabled:
                     settings?.spawnDelegationEnabled ?? false,
                 perAgentTargets: settings?.spawnableAgentIDs ?? []
-            )
-        self.spawnableWorkspaceAgents =
-            SubagentToolVisibility.effectiveSpawnableWorkspaceAgents(
-                isDefault: isDefault,
-                config: configuration,
-                perAgentEnabled:
-                    settings?.spawnDelegationEnabled ?? false,
-                perAgentTargets:
-                    settings?.spawnableWorkspaceAgents ?? []
             )
         self.budgets = SubagentToolVisibility.effectiveBudgets(
             isDefault: isDefault,

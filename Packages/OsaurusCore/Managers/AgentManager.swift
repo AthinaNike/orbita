@@ -595,20 +595,10 @@ public final class AgentManager: ObservableObject {
     }
 
     /// Save a pre-built agent, refresh the list, and assign a cryptographic address.
-    public func add(_ agent: Agent, telemetryOrigin: String? = nil) {
+    public func add(_ agent: Agent) {
         AgentStore.save(agent)
         refresh()
         registerInDefaultSpawnPool(agent)
-        // KPI: a user-created agent, plus how many agents the install now
-        // has (`refresh()` above already picked up the new record). No name
-        // or configuration. Built-in agents are seeded by the app, not
-        // created by the user.
-        if !agent.isBuiltIn {
-            FeatureTelemetry.agentCreated(
-                numberOfAgents: agents.count,
-                origin: telemetryOrigin ?? TelemetryContext.agentCreationOrigin ?? "user"
-            )
-        }
         assignAddressInBackground(to: agent)
         // Notify subscribers (e.g. PluginManager) so plugins get an
         // initial config / tunnel-URL push for the new agent without
@@ -1177,12 +1167,6 @@ public final class AgentManager: ObservableObject {
         pruneSpawnableAgentID(id)
 
         refresh()
-
-        // Tear down plugin state FIRST and wait for it to finish. Plugins
-        // deregister webhooks inside `on_config_changed(tunnel_url="")`
-        // and read their per-agent keys and config while doing so, so both
-        // must still exist at that point.
-        await PluginManager.shared.tearDownPluginsForRemovedAgent(agentId: id)
 
         // The agent's plugin config (`tunnel_url`, undeclared `config_set`
         // values, and plugin secrets saved before Keys) would otherwise
@@ -1919,7 +1903,6 @@ extension AgentManager {
             videoEnabled: agent.settings.videoEnabled,
             spawnableAgentIDs: agent.settings.spawnableAgentIDs,
             spawnableAgentNames: agent.settings.legacySpawnableAgentNames,
-            spawnableWorkspaceAgents: agent.settings.spawnableWorkspaceAgents,
             knowledgeEnabled: agent.settings.knowledgeEnabled,
             knowledgeCollectionIds: agent.settings.knowledgeCollectionIds,
             // Curator is a child of the knowledge opt-in.

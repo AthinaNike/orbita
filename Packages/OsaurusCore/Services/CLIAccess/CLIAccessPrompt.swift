@@ -57,6 +57,7 @@ enum CLIAccessPrompt {
         defer { timer.invalidate() }
 
         NSApp.activate(ignoringOtherApps: true)
+        let response = alert.runModal()
         if closedFlag.closed || response == .abort { return .closed }
         return response == .alertFirstButtonReturn ? .allowed : .denied
     }

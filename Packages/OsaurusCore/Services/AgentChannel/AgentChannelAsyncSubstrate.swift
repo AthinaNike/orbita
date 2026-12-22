@@ -108,7 +108,6 @@ final class AgentChannelAsyncSubstrate: @unchecked Sendable {
         switch target {
         case .none: agentComponent = "default-agent"
         case .local(let id): agentComponent = id.uuidString.lowercased()
-        case .workspace(let ref): agentComponent = "workspace:\(ref.key)"
         }
         let agentId = target?.localId
         let routeMaterial = [

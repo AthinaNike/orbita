@@ -105,9 +105,7 @@ struct AutomationHistoryView: View {
 
     /// Every channel account first, then custom connections.
     private var channelOptions: [String] {
-        var options = [AgentChannelKind.discord, .slack, .telegram, .imessage, .whatsapp, .email].flatMap {
-            ChannelAccounts.accounts(kind: $0).map(\.connectionId)
-        }
+        var options = ChannelAccounts.all().map(\.connectionId)
         for connection in connections where !options.contains(connection.id) {
             options.append(connection.id)
         }

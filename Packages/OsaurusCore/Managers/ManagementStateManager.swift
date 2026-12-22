@@ -268,11 +268,6 @@ public final class ManagementStateManager: ObservableObject {
     /// `KnowledgeView` observes this and resets it to nil after applying.
     @Published public var pendingKnowledgeDetailId: UUID?
 
-    /// One-shot request to open the detail page for a specific paired remote
-    /// agent (`RemoteAgent.id`) — e.g. from the chat empty-state gear button.
-    /// `AgentsView` observes this and resets it to nil after applying.
-    @Published public var pendingRemoteAgentDetailId: UUID?
-
     /// One-shot request to open a local agent's detail page, e.g. from an
     /// entity result in Management search. `AgentsView` applies and clears it.
     @Published public var pendingAgentDetailId: UUID?
@@ -361,17 +356,5 @@ public final class ManagementStateManager: ObservableObject {
     /// (workflow kind) or `AgentsView` (agent kind) resets it to nil.
     @Published public var pendingTemplateImport: PendingTemplateImport?
 
-    /// One-shot request to open Share for a workflow template the Architect
-    /// just saved (the Saved card's Share button). `WorkflowsView` resets it
-    /// to nil once the sheet is up.
-    @Published public var pendingWorkflowShare: UUID?
-    /// Set with `pendingWorkflowShare` to open Share straight on the publish
-    /// step: Resubmit for Review after changes were requested.
-    public var pendingWorkflowShareResubmits = false
-
-    /// One-shot request to open Share for an agent template just saved (Save
-    /// as Template's Share button). `AgentsView` switches to Templates and
-    /// `AgentTemplatesView` resets it to nil once the sheet is up.
-    @Published public var pendingTemplateShare: UUID?
     private init() {}
 }

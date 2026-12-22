@@ -140,16 +140,6 @@ enum AgentChannelLiveProofReadiness {
 
     private static func providerName(_ kind: AgentChannelKind) -> String {
         switch kind {
-        case .discord:
-            return "Discord"
-        case .slack:
-            return "Slack"
-        case .telegram:
-            return "Telegram"
-        case .imessage:
-            return "iMessage"
-        case .whatsapp:
-            return "WhatsApp"
         case .email:
             return "Email"
         case .n8n:

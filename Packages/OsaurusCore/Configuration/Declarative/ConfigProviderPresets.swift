@@ -13,18 +13,16 @@ import Foundation
 /// Resolution outcome for a document `provider` value. `.preset` is the
 /// canonical path; the other two carry the special storage paths that have
 /// no `ProviderPreset` case (`.codexOAuth` uses the OpenAI brand but a
-/// distinct OAuth flow, `.osaurusAgent` is a peer agent).
+/// distinct OAuth flow).
 enum ProviderToolResolution {
     case preset(ProviderPreset)
     case codexOAuth
-    case osaurusAgent
 
     /// `RemoteProviderType` the manager should persist with.
     var providerType: RemoteProviderType {
         switch self {
         case .preset(let preset): return preset.configuration.providerType
         case .codexOAuth: return .openAICodex
-        case .osaurusAgent: return .osaurus
         }
     }
 }
@@ -44,7 +42,6 @@ enum ConfigProviderPresets {
         "custom": .preset(.custom),
         "openai_compatible": .preset(.custom),
         "codex_oauth": .codexOAuth,
-        "osaurus_agent": .osaurusAgent,
     ]
 
     /// Canonical list surfaced in schema docs and error messages.

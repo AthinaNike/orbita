@@ -526,20 +526,11 @@ public enum ConfigManifest {
                         "[] empties it (HIGH RISK: no hand-offs)",
                     ]),
                 ConfigKeySpec(
-                    "spawnable_workspace_agents", .scalarList(.string, example: []),
-                    comment: "teammates' shared agents as Name@Workspace or",
-                    moreComments: ["<workspace_id>:<0x-address>; replaces the pool"]),
-                ConfigKeySpec(
-                    "workspace_auto_join",
-                    .freeformMap(.boolean, exampleKey: "<workspace name or id>", exampleValue: "true"),
-                    comment: "false stops that workspace's shared agents joining",
-                    moreComments: ["the pool (default true); merge"]),
-                ConfigKeySpec(
                     "permission_defaults",
                     .freeformMap(
                         .string, allowedValues: ConfigAppBehaviorEnums.permissionPolicies,
                         exampleKey: "spawn", exampleValue: "always_allow"),
-                    comment: "kind id (spawn | spawn_workspace | image | video |",
+                    comment: "kind id (spawn | image | video |",
                     moreComments: [
                         "computer_use | browser_use) -> ask |",
                         "deny | always_allow; merge",
@@ -626,34 +617,6 @@ public enum ConfigManifest {
                     "write_enabled", .scalar(.boolean, example: "true"),
                     comment: "global kill switch over EVERY channel send;",
                     moreComments: ["re-enabling is HIGH RISK"]),
-                ConfigKeySpec(
-                    "discord",
-                    .mapping(
-                        ConfigManifestChannelExtras.platformKeys(
-                            spaceComment: "configured guild ids;",
-                            includeBotTokenRef: true,
-                            accountIdExample: "discord-<id>"))),
-                ConfigKeySpec(
-                    "slack",
-                    .mapping(
-                        ConfigManifestChannelExtras.platformKeys(
-                            spaceComment: "configured team ids;",
-                            includeBotTokenRef: true,
-                            includeAppTokenRef: true,
-                            accountIdExample: "slack-<team id>"))),
-                ConfigKeySpec(
-                    "telegram",
-                    .mapping(
-                        ConfigManifestChannelExtras.platformKeys(
-                            spaceComment: nil,
-                            includeBotTokenRef: true,
-                            accountIdExample: "telegram-<id>"))),
-                ConfigKeySpec(
-                    "imessage",
-                    .mapping(ConfigManifestChannelExtras.platformKeys(spaceComment: nil))),
-                ConfigKeySpec(
-                    "whatsapp",
-                    .mapping(ConfigManifestChannelExtras.platformKeys(spaceComment: nil))),
                 ConfigKeySpec("email", .mapping(ConfigManifestChannelExtras.emailKeys)),
                 ConfigKeySpec(
                     "connections",

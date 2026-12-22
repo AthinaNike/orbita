@@ -644,14 +644,6 @@ public enum WorkflowValidator {
         case .agent(let spec):
             if spec.agent.trimmingCharacters(in: .whitespaces).isEmpty { add("agent needs the name of the agent to ask") }
             if spec.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { add("agent needs a `task`: what to ask it") }
-            if let ref = spec.workspace {
-                if ref.workspaceId.trimmingCharacters(in: .whitespaces).isEmpty {
-                    add("agent `workspace.workspace_id` is empty")
-                }
-                if !WorkspaceAgentRef.looksLikeAddress(ref.agentAddress) {
-                    add("agent `workspace.agent_address` must be the shared agent's 0x address")
-                }
-            }
             refs += BindingRenderer.references(in: spec.task)
             issues += JSONSchemaValidator.schemaIssues(node.outputSchema).map { WorkflowIssue(nodeID: node.id, "output_schema \($0)") }
         case .state(let spec):

@@ -65,8 +65,6 @@ final class AttentionCenter: ObservableObject {
     func installDefaultChannels() {
         register(InAppAttentionChannel.shared)
         register(DesktopNotificationChannel.shared)
-        register(PairedDeviceChannel.shared)
-        register(PushChannel.shared)
         AttentionActivityLogger.shared.start(center: self)
     }
 

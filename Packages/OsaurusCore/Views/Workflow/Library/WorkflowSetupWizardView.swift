@@ -1155,10 +1155,9 @@ struct WorkflowAgentsStep: View {
         let issue = items.first { $0.value == req.id }
         return VStack(alignment: .leading, spacing: theme.space.s6) {
             HStack(spacing: theme.space.s8) {
-                Image(systemName: req.isShared ? "person.2" : "person.crop.circle")
+                Image(systemName: "person.crop.circle")
                     .glyphSize(.caption).foregroundColor(theme.text.tertiary)
                 Text(req.name).font(SettingsFont.compactLabel).foregroundColor(theme.text.primary)
-                if req.isShared { StatusChip(L("Shared"), tone: .neutral) }
                 Spacer()
                 Text(issue == nil ? L("Reachable") : bound == nil ? L("Needs a choice") : L("Not reachable"))
                     .font(SettingsFont.chip)
@@ -1172,20 +1171,9 @@ struct WorkflowAgentsStep: View {
                 Spacer()
                 SettingsActionMenu(accessibilityLabel: L("Choose an agent")) {
                     Button(L("As the workflow names it")) { onChoose(req.id, InstallBindings.agentByName) }
-                    Section(L("On This Mac")) {
-                        ForEach(agentStore.agents.filter { $0.id != Agent.defaultId }) { agent in
-                            Button(agent.name) { onChoose(req.id, agent.id.uuidString) }
-                        }
-                    }
-                    let shared = AgentTargetResolver.liveSharedAgents()
-                    if !shared.isEmpty {
-                        Section(L("Shared in Workspaces")) {
-                            ForEach(shared, id: \.ref) { entry in
-                                Button(AgentTargetResolver.qualifiedDisplayName(for: entry.ref)) {
-                                    onChoose(req.id, entry.ref.key)
-                                }
-                            }
-                        }
+                    Divider()
+                    ForEach(agentStore.agents.filter { $0.id != Agent.defaultId }) { agent in
+                        Button(agent.name) { onChoose(req.id, agent.id.uuidString) }
                     }
                 } label: {
                     Text("Choose…", bundle: .module)
@@ -1221,7 +1209,7 @@ struct WorkflowAgentsStep: View {
         SettingsToggle(
             title: "Allow Without Asking",
             description: on
-                ? L("This workflow's agent steps run without an approval card, including in scheduled and event runs. Runs a teammate starts still need your approval, and an agent's Deny still applies.")
+                ? L("This workflow's agent steps run without an approval card, including in scheduled and event runs. An agent's Deny still applies.")
                 : L("Each run asks before handing a task to another agent. Scheduled and event runs nobody watches stop at that step until this is on."),
             isOn: Binding(get: { on }, set: onSetAllowsWithoutAsking))
         .settingsLandingAnchor("workflows.setup.agentsUnattended")
@@ -1230,7 +1218,6 @@ struct WorkflowAgentsStep: View {
     private func label(forBinding bound: String) -> String {
         if bound == InstallBindings.agentByName { return L("As the workflow names it") }
         if let id = UUID(uuidString: bound), let agent = agentStore.agent(for: id) { return agent.name }
-        if let ref = WorkspaceAgentRef(key: bound) { return AgentTargetResolver.qualifiedDisplayName(for: ref) }
         return bound
     }
 }

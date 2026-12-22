@@ -89,16 +89,6 @@ enum WebhookField: Equatable, Sendable {
     case body(String)
 }
 
-/// Provider-side registration: create the webhook on enable, delete it on
-/// disable. The returned state (provider webhook id, expiry) persists in
-/// `event_source_state` and comes back to `uninstall` and `verify`.
-protocol WebhookRegistration: Sendable {
-    func install(event: OsaurusEvent, callbackURL: URL) async throws -> JSONValue
-    func uninstall(event: OsaurusEvent, state: JSONValue) async
-    /// Launch check that the registration still exists; false reinstalls.
-    func verify(event: OsaurusEvent, state: JSONValue) async -> Bool
-}
-
 /// Resolves the content of a notify-only push (the body says "something
 /// changed", not what).
 protocol WebhookNotifyFetcher: Sendable {
@@ -173,7 +163,6 @@ struct WebhookProviderProfile: Sendable {
     /// SNS posts JSON as `text/plain`.
     var bodyContentType: String? = nil
     let fetcher: (any WebhookNotifyFetcher)?
-    let registration: (any WebhookRegistration)?
 
     var fetchOnNotify: Bool { fetcher != nil }
 
@@ -188,7 +177,7 @@ struct WebhookProviderProfile: Sendable {
             WebhookProviderProfile(
                 provider: config.provider, verifier: verifier, handshakes: handshakes, deliveryId: deliveryId,
                 eventType: eventType, secretIssuedByProvider: issued, bodyContentType: bodyContentType,
-                fetcher: nil, registration: nil)
+                fetcher: nil)
         }
         switch config.provider {
         case .generic:

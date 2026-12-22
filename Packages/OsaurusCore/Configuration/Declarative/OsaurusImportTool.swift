@@ -60,15 +60,10 @@ final class OsaurusImportTool: OsaurusTool, PermissionedTool, @unchecked Sendabl
                     + "tokens=\(reader.completionTokens) failure=\(reader.failure ?? "none")")
         }
 
-        let templates = prepared.bundle.storeTemplateLinks
-        if !templates.isEmpty {
-            await MainActor.run { for link in templates { TemplateImportRouter.handleDeepLink(link) } }
-        }
-
         let review = prepared.review
         guard review.items.contains(where: \.isActionable) else {
             let hadSource = !prepared.bundle.sources.isEmpty || !prepared.bundle.documents.isEmpty
-            return nothingToInstall(review, openedTemplates: templates.count, hadSource: hadSource)
+            return nothingToInstall(review, hadSource: hadSource)
         }
         if let installed = Self.alreadyInstalledResult(review) { return installed }
 
@@ -79,16 +74,13 @@ final class OsaurusImportTool: OsaurusTool, PermissionedTool, @unchecked Sendabl
             outcome = .approved
         } else if ChatExecutionContext.denyUnapprovedToolPrompts
             || ChatExecutionContext.isUnattendedDispatch
-            || (ChatExecutionContext.isExternalSurface && !ChatExecutionContext.hasRemoteReviewer)
+            || (ChatExecutionContext.isExternalSurface)
         {
             return ToolEnvelope.failure(
                 kind: .rejected,
                 message: "Installing needs the user's approval in the Osaurus app, and this run has no way to show it. "
                     + "Nothing was installed.",
                 tool: name, retryable: false)
-        } else if ChatExecutionContext.hasRemoteReviewer {
-            (outcome, choices) = await ConfigApprovalQueue.shared.requestImportApproval(
-                review: review, fromPairedPhone: true, timeout: .seconds(300), id: approvalId)
         } else {
             (outcome, choices) = await ConfigApprovalService.requestImportApproval(review: review, id: approvalId)
         }
@@ -123,7 +115,7 @@ final class OsaurusImportTool: OsaurusTool, PermissionedTool, @unchecked Sendabl
             }
         }
         var summary = ChatImportSummary.text(
-            results: results, connections: connections, refusals: review.refusals, openedTemplates: templates.count)
+            results: results, connections: connections, refusals: review.refusals)
         let unchanged = Self.unchangedNames(review, results)
         if !unchanged.isEmpty {
             summary += " " + L("Already installed from this source, unchanged: \(unchanged.joined(separator: ", ")).")
@@ -174,9 +166,8 @@ final class OsaurusImportTool: OsaurusTool, PermissionedTool, @unchecked Sendabl
         return "installed"
     }
 
-    private func nothingToInstall(_ review: ChatImportReview, openedTemplates: Int, hadSource: Bool) -> String {
+    private func nothingToInstall(_ review: ChatImportReview, hadSource: Bool) -> String {
         var parts: [String] = []
-        if openedTemplates > 0 { parts.append(L("Opened the template review for the store link.")) }
         parts += review.refusals.map(\.message)
         let steps = review.items.filter { $0.kind == .manualStep }.map(\.name)
         if !steps.isEmpty { parts.append(L("Nothing installs here; the steps are for the user: ") + steps.joined(separator: " ")) }
@@ -189,9 +180,6 @@ final class OsaurusImportTool: OsaurusTool, PermissionedTool, @unchecked Sendabl
                 field: "source", expected: "a link or the setup text the user pasted", tool: name, retryable: false)
         }
         if parts.isEmpty { parts.append(L("Osaurus didn't find anything it can install there.")) }
-        if openedTemplates > 0 && review.refusals.isEmpty {
-            return ToolEnvelope.success(tool: name, result: ["status": "template_review_opened", "summary": parts.joined(separator: " ")])
-        }
         if !review.refusals.isEmpty {
             return ToolEnvelope.failure(kind: .rejected, message: parts.joined(separator: " "), tool: name, retryable: false)
         }

@@ -48,25 +48,6 @@ enum ToolDisplayName {
     /// ever executed. See `ChatView`'s tool-call-progress branch.
     static let pendingToolSentinel = "\u{2063}osaurus.pendingToolCall"
 
-    /// Display-only row in a teammate's agent run while a tool waits on the
-    /// agent's owner (`osaurus_owner_approval`). Arguments carry
-    /// `{"owner": "@x", "tool": "web_fetch", "phase": "…"}`.
-    static let ownerApprovalRowName = "\u{2063}osaurus.ownerApproval"
-
-    private static func ownerApprovalLabel(running: Bool, arguments: String?, failed: Bool) -> String {
-        let fields =
-            arguments.flatMap { $0.data(using: .utf8) }
-            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] } ?? [:]
-        let owner = fields["owner"] ?? L("the owner")
-        let tool = fields["tool"] ?? L("a tool")
-        if running { return L("Waiting for \(owner) to allow \(tool)") }
-        switch fields["phase"] {
-        case "timed_out": return L("\(owner) didn't answer in time for \(tool)")
-        case "denied": return L("\(owner) denied \(tool)")
-        default: return failed ? L("\(owner) denied \(tool)") : L("\(owner) allowed \(tool)")
-        }
-    }
-
     /// Present-continuous + past phrasings for one tool.
     private struct ToolLabel {
         let running: String  // e.g. "Inserting into the database"
@@ -106,9 +87,6 @@ enum ToolDisplayName {
         failed: Bool = false,
         pendingBytes: Int = 0
     ) -> String {
-        if rawName == ownerApprovalRowName {
-            return ownerApprovalLabel(running: running, arguments: arguments, failed: failed)
-        }
         if rawName == pendingToolSentinel {
             // A call is being written but hasn't closed, so the tool isn't known
             // yet. Present-continuous only — it always resolves to the real name.
@@ -227,7 +205,6 @@ enum ToolDisplayName {
         "speak": L("Speak aloud"),
         "spawn": L("Hand a task to another agent"),
         "spawn_agent": L("Hand a task to another agent"),
-        "spawn_workspace": L("Hand a task to a teammate's agent"),
         "video": L("Generate a video"),
     ]
 

@@ -190,7 +190,6 @@ struct GenerationParameters: Sendable {
         activitySource: RequestSource? = nil,
         ttftTrace: TTFTTrace? = nil,
         idempotencyKey: String? = nil,
-        runAsRemoteAgent: Bool = false,
         suppressProgressUI: Bool = false,
         warmupPrefill: Bool = false,
         cacheStableSystemPrefix: String? = nil,
@@ -344,120 +343,6 @@ public enum StreamingToolHint: Sendable {
     public static func decodeArgs(_ delta: String) -> String? {
         guard delta.hasPrefix(argsPrefix) else { return nil }
         return String(delta.dropFirst(argsPrefix.count))
-    }
-}
-
-/// In-band signaling for the server-side agent tool loop's sanitized
-/// `osaurus_agent_tool` trace, so a Mode 2 client observing a REMOTE agent
-/// run can show tool progress (a transient "running <tool>" chip) during the
-/// otherwise-silent remote tool-execution phase instead of just seeing final
-/// prose. Shares the `\u{FFFE}` sentinel so the generic sentinel passthrough in
-/// `ChatEngine` forwards it without counting it as visible tokens. The payload
-/// mirrors the writer's sanitized trace — phase, tool name, call id, and
-/// error/end flags only; never raw tool arguments or results.
-public enum StreamingAgentToolHint: Sendable {
-    private static let prefix = "\u{FFFE}agenttool:"
-
-    public struct Trace: Codable, Sendable, Equatable {
-        public let phase: String
-        public let name: String
-        public let callId: String?
-        public let isError: Bool
-        public let endRun: Bool
-
-        public init(phase: String, name: String, callId: String?, isError: Bool, endRun: Bool) {
-            self.phase = phase
-            self.name = name
-            self.callId = callId
-            self.isError = isError
-            self.endRun = endRun
-        }
-    }
-
-    public static func encode(_ trace: Trace) -> String {
-        let json =
-            (try? JSONEncoder().encode(trace))
-            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return prefix + json
-    }
-
-    public static func decode(_ delta: String) -> Trace? {
-        guard delta.hasPrefix(prefix) else { return nil }
-        let json = String(delta.dropFirst(prefix.count))
-        guard let data = json.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(Trace.self, from: data)
-    }
-}
-
-/// In-band signaling for `osaurus_owner_approval`: a teammate's host is
-/// waiting on its owner to approve one of the run's tool calls. Tool name and
-/// owner label only.
-public enum StreamingOwnerApprovalHint: Sendable {
-    private static let prefix = "\u{FFFE}ownerapproval:"
-
-    public struct Status: Codable, Sendable, Equatable {
-        /// `waiting` | `approved` | `denied` | `timed_out`
-        public let phase: String
-        public let approvalId: String
-        public let name: String
-        public let owner: String
-        public let expiresAt: String?
-
-        public init(phase: String, approvalId: String, name: String, owner: String, expiresAt: String?) {
-            self.phase = phase
-            self.approvalId = approvalId
-            self.name = name
-            self.owner = owner
-            self.expiresAt = expiresAt
-        }
-    }
-
-    public static func encode(_ status: Status) -> String {
-        let json =
-            (try? JSONEncoder().encode(status))
-            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return prefix + json
-    }
-
-    public static func decode(_ delta: String) -> Status? {
-        guard delta.hasPrefix(prefix) else { return nil }
-        guard let data = String(delta.dropFirst(prefix.count)).data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(Status.self, from: data)
-    }
-}
-
-/// In-band signaling for `osaurus_participant_message`: the owner of the
-/// remote shared agent said something in this conversation mid-run.
-public enum StreamingParticipantMessageHint: Sendable {
-    private static let prefix = "\u{FFFE}participant:"
-
-    public struct Message: Codable, Sendable, Equatable {
-        public let id: String
-        public let text: String
-        public let authorKind: String
-        public let authorHandle: String?
-        public let authorWallet: String?
-
-        public init(id: String, text: String, authorKind: String, authorHandle: String?, authorWallet: String?) {
-            self.id = id
-            self.text = text
-            self.authorKind = authorKind
-            self.authorHandle = authorHandle
-            self.authorWallet = authorWallet
-        }
-    }
-
-    public static func encode(_ message: Message) -> String {
-        let json =
-            (try? JSONEncoder().encode(message))
-            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return prefix + json
-    }
-
-    public static func decode(_ delta: String) -> Message? {
-        guard delta.hasPrefix(prefix) else { return nil }
-        guard let data = String(delta.dropFirst(prefix.count)).data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(Message.self, from: data)
     }
 }
 
@@ -752,16 +637,6 @@ enum StreamingInputTokenHint: Sendable {
         }
         return count
     }
-}
-
-/// In-band signaling for an Osaurus Router billing event (cost, token counts,
-/// status). Shares the `\u{FFFE}` sentinel so the generic filters in HTTP
-/// handlers and `ChatEngine` drop it from visible output and skip it for token
-/// counting; `ChatView` decodes it to keep + surface the billed turn and to
-/// write the on-device billing ledger row. Payload is JSON so fields can be
-/// added later without changing the sentinel prefix.
-enum StreamingBillingHint: Sendable {
-    private static let billingPrefix = "\u{FFFE}billing:"
 }
 
 protocol ModelService: Sendable {

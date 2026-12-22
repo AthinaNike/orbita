@@ -20,8 +20,6 @@ struct SaveAgentTemplateSheet: View {
     let agent: Agent
     /// Done after saving, or closing the Saved state.
     let onSaved: (AgentTemplate) -> Void
-    /// Share… after saving.
-    let onShare: (AgentTemplate) -> Void
     let onCancel: () -> Void
 
     @State private var name: String = ""
@@ -77,8 +75,8 @@ struct SaveAgentTemplateSheet: View {
         }
     }
 
-    /// After Save: the template is in the library. Share opens the same
-    /// sheet as the card's Share button, so the next step is one click.
+    /// After Save: the template is in the library. Export File
+    /// saves it as a file, so the next step is one click.
     @ViewBuilder
     private func savedBody(_ template: AgentTemplate) -> some View {
         VStack(alignment: .leading, spacing: theme.space.s12) {
@@ -92,8 +90,8 @@ struct SaveAgentTemplateSheet: View {
                         .foregroundColor(theme.text.primary)
                     Text(
                         template.version > 1
-                            ? L("Version \(template.version) is in your Templates. Share it as a file, or publish a page you control.")
-                            : L("It's in your Templates. Share it as a file, or publish a page you control.")
+                            ? L("Version \(template.version) is in your Templates. You can export it as a file.")
+                            : L("It's in your Templates. You can export it as a file.")
                     )
                     .font(SettingsFont.rowDescription)
                     .foregroundColor(theme.text.secondary)
@@ -108,7 +106,7 @@ struct SaveAgentTemplateSheet: View {
         .padding(theme.settingsSheetInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         SettingsSheetFooter(
-            primary: SettingsSheetFooter.Action(label: "Share…", handler: { onShare(template) }),
+            primary: SettingsSheetFooter.Action(label: "Export File…", handler: { TemplateFileExport.save(template) }),
             secondary: SettingsSheetFooter.Action(label: "Done", handler: { onSaved(template) }),
             hint: nil
         )

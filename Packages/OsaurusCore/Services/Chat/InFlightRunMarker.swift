@@ -40,6 +40,15 @@ final class InFlightRunMarker: @unchecked Sendable {
         self.fileURL = fileURL
     }
 
+    /// The footprint as a gigabyte range (`4-8`).
+    static func sizeBucket(_ bytes: UInt64) -> String {
+        let gb = Double(bytes) / 1_073_741_824
+        for (limit, label) in [(1.0, "<1"), (4, "1-4"), (8, "4-8"), (16, "8-16"), (64, "16-64")] where gb < limit {
+            return label
+        }
+        return "64+"
+    }
+
     @discardableResult
     func begin(
         _ phase: Phase, model: String, sessionId: String?, footprintBytes: UInt64? = nil,
@@ -47,7 +56,7 @@ final class InFlightRunMarker: @unchecked Sendable {
     ) -> UUID {
         let entry = Entry(
             id: UUID(), phase: phase, model: model, sessionId: sessionId,
-            footprintBucket: footprintBytes.map(ModelMemoryTelemetryBuckets.bytes),
+            footprintBucket: footprintBytes.map(Self.sizeBucket),
             pressure: pressure.rawValue, startedAt: now)
         lock.lock()
         entries[entry.id] = entry

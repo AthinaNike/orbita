@@ -25,7 +25,6 @@ struct ApprovalsView: View {
     @ObservedObject private var center: AttentionCenter
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
-
     init(center: AttentionCenter = .shared) {
         self.center = center
     }
@@ -33,15 +32,11 @@ struct ApprovalsView: View {
     /// Oldest first: the request that has waited longest is on top.
     private var waiting: [AttentionItem] { ApprovalPresentation.waiting(in: center) }
 
-    private var liveRows: [InboxLiveRow] {
-        InboxLiveRow.rows(inbound: inbound.liveRuns)
-    }
-
     var body: some View {
         SettingsPage {
             SettingsPageHeader(
                 title: "Inbox",
-                subtitle: "What's waiting on you, what you're waiting on, and who's using your agents",
+                subtitle: "What's waiting for your answer",
                 count: waiting.count
             )
         } content: {
@@ -58,40 +53,6 @@ struct ApprovalsView: View {
                     }
                 }
             }
-            SettingsSection(
-                title: "Waiting on Others",
-                caption: waitingOnOthers.items.isEmpty ? nil : "\(waitingOnOthers.items.count)",
-                anchorId: "approvals.waitingOnOthers"
-            ) {
-                if waitingOnOthers.items.isEmpty {
-                    SettingsEmptyState(
-                        inline: "hourglass",
-                        title: "You're not waiting on anyone.",
-                        hint: "When someone else's agent needs its owner to allow a tool in your chat, the chat shows here until they answer."
-                    )
-                } else {
-                    ForEach(waitingOnOthers.items) { item in
-                        WaitingOnOthersRow(item: item)
-                    }
-                }
-            }
-            SettingsSection(
-                title: "Live Now",
-                caption: liveRows.isEmpty ? nil : "\(liveRows.count)",
-                anchorId: "approvals.liveNow"
-            ) {
-                if liveRows.isEmpty {
-                    SettingsEmptyState(
-                        inline: "person.2",
-                        title: "No one is using your agents right now.",
-                        hint: "Teammates, guests and your other devices show here while they chat with an agent on this Mac."
-                    )
-                } else {
-                    ForEach(liveRows) { row in
-                        LiveNowRow(row: row)
-                    }
-                }
-            }
             SettingsSection {
                 SettingsLinkRow(
                     title: "Past Requests",
@@ -105,69 +66,6 @@ struct ApprovalsView: View {
                 }
             }
         }
-    }
-}
-
-/// One row of Live Now: who, which agent, since when.
-struct InboxLiveRow: Identifiable, Equatable {
-    let id: String
-    let who: String
-    /// Monogram seed: a wallet, handle or device key.
-    let avatarSeed: String
-    let agentId: UUID
-    let sessionId: UUID
-    let startedAt: Date
-    let isOwnDevice: Bool
-}
-
-private struct LiveNowRow: View {
-    let row: InboxLiveRow
-    @Environment(\.theme) private var theme
-
-    private var agentName: String {
-        AgentManager.shared.agent(for: row.agentId)?.name ?? L("An agent")
-    }
-
-    var body: some View {
-        LibraryRow(
-            title: String(format: L("%@ is using %@"), row.who, agentName),
-            subtitle: String(
-                format: L("Started %@"), row.startedAt.formatted(.relative(presentation: .named))
-            ),
-            leading: {
-                if row.isOwnDevice {
-                    SettingsIconTile(icon: "laptopcomputer.and.iphone", size: 28)
-                } else {
-                    ParticipantAvatar(name: row.who, seed: row.avatarSeed)
-                }
-            },
-            trailing: {
-                SettingsButton(.secondary, "Open", size: .compact) {
-                    TaskControl.openChat(row.sessionId, agentId: row.agentId)
-                }
-            }
-        )
-    }
-}
-
-private struct WaitingOnOthersRow: View {
-    var body: some View {
-        LibraryRow(
-            title: String(format: L("Waiting for %@ to allow %@"), item.owner, item.tool),
-            subtitle: String(
-                format: L("%@ · asked %@"), item.agentName, item.since.formatted(.relative(presentation: .named))
-            ),
-            leading: {
-                SettingsIconTile(icon: "hourglass", size: 28)
-            },
-            trailing: {
-                if let sessionId = item.sessionId {
-                    SettingsButton(.secondary, "Open Chat", size: .compact) {
-                        TaskControl.openChat(sessionId, agentId: nil)
-                    }
-                }
-            }
-        )
     }
 }
 

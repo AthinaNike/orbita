@@ -24,7 +24,7 @@ struct ArchitectWidgetOffer: View {
     /// said no, and there is no widget yet.
     static func shows(_ draft: WorkflowDraft, phase: ArchitectPreviewPhase) -> Bool {
         guard draft.definition.widgets.isEmpty, !draft.widgetRequested, !draft.widgetOfferDismissed else { return false }
-        return phase == .worked || phase == .added || phase == .live
+        return phase == .worked || phase == .added
     }
 
     /// Design a Widget, wherever it is pressed: records the ask so every

@@ -24,7 +24,6 @@ struct WorkflowsGetStarted: View {
     @AppStorage(WorkflowsGetStartedStore.doneKey(.tryOne)) private var triedOne = false
     @AppStorage(WorkflowsGetStartedStore.doneKey(.automate)) private var automated = false
     @AppStorage(WorkflowsGetStartedStore.doneKey(.create)) private var created = false
-    @AppStorage(WorkflowsGetStartedStore.doneKey(.store)) private var visitedStore = false
 
     let onRun: (InstalledWorkflow) -> Void
 
@@ -33,7 +32,6 @@ struct WorkflowsGetStarted: View {
         if triedOne { steps.insert(.tryOne) }
         if automated { steps.insert(.automate) }
         if created { steps.insert(.create) }
-        if visitedStore { steps.insert(.store) }
         return steps
     }
 
@@ -62,7 +60,6 @@ struct WorkflowsGetStarted: View {
             case .tryOne: triedOne = true
             case .automate: automated = true
             case .create: created = true
-            case .store: visitedStore = true
             }
         }
     }
@@ -150,7 +147,6 @@ struct WorkflowsGetStarted: View {
         case .tryOne: return L("Try a workflow")
         case .automate: return L("Let one run on its own")
         case .create: return L("Describe your own")
-        case .store: return L("Find more in the Store")
         }
     }
 
@@ -168,8 +164,6 @@ struct WorkflowsGetStarted: View {
             return L("\(workflow.name) could run \(Model.phrase(preset.kind)), without you asking.")
         case .create:
             return L("Say what you want done in your own words. ORBITA builds it and tries it with you.")
-        case .store:
-            return L("Workflows other people made, ready to add in one click.")
         }
     }
 
@@ -198,10 +192,6 @@ struct WorkflowsGetStarted: View {
             SettingsButton(role, "New Workflow", icon: "plus", size: .small) {
                 withAnimation(theme.motion.quick) { windowState.showNewWorkflow() }
             }
-        case .store:
-            SettingsButton(role, "Browse the Store", icon: "arrow.up.right", size: .small) {
-                WorkflowsSidebar.openStore()
-            }
         }
     }
 }
@@ -224,7 +214,7 @@ extension WorkflowsGetStartedModel {
             hasAutomation: overview.automationFacts.values.contains { $0.contains(where: \.event.isEnabled) },
             hasDraft: !drafts.libraryDrafts.isEmpty,
             remembered: remembered, dismissed: dismissed, sawIncomplete: WorkflowsGetStartedStore.sawIncomplete,
-            isBuiltIn: WorkflowShareService.isBuiltInTemplate, runsAlone: runsAlone)
+            isBuiltIn: { id in TemplateStore.shared.latest(id: id).map(TemplateStore.shared.isBuiltIn) == true }, runsAlone: runsAlone)
     }
 
     /// The automation Let One Run on Its Own offers for `workflow`.

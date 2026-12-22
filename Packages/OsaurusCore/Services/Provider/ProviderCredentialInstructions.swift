@@ -266,22 +266,6 @@ public enum ProviderCredentialInstructionsCatalog {
         }
     }
 
-    /// Special entry for the Osaurus-Agent peer path. `.osaurus` has no
-    /// `ProviderPreset` because it isn't a third-party vendor — it's
-    /// another Osaurus instance reachable over the local network. The
-    /// sheet still needs an entry so the user can paste a pairing key.
-    public static func osaurusAgentEntry() -> ProviderCredentialInstructions {
-        ProviderCredentialInstructions(
-            providerType: .osaurus,
-            displayName: L("Osaurus Agent"),
-            authMethod: .apiKey,
-            getKeyURL: nil,
-            keyFormatHint: L("Paste the pairing API key from the remote Osaurus."),
-            storageAuthType: .apiKey,
-            presetId: ""
-        )
-    }
-
     /// Codex OAuth uses the same brand as the OpenAI preset but is a
     /// distinct `RemoteProviderType`. Kept as a separate entry the
     /// chat tool can request explicitly via `provider: "codex_oauth"`.

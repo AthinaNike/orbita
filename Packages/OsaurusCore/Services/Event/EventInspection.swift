@@ -217,7 +217,6 @@ enum EventInspection {
         switch target {
         case .none: return L("No agent selected")
         case .local(let id): return AgentManager.shared.agent(for: id)?.name ?? L("Missing agent")
-        case .workspace(let ref): return AgentTargetResolver.displayName(for: ref)
         }
     }
 

@@ -12,15 +12,11 @@ import Foundation
 public enum NotificationChannelID: String, Codable, Sendable, CaseIterable {
     case inApp = "in_app"
     case desktop
-    case phone
-    case push
 
     var displayName: String {
         switch self {
         case .inApp: return L("In the app")
         case .desktop: return L("Desktop")
-        case .phone: return L("iPhone")
-        case .push: return L("Push")
         }
     }
 }
@@ -34,8 +30,6 @@ public enum NotificationCategory: String, Codable, Sendable, CaseIterable {
     case questions
     /// Channel messages and messages from other participants.
     case messages
-    /// Teammates or remote agents starting a conversation with a shared agent.
-    case sharedConversations = "shared_conversations"
     /// The agent `notify` tool and owner pings.
     case agentNotices = "agent_notices"
 
@@ -46,8 +40,7 @@ public enum NotificationCategory: String, Codable, Sendable, CaseIterable {
             self = .approvals
         case .clarification, .workflowDialog: self = .questions
         case .inboundMessage: self = .messages
-        case .inboundSharedRun: self = .sharedConversations
-        case .agentNotice: self = .agentNotices
+        case .agentNotice, .inboundSharedRun: self = .agentNotices
         }
     }
 }
@@ -61,11 +54,10 @@ public struct NotificationPreferences: Codable, Equatable, Sendable {
 
     public static let `default` = NotificationPreferences(
         routes: [
-            .approvals: [.inApp, .desktop, .phone, .push],
-            .questions: [.inApp, .desktop, .phone, .push],
-            .messages: [.inApp, .phone],
-            .sharedConversations: [.inApp, .desktop, .phone],
-            .agentNotices: [.inApp, .desktop, .phone, .push],
+            .approvals: [.inApp, .desktop],
+            .questions: [.inApp, .desktop],
+            .messages: [.inApp],
+            .agentNotices: [.inApp, .desktop],
         ],
         desktopOnlyWhenInactive: true
     )

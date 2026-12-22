@@ -877,31 +877,6 @@ public final class ActivityLogStore: @unchecked Sendable {
         return row
     }
 
-    /// Aggregate usage for a remote connection (outbound by provider id,
-    /// inbound by access key / audience).
-    func connectionActivity(column: String, value: String) throws -> ConnectionActivitySummary {
-        var summary = ConnectionActivitySummary()
-        try prepareAndExecute(
-            """
-            SELECT COUNT(*), MAX(ts_ms),
-                   AVG(CASE WHEN tokens_per_second > 0 THEN tokens_per_second END),
-                   SUM(COALESCE(output_tokens, 0))
-            FROM activity WHERE \(column) = ?1
-            """,
-            binds: [.text(value)]
-        ) { stmt in
-            if sqlite3_step(stmt) == SQLITE_ROW {
-                summary.requestCount = Int(sqlite3_column_int(stmt, 0))
-                if sqlite3_column_type(stmt, 1) != SQLITE_NULL {
-                    summary.lastUsed = Date(timeIntervalSince1970: Double(sqlite3_column_int64(stmt, 1)) / 1000)
-                }
-                summary.averageSpeed = sqlite3_column_type(stmt, 2) == SQLITE_NULL ? 0 : sqlite3_column_double(stmt, 2)
-                summary.totalOutputTokens = Int(sqlite3_column_int64(stmt, 3))
-            }
-        }
-        return summary
-    }
-
     func summary(filter: ActivityFilter = .empty, destinationLimit: Int = 50) throws -> ActivitySummary {
         let (whereSQL, binds) = Self.whereClause(filter)
         var s = ActivitySummary()

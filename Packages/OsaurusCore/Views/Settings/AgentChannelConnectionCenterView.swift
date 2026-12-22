@@ -209,34 +209,12 @@ struct AgentChannelConnectionCenterView: View {
                 ) {
                     reloadConnections()
                 }
-            case .native(.discord):
-                DiscordSettingsView()
-            case .native(.slack):
-                SlackSettingsView()
-            case .native(.telegram):
-                TelegramSettingsView()
-            case .native(.imessage):
-                IMessageSettingsView()
-            case .native(.whatsapp):
-                WhatsAppSettingsView()
             case .native(.email):
                 EmailSettingsView()
-            case .account(.discord, let id):
-                DiscordSettingsView(connectionId: id)
-            case .account(.slack, let id):
-                SlackSettingsView(connectionId: id)
-            case .account(.telegram, let id):
-                TelegramSettingsView(connectionId: id)
             case .account(.email, let id):
                 EmailSettingsView(connectionId: id)
             case .account:
                 EmptyView()
-            case .newAccount(.discord):
-                DiscordSettingsView(newAccount: true)
-            case .newAccount(.slack):
-                SlackSettingsView(newAccount: true)
-            case .newAccount(.telegram):
-                TelegramSettingsView(newAccount: true)
             case .newAccount(.email):
                 EmailSettingsView(newAccount: true)
             case .newAccount:
@@ -569,9 +547,7 @@ struct AgentChannelConnectionCenterView: View {
 
     // MARK: - Channel Data
 
-    private static let nativeProviderKinds: [AgentChannelKind] = [
-        .discord, .slack, .telegram, .imessage, .whatsapp, .email,
-    ]
+    private static let nativeProviderKinds: [AgentChannelKind] = [.email]
 
     /// What setting the channel up takes, in one line.
     private static func nativeSubtitle(for kind: AgentChannelKind) -> String {
@@ -585,58 +561,15 @@ struct AgentChannelConnectionCenterView: View {
         AgentChannelRoomDirectory.shared.invalidate()
     }
 
-    /// Derive channel badges for native providers from saved-credential
-    /// presence plus live receive-transport health.
+    /// Derive the Email channel's badges from its configuration plus live
+    /// receive-transport health.
     private func refreshNativeBadges() {
-        // Credential presence lives in the keychain; read it off the main
-        // thread so a slow securityd never stalls the connection list.
-        Task {
-            let discordConfigured = await DiscordConnectionService.shared.hasBotTokenOffMain()
-            let slackPresence = await SlackConnectionService.shared.credentialPresenceOffMain()
-            let telegramConfigured = await TelegramConnectionService.shared.hasBotTokenOffMain()
-            applyNativeBadges(
-                discordConfigured: discordConfigured,
-                slackConfigured: slackPresence.botToken,
-                slackReceiveExpected: slackPresence.appToken,
-                telegramConfigured: telegramConfigured
-            )
-        }
-    }
-
-    private func applyNativeBadges(
-        discordConfigured: Bool,
-        slackConfigured: Bool,
-        slackReceiveExpected: Bool,
-        telegramConfigured: Bool
-    ) {
-        let imessageConfigured = AgentChannelConnectionManager.isIMessageConfigured()
-        let imessageReceiveExpected = IMessageConnectionService.shared.configuration().canStartReceive()
-        // Linked-session state feeds the transport health badge instead
-        // (probing spawns the helper).
-        let whatsappConfigured = AgentChannelConnectionManager.isWhatsAppConfigured()
-        let whatsappReceiveExpected = WhatsAppConnectionService.shared.configuration().canStartReceive()
         let emailConfig = EmailChannelService.shared.configuration()
-        let emailPrimary = emailConfig.account(channelConnectionId: AgentChannelConnection.nativeEmailConnectionId)
-        let emailConfigured = emailPrimary != nil
-        let emailReceiveExpected = emailPrimary?.canStartReceive() == true
+        let primary = emailConfig.account(channelConnectionId: AgentChannelConnection.nativeEmailConnectionId)
         let extras = AgentChannelConnectionManager.extraAccounts()
         extraAccounts = extras
-        let discordConfig = DiscordConnectionService.shared.configuration()
-        let discordReceiveExpected = discordConfigured
-            && !discordConfig.readableChannelIds.isEmpty
-            && !discordConfig.senderAllowlist.isEmpty
-        let telegramConfig = TelegramConnectionService.shared.configuration()
-        let telegramReceiveExpected = telegramConfig.longPollingEnabled
-
-        anyNativeConfigured =
-            discordConfigured || slackConfigured || telegramConfigured || imessageConfigured
-            || whatsappConfigured || emailConfigured || !extras.isEmpty
-        nativeConfigured[.discord] = discordConfigured
-        nativeConfigured[.slack] = slackConfigured
-        nativeConfigured[.telegram] = telegramConfigured
-        nativeConfigured[.imessage] = imessageConfigured
-        nativeConfigured[.whatsapp] = whatsappConfigured
-        nativeConfigured[.email] = emailConfigured
+        anyNativeConfigured = primary != nil || !extras.isEmpty
+        nativeConfigured[.email] = primary != nil
         nativeBadgesResolved = true
         publishSidebarBadgeCount()
         // Reply state only makes sense on configured channels; the
@@ -649,62 +582,9 @@ struct AgentChannelConnectionCenterView: View {
         }
 
         Task {
-            let discordHealth = await AgentChannelTransportHealthCenter.shared.state(
-                connectionId: AgentChannelConnection.nativeDiscordConnectionId,
-                transportId: DiscordPollingTransportRuntime.transportId
-            )
-            let slackHealth = await AgentChannelTransportHealthCenter.shared.state(
-                connectionId: AgentChannelConnection.nativeSlackConnectionId,
-                transportId: SlackSocketModeTransportRuntime.transportId
-            )
-            let telegramHealth = await AgentChannelTransportHealthCenter.shared.state(
-                connectionId: AgentChannelConnection.nativeTelegramConnectionId,
-                transportId: TelegramLongPollTransportRuntime.transportId
-            )
-            let imessageHealth = await AgentChannelTransportHealthCenter.shared.state(
-                connectionId: AgentChannelConnection.nativeIMessageConnectionId,
-                transportId: IMessageWatchTransportRuntime.transportId
-            )
-            let whatsappHealth = await AgentChannelTransportHealthCenter.shared.state(
-                connectionId: AgentChannelConnection.nativeWhatsAppConnectionId,
-                transportId: WhatsAppWatchTransportRuntime.transportId
-            )
-            // One check per watched mailbox; the badge shows the worst.
-            let emailHealth = await AgentChannelTransportHealthCenter.shared
-                .allStates(connectionId: AgentChannelConnection.nativeEmailConnectionId)
-                .max { Self.healthRank($0.status) < Self.healthRank($1.status) }
-            await MainActor.run {
-                nativeBadges[.discord] = Self.nativeBadge(
-                    configured: discordConfigured,
-                    receiveExpected: discordReceiveExpected,
-                    health: discordHealth
-                )
-                nativeBadges[.slack] = Self.nativeBadge(
-                    configured: slackConfigured,
-                    receiveExpected: slackReceiveExpected,
-                    health: slackHealth
-                )
-                nativeBadges[.telegram] = Self.nativeBadge(
-                    configured: telegramConfigured,
-                    receiveExpected: telegramReceiveExpected,
-                    health: telegramHealth
-                )
-                nativeBadges[.imessage] = Self.nativeBadge(
-                    configured: imessageConfigured,
-                    receiveExpected: imessageReceiveExpected,
-                    health: imessageHealth
-                )
-                nativeBadges[.whatsapp] = Self.nativeBadge(
-                    configured: whatsappConfigured,
-                    receiveExpected: whatsappReceiveExpected,
-                    health: whatsappHealth
-                )
-                nativeBadges[.email] = Self.nativeBadge(
-                    configured: emailConfigured,
-                    receiveExpected: emailReceiveExpected,
-                    health: emailHealth
-                )
-            }
+            let health = await Self.worstHealth(AgentChannelConnection.nativeEmailConnectionId)
+            nativeBadges[.email] = Self.nativeBadge(
+                configured: primary != nil, receiveExpected: primary?.canStartReceive() == true, health: health)
         }
         refreshAccountBadges(extras, email: emailConfig)
         refreshLastMessageTimes(extras)
@@ -732,34 +612,18 @@ struct AgentChannelConnectionCenterView: View {
             var badges: [String: AgentChannelStatusPresentation] = [:]
             for account in accounts {
                 let id = account.connectionId
-                let health: AgentChannelTransportHealthState?
-                let receiveExpected: Bool
-                switch account.kind {
-                case .discord:
-                    let config = DiscordConnectionConfigurationStore.load(connectionId: id)
-                    receiveExpected = !config.readableChannelIds.isEmpty && !config.senderAllowlist.isEmpty
-                    health = await AgentChannelTransportHealthCenter.shared.state(
-                        connectionId: id, transportId: DiscordPollingTransportRuntime.transportId)
-                case .telegram:
-                    receiveExpected = TelegramConnectionConfigurationStore.load(connectionId: id).longPollingEnabled
-                    health = await AgentChannelTransportHealthCenter.shared.state(
-                        connectionId: id, transportId: TelegramLongPollTransportRuntime.transportId)
-                case .slack:
-                    // A workspace is added with both tokens.
-                    receiveExpected = true
-                    health = await AgentChannelTransportHealthCenter.shared.state(
-                        connectionId: id, transportId: SlackSocketModeTransportRuntime.transportId)
-                case .email:
-                    receiveExpected = email.account(channelConnectionId: id)?.canStartReceive() == true
-                    health = await AgentChannelTransportHealthCenter.shared.allStates(connectionId: id)
-                        .max { Self.healthRank($0.status) < Self.healthRank($1.status) }
-                default:
-                    continue
-                }
+                let receiveExpected = email.account(channelConnectionId: id)?.canStartReceive() == true
+                let health = await Self.worstHealth(id)
                 badges[id] = Self.nativeBadge(configured: true, receiveExpected: receiveExpected, health: health)
             }
             await MainActor.run { accountBadges = badges }
         }
+    }
+
+    /// One check runs per watched mailbox; the badge shows the worst.
+    private static func worstHealth(_ connectionId: String) async -> AgentChannelTransportHealthState? {
+        await AgentChannelTransportHealthCenter.shared.allStates(connectionId: connectionId)
+            .max { healthRank($0.status) < healthRank($1.status) }
     }
 
     private static func healthRank(_ status: AgentChannelTransportHealthStatus) -> Int {

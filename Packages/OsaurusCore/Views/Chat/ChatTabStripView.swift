@@ -590,10 +590,6 @@ private struct ChatTabItemView: View {
     private var originLabel: String? {
         if kind != .chat { return L("Workflow") }
         guard session.source != .chat else { return nil }
-        // A run hosted for a remote caller names them ("for Alice · Workspace").
-        if session.source == .workspace, let context = session.workspaceContext, context.isServedForTeammate {
-            return session.source.originLabel(workspace: context)
-        }
         let pluginName = session.sourcePluginId.map(PluginDisplayNameResolver.displayName(for:))
         return session.runtimeSource.originLabel(pluginDisplayName: pluginName)
     }
@@ -608,14 +604,13 @@ private struct ChatTabItemView: View {
     }
 
     private var avatarMascotId: String? {
-        sharedAgent.map(\.avatar) ?? agent.avatar
+        agent.avatar
     }
     private var avatarName: String {
-        sharedAgent?.name ?? agent.displayName
+        agent.displayName
     }
     private var avatarCustomImageURL: URL? {
-        if let sharedAgent { return sharedAgent.customAvatarURL }
-        return agent.customAvatarURL
+        agent.customAvatarURL
     }
 
     /// The active tab is picked out with `surface.selected` only when there
@@ -796,7 +791,6 @@ private struct ChatTabItemView: View {
 
     private var helpText: String {
         var parts = [title, avatarName]
-        if let workspace = sharedAgent?.workspaceName { parts.append(workspace) }
         if let originLabel { parts.append(originLabel) }
         return parts.joined(separator: " · ")
     }

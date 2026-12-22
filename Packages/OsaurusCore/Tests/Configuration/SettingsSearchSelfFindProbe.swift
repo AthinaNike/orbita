@@ -297,7 +297,6 @@ struct SettingsSearchSelfFindProbe {
             ("Decline Unanswered Requests After", "workspaces.agents.ownerApprovalTimeout"),
             ("Questions from Agents", "settings.notifications.questions"),
             ("Inbound Messages", "settings.notifications.messages"),
-            ("Shared Agent Conversations", "settings.notifications.sharedConversations"),
             ("Agent Notifications", "settings.notifications.agentNotices"),
             ("Desktop Notifications Only in the Background", "settings.notifications.desktopWhenInactive"),
             // General: the one external-models switch + Advanced subsections.

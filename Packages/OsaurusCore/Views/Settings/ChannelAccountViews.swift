@@ -2,8 +2,7 @@
 //  ChannelAccountViews.swift
 //  osaurus
 //
-//  A channel's accounts: another Discord or Telegram bot, another Slack
-//  workspace, another Email account. Each one is its own connection with
+//  The Email channel's accounts. Each one is its own connection with
 //  its own settings, listener and triggers, added and edited through the
 //  channel's own setup sheet.
 //
@@ -13,133 +12,49 @@ import SwiftUI
 extension ChannelAccounts {
     /// The add button on a channel's group in Channels.
     static func addTitle(_ kind: AgentChannelKind) -> String {
-        switch kind {
-        case .slack: return L("Add Workspace")
-        case .email: return L("Add Account")
-        default: return L("Add Bot")
-        }
+        L("Add Account")
     }
 
     /// The add button's tooltip.
     static func addHelp(_ kind: AgentChannelKind) -> String {
-        switch kind {
-        case .slack: return L("Connect another Slack workspace with its own rooms and agent")
-        case .email: return L("Connect another mail account with its own mailboxes and agent")
-        default: return L("Connect another \(kind.displayName) bot with its own rooms and agent")
-        }
+        L("Connect another mail account with its own mailboxes and agent")
     }
 
     /// The Add Channel picker's line for a channel that is already connected.
     static func addAnotherTagline(_ kind: AgentChannelKind) -> String {
-        switch kind {
-        case .slack: return L("Connected — adds another workspace with its own channels and agent")
-        case .email: return L("Connected — adds another mail account with its own mailboxes and agent")
-        default: return L("Connected — adds another bot with its own rooms and agent")
-        }
+        L("Connected — adds another mail account with its own mailboxes and agent")
     }
 
     /// The remove row's title on an extra account's Connect step.
     static func removeTitle(_ kind: AgentChannelKind) -> String {
-        switch kind {
-        case .slack: return L("Remove this workspace")
-        case .email: return L("Remove this account")
-        default: return L("Remove this bot")
-        }
+        L("Remove this account")
     }
 
     /// Settings-search anchor for the add button.
     static func addAnchorId(_ kind: AgentChannelKind) -> String {
-        switch kind {
-        case .discord: return "agentChannels.discord.addAccount"
-        case .telegram: return "agentChannels.telegram.addAccount"
-        case .slack: return "agentChannels.slack.addAccount"
-        default: return "agentChannels.email.addAccount"
-        }
+        "agentChannels.email.addAccount"
     }
 
     /// The new-account sheet's title.
     static func newTitle(_ kind: AgentChannelKind) -> String {
-        switch kind {
-        case .slack: return L("New Slack Workspace")
-        case .email: return L("New Email Account")
-        case .telegram: return L("New Telegram Bot")
-        default: return L("New Discord Bot")
-        }
+        L("New Email Account")
     }
 }
 
 // MARK: - Creating
 
-/// Creates the account behind each new-account sheet. Every step that
-/// fails rolls back what it saved, so a bad token never leaves a
-/// half-added account.
 @MainActor
 enum ChannelAccountCreation {
     enum Failure: LocalizedError {
-        case notSaved
-        case missingToken
         case missingMailAccount
         case mailAccountInUse
-        case workspaceAlreadyAdded(String)
-        case unsupported
 
         var errorDescription: String? {
             switch self {
-            case .notSaved: return L("The Keychain didn't save the token. Try again.")
-            case .missingToken: return L("Paste the token first.")
             case .missingMailAccount: return L("Choose the mail account")
             case .mailAccountInUse: return L("Another Email account already watches this mail account.")
-            case .workspaceAlreadyAdded(let name): return L("\(name) is already connected.")
-            case .unsupported: return L("This channel has one account.")
             }
         }
-    }
-
-    /// A Discord or Telegram bot as a new sign-in session, checked against
-    /// the provider before it is kept and named after the bot.
-    static func addBot(kind: AgentChannelKind, token: String) async throws -> String {
-        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !token.isEmpty else { throw Failure.missingToken }
-        let store = SignInSessionStore.shared
-        store.ensurePrimary(for: .channel(kind))
-        let session = store.add(service: .channel(kind), name: kind.displayName)
-        guard ChannelSessions.saveBotToken(token, kind: kind, sessionId: session.id),
-            let connectionId = ChannelAccounts.connectionId(botSession: session)
-        else {
-            store.remove(session.id)
-            throw Failure.notSaved
-        }
-        do {
-            var name: String?
-            switch kind {
-            case .discord:
-            case .telegram:
-            default:
-                break
-            }
-            ChannelAccountNaming.adopt(name, connectionId: connectionId)
-        } catch {
-            ChannelSessions.deleteBotToken(kind, sessionId: session.id)
-            ChannelAccountServices.forget(connectionId)
-            store.remove(session.id)
-            throw error
-        }
-        NotificationCenter.default.post(name: .signInSessionsDidChange, object: nil)
-        return connectionId
-    }
-
-    /// A Slack workspace as `slack-<team>`, named after the workspace.
-    static func addWorkspace(botToken: String, appToken: String) async throws -> String {
-        let botToken = botToken.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !botToken.isEmpty else { throw Failure.missingToken }
-        let connectionId = ChannelAccounts.connectionId(slackTeamId: teamId)
-        if SlackConnectionService.shared.configuration().configuredTeamIds.contains(teamId)
-            || ChannelAccounts.account(connectionId: connectionId) != nil
-        {
-            throw Failure.workspaceAlreadyAdded(discovery.identity.team ?? teamId)
-        }
-        await SignInSessionSync.run()
-        return connectionId
     }
 
     /// An Email account reading `mailAccountId`. The first one takes the
@@ -160,8 +75,7 @@ enum ChannelAccountCreation {
 
 // MARK: - Name
 
-/// "Name" at the top of an account's Connect step. Filled in from the bot
-/// or workspace when it connects; saved as the user types.
+/// "Name" at the top of an account's Connect step. Saved as the user types.
 struct ChannelAccountNameField: View {
     let connectionId: String
     let kind: AgentChannelKind
@@ -200,11 +114,7 @@ struct ChannelAccountNameField: View {
     }
 
     private var placeholder: String {
-        switch kind {
-        case .slack: return L("e.g. Acme")
-        case .email: return L("e.g. Work mail")
-        default: return L("e.g. Support bot")
-        }
+        L("e.g. Work mail")
     }
 
     private var storedName: String {

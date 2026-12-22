@@ -239,26 +239,6 @@ struct SandboxSecretSetTool: OsaurusTool, ContextualPermissionedTool, @unchecked
             return SecretToolResult.stored(key: key)
         }
 
-        // A hosted run never reaches the chat view that turns the marker
-        // below into a prompt, so the marker would go to the model and
-        // nothing would be stored. Ask the phone the user is chatting on
-        // (6-digit pairing, over its HTTP prompts, MOBILE_PROTOCOL §16.5)
-        // and store what it sends back, as the Mac's card does.
-        if ChatExecutionContext.hasRemoteReviewer, let uuid = UUID(uuidString: agentId) {
-            guard let value, !value.isEmpty else { return SecretToolResult.cancelled(key: key) }
-            guard SandboxCredentials.save(value, key: key, agentId: uuid, description: desc) else {
-                return ToolEnvelope.failure(
-                    kind: .executionError,
-                    message:
-                        "Secret storage failed for `\(key)`: the Keychain write "
-                        + "did not succeed, so the value will NOT be available to "
-                        + "sandbox commands. Do not report the secret as stored.",
-                    tool: name,
-                    retryable: false
-                )
-            }
-            return SecretToolResult.stored(key: key)
-        }
 
         // No value — return the special prompt marker for the execution
         // loop to intercept. The marker is intentionally NOT an envelope

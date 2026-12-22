@@ -83,8 +83,6 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
     /// the owner speaking in a hosted conversation. Snapshot at write time.
     /// Nil for ordinary one-person chats and legacy sessions.
     public var author: ParticipantRef?
-    /// Nil for turns this device answers itself.
-    public var hostRun: HostRunRequest?
     /// Set on a turn Osaurus wrote itself (the first-run opening). Nil for
     /// generated and typed turns.
     public var origin: ChatTurnOrigin?
@@ -119,12 +117,9 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
         inputTokenCount: Int? = nil,
         cachedInputTokenCount: Int? = nil,
         modelContextExcluded: Bool = false,
-        routerBilling: RouterBillingSummary? = nil,
         injectedContextPrefix: String? = nil,
         toolCallLogs: [String: SubagentRunLog] = [:],
         author: ParticipantRef? = nil,
-        remoteParticipantMessageId: String? = nil,
-        hostRun: HostRunRequest? = nil,
         toolCallApprovalSkips: [String: ToolApprovalSkipReason] = [:]
     ) {
         self.id = id
@@ -156,7 +151,6 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
         self.injectedContextPrefix = injectedContextPrefix
         self.toolCallLogs = toolCallLogs
         self.author = author
-        self.hostRun = hostRun
         self.toolCallApprovalSkips = toolCallApprovalSkips
     }
 
@@ -200,7 +194,6 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
         generationControls = try container.decodeIfPresent(ChatTurnGenerationControls.self, forKey: .generationControls)
         injectedContextPrefix = try container.decodeIfPresent(String.self, forKey: .injectedContextPrefix)
         author = try? container.decodeIfPresent(ParticipantRef.self, forKey: .author)
-        hostRun = try container.decodeIfPresent(HostRunRequest.self, forKey: .hostRun)
         origin = try? container.decodeIfPresent(ChatTurnOrigin.self, forKey: .origin)
         runLocation = try? container.decodeIfPresent(ChatRunLocation.self, forKey: .runLocation)
 
@@ -256,12 +249,9 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
         if modelContextExcluded {
             try container.encode(true, forKey: .modelContextExcluded)
         }
-        try container.encodeIfPresent(routerBilling, forKey: .routerBilling)
         try container.encodeIfPresent(generationControls, forKey: .generationControls)
         try container.encodeIfPresent(injectedContextPrefix, forKey: .injectedContextPrefix)
         try container.encodeIfPresent(author, forKey: .author)
-        try container.encodeIfPresent(remoteParticipantMessageId, forKey: .remoteParticipantMessageId)
-        try container.encodeIfPresent(hostRun, forKey: .hostRun)
         try container.encodeIfPresent(origin, forKey: .origin)
         try container.encodeIfPresent(runLocation, forKey: .runLocation)
     }
@@ -280,7 +270,6 @@ public struct ChatTurnData: Codable, Identifiable, Sendable, Equatable {
         case modelContextExcluded
         case injectedContextPrefix
         case author
-        case hostRun
         case generationControls
         case origin, runLocation
     }
@@ -336,7 +325,6 @@ extension ChatTurnData {
         self.modelContextExcluded = turn.modelContextExcluded
         self.injectedContextPrefix = turn.injectedContextPrefix
         self.author = turn.author
-        self.hostRun = turn.hostRun
         self.generationControls = turn.generationControls
         self.origin = turn.origin
         self.runLocation = turn.runLocation
@@ -382,7 +370,6 @@ extension ChatTurn {
         self.modelContextExcluded = data.modelContextExcluded
         self.injectedContextPrefix = data.injectedContextPrefix
         self.author = data.author
-        self.hostRun = data.hostRun
         self.generationControls = data.generationControls
         self.origin = data.origin
         self.runLocation = data.runLocation

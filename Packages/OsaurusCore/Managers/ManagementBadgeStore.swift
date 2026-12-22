@@ -112,14 +112,10 @@ public final class ManagementBadgeStore: ObservableObject {
             ModelManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             RemoteProviderManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             AgentManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
-            // Paired remote agents count toward the Agents badge, like the
-            // Agents page header.
-            RemoteAgentManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             PluginRepositoryService.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             SandboxPluginLibrary.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             SpeechModelManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             ThemeManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
-            WorkspacesService.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             // Approvals: raised and settled attention items.
             AttentionCenter.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
         ]
@@ -198,15 +194,13 @@ public final class ManagementBadgeStore: ObservableObject {
         // when this poll was the first caller (APPLE-MACOS-3YV). Until the
         // registry exists, keep the last known Tools count.
         var counts = Self.mainActorCounts(
-            providers: RemoteProviderManager.shared.userFacingProviders.count,
+            providers: RemoteProviderManager.shared.configuration.providers.count,
             tools: ToolRegistry.ifLoaded?.toolCount ?? snapshot.counts[.tools],
             skills: SkillManager.shared.skills.count,
             customCommands: SlashCommandRegistry.shared.customCommands.count,
             customAgents: AgentManager.shared.agents.filter { !$0.isBuiltIn }.count,
-            remoteAgents: RemoteAgentManager.shared.remoteAgents.count,
             events: EventManager.shared.events.filter { $0.sourceKind != .channelMessage }.count,
             knowledgeCollections: KnowledgeManager.shared.collections.count,
-            workspaces: WorkspacesService.shared.workspaces.count,
             observedChannelCount: observedCount(for: .agentChannels)
         )
 
@@ -306,10 +300,8 @@ public final class ManagementBadgeStore: ObservableObject {
         skills: Int,
         customCommands: Int,
         customAgents: Int,
-        remoteAgents: Int,
         events: Int,
         knowledgeCollections: Int,
-        workspaces: Int,
         observedChannelCount: Int?
     ) -> [ManagementTab: Int] {
         var counts: [ManagementTab: Int] = [:]
@@ -319,10 +311,9 @@ public final class ManagementBadgeStore: ObservableObject {
         }
         counts[.skills] = skills
         counts[.commands] = customCommands
-        counts[.agents] = customAgents + remoteAgents
+        counts[.agents] = customAgents
         counts[.automations] = events
         counts[.knowledge] = knowledgeCollections
-        counts[.workspaces] = workspaces
         if let observedChannelCount {
             counts[.agentChannels] = observedChannelCount
         }

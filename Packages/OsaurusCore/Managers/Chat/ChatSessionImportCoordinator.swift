@@ -202,17 +202,6 @@ enum ChatSessionImportCoordinator {
             var summary = persist(outcome.conversations, agentId: agentId)
             summary.unreadable = outcome.unreadable
             summary.failedFiles = outcome.failedFiles
-            // Successful import = at least one conversation saved.
-            // Duplicate-only re-imports and total failures don't fire.
-            if summary.imported > 0 {
-                FeatureTelemetry.chatHistoryImported(
-                    source: source.rawValue,
-                    imported: summary.imported,
-                    duplicates: summary.skippedDuplicates,
-                    unreadable: summary.unreadable,
-                    failedFiles: summary.failedFiles.count
-                )
-            }
             NotificationCenter.default.post(name: .chatSessionsImported, object: nil)
             presentSummary(summary)
             if summary.importedSessions.count == 1, let only = summary.importedSessions.first {

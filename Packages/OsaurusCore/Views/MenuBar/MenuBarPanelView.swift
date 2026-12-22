@@ -36,7 +36,6 @@ struct MenuBarPanelView: View {
     @State private var listHeight: CGFloat = 0
 
     private var waiting: [AttentionItem] { ApprovalPresentation.waiting(in: center) }
-    private var updates: [AttentionItem] { ApprovalPresentation.updates(in: center) }
 
     var body: some View {
         VStack(spacing: theme.space.s0) {
@@ -66,7 +65,7 @@ struct MenuBarPanelView: View {
 
     @ViewBuilder
     private var list: some View {
-        if waiting.isEmpty && updates.isEmpty {
+        if waiting.isEmpty {
             SettingsEmptyState(
                 icon: "checkmark.circle",
                 title: "You're all caught up",
@@ -79,13 +78,9 @@ struct MenuBarPanelView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.space.s16) {
                     needsYou
-                    if !updates.isEmpty {
-                        MenuBarUpdatesSection(items: updates, center: center)
-                    }
                 }
                 .padding(theme.space.s12)
                 .animation(reduceMotion ? nil : theme.motion.standard, value: waiting.map(\.id))
-                .animation(reduceMotion ? nil : theme.motion.standard, value: updates.map(\.id))
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
             }
             .scrollIndicators(.automatic)
@@ -222,13 +217,6 @@ private struct MenuBarHeader: View {
         Button(L("Open ORBITA")) { AppDelegate.shared?.showChatWindowFromMenuBar() }
         Button(L("Copy Server URL")) { copyURL() }
             .disabled(!server.isRunning)
-        Button(L("Documentation")) {
-            if let url = URL(string: "https://docs.osaurus.ai/") {
-                // Async variant avoids a synchronous LaunchServices XPC
-                // round-trip that can hang the main thread.
-                NSWorkspace.shared.open(url, configuration: NSWorkspace.OpenConfiguration())
-            }
-        }
         Divider()
         Button(L("Quit ORBITA")) { NSApp.terminate(nil) }
     }

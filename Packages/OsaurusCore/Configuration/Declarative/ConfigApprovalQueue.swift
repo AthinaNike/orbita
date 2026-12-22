@@ -26,28 +26,22 @@ public struct ConfigApprovalRequest: Identifiable, Sendable, Equatable {
     /// Whether the apply runs with prune semantics (deletes entries not
     /// listed in the document) — surfaced prominently on the card.
     public let prune: Bool
-    /// Raised by a run from the owner's paired phone: listed on
-    /// `GET /config/approvals` for the phone to answer (MOBILE_PROTOCOL
-    /// §16.3). Plans raised in a Mac chat never leave the Mac.
-    public let fromPairedPhone: Bool
     /// Set for `osaurus_import`: the card lists the found items with
     /// per-row choices instead of a config diff. `plan` mirrors it for
     /// Attention and the phone.
     let importReview: ChatImportReview?
 
-    public init(id: UUID = UUID(), plan: ConfigPlan, prune: Bool, fromPairedPhone: Bool = false) {
+    public init(id: UUID = UUID(), plan: ConfigPlan, prune: Bool) {
         self.id = id
         self.plan = plan
         self.prune = prune
-        self.fromPairedPhone = fromPairedPhone
         self.importReview = nil
     }
 
-    init(id: UUID = UUID(), importReview: ChatImportReview, fromPairedPhone: Bool = false) {
+    init(id: UUID = UUID(), importReview: ChatImportReview) {
         self.id = id
         self.plan = importReview.plan
         self.prune = false
-        self.fromPairedPhone = fromPairedPhone
         self.importReview = importReview
     }
 }
@@ -96,12 +90,11 @@ public final class ConfigApprovalQueue: ObservableObject {
     public func requestApproval(
         plan: ConfigPlan,
         prune: Bool,
-        fromPairedPhone: Bool = false,
         timeout: Duration = .seconds(120),
         id: UUID = UUID()
     ) async -> ConfigApprovalOutcome {
         await park(
-            ConfigApprovalRequest(id: id, plan: plan, prune: prune, fromPairedPhone: fromPairedPhone),
+            ConfigApprovalRequest(id: id, plan: plan, prune: prune),
             title: L("Apply configuration changes?"), timeout: timeout)
     }
 
@@ -109,13 +102,12 @@ public final class ConfigApprovalQueue: ObservableObject {
     /// user left on the card (the defaults when answered elsewhere).
     func requestImportApproval(
         review: ChatImportReview,
-        fromPairedPhone: Bool = false,
         timeout: Duration = .seconds(300),
         id: UUID = UUID()
     ) async -> (ConfigApprovalOutcome, [String: ChatImportItemChoice]) {
         importChoices[id] = review.defaultChoices
         let outcome = await park(
-            ConfigApprovalRequest(id: id, importReview: review, fromPairedPhone: fromPairedPhone),
+            ConfigApprovalRequest(id: id, importReview: review),
             title: L("Install from this source?"), timeout: timeout)
         let choices = importChoices.removeValue(forKey: id) ?? review.defaultChoices
         return (outcome, choices)
@@ -202,54 +194,6 @@ public final class ConfigApprovalQueue: ObservableObject {
         case .timedOut: return AttentionResolution(outcome: .timedOut, surface: .system)
         case .cancelled: return AttentionProducers.abandoned
         }
-    }
-
-    /// Answers a plan from the paired phone. False when the id is not a
-    /// pending phone plan: already answered, timed out, or never the phone's.
-    public func resolveFromPairedPhone(id: UUID, apply: Bool) -> Bool {
-        guard pending.contains(where: { $0.id == id && $0.fromPairedPhone }) else { return false }
-        resolve(
-            id: id,
-            outcome: apply ? .approved : .denied,
-            attention: AttentionResolution(
-                outcome: apply ? .approved : .denied,
-                surface: .phone,
-                decidedBy: .ownerDevice(L("Your other device"))
-            )
-        )
-        return true
-    }
-
-    static let phoneDiffLimitBytes = 4096
-    static let phoneDiffTruncationMarker = "\n… (diff truncated; open Osaurus on the Mac for the rest)"
-
-    /// The card's diff for the phone list, cut on a line boundary at 4 KB.
-    static func phoneDiffText(_ diff: String) -> String {
-        guard diff.utf8.count > phoneDiffLimitBytes else { return diff }
-        let budget = phoneDiffLimitBytes - phoneDiffTruncationMarker.utf8.count
-        var kept = ""
-        var used = 0
-        for line in diff.split(separator: "\n", omittingEmptySubsequences: false) {
-            let cost = line.utf8.count + (kept.isEmpty ? 0 : 1)
-            if used + cost > budget { break }
-            kept += (kept.isEmpty ? "" : "\n") + line
-            used += cost
-        }
-        return kept + phoneDiffTruncationMarker
-    }
-
-    /// The phone's pending plans as `GET /config/approvals` JSON.
-    public func pairedPhoneListJSON() -> Data {
-        let rows: [[String: Any]] = pending.filter(\.fromPairedPhone).map { request in
-            var row = request.plan.payload()
-            row["id"] = request.id.uuidString
-            row["prune"] = request.prune
-            row["summary"] = request.plan.summaryText()
-            if let diff = request.plan.diffText { row["diffText"] = Self.phoneDiffText(diff) }
-            return row
-        }
-        return (try? JSONSerialization.data(withJSONObject: ["approvals": rows], options: [.sortedKeys]))
-            ?? Data(#"{"approvals":[]}"#.utf8)
     }
 
     /// Deny + clear every pending approval (chat teardown, Stop).

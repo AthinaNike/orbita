@@ -301,16 +301,6 @@ enum PrivacyReviewMode: Sendable, Equatable {
     case autoScrub
 }
 
-/// What the owner picked for the Privacy Filter as their phone's voice call
-/// started (docs/MOBILE_PROTOCOL.md §6.5): a review read out mid-call is
-/// slow to answer, so the call can do without one.
-enum VoiceCallPrivacy: String, Sendable {
-    /// The call's turns go out as written.
-    case off
-    /// Every detection is redacted, with no review.
-    case auto
-}
-
 enum PrivacyFilterPipeline {
     /// What `applyOutboundDetailed` hands back to the request layer.
     struct OutboundResult: Sendable {
@@ -772,14 +762,7 @@ enum PrivacyFilterPipeline {
             outcome = await PrivacyReviewService.shared.review(
                 detections: toReview,
                 sessionId: sid,
-                // A sub-agent of a phone run is built as a chat-UI engine
-                // (`AgentSubagentRunner`), but the person is on the phone, not
-                // at this Mac: its review goes where the parent's would.
-                allowInteractive: requestSource == .chatUI && !ChatExecutionContext.reviewsElsewhere,
-                // A non-interactive caller normally fails closed; the owner's
-                // paired phone, or the device a hosted run is for, can answer
-                // instead of blocking the send.
-                allowRemote: ChatExecutionContext.reviewsElsewhere,
+                allowInteractive: requestSource == .chatUI,
                 providerId: providerId
             )
         }

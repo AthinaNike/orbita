@@ -353,12 +353,9 @@ final class ChatTurn: ObservableObject, Identifiable {
     var inputTokenCount: Int? = nil
     var cachedInputTokenCount: Int? = nil
     /// Prompt-cache read count for the footer chip. Prefers the provider's
-    /// own stats hint (direct BYOK: OpenAI / Anthropic / Gemini); falls back
-    /// to the Router billing split, which is the authoritative number on the
-    /// paid path. `nil` when neither source reported a positive count.
+    /// own stats hint (direct BYOK: OpenAI / Anthropic / Gemini). `nil` when it was not reported as a positive count.
     var effectiveCachedInputTokens: Int? {
         if let cachedInputTokenCount, cachedInputTokenCount > 0 { return cachedInputTokenCount }
-        if let billed = routerBilling?.cachedInputTokens, billed > 0 { return billed }
         return nil
     }
     /// Keeps an abandoned protocol attempt visible in the transcript while
@@ -387,9 +384,6 @@ final class ChatTurn: ObservableObject, Identifiable {
     /// agent, channel sender, the owner in a hosted chat). Nil for ordinary
     /// one-person chats. See `ChatTurnData.author`.
     var author: ParticipantRef? = nil
-    /// On a user turn sent to an agent hosted on another device: the run
-    /// request. See `ChatTurnData.hostRun`.
-    var hostRun: HostRunRequest? = nil
     /// See `ChatTurnData.origin`.
     var origin: ChatTurnOrigin? = nil
     /// See `ChatTurnData.runLocation`.
@@ -692,12 +686,7 @@ final class ChatTurn: ObservableObject, Identifiable {
         for call in remoteToolActivity
             where remoteToolResults[call.id] == nil && remoteToolUnobservedResults[call.id] == nil
         {
-            if call.function.name == ToolDisplayName.ownerApprovalRowName {
-                remoteToolResults[call.id] = ToolEnvelope.failure(
-                    kind: .executionError, message: "The run ended before the owner answered.", tool: nil)
-            } else {
-                remoteToolUnobservedResults[call.id] = reason
-            }
+            remoteToolUnobservedResults[call.id] = reason
             changed = true
         }
         if changed { remoteToolActivityTick &+= 1 }

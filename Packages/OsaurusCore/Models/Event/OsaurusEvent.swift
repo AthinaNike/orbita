@@ -251,11 +251,6 @@ public struct ChannelMessageSourceConfig: Codable, Equatable, Sendable {
     /// kinds that are always user-created connections (n8n, custom HTTP).
     public static func nativeConnectionId(for kind: AgentChannelKind) -> String? {
         switch kind {
-        case .discord: "discord"
-        case .slack: "slack"
-        case .telegram: "telegram"
-        case .imessage: "imessage"
-        case .whatsapp: "whatsapp"
         case .email: "email"
         case .n8n, .customHTTP: nil
         }
@@ -265,8 +260,7 @@ public struct ChannelMessageSourceConfig: Codable, Equatable, Sendable {
     /// and shared rooms are the norm.
     public static func defaultRequiresMention(_ kind: AgentChannelKind) -> Bool {
         switch kind {
-        case .discord, .slack: true
-        case .telegram, .imessage, .whatsapp, .email, .n8n, .customHTTP: false
+        case .email, .n8n, .customHTTP: false
         }
     }
 
@@ -274,8 +268,7 @@ public struct ChannelMessageSourceConfig: Codable, Equatable, Sendable {
     /// in groups; a direct message is always addressed to the account).
     public static func supportsMentions(_ kind: AgentChannelKind) -> Bool {
         switch kind {
-        case .discord, .slack, .whatsapp: true
-        case .telegram, .imessage, .email, .n8n, .customHTTP: false
+        case .email, .n8n, .customHTTP: false
         }
     }
 

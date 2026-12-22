@@ -3,10 +3,10 @@
 //  osaurus
 //
 //  What the Architect reaches for before building an integration from
-//  scratch: MCP servers in the Osaurus directory, an API's OpenAPI or
-//  Swagger description compacted to what a workflow needs, published
-//  workflows on the registry and the person's own library to adopt, and
-//  the models that can serve each of the draft's slots.
+//  scratch: MCP servers in the directory, an API's OpenAPI or
+//  Swagger description compacted to what a workflow needs, the
+//  person's own library to adopt, and the models that can serve each of
+//  the draft's slots.
 //  Read-only except `adopt`, which replaces the draft's graph.
 //
 
@@ -21,10 +21,9 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
         + "servers already connected. `docs` fetches an OpenAPI or Swagger file (JSON or YAML) and returns its "
         + "endpoints, parameters, and auth, compacted; `find` narrows it. It reads a published https description "
         + "file, never the API itself: to see what an endpoint returns, build its `http` step and test it. `templates` searches the person's "
-        + "library; `registry` published workflows. `adopt` copies a library or registry workflow into this "
-        + "draft to adapt (the draft stops editing any saved workflow). `models` lists, for each model slot, "
+        + "library. `adopt` copies a library workflow into this draft to adapt (the draft stops editing any saved workflow). `models` lists, for each model slot, "
         + "the models on this Mac and connected providers that can serve it, and the ones that cannot, with why. "
-        + "`agents` lists the agents an `agent` step can ask (this Mac's and those shared in workspaces) with "
+        + "`agents` lists the agents an `agent` step can ask (this Mac's) with "
         + "the exact spec to write. `apps` finds Mac apps installed here by name, with the bundle id `declare_app` takes."
 
     static let maxDocsBytes = 2 * 1024 * 1024
@@ -106,20 +105,20 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
             "action": .object([
                 "type": .string("string"),
                 "enum": .array([
-                    .string("mcp"), .string("docs"), .string("registry"), .string("templates"), .string("adopt"),
+                    .string("mcp"), .string("docs"), .string("templates"), .string("adopt"),
                     .string("models"), .string("agents"), .string("apps"),
                 ]),
             ]),
             "query": .object([
                 "type": .string("string"),
                 "description": .string(
-                    "Words to search for. `mcp`, `registry`, and `apps` need it (a service or task name; for `apps`, "
+                    "Words to search for. `mcp` and `apps` need it (a service or task name; for `apps`, "
                         + "the app's name); `templates` lists the library without it."),
             ]),
             "url": .object([
                 "type": .string("string"),
                 "description": .string(
-                    "For `docs`: an https OpenAPI or Swagger description file, never an API endpoint. For `adopt`: a registry template URL from a `registry` result."),
+                    "For `docs`: an https OpenAPI or Swagger description file, never an API endpoint."),
             ]),
             "find": .object([
                 "type": .string("string"),
@@ -136,7 +135,7 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
             ]),
             "limit": .object([
                 "type": .string("integer"),
-                "description": .string("For `mcp`, `registry`, `templates`, `apps`: results to return (default 10, max 25)."),
+                "description": .string("For `mcp`, `templates`, `apps`: results to return (default 10, max 25)."),
             ]),
         ]),
         "required": .array([.string("action")]),
@@ -161,9 +160,6 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
             guard let raw = args["url"]?.stringValue, let url = URL(string: raw.trimmingCharacters(in: .whitespaces))
             else { return Self.needs("url", for: action, tool: tool) }
             return await Self.docs(url: url, find: args["find"]?.stringValue, tool: tool)
-        case "registry":
-            guard !query.isEmpty else { return Self.needs("query", for: action, tool: tool) }
-            return await Self.registry(query: query, limit: limit, tool: tool)
         case "templates":
             return await MainActor.run {
                 ToolEnvelope.success(tool: tool, result: ["templates": Self.templates(query: query, limit: limit)])
@@ -181,7 +177,7 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
         default:
             return ToolEnvelope.failure(
                 kind: .invalidArgs, message: "Unknown action `\(action)`.", field: "action",
-                expected: "mcp | docs | registry | templates | adopt | models | agents | apps", tool: tool)
+                expected: "mcp | docs | templates | adopt | models | agents | apps", tool: tool)
         }
     }
 
@@ -213,21 +209,19 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
 
     // MARK: - agents
 
-    /// The agents an `agent` step can ask: this Mac's, then those shared in
-    /// each workspace, with the exact `agent` spec to write for each.
+    /// The agents an `agent` step can ask, with the exact `agent` spec to
+    /// write for each.
     @MainActor
     static func agents(tool: String) async -> String {
-        if roster.lastRefreshedAt == nil { await roster.refresh(reason: .manual) }
         let local = AgentManager.shared.agents.filter { $0.id != Agent.defaultId }.map { agent -> [String: Any] in
             ["name": agent.name, "spec": ["agent": agent.name]]
         }
-        var shared: [[String: Any]] = []
         return ToolEnvelope.success(
             tool: tool,
             result: [
-                "local": local, "shared": shared,
+                "local": local,
                 "hint":
-                    "Copy an entry's `spec` under `agent` and add `task`. Prefer a shared entry when the workflow will be shared with a workspace: members reach the same agent, and on its own Mac it still runs locally.",
+                    "Copy an entry's `spec` under `agent` and add `task`.",
             ])
     }
 
@@ -410,72 +404,6 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
         return ToolEnvelope.success(tool: tool, result: summary.merging(["url": fetched.url.absoluteString]) { a, _ in a })
     }
 
-    // MARK: - registry
-
-    struct RegistryResult: Encodable, Equatable {
-        var id: String
-        var slug: String
-        var name: String
-        var summary: String
-        var author: String?
-        var version: Int
-        var nodeCount: Int?
-        var installCount: Int?
-        var templateURL: String
-
-        enum CodingKeys: String, CodingKey {
-            case id, slug, name, summary, author, version
-            case nodeCount = "node_count"
-            case installCount = "install_count"
-            case templateURL = "template_url"
-        }
-    }
-
-    static func registry(query: String, limit: Int, tool: String) async -> String {
-        var components = URLComponents(url: base.appendingPathComponent("workflows"), resolvingAgainstBaseURL: false)!
-        // The registry also lists agent templates; only workflows can be adopted into a draft.
-        components.queryItems = [
-            URLQueryItem(name: "q", value: query), URLQueryItem(name: "limit", value: String(limit)),
-            URLQueryItem(name: "kind", value: TemplateKind.workflow.rawValue),
-        ]
-        do {
-            let fetched = try await fetch(components.url!)
-            let results = try parseRegistryWorkflows(fetched.data, base: base)
-            return ToolEnvelope.success(
-                tool: tool,
-                result: [
-                    "query": query, "count": results.count, "workflows": results.map(ArchitectToolGate.foundation),
-                    "hint": "`adopt` with `url` set to a result's `template_url` copies it into this draft to adapt.",
-                ])
-        } catch {
-            return ToolEnvelope.failure(
-                kind: .executionError, message: "The store registry could not be searched: \(error.localizedDescription)",
-                tool: tool)
-        }
-    }
-
-    static func parseRegistryWorkflows(_ data: Data, base: URL) throws -> [RegistryResult] {
-        struct Author: Decodable { let display_name: String?; let name: String?; let address: String? }
-        struct Item: Decodable {
-            let id: String; let kind: String?; let slug: String?; let name: String; let summary: String?
-            let author: Author?; let latest_version: Int?; let node_count: Int?; let install_count: Int?
-        }
-        struct Page: Decodable { let items: [Item] }
-        let page = try JSONDecoder().decode(Page.self, from: data)
-        return page.items.compactMap { item in
-            guard let version = item.latest_version, let id = UUID(uuidString: item.id),
-                (item.kind ?? TemplateKind.workflow.rawValue) == TemplateKind.workflow.rawValue
-            else { return nil }
-            let url = base.appendingPathComponent("workflows").appendingPathComponent(id.uuidString.lowercased())
-                .appendingPathComponent("versions").appendingPathComponent(String(version))
-                .appendingPathComponent("template.json")
-            return RegistryResult(
-                id: id.uuidString.lowercased(), slug: item.slug ?? "", name: item.name, summary: item.summary ?? "",
-                author: item.author?.display_name ?? item.author?.name ?? item.author?.address, version: version,
-                nodeCount: item.node_count, installCount: item.install_count, templateURL: url.absoluteString)
-        }
-    }
-
     // MARK: - templates
 
     @MainActor
@@ -525,37 +453,17 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
     // MARK: - adopt
 
     static func adopt(_ args: [String: JSONValue], tool: String) async -> String {
-        let template: Template
-        let source: String
-        if let name = args["template"]?.stringValue?.trimmingCharacters(in: .whitespaces), !name.isEmpty {
-            guard let found = await MainActor.run(body: { TemplateStore.shared.template(named: name, kind: .workflow) })
-            else {
-                return ToolEnvelope.failure(
-                    kind: .notFound, message: "No library workflow named \"\(name)\". Use `templates` to list them.",
-                    field: "template", tool: tool)
-            }
-            template = found
-            source = "library"
-        } else if let raw = args["url"]?.stringValue, let url = URL(string: raw.trimmingCharacters(in: .whitespaces)) {
-            guard WorkflowsRegistryAPIClient.isRegistryTemplateURL(url) else {
-                return ToolEnvelope.failure(
-                    kind: .invalidArgs,
-                    message: "`adopt` takes `url` set to a `template_url` from a `registry` result, not an arbitrary URL.",
-                    field: "url", tool: tool)
-            }
-            do {
-                let fetched = try await TemplateImportRouter.fetch(url)
-                template = try Template.parse(fetched.text)
-            } catch {
-                return ToolEnvelope.failure(
-                    kind: .executionError, message: "Could not fetch the workflow: \(error.localizedDescription)", tool: tool)
-            }
-            source = "registry"
-        } else {
+        guard let name = args["template"]?.stringValue?.trimmingCharacters(in: .whitespaces), !name.isEmpty else {
             return ToolEnvelope.failure(
-                kind: .invalidArgs, message: "`adopt` needs `template` (a library name) or `url` (a registry template URL).",
-                tool: tool)
+                kind: .invalidArgs, message: "`adopt` needs `template` (a library name).", field: "template", tool: tool)
         }
+        guard let template = await MainActor.run(body: { TemplateStore.shared.template(named: name, kind: .workflow) })
+        else {
+            return ToolEnvelope.failure(
+                kind: .notFound, message: "No library workflow named \"\(name)\". Use `templates` to list them.",
+                field: "template", tool: tool)
+        }
+
         guard let definition = template.workflow else {
             return ToolEnvelope.failure(kind: .invalidArgs, message: "\"\(template.name)\" is not a workflow template.", tool: tool)
         }
@@ -564,12 +472,12 @@ final class WorkflowDiscoverTool: OsaurusTool, @unchecked Sendable {
                 return ToolEnvelope.failure(kind: .unavailable, message: "No draft in this chat yet.", tool: tool)
             }
             let wasEditing = draft.templateID.flatMap { TemplateStore.shared.latest(id: $0)?.name }
-            guard WorkflowDraftStore.shared.adopt(draft.id, template: template, source: source) != nil else {
+            guard WorkflowDraftStore.shared.adopt(draft.id, template: template, source: "library") != nil else {
                 return ToolEnvelope.failure(kind: .executionError, message: "The draft could not take the workflow.", tool: tool)
             }
             let issues = WorkflowValidator.validate(definition, allowPlaceholders: true)
             var out: [String: Any] = [
-                "adopted": template.name, "source": source, "version": template.version,
+                "adopted": template.name, "version": template.version,
                 "node_count": definition.nodes.count, "nodes": definition.nodes.map(\.id),
                 "secrets": definition.secrets.map(\.key), "model_slots": definition.modelSlots.map(\.slot),
                 "mcp_servers": template.serverHints.map(\.name),

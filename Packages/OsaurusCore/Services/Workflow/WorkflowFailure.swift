@@ -293,15 +293,6 @@ enum WorkflowFailure {
                 return make(
                     "model_unavailable", .setup, retryable: false, type: "ChatEngine.EngineError." + engine.caseName,
                     L("Pick a model that is installed or connected, for the step or the agent it asks."))
-            case .remoteAgentUnavailable:
-                return make(
-                    "remote_agent_unavailable", .setup, retryable: false, type: "ChatEngine.EngineError.remoteAgentUnavailable",
-                    L("Reconnect to the remote agent, then retry."))
-            case .routerSpendNotAuthorized:
-                return make(
-                    "router_spend_not_authorized", .settings, retryable: false,
-                    type: "ChatEngine.EngineError.routerSpendNotAuthorized",
-                    L("Allow this caller to spend Osaurus credits in Osaurus Credits settings, or pick a model that doesn't route through the Router."))
             case .invalidStructuredOutput:
                 return make(
                     "output_mismatch", .workflow, retryable: false, type: "ChatEngine.EngineError.invalidStructuredOutput",
@@ -345,7 +336,7 @@ enum WorkflowFailure {
     }
 
     /// A provider's HTTP failure, by the status its message carries
-    /// (`HTTP 402: …`) and the Router's credit codes.
+    /// (`HTTP 402: …`).
     private static func httpFailure(message: String, type: String) -> NodeRunFailure {
         func make(_ kind: String, _ fixIn: NodeRunFailure.FixIn, retryable: Bool, _ hint: String? = nil)
             -> NodeRunFailure
@@ -353,7 +344,7 @@ enum WorkflowFailure {
             NodeRunFailure(kind: kind, retryable: retryable, errorType: type, fixIn: fixIn, hint: hint)
         }
         let status = httpStatus(in: message)
-        if status == 402 || OsaurusRouter.isInsufficientFundsError(message) {
+        if status == 402 {
             return make("insufficient_funds", .person, retryable: false, L("Add credits with the provider, then retry."))
         }
         switch status {
@@ -462,8 +453,6 @@ extension ChatEngine.EngineError {
         switch kind {
         case .modelNotFound: return "modelNotFound"
         case .noServiceAvailable: return "noServiceAvailable"
-        case .remoteAgentUnavailable: return "remoteAgentUnavailable"
-        case .routerSpendNotAuthorized: return "routerSpendNotAuthorized"
         case .invalidStructuredOutput: return "invalidStructuredOutput"
         case .agentModelUnavailable: return "agentModelUnavailable"
         case .providerUnavailable: return "providerUnavailable"

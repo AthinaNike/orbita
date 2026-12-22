@@ -47,27 +47,9 @@ struct WorkflowChannelReplier: Sendable {
     var sendThroughConnection: @Sendable (_ target: WorkflowChannelReplyTarget, _ text: String) async throws -> Void
     /// Notes that the run replied, so the automatic final post stands down.
     var markReplied: @Sendable (_ runID: UUID) async -> Void
-    /// Sends a file to the recorded room when no live sink exists, on the
-    /// platforms whose connection can (`connectionSendsFiles`).
-    var sendAttachmentThroughConnection:
-        @Sendable (_ target: WorkflowChannelReplyTarget, _ path: String, _ caption: String?) async throws -> Void =
-            Self.liveAttachmentThroughConnection
     /// Replies the run has posted so far.
     var replyCount: @Sendable (_ runID: UUID) async -> Int = { runID in
         await MainActor.run { ChannelReplyRegistry.shared.replyCount(runID: runID) }
-    }
-
-    /// Platforms whose connection service sends files without the
-    /// triggering message's reply closure.
-    static func connectionSendsFiles(_ kind: AgentChannelKind) -> Bool {
-        kind == .imessage || kind == .whatsapp
-    }
-
-    /// The Telegram message a fallback send threads under: the recorded
-    /// thread id, when it is a message id.
-    static func telegramReplyTo(_ target: WorkflowChannelReplyTarget) -> Int? {
-        guard target.kind == .telegram else { return nil }
-        return target.threadId.flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }
     }
 
     static let live = WorkflowChannelReplier(
@@ -87,20 +69,7 @@ struct WorkflowChannelReplier: Sendable {
                 }
                 _ = try await service.replyThread(
                     connectionId: target.connectionId, threadId: threadId, content: sanitized, confirmSend: true)
-            case .discord, .slack:
-                if let threadId = target.threadId {
-                    _ = try await service.replyThread(
-                        connectionId: target.connectionId, threadId: threadId, content: sanitized, confirmSend: true)
-                } else {
-                    _ = try await service.sendMessage(
-                        connectionId: target.connectionId, roomId: target.conversationId, content: sanitized,
-                        confirmSend: true)
-                }
-            case .telegram:
-                _ = try await service.sendMessage(
-                    connectionId: target.connectionId, roomId: target.conversationId, content: sanitized,
-                    confirmSend: true, telegramReplyToMessageId: telegramReplyTo(target))
-            case .imessage, .whatsapp, .n8n, .customHTTP:
+            case .n8n, .customHTTP:
                 _ = try await service.sendMessage(
                     connectionId: target.connectionId, roomId: target.conversationId, content: sanitized,
                     confirmSend: true)
@@ -110,30 +79,6 @@ struct WorkflowChannelReplier: Sendable {
             await MainActor.run { ChannelReplyRegistry.shared.markReplied(runID: runID) }
         }
     )
-
-    private static let liveAttachmentThroughConnection:
-        @Sendable (WorkflowChannelReplyTarget, String, String?) async throws -> Void = { target, path, caption in
-            let service = AgentChannelConnectionService.shared
-            let caption = caption?.nonEmptyOrNil.map {
-                ChannelRemoteSafetyGate.sanitizeResult(ChannelRemoteResultPayload(text: $0)).text
-            }
-            switch target.kind {
-            case .imessage:
-                _ = try await service.imessageSendAttachment(
-                    connectionId: target.connectionId, roomId: target.conversationId, path: path, confirmSend: true)
-                if let caption {
-                    _ = try await service.sendMessage(
-                        connectionId: target.connectionId, roomId: target.conversationId, content: caption,
-                        confirmSend: true)
-                }
-            case .whatsapp:
-                _ = try await service.whatsappSendAttachment(
-                    connectionId: target.connectionId, roomId: target.conversationId, path: path, caption: caption,
-                    confirmSend: true)
-            default:
-                throw WorkflowChannelReplyError.noRoute
-            }
-        }
 
     /// Posts `text` into the run's conversation. `marksReplied` false keeps
     /// the rule's automatic final post (a relayed dialog question is not
@@ -176,8 +121,7 @@ struct WorkflowChannelReplier: Sendable {
 
     /// Sends the file at `path` into the run's conversation. A live sink
     /// carries it when the platform takes files (`unsupported_on_<platform>`
-    /// otherwise). Without one, iMessage and WhatsApp send through the
-    /// connection; other platforms report `no_live_connection`.
+    /// otherwise). Without one it reports `no_live_connection`.
     func sendAttachment(
         path: String, caption: String?, runID: UUID, caller: WorkflowCaller, extraDetails: [String: String] = [:]
     ) async -> Delivery {
@@ -186,21 +130,7 @@ struct WorkflowChannelReplier: Sendable {
         guard resolved != nil || target != nil else { return .noConversation }
         if await reachedCap(runID: runID, resolved: resolved) { return .replyCap }
         guard let resolved else {
-            guard let target else { return .noConversation }
-            guard Self.connectionSendsFiles(target.kind) else {
-                return Delivery(sent: false, path: .none, reason: "no_live_connection")
-            }
-            do {
-                try await sendAttachmentThroughConnection(target, path, caption)
-                await markReplied(runID)
-                return Delivery(sent: true, path: .connection)
-            } catch AgentChannelConnectionServiceError.globalWritesDisabled {
-                return Delivery(
-                    sent: false, path: .connection, reason: "writes_paused", error: ChannelReplySink.writesPausedMessage)
-            } catch {
-                let message = error.localizedDescription
-                return Delivery(sent: false, path: .connection, reason: "send_failed", error: message)
-            }
+            return Delivery(sent: false, path: .none, reason: "no_live_connection")
         }
         guard resolved.sink.supportsAttachments else {
             let platform = target?.kind.rawValue ?? "channel"

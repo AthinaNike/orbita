@@ -5,8 +5,7 @@
 //  "This agent is new" state for the chat sidebar. An agent that appears
 //  after the app (well, this store) first saw the agent list — created in
 //  Settings or onboarding, applied from a config, imported from a bundle,
-//  restored from a backup, shared by a teammate onto a workspace roster,
-//  or paired through an invite link — is highlighted in the sidebar until
+//  or restored from a backup — is highlighted in the sidebar until
 //  the user opens it once. Nothing is persisted: on the next launch every
 //  agent is simply an existing agent again.
 //
@@ -17,8 +16,7 @@
 import Combine
 import Foundation
 
-/// Pure "what appeared since the baseline" bookkeeping, shared by the
-/// three agent sources. The first observation establishes the baseline
+/// Pure "what appeared since the baseline" bookkeeping. The first observation establishes the baseline
 /// (those keys are not new); every key that shows up later is new until
 /// marked seen.
 struct NewItemTracker<Key: Hashable> {
@@ -56,13 +54,7 @@ final class NewAgentHighlightStore: ObservableObject {
 
     /// Local agents (`AgentManager.agents`) that appeared after baseline.
     @Published private(set) var newLocalAgentIds: Set<UUID> = []
-    /// Shared agents by lowercased address: teammates' agents that appeared
-    /// on a workspace roster, plus directly shared (invite-link) pairings.
-    @Published private(set) var newSharedAgentAddresses: Set<String> = []
-
     private var localTracker = NewItemTracker<UUID>()
-    private var rosterTracker = NewItemTracker<String>()
-    private var remoteTracker = NewItemTracker<String>()
     private var cancellables: Set<AnyCancellable> = []
 
     private init() {
@@ -85,24 +77,10 @@ final class NewAgentHighlightStore: ObservableObject {
         publishLocal()
     }
 
-    func observeRemoteAgents(_ addresses: Set<String>) {
-        remoteTracker.observe(addresses)
-        publishShared()
-    }
-
-    func observeRosterAgents(_ addresses: Set<String>, firstLoadAlreadyHappened: Bool) {
-        rosterTracker.observe(addresses, treatAllAsNew: firstLoadAlreadyHappened)
-        publishShared()
-    }
-
     // MARK: - Queries
 
     func isNew(localAgentId id: UUID) -> Bool {
         newLocalAgentIds.contains(id)
-    }
-
-    func isNew(sharedAgentAddress address: String) -> Bool {
-        newSharedAgentAddresses.contains(address.lowercased())
     }
 
     // MARK: - Seen
@@ -113,23 +91,10 @@ final class NewAgentHighlightStore: ObservableObject {
         publishLocal()
     }
 
-    func markSeen(sharedAgentAddress address: String) {
-        let key = address.lowercased()
-        guard newSharedAgentAddresses.contains(key) else { return }
-        rosterTracker.markSeen(key)
-        remoteTracker.markSeen(key)
-        publishShared()
-    }
-
     // MARK: - Publish
 
     private func publishLocal() {
         let next = localTracker.newKeys
         if next != newLocalAgentIds { newLocalAgentIds = next }
-    }
-
-    private func publishShared() {
-        let next = rosterTracker.newKeys.union(remoteTracker.newKeys)
-        if next != newSharedAgentAddresses { newSharedAgentAddresses = next }
     }
 }

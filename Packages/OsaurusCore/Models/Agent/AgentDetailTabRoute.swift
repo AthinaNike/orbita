@@ -40,8 +40,8 @@ public struct AgentDetailTabRoute: Equatable, Sendable {
     /// Current canonical tab raw values, kept in sync with the detail
     /// view's `DetailTab` enum.
     public static let canonicalTabRawValues: Set<String> = [
-        "abilities", "configure", "capabilities", "workflows", "subagents", "voice", "advanced", "network",
-        "connections", "channels", "sandbox", "automation", "memory", "database",
+        "abilities", "configure", "capabilities", "workflows", "subagents", "voice", "advanced",
+        "channels", "sandbox", "automation", "memory", "database",
     ]
 
     /// Resolves a deep-link tab string, including the legacy per-surface

@@ -25,10 +25,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     private let categoryId = "OSU_MODEL_READY"
     private let actionOpenId = "OSU_OPEN_MODELS"
-    private let reviewChangesCategoryId = "OSU_PUBLISH_CHANGES_REQUESTED"
-    private let reviewApprovedCategoryId = "OSU_PUBLISH_APPROVED"
-    private let actionReviseId = "OSU_PUBLISH_REVISE"
-    private let actionOpenListingId = "OSU_PUBLISH_OPEN"
 
     private override init() {
         super.init()
@@ -49,23 +45,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             intentIdentifiers: [],
             options: []
         )
-        let revise = UNNotificationAction(
-            identifier: actionReviseId, title: L("Revise with Architect"), options: [.foreground])
-        let openListing = UNNotificationAction(
-            identifier: actionOpenListingId, title: L("Open Listing"), options: [.foreground])
-        center.setNotificationCategories(
-            Set(
-                [
-                    category,
-                    UNNotificationCategory(
-                        identifier: reviewChangesCategoryId, actions: [revise, openListing], intentIdentifiers: [],
-                        options: []),
-                    UNNotificationCategory(
-                        identifier: reviewApprovedCategoryId, actions: [openListing], intentIdentifiers: [],
-                        options: []),
-                ] + DesktopNotificationChannel.categories()
-            )
-        )
+        center.setNotificationCategories(Set([category] + DesktopNotificationChannel.categories()))
 
         // Request authorization (best-effort; user may have already granted/denied)
         authorization = Task.detached {
@@ -283,19 +263,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             userInfo: info,
             replyText: (response as? UNTextInputNotificationResponse)?.userText
         ) {
-            return
-        }
-
-        if let raw = info["publishedTemplateId"] as? String, let templateID = UUID(uuidString: raw) {
-            let kind = (info["publishedKind"] as? String).flatMap(TemplateKind.init(rawValue:)) ?? .workflow
-            let revise = response.actionIdentifier == actionReviseId
-            Task { @MainActor in
-                if revise {
-                    PublishReviewRouter.revise(templateID: templateID, kind: kind)
-                } else {
-                    PublishReviewRouter.open(templateID: templateID, kind: kind)
-                }
-            }
             return
         }
 

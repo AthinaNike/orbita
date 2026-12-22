@@ -80,7 +80,7 @@ struct WorkflowsHomeSections: View {
             EventEditorSheet(
                 request: request,
                 onSave: { event in
-                    let created = EventManager.shared.create(event, telemetryOrigin: "user")
+                    let created = EventManager.shared.create(event)
                     editorRequest = nil
                     if created.sourceKind == .webhook { WorkflowAutomationLinks.openInSettings(created.id) }
                 },
@@ -223,8 +223,7 @@ struct WorkflowsHomeSections: View {
             Task { @MainActor in
                 guard let picked = await WorkflowAutomationFolderPicker.pick(startingAt: nil) else { return }
                 let created = EventManager.shared.create(
-                    AutomationDefaults.event(for: workflow, source: AutomationDefaults.folder(path: picked.path, bookmark: picked.bookmark)),
-                    telemetryOrigin: "user")
+                    AutomationDefaults.event(for: workflow, source: AutomationDefaults.folder(path: picked.path, bookmark: picked.bookmark)))
                 windowState.showWorkflowAutomation(workflowID: workflow.id, intent: .highlight(created.id))
             }
             return
@@ -234,7 +233,7 @@ struct WorkflowsHomeSections: View {
         case .appNews:
             return
         }
-        let created = EventManager.shared.create(AutomationDefaults.event(for: workflow, source: source), telemetryOrigin: "user")
+        let created = EventManager.shared.create(AutomationDefaults.event(for: workflow, source: source))
         windowState.showWorkflowAutomation(workflowID: workflow.id, intent: .highlight(created.id))
     }
 }

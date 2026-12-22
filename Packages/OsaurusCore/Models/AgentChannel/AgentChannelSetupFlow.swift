@@ -159,80 +159,16 @@ enum AgentChannelProviderSetupSection: String, CaseIterable, Sendable {
     }
 }
 
-// MARK: - Quick Setup
-
-/// First-time setup for channels where nothing has to be picked up front:
-/// connect, approve the first message, choose who answers. Discord, iMessage,
-/// WhatsApp and Email pick rooms, chats or mailboxes first, so they keep the
-/// full sections.
-enum AgentChannelQuickSetupStep: String, CaseIterable, Sendable {
-    case connect
-    case sayHi = "say_hi"
-    case whoAnswers = "who_answers"
-
-    static let kinds: Set<AgentChannelKind> = [.telegram, .slack]
-
-    static func offers(_ kind: AgentChannelKind, isEditing: Bool) -> Bool {
-        !isEditing && kinds.contains(kind)
-    }
-
-    var title: String {
-        switch self {
-        case .connect: return L("Connect")
-        case .sayHi: return L("Say hi")
-        case .whoAnswers: return L("Who answers")
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .connect: return "link"
-        case .sayHi: return "hand.wave"
-        case .whoAnswers: return "person.crop.circle.badge.checkmark"
-        }
-    }
-
-    var caption: String? {
-        switch self {
-        case .connect: return L("Add the bot")
-        case .sayHi: return L("Send it a message")
-        case .whoAnswers: return L("Pick an agent")
-        }
-    }
-
-    static var sections: [AgentChannelSetupSection] {
-        allCases.map {
-            AgentChannelSetupSection(id: $0.rawValue, title: $0.title, icon: $0.icon, caption: $0.caption)
-        }
-    }
-
-    static var requiredSectionIds: [String] { [Self.connect.rawValue, Self.sayHi.rawValue] }
-
-    static func continueRequirement(stepId: String, isComplete: Bool) -> String? {
-        guard !isComplete else { return nil }
-        switch Self(rawValue: stepId) {
-        case .connect: return L("Connect the bot to continue.")
-        case .sayHi: return L("Send the bot a message and allow it to continue.")
-        default: return nil
-        }
-    }
-}
-
 // MARK: - Setup Effort
 
 /// How much work each channel takes to set up, so the first-run page can
 /// list the easiest first and say what each one needs.
 enum AgentChannelSetupEffort {
-    static let order: [AgentChannelKind] = [.telegram, .imessage, .email, .discord, .slack, .whatsapp]
+    static let order: [AgentChannelKind] = [.email]
 
     static func hint(for kind: AgentChannelKind) -> String {
         switch kind {
-        case .telegram: return L("Paste a bot token from @BotFather, then message your bot.")
-        case .imessage: return L("Uses this Mac's Messages app. Needs Full Disk Access.")
         case .email: return L("Sign in to a mail account, or use the Mail app.")
-        case .discord: return L("Create a bot in the Discord Developer Portal and invite it to your server.")
-        case .slack: return L("Create a Slack app from a ready-made manifest and paste two tokens.")
-        case .whatsapp: return L("Install a small helper and scan a QR code with your phone.")
         case .n8n: return L("Connect an n8n workflow with an HTTP Request node.")
         case .customHTTP: return L("Describe an HTTP channel in JSON.")
         }
@@ -245,7 +181,7 @@ enum AgentChannelSetupEffort {
 /// the advanced custom HTTP definition last.
 enum AgentChannelAddCatalog {
     static let choices: [AgentChannelKind] = [
-        .discord, .slack, .telegram, .imessage, .whatsapp, .email, .n8n, .customHTTP,
+        .email, .n8n, .customHTTP,
     ]
 
     /// Custom HTTP is the advanced integration path, visually set apart from
@@ -256,7 +192,7 @@ enum AgentChannelAddCatalog {
 
     static func tagline(for kind: AgentChannelKind) -> String {
         switch kind {
-        case .discord, .slack, .telegram, .imessage, .whatsapp, .email:
+        case .email:
             return AgentChannelSetupEffort.hint(for: kind)
         case .n8n: return L("Guided setup — n8n HTTP Request in, poll or webhook out")
         case .customHTTP: return L("Advanced — define your own HTTP JSON channel")

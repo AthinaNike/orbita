@@ -368,13 +368,11 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
         + "needs `scope` + `id`; providers/mcp include runtime connected/last_error; skills, "
         + "knowledge, commands also match by name). "
         + "`scope` ∈ {agents, models, providers, mcp, plugins, automations, skills, "
-        + "knowledge, commands, channels, search, workspaces, shared_agents}. "
-        + "shared_agents = teammates' agents you can delegate to (name, owner, workspace, "
-        + "presence, `target` for run_workflow; describe by Name@Workspace). "
+        + "knowledge, commands, channels, search}. "
         + "Optional `filter` (list only): models: installed|downloading|recommended|nearby|all; "
         + "providers/mcp: enabled|disabled|connected|all; plugins: installed|available|failed; "
         + "knowledge/channels/automations: enabled|disabled; "
-        + "skills/commands: builtin|custom|plugin; shared_agents: online|in_pool."
+        + "skills/commands: builtin|custom|plugin."
     public let parameters: JSONValue? = .object([
         "type": .string("object"),
         "additionalProperties": .bool(false),
@@ -403,7 +401,7 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                     .string("mcp"), .string("plugins"), .string("automations"),
                     .string("skills"), .string("knowledge"),
                     .string("themes"), .string("commands"), .string("channels"),
-                    .string("search"), .string("workspaces"), .string("shared_agents"),
+                    .string("search"),
                     .string("mcp_servers"), .string("knowledge_collections"),
                     .string("search_providers"),
                     .string("server"), .string("chat"), .string("app"),
@@ -580,7 +578,7 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                 customAgents.contains { $0.id == id }
             }
             let poolState: String
-            if !poolMembers.isEmpty || !delegation.spawnableWorkspaceAgents.isEmpty {
+            if !poolMembers.isEmpty {
                 poolState = "ready"
             } else if customAgents.isEmpty {
                 poolState = "no_agents"
@@ -599,7 +597,6 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                 "spawn_pool": [
                     "state": poolState,
                     "local_agents": poolMembers.count,
-                    "workspace_agents": delegation.spawnableWorkspaceAgents.count,
                     "custom_agents_total": customAgents.count,
                     "max_parallel_local": SpawnBatchConcurrencyContract.configuredLimit(
                         for: ServerRuntimeSettingsStore.snapshot()),
@@ -1589,7 +1586,7 @@ extension OsaurusInspectTool {
     static let knownReadScopes: Set<String> = [
         "agents", "models", "providers", "mcp", "mcp_providers", "plugins", "automations",
         "events", "schedules", "skills", "watchers", "knowledge", "commands",
-        "channels", "search", "workspaces", "shared_agents",
+        "channels", "search",
     ]
 
     /// Declarative entity-section ids that double as natural scope guesses.

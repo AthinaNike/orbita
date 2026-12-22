@@ -48,7 +48,7 @@ enum WorkflowSummary {
         case .reply: return L("Replies in the conversation")
         case .media(let spec): return spec.summary
         case .agent(let spec):
-            return spec.workspace == nil ? L("Asks \(spec.agent)") : L("Asks \(spec.agent), a teammate's agent")
+            return L("Asks \(spec.agent)")
         case .inference(let spec):
             switch spec.mode {
             case .generate: return L("Uses a model")
@@ -133,7 +133,7 @@ enum WorkflowSummary {
         case .state: return "tray.full"
         case .reply: return "arrowshape.turn.up.left"
         case .media(let spec): return spec.action == .video ? "film" : "photo.on.rectangle.angled"
-        case .agent(let spec): return spec.workspace == nil ? "person.crop.circle" : "person.2"
+        case .agent: return "person.crop.circle"
         case .inference(let spec):
             switch spec.mode {
             case .generate: return "sparkles"

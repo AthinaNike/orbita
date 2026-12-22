@@ -252,7 +252,7 @@ enum WorkflowDialogNotifier {
     /// the Architect started in a chat another device is running here
     /// (`hostedForPhone`) goes too: nobody is at this Mac to answer it.
     static func reachesPhone(_ caller: WorkflowCaller, hasReader: Bool, hostedForPhone: Bool = false) -> Bool {
-        guard hasReader, !caller.background, caller.onBehalfOf == nil, !caller.isExternalSurface else {
+        guard hasReader, !caller.background, !caller.isExternalSurface else {
             return false
         }
         switch caller.kind {

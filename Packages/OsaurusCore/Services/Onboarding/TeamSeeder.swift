@@ -82,23 +82,8 @@ public enum TeamSeeder {
         guard !hasSeeded(defaults) else { return [] }
         let wanted = options.teammates
         let created = await create(wanted, bookmarkingGuardedFolders: false)
-        let workflows = installDefaultWorkflows(options)
+        installDefaultWorkflows(options)
         writePrivacyFilterIfMissing()
-        let seeded = seedCounts(wanted: wanted, present: Set(AgentManager.shared.agents.compactMap(\.teammate)))
-        if seeded { defaults.set(true, forKey: seededDefaultsKey) }
-        return created
-    }
-
-    /// The upgrade seed, for an install that came from Classic and chose
-    /// the team on the upgrade screen: the team and the default workflows.
-    /// The Privacy Filter is left alone, so an existing setup keeps behaving
-    /// as it did. Marked seeded by the same rule as the fresh seed.
-    @discardableResult
-    public static func seedClassicUpgrade(_ options: Options, defaults: UserDefaults = .standard) async -> [Agent] {
-        guard !hasSeeded(defaults) else { return [] }
-        let wanted = options.teammates
-        let created = await create(wanted, bookmarkingGuardedFolders: false)
-        let workflows = installDefaultWorkflows(options)
         let seeded = seedCounts(wanted: wanted, present: Set(AgentManager.shared.agents.compactMap(\.teammate)))
         if seeded { defaults.set(true, forKey: seededDefaultsKey) }
         return created
@@ -170,10 +155,8 @@ public enum TeamSeeder {
         }
         guard !entries.isEmpty else { return [] }
         document.agents = entries
-        _ = await TelemetryContext.$agentCreationOrigin.withValue("team_seed") {
-            await ConfigApplier.apply(
-                document: document, prune: false, caller: .templateInstall(templateId: slugs.joined(separator: ", ")))
-        }
+        _ = await ConfigApplier.apply(
+            document: document, prune: false, caller: .templateInstall(templateId: slugs.joined(separator: ", ")))
 
         var created: [Agent] = []
         for (teammate, name) in planned {

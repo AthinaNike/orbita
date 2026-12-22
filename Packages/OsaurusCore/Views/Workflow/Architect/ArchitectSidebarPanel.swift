@@ -40,7 +40,6 @@ struct ArchitectSidebarPanel: View {
     @State private var isBuilding = false
     @State private var buildingTurn = 0
     @State private var setupSubject: WorkflowSetupSubject?
-    @State private var sharing: ArchitectShareSheetRequest?
     @Environment(\.theme) private var theme
 
     private var draft: WorkflowDraft? { drafts.draft(forSession: sessionId?.uuidString) }
@@ -59,7 +58,6 @@ struct ArchitectSidebarPanel: View {
             .onAppear {
                 isBuilding = isGenerating
                 presentRequestedSetup()
-                presentRequestedShare()
             }
             .onChange(of: isGenerating) { _, generating in
                 buildingTurn += 1
@@ -73,16 +71,8 @@ struct ArchitectSidebarPanel: View {
                 }
             }
             .onChange(of: drafts.setupRequest) { _, _ in presentRequestedSetup() }
-            .onChange(of: drafts.shareRequest) { _, _ in presentRequestedShare() }
             .sheet(item: $setupSubject) { subject in
                 WorkflowSetupWizardView(subject: subject, onClose: { setupSubject = nil })
-            }
-            .sheet(item: $sharing) { request in
-                ShareWorkflowSheet(
-                    template: request.template, bindings: request.bindings, entry: request.entry,
-                    onDone: { sharing = nil }
-                )
-                .environment(\.theme, theme)
             }
     }
 
@@ -93,31 +83,17 @@ struct ArchitectSidebarPanel: View {
         setupSubject = .draft(draft)
     }
 
-    private func presentRequestedShare() {
-        guard let draft, let request = drafts.shareRequest, request.draftID == draft.id else { return }
-        drafts.shareRequest = nil
-        sharing = ArchitectShareSheetRequest(draft: draft, resubmits: request.resubmits)
-    }
 }
 
-/// What Share opens on for a saved draft: its latest saved version, the
-/// install's bindings, and the manage page once it is published.
-struct ArchitectShareSheetRequest: Identifiable {
-    let id = UUID()
-    let template: Template
-
+/// Saves a draft's latest saved version as a file.
+enum DraftFileExport {
     @MainActor
-    init?(draft: WorkflowDraft, resubmits: Bool = false) {
-        guard let templateID = draft.templateID else { return nil }
-        let installed = InstalledWorkflowStore.shared.workflow(templateID: templateID)
-        guard let template = installed?.template ?? TemplateStore.shared.latest(id: templateID) else { return nil }
-        self.template = template
-        bindings = installed?.bindings
-        if resubmits {
-            entry = .publish
-        } else {
-            entry = WorkflowRegistryRecordStore.shared.record(for: templateID) != nil ? .manage : .choose
-        }
+    static func save(_ draft: WorkflowDraft) {
+        guard let templateID = draft.templateID,
+            let template = InstalledWorkflowStore.shared.workflow(templateID: templateID)?.template
+                ?? TemplateStore.shared.latest(id: templateID)
+        else { return }
+        TemplateFileExport.save(template)
     }
 }
 
@@ -208,8 +184,7 @@ enum DraftRevisionCache {
 
     private static var savedStates: [UUID: (updatedAt: Date, builtAt: Date, state: DraftSavedState)] = [:]
 
-    /// Publishing changes the registry, not the draft, so this too is
-    /// rebuilt at least every `statusLifetime`.
+    /// Rebuilt at least every `statusLifetime`.
     static func savedState(_ draft: WorkflowDraft, now: Date = Date()) -> DraftSavedState {
         if let cached = savedStates[draft.id], cached.updatedAt == draft.updatedAt,
             now.timeIntervalSince(cached.builtAt) < statusLifetime

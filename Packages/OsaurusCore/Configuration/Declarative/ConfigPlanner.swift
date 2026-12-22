@@ -97,10 +97,6 @@ enum ConfigRisk {
             + "agent\(customAgents == 1 ? "" : "s") exist) — the Orchestrator cannot hand work to any "
             + "custom agent until one is listed again."
     }
-    static func emptiesWorkspaceSpawnPool(removed: Int) -> String {
-        "Removes every teammate agent from the Orchestrator's pool (`spawnable_workspace_agents` "
-            + "replaces the whole list; \(removed) removed)."
-    }
     static let ramPreflightDisabled =
         "Turns off \"Check memory before delegating\" for subagent tasks."
     static func mcpEndpoint(_ name: String, _ url: String) -> String {
@@ -632,16 +628,6 @@ enum ConfigPlanner {
                             + "created by this document.")
                 }
             }
-            // Workspace targets: the durable `<workspace_id>:<address>` key is
-            // accepted by shape alone (the roster may not be loaded yet);
-            // `Name@Workspace`, a bare name or a `0x…` address must resolve
-            // against the live roster, and an ambiguous name lists the exact
-            // forms that disambiguate.
-            for key in section.spawnableWorkspaceAgents ?? [] {
-                if case .failure(let message) = ConfigApplier.resolveWorkspaceAgentKey(key) {
-                    issues.append("delegation.spawnable_workspace_agents: " + message)
-                }
-            }
             for key in (section.helpers ?? [:]).keys.sorted()
             where !ConfigAppBehaviorEnums.helperIds.contains(key.lowercased()) {
                 issues.append(
@@ -739,23 +725,6 @@ enum ConfigPlanner {
                 }
                 if let v = section.defaultReadLimit, !(1...100).contains(v) {
                     issues.append("\(label).default_read_limit: must be in 1...100.")
-                }
-                if let raw = section.botTokenRef {
-                    if platform.supportsBotTokenRef {
-                        validateSecretRef(raw, label: "\(label).bot_token_ref", into: &issues)
-                    } else {
-                        issues.append(
-                            "\(label).bot_token_ref: \(platform.rawValue) has no bot token — "
-                                + "iMessage needs none, WhatsApp links interactively, and Email uses its "
-                                + "mail accounts' own sign-in.")
-                    }
-                }
-                if let raw = section.appTokenRef {
-                    if platform.supportsAppTokenRef {
-                        validateSecretRef(raw, label: "\(label).app_token_ref", into: &issues)
-                    } else {
-                        issues.append("\(label).app_token_ref: only Slack uses an app-level token.")
-                    }
                 }
                 if !platform.hasWriteAllowlist, section.writeAllowlist != nil {
                     issues.append(
@@ -937,7 +906,7 @@ enum ConfigPlanner {
                                 + "or api_key_ref (secret reference), not both.")
                     }
                     switch ConfigProviderPresets.resolve(entry.provider) {
-                    case .codexOAuth, .osaurusAgent:
+                    case .codexOAuth:
                         issues.append(
                             "providers[\(entry.name)].api_key_ref: `\(entry.provider ?? "")` signs "
                                 + "in via OAuth/pairing — an API key does not apply.")
@@ -1558,9 +1527,6 @@ enum ConfigPlanner {
                     entry.runtime, claudeCode: entry.claudeCode,
                     currentRuntime: agent.runtime, currentClaudeCode: agent.claudeCode ?? .default,
                     agent: entry.name, into: &changes, risks: &risks)
-                if let desired = entry.sharedToolApproval, desired != (agent.sharedToolApproval ?? .deny) {
-                    changes.append(Self.sharedToolApprovalChange(desired))
-                }
                 diffToolApprovals(
                     entry, agentName: entry.name, currentMode: agent.settings.toolApprovalMode,
                     currentPolicies: agent.settings.toolPolicies, into: &changes, risks: &risks)
@@ -1814,16 +1780,6 @@ enum ConfigPlanner {
         diffList(
             "spawnable_agents", desired: desired.spawnableAgents,
             current: current.spawnableAgents, into: &changes)
-        diffList(
-            "spawnable_workspace_agents",
-            desired: desired.spawnableWorkspaceAgents?.map { $0.lowercased() },
-            current: current.spawnableWorkspaceAgents?.map { $0.lowercased() }, into: &changes)
-        for (key, autoJoin) in (desired.workspaceAutoJoin ?? [:]).sorted(by: { $0.key < $1.key }) {
-            let currentValue = current.workspaceAutoJoin?[key] ?? true
-            if autoJoin != currentValue {
-                changes.append("workspace_auto_join[\(key)]: \(currentValue) → \(autoJoin)")
-            }
-        }
         for hint in desired.removedKeyHints { changes.append("(ignored) " + hint) }
         let normalizedDefaults = desired.permissionDefaults.map { map in
             Dictionary(
@@ -1886,11 +1842,6 @@ enum ConfigPlanner {
             if removed > 0 || customAgents > 0 {
                 risks.append(ConfigRisk.emptiesSpawnPool(removed: removed, customAgents: customAgents))
             }
-        }
-        if let pool = desired.spawnableWorkspaceAgents, pool.isEmpty,
-            let removed = current.spawnableWorkspaceAgents?.count, removed > 0
-        {
-            risks.append(ConfigRisk.emptiesWorkspaceSpawnPool(removed: removed))
         }
         actions.append(
             ConfigPlanAction(
@@ -2026,9 +1977,6 @@ enum ConfigPlanner {
                 "default_read_limit", desired: section.defaultReadLimit,
                 current: currentSection.defaultReadLimit, into: &changes)
             diffList(
-                "space_allowlist", desired: section.spaceAllowlist,
-                current: currentSection.spaceAllowlist, into: &changes)
-            diffList(
                 "read_allowlist", desired: section.readAllowlist,
                 current: currentSection.readAllowlist, into: &changes)
             diffList(
@@ -2037,12 +1985,6 @@ enum ConfigPlanner {
             diffList(
                 "sender_allowlist", desired: section.senderAllowlist,
                 current: currentSection.senderAllowlist, into: &changes)
-            if let raw = section.botTokenRef, case .success(let ref) = ConfigSecretRef.parse(raw) {
-                changes.append("bot_token: store from \(ref.display)")
-            }
-            if let raw = section.appTokenRef, case .success(let ref) = ConfigSecretRef.parse(raw) {
-                changes.append("app_token: store from \(ref.display)")
-            }
             guard !changes.isEmpty else { continue }
             actions.append(
                 ConfigPlanAction(

@@ -39,8 +39,8 @@ enum ConfigSchemaReference {
         - apply with `prune: true` additionally DELETES entries not listed in
           the sections the document declares. Never prunes undeclared sections.
         - Secrets NEVER appear in the document. Write-only `*_ref` keys
-          (api_key_ref, token_ref, secret_env_refs, secret_header_refs,
-          bot_token_ref, app_token_ref) accept `env:VAR_NAME` or `keychain:SERVICE/ACCOUNT`;
+          (api_key_ref, token_ref, secret_env_refs, secret_header_refs)
+          accept `env:VAR_NAME` or `keychain:SERVICE/ACCOUNT`;
           the credential is read from there during apply and stored in the
           Keychain, and refs are never exported. Without a ref, creating a
           cloud provider opens the native credential sheet during apply, and

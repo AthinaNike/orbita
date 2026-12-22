@@ -173,24 +173,19 @@ struct AgentDetailIdentityLabel: View {
 // MARK: - Agent Switcher Popover
 
 /// Shared "Switch Agent" popover surfaced from the identity block of BOTH
-/// detail headers. Lists every local (non-built-in) agent and every paired
-/// remote agent so the user can jump between them without going back to the
+/// detail headers. Lists every custom agent so the user can jump between them without going back to the
 /// grid. The host header owns the `isPresented` binding and performs the
 /// actual navigation; this view only renders rows and reports taps.
 struct AgentSwitcherPopover: View {
     let localAgents: [Agent]
     /// Marked with a checkmark when the popover is shown from that agent's own
-    /// detail view. At most one of these is non-nil in practice.
+    /// detail view.
     let currentLocalAgentId: UUID?
-    let currentRemoteAgentId: UUID?
     let onSelectLocal: (Agent) -> Void
-    let onSelectRemote: (RemoteAgent) -> Void
     let onDismiss: () -> Void
 
-    private var totalCount: Int { localAgents.count + remoteAgents.count }
-
     var body: some View {
-        AgentPickerPanel(title: "Switch Agent", count: totalCount) {
+        AgentPickerPanel(title: "Switch Agent", count: localAgents.count) {
             ForEach(localAgents, id: \.id) { agent in
                 AgentPickerRow(
                     name: agent.name,
@@ -198,23 +193,6 @@ struct AgentSwitcherPopover: View {
                     art: .agent(mascotId: agent.avatar, customImageURL: agent.customAvatarURL),
                     isSelected: agent.id == currentLocalAgentId
                 ) { pick(isCurrent: agent.id == currentLocalAgentId) { onSelectLocal(agent) } }
-            }
-
-            if !remoteAgents.isEmpty {
-                // Only label the remote group when local agents are also
-                // present; otherwise the title already says it all.
-                if !localAgents.isEmpty {
-                    AgentPickerSectionLabel(title: "Remote", icon: "antenna.radiowaves.left.and.right")
-                }
-                ForEach(remoteAgents, id: \.id) { agent in
-                    AgentPickerRow(
-                        name: agent.name,
-                        subtitle: agent.description,
-                        art: .agent(mascotId: agent.avatar, customImageURL: nil),
-                        isRemote: true,
-                        isSelected: agent.id == currentRemoteAgentId
-                    ) { pick(isCurrent: agent.id == currentRemoteAgentId) { onSelectRemote(agent) } }
-                }
             }
         }
     }

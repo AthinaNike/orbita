@@ -265,19 +265,6 @@ public final class CredentialRegistry: ObservableObject {
             }
         }
 
-        let enabledChannels = Set(
-            AgentChannelConfigurationStore.load().connections.filter(\.enabled).map(\.id))
-        let channels: [(String, String, String, CredentialSlot)] = [
-            (AgentChannelConnection.nativeSlackConnectionId, SlackCredentialStore.pluginId,
-             SlackCredentialStore.botTokenKey, ChannelCredentialSlots.slackBotToken),
-            (AgentChannelConnection.nativeDiscordConnectionId, DiscordCredentialStore.pluginId,
-             DiscordCredentialStore.botTokenKey, ChannelCredentialSlots.discordBotToken),
-            (AgentChannelConnection.nativeTelegramConnectionId, TelegramCredentialStore.pluginId,
-             TelegramCredentialStore.botTokenKey, ChannelCredentialSlots.telegramBotToken),
-        ]
-        for (connectionId, pluginId, key, slot) in channels where enabledChannels.contains(connectionId) {
-            out.append(CredentialSlotEntry(slot, legacy: [ChannelCredentials.legacyItem(pluginId: pluginId, key: key)]))
-        }
         return out
     }
 

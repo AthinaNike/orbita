@@ -135,12 +135,7 @@ enum ContentBlockKind: Equatable {
     /// act on — are hidden. `timestamp` backs the overflow menu's "arrived at" header.
     /// `encryptedRequestId`: the router request id when the turn went end-to-end
     /// encrypted (its receipt state lives in `TEEVerificationCenter`).
-    case assistantActions(turnId: UUID, imageOnly: Bool, timestamp: Date, encryptedRequestId: String?)
-    /// Shown when the Osaurus Router billed a turn that produced no visible
-    /// text (and no reasoning/tools). Surfaces the charge honestly with a Retry
-    /// affordance instead of silently dropping the turn. `costMicro` is the raw
-    /// micro-USD string; `status` is the router's terminal status.
-    case emptyResponseNotice(turnId: UUID, outputTokens: Int, costMicro: String, status: String)
+    case assistantActions(turnId: UUID, imageOnly: Bool, timestamp: Date)
     /// A run that ended without an answer (not enough memory, model busy,
     /// output limit, …): what happened, Try Again, one remedy, and details.
     case runNotice(turnId: UUID, outcome: ChatRunOutcome)
@@ -234,16 +229,10 @@ enum ContentBlockKind: Equatable {
             return lDiff == rDiff
 
         case let (
-            .assistantActions(lId, lImageOnly, lTime, lEncrypted),
-            .assistantActions(rId, rImageOnly, rTime, rEncrypted)
+            .assistantActions(lId, lImageOnly, lTime),
+            .assistantActions(rId, rImageOnly, rTime)
         ):
-            return lId == rId && lImageOnly == rImageOnly && lTime == rTime && lEncrypted == rEncrypted
-
-        case let (
-            .emptyResponseNotice(lId, lTokens, lCost, lStatus),
-            .emptyResponseNotice(rId, rTokens, rCost, rStatus)
-        ):
-            return lId == rId && lTokens == rTokens && lCost == rCost && lStatus == rStatus
+            return lId == rId && lImageOnly == rImageOnly && lTime == rTime
 
         case let (.runNotice(lId, lOutcome), .runNotice(rId, rOutcome)):
             return lId == rId && lOutcome == rOutcome
@@ -294,7 +283,7 @@ struct ContentBlock: Identifiable, Equatable, Hashable {
         case let .paragraph(_, _, _, role): return role
         case .toolCallGroup, .thinking, .activityGroup, .sharedArtifact, .pendingToolCall,
             .generationStats, .typingIndicator, .groupSpacer, .chart, .assistantActions,
-            .emptyResponseNotice, .runNotice, .fileDiff, .compactionMarker, .followUpSuggestions,
+            .runNotice, .fileDiff, .compactionMarker, .followUpSuggestions,
             .conversationEvent, .runLocation, .onboardingPanel, .widgetOffer:
             return .assistant
         case .userMessage: return .user
@@ -550,7 +539,6 @@ struct ContentBlock: Identifiable, Equatable, Hashable {
         turnId: UUID,
         imageOnly: Bool,
         timestamp: Date,
-        encryptedRequestId: String? = nil,
         position: BlockPosition
     ) -> ContentBlock {
         ContentBlock(
@@ -559,8 +547,7 @@ struct ContentBlock: Identifiable, Equatable, Hashable {
             kind: .assistantActions(
                 turnId: turnId,
                 imageOnly: imageOnly,
-                timestamp: timestamp,
-                encryptedRequestId: encryptedRequestId
+                timestamp: timestamp
             ),
             position: position
         )
@@ -655,24 +642,6 @@ struct ContentBlock: Identifiable, Equatable, Hashable {
             turnId: turnId,
             kind: .followUpSuggestions(turnId: turnId, suggestions: suggestions),
             position: .only
-        )
-    }
-
-    static func emptyResponseNotice(
-        turnId: UUID,
-        billing: RouterBillingSummary,
-        position: BlockPosition
-    ) -> ContentBlock {
-        ContentBlock(
-            id: "empty-notice-\(turnId.uuidString)",
-            turnId: turnId,
-            kind: .emptyResponseNotice(
-                turnId: turnId,
-                outputTokens: billing.outputTokens,
-                costMicro: billing.costMicro,
-                status: billing.status
-            ),
-            position: position
         )
     }
 
@@ -929,17 +898,6 @@ extension ContentBlock {
             // complete — the finishing row above owns the in-between.
             if runOutcome != nil {
                 // The run notice below says what happened.
-            } else if !isActive && !hasVisibleContent && !hasRenderableThinking
-                && !hasSharedArtifacts && (turn.toolCalls ?? []).isEmpty && turn.pendingToolName == nil
-                && !turn.hasRemoteToolActivity,
-                let billing = turn.routerBilling
-            {
-                // The router billed this turn but it produced no visible text,
-                // reasoning, or tools. Surface the charge with a Retry instead
-                // of the generic "no text" line.
-                turnBlocks.append(
-                    .emptyResponseNotice(turnId: turn.id, billing: billing, position: .middle)
-                )
             } else if !isActive && !hasVisibleContent
                 && !hasSharedArtifacts && (turn.toolCalls ?? []).isEmpty && turn.pendingToolName == nil
                 && !turn.hasRemoteToolActivity
@@ -1226,9 +1184,6 @@ extension ContentBlock {
                         turnId: turn.id,
                         imageOnly: imageOnly,
                         timestamp: turn.createdAt,
-                        encryptedRequestId: turn.routerBilling.flatMap {
-                            $0.privacyLevel == .e2ee ? ($0.requestId ?? "") : nil
-                        },
                         position: .last
                     )
                 )

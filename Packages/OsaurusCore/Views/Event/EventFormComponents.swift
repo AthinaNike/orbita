@@ -1382,7 +1382,6 @@ struct DayOfMonthPicker: View {
 struct AgentPicker: View {
     @Environment(\.theme) private var baseTheme
     private var theme: any ThemeProtocol { baseTheme }
-    /// Local agent (`.local`) or a teammate's shared agent (`.workspace`).
     @Binding var selectedTarget: AgentDispatchTarget?
     let agents: [Agent]
 
@@ -1410,7 +1409,6 @@ struct AgentPicker: View {
     }
 
     private var selectedArt: AgentPickerAvatarArt {
-        if selectedWorkspaceOption != nil { return .symbol("person.2.fill") }
         if let agent = selectedAgent {
             return .agent(mascotId: agent.avatar, customImageURL: agent.customAvatarURL)
         }
@@ -1425,8 +1423,6 @@ struct AgentPicker: View {
                 AgentPickerAvatar(
                     name: selectedAgentName,
                     art: selectedArt,
-                    presence: selectedWorkspaceOption?.presence,
-                    presenceHelp: selectedWorkspaceOption?.presenceLabel,
                     diameter: theme.space.s32
                 )
 
@@ -1471,20 +1467,6 @@ struct AgentPicker: View {
                         art: .agent(mascotId: agent.avatar, customImageURL: agent.customAvatarURL),
                         isSelected: selectedAgentId == agent.id
                     ) { choose(.local(agent.id)) }
-                }
-            }
-
-            if !workspaceAgents.isEmpty {
-                AgentPickerSectionLabel(title: "Workspace agents")
-                ForEach(workspaceAgents) { option in
-                    AgentPickerRow(
-                        name: option.name,
-                        subtitle: option.description.map { "\(option.subtitle) — \($0)" } ?? option.subtitle,
-                        art: .symbol("person.2.fill"),
-                        presence: option.presence,
-                        presenceHelp: option.presenceLabel,
-                        isSelected: selectedTarget?.workspaceRef == option.ref
-                    ) { choose(.workspace(option.ref)) }
                 }
             }
         }

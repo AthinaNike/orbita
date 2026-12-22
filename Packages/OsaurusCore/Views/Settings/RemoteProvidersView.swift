@@ -141,13 +141,9 @@ struct RemoteProvidersView: View {
 
     // MARK: - Data
 
-    /// Everything the user manages here: no managed router, and no paired
-    /// Osaurus agents whose owner has not shared their models for inference
-    /// (they answer `/models` with an empty catalog). Those agents stay
-    /// reachable for chat/delegation from the Workspaces tab, the Agents tab,
-    /// and the chat sidebar.
+    /// Everything the user manages here.
     private var userConfiguredProviders: [RemoteProvider] {
-        manager.userFacingProviders
+        manager.configuration.providers
     }
 
     private var connectivitySnapshot: ProviderConnectivitySnapshot {

@@ -29,12 +29,7 @@ enum ChannelActivityLogger {
     /// Mac (iMessage via Messages.app) or the kind is unknown.
     static func destinationHost(for connection: AgentChannelConnection?) -> String? {
         switch connection?.kind {
-        case .discord: return "discord.com"
-        case .slack: return "slack.com"
-        case .telegram: return "api.telegram.org"
-        case .whatsapp: return "graph.facebook.com"
-        // Each mail account has its own server (or Mail sends it).
-        case .imessage, .email: return nil
+        case .email: return nil
         case .n8n: return EgressInfo.host(from: connection?.n8n?.outbound.webhookURL)
         case .customHTTP: return EgressInfo.host(from: connection?.customHTTP?.baseURL)
         case nil: return nil
@@ -43,22 +38,11 @@ enum ChannelActivityLogger {
 
     static func destinationLabel(for connection: AgentChannelConnection?, fallback: String) -> String {
         switch connection?.kind {
-        case .discord: return "Discord"
-        case .slack: return "Slack"
-        case .telegram: return "Telegram"
-        case .whatsapp: return "WhatsApp"
-        case .imessage: return "iMessage"
         case .email: return "Email"
         case .n8n: return "n8n"
         case .customHTTP: return connection?.name ?? L("Custom HTTP channel")
         case nil: return connection?.name ?? fallback
         }
-    }
-
-    /// iMessage is delivered by Messages.app on this Mac; everything else
-    /// is a network hop to the provider.
-    static func locality(for connection: AgentChannelConnection?) -> DataLocality {
-        connection?.kind == .imessage ? .local : .remote
     }
 
     static func egress(
@@ -129,7 +113,7 @@ enum ChannelActivityLogger {
             statusCode: error == nil ? 200 : 502,
             durationMs: durationMs,
             egress: egress,
-            locality: locality(for: connection),
+            locality: .remote,
             errorMessage: error,
             attribution: attribution
         )

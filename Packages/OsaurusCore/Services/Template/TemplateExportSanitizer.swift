@@ -60,17 +60,10 @@ public enum TemplateExportSanitizer {
         return copy.contentHash == copy.computedContentHash() ? copy : copy.sealed()
     }
 
-    /// An agent step names its agent by display name and, for a shared one,
-    /// by workspace and address: never by this Mac's agent id. A ref
-    /// without a real address is dropped, leaving the name.
+    /// An agent step names its agent by display name, never by
+    /// this Mac's agent id.
     static func portable(_ spec: AgentNodeSpec) -> AgentNodeSpec {
-        let ref = spec.workspace.flatMap { ref -> WorkspaceAgentRef? in
-            let workspace = ref.workspaceId.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !workspace.isEmpty, WorkspaceAgentRef.looksLikeAddress(ref.agentAddress) else { return nil }
-            return WorkspaceAgentRef(workspaceId: workspace, agentAddress: ref.agentAddress)
-        }
-        return AgentNodeSpec(
-            agent: spec.agent.trimmingCharacters(in: .whitespacesAndNewlines), workspace: ref, task: spec.task)
+        AgentNodeSpec(agent: spec.agent.trimmingCharacters(in: .whitespacesAndNewlines), task: spec.task)
     }
 
     /// A hint's shape already holds no header or env values; this drops

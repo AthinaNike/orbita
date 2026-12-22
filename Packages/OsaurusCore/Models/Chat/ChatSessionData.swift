@@ -63,6 +63,7 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
     /// The Orchestrator's session state (goal, decisions, facts, open items,
     /// in-flight runs). Nil for chats that never wrote one.
     public var sessionState: SessionState?
+    /// The explicit workspace mode a delegated run started with (`.delegation`
     /// rows only). A `continue:` reattach keeps it, including after a
     /// relaunch, so the follow-up turn gets the same tool surface.
     public var delegationWorkspaceMode: DelegationWorkspaceMode?
@@ -87,10 +88,8 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
         folderPath: String? = nil,
         conversationSummary: ConversationSummary? = nil,
         projectId: UUID? = nil,
-        workspace: WorkspaceSessionContext? = nil,
         parkedWorkflowRuns: [ParkedWorkflowCall] = [],
         sessionState: SessionState? = nil,
-        hostDevice: String? = nil,
         modelControls: [String: ChatModelControls]? = nil
     ) {
         self.id = id
@@ -113,7 +112,6 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
         self.folderPath = folderPath
         self.conversationSummary = conversationSummary
         self.projectId = projectId
-        self.workspace = workspace
         self.parkedWorkflowRuns = parkedWorkflowRuns
         self.sessionState = sessionState
     }
@@ -146,7 +144,6 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
         conversationSummary = try container.decodeIfPresent(
             ConversationSummary.self, forKey: .conversationSummary)
         projectId = try container.decodeIfPresent(UUID.self, forKey: .projectId)
-        workspace = try container.decodeIfPresent(WorkspaceSessionContext.self, forKey: .workspace)
         parkedWorkflowRuns =
             try container.decodeIfPresent([ParkedWorkflowCall].self, forKey: .parkedWorkflowRuns) ?? []
         sessionState = try? container.decodeIfPresent(SessionState.self, forKey: .sessionState)
@@ -176,10 +173,8 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
         try container.encodeIfPresent(folderPath, forKey: .folderPath)
         try container.encodeIfPresent(conversationSummary, forKey: .conversationSummary)
         try container.encodeIfPresent(projectId, forKey: .projectId)
-        try container.encodeIfPresent(workspace, forKey: .workspace)
         if !parkedWorkflowRuns.isEmpty { try container.encode(parkedWorkflowRuns, forKey: .parkedWorkflowRuns) }
         try container.encodeIfPresent(sessionState, forKey: .sessionState)
-        try container.encodeIfPresent(hostDevice, forKey: .hostDevice)
         try container.encodeIfPresent(delegationWorkspaceMode, forKey: .delegationWorkspaceMode)
     }
 
@@ -194,7 +189,6 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
         case folderBookmark, folderPath
         case conversationSummary
         case projectId
-        case workspace
         case parkedWorkflowRuns
         case sessionState
         case delegationWorkspaceMode
@@ -215,9 +209,9 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
             && pinned == other.pinned && capabilities == other.capabilities
             && folderBookmark == other.folderBookmark && folderPath == other.folderPath
             && conversationSummary == other.conversationSummary && projectId == other.projectId
-            && workspace == other.workspace && parkedWorkflowRuns == other.parkedWorkflowRuns
-            && sessionState == other.sessionState && hostDevice == other.hostDevice
-            && servedBy == other.servedBy && delegationWorkspaceMode == other.delegationWorkspaceMode
+            && parkedWorkflowRuns == other.parkedWorkflowRuns
+            && sessionState == other.sessionState
+            && delegationWorkspaceMode == other.delegationWorkspaceMode
     }
 
     static func sameListRows(_ lhs: [ChatSessionData], _ rhs: [ChatSessionData]) -> Bool {

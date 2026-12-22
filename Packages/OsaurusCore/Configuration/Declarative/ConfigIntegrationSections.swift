@@ -113,9 +113,6 @@ public struct ChannelPlatformSection: Equatable, Sendable {
     public var writeEnabled: Bool?
     /// 1...100 messages per read.
     public var defaultReadLimit: Int?
-    /// Discord guild ids / Slack team ids. Replaces the list.
-    /// Not accepted for telegram/imessage/whatsapp.
-    public var spaceAllowlist: [String]?
     /// Room/channel/chat ids agents may read. Replaces the list.
     public var readAllowlist: [String]?
     /// Room/channel/chat ids agents may write to. Replaces the list.
@@ -130,24 +127,15 @@ public struct ChannelPlatformSection: Equatable, Sendable {
     public var requireMention: Bool?
     public var continueThreads: Bool?
     public var autoReplyEnabled: Bool?
-    /// Write-only secret reference (env:VAR or keychain:service/account)
-    /// for the platform bot token (discord, slack, telegram). Resolved at
-    /// apply, stored in the Keychain, never exported.
-    public var botTokenRef: String?
-    /// Write-only secret reference for the Slack app-level (Socket Mode)
-    /// token. Slack only.
-    public var appTokenRef: String?
     /// Who answers messages here: one rule per channel automation.
     public var routing: [ChannelRoutingRuleEntry]?
     /// Which agents may post here on their own, and how.
     public var posting: [ChannelPostingEntry]?
     /// Set on an `accounts` entry: the account's connection id, e.g.
-    /// `discord-<id>`, `slack-<team>` or `email-<mail account id>`.
+    /// `email-<mail account id>`.
     public var id: String?
-    /// The platform's other accounts (extra bots, workspaces, mail
-    /// accounts), each with the same policy and routing fields. Accounts
-    /// with tokens are added in Settings; only Email accounts can be added
-    /// here, for mail accounts that already exist.
+    /// The platform's other mail accounts, each with the same policy and
+    /// routing fields. Only mail accounts that already exist can be added.
     public var accounts: [ChannelPlatformSection]?
 
     public init() {}
@@ -155,8 +143,8 @@ public struct ChannelPlatformSection: Equatable, Sendable {
     /// Any key that changes the platform's connection policy (as opposed to
     /// `routing` / `posting`, which live in automations and bindings).
     var hasPolicyKeys: Bool {
-        writeEnabled != nil || defaultReadLimit != nil || spaceAllowlist != nil || readAllowlist != nil
-            || writeAllowlist != nil || senderAllowlist != nil || botTokenRef != nil || appTokenRef != nil
+        writeEnabled != nil || defaultReadLimit != nil || readAllowlist != nil
+            || writeAllowlist != nil || senderAllowlist != nil
     }
 }
 
@@ -164,7 +152,6 @@ extension ChannelPlatformSection: Codable {
     enum CodingKeys: String, CodingKey {
         case writeEnabled = "write_enabled"
         case defaultReadLimit = "default_read_limit"
-        case spaceAllowlist = "space_allowlist"
         case readAllowlist = "read_allowlist"
         case writeAllowlist = "write_allowlist"
         case senderAllowlist = "sender_allowlist"
@@ -173,8 +160,6 @@ extension ChannelPlatformSection: Codable {
         case requireMention = "require_mention"
         case continueThreads = "continue_threads"
         case autoReplyEnabled = "auto_reply_enabled"
-        case botTokenRef = "bot_token_ref"
-        case appTokenRef = "app_token_ref"
         case routing, posting, id, accounts
     }
 
@@ -182,7 +167,6 @@ extension ChannelPlatformSection: Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         writeEnabled = try c.decodeIfPresent(Bool.self, forKey: .writeEnabled)
         defaultReadLimit = try c.decodeIfPresent(Int.self, forKey: .defaultReadLimit)
-        spaceAllowlist = try c.decodeIfPresent([String].self, forKey: .spaceAllowlist)
         readAllowlist = try c.decodeIfPresent([String].self, forKey: .readAllowlist)
         writeAllowlist = try c.decodeIfPresent([String].self, forKey: .writeAllowlist)
         senderAllowlist = try c.decodeIfPresent([String].self, forKey: .senderAllowlist)
@@ -191,8 +175,6 @@ extension ChannelPlatformSection: Codable {
         requireMention = try c.decodeIfPresent(Bool.self, forKey: .requireMention)
         continueThreads = try c.decodeIfPresent(Bool.self, forKey: .continueThreads)
         autoReplyEnabled = try c.decodeIfPresent(Bool.self, forKey: .autoReplyEnabled)
-        botTokenRef = try c.decodeIfPresent(String.self, forKey: .botTokenRef)
-        appTokenRef = try c.decodeIfPresent(String.self, forKey: .appTokenRef)
         routing = try c.decodeIfPresent([ChannelRoutingRuleEntry].self, forKey: .routing)
         posting = try c.decodeIfPresent([ChannelPostingEntry].self, forKey: .posting)
         id = try c.decodeIfPresent(String.self, forKey: .id)
@@ -203,7 +185,6 @@ extension ChannelPlatformSection: Codable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeIfPresent(writeEnabled, forKey: .writeEnabled)
         try c.encodeIfPresent(defaultReadLimit, forKey: .defaultReadLimit)
-        try c.encodeIfPresent(spaceAllowlist, forKey: .spaceAllowlist)
         try c.encodeIfPresent(readAllowlist, forKey: .readAllowlist)
         try c.encodeIfPresent(writeAllowlist, forKey: .writeAllowlist)
         try c.encodeIfPresent(senderAllowlist, forKey: .senderAllowlist)
@@ -212,8 +193,6 @@ extension ChannelPlatformSection: Codable {
         try c.encodeIfPresent(requireMention, forKey: .requireMention)
         try c.encodeIfPresent(continueThreads, forKey: .continueThreads)
         try c.encodeIfPresent(autoReplyEnabled, forKey: .autoReplyEnabled)
-        try c.encodeIfPresent(botTokenRef, forKey: .botTokenRef)
-        try c.encodeIfPresent(appTokenRef, forKey: .appTokenRef)
         try c.encodeIfPresent(routing, forKey: .routing)
         try c.encodeIfPresent(posting, forKey: .posting)
         try c.encodeIfPresent(id, forKey: .id)
@@ -224,15 +203,7 @@ extension ChannelPlatformSection: Codable {
 /// The native platforms, in canonical document order, with the
 /// accessors the exporter/planner/applier iterate.
 enum ConfigChannelPlatform: String, CaseIterable {
-    case discord, slack, telegram, imessage, whatsapp, email
-
-    /// Platforms whose config carries a space (guild/team) allowlist.
-    var hasSpaceAllowlist: Bool {
-        switch self {
-        case .discord, .slack: return true
-        case .telegram, .imessage, .whatsapp, .email: return false
-        }
-    }
+    case email
 
     /// Email replies in every watched mailbox once sending is on, so it
     /// has no separate write list.
@@ -241,52 +212,14 @@ enum ConfigChannelPlatform: String, CaseIterable {
     /// Platforms where agents may post on their own (not only reply).
     var supportsPosting: Bool { self != .email }
 
-    /// Platforms whose credential is a single bot token that `bot_token_ref`
-    /// can store. iMessage needs no token; WhatsApp links interactively;
-    /// Email uses the mail accounts' own sign-in.
-    var supportsBotTokenRef: Bool {
-        switch self {
-        case .discord, .slack, .telegram: return true
-        case .imessage, .whatsapp, .email: return false
-        }
-    }
-
-    /// Slack additionally uses an app-level (Socket Mode) token.
-    var supportsAppTokenRef: Bool { self == .slack }
-
-    /// Store a bot token resolved from a secret reference. Same Keychain
-    /// slots the Settings panes write.
-    func saveBotToken(_ token: String) -> Bool {
-        switch self {
-        case .discord: return DiscordCredentialStore.saveBotToken(token)
-        case .slack: return SlackCredentialStore.saveBotToken(token)
-        case .imessage, .whatsapp, .email: return false
-        }
-    }
-
-    func saveAppToken(_ token: String) -> Bool {
-        guard self == .slack else { return false }
-        return SlackCredentialStore.saveAppToken(token)
-    }
-
     func section(in channels: ChannelsSection) -> ChannelPlatformSection? {
         switch self {
-        case .discord: return channels.discord
-        case .slack: return channels.slack
-        case .telegram: return channels.telegram
-        case .imessage: return channels.imessage
-        case .whatsapp: return channels.whatsapp
         case .email: return channels.email
         }
     }
 
     func setSection(_ section: ChannelPlatformSection?, in channels: inout ChannelsSection) {
         switch self {
-        case .discord: channels.discord = section
-        case .slack: channels.slack = section
-        case .telegram: channels.telegram = section
-        case .imessage: channels.imessage = section
-        case .whatsapp: channels.whatsapp = section
         case .email: channels.email = section
         }
     }
@@ -298,7 +231,7 @@ struct ConfigChannelTarget {
     let platform: ConfigChannelPlatform
     let connectionId: String
     let section: ChannelPlatformSection
-    /// Document path, e.g. `channels.slack` or `channels.slack.accounts[slack-t123]`.
+    /// Document path, e.g. `channels.email` or `channels.email.accounts[email-abc]`.
     let path: String
     let isPrimary: Bool
 

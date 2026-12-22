@@ -160,7 +160,7 @@ actor AgentChannelPublishService {
         // allowlist change that removes the derived binding refuses the
         // queued item via the existing `binding_removed` path.
         loadConfiguration: @escaping @Sendable () -> AgentChannelConfiguration = {
-            AgentChannelAutoDestinationResolver.effectiveConfiguration()
+            AgentChannelConfigurationStore.load()
         },
         resolveConnection: @escaping @Sendable (String) throws -> AgentChannelConnection = {
             try AgentChannelConnectionService.shared.resolvedConnectionView(id: $0)
@@ -934,12 +934,8 @@ actor AgentChannelPublishService {
                 attribution: attribution
             )
         }
-        var target = binding
-        if let postingId = ChannelSessions.postingConnectionId(for: binding.connectionId, agentId: binding.agentId) {
-            target.connectionId = postingId
-        }
         do {
-            let providerMessageId = try await sender(target, content)
+            let providerMessageId = try await sender(binding, content)
             logDelivery(outcome: "sent", providerMessageId: providerMessageId, error: nil)
             let recorded = (try? store.transitionOutboundIntent(
                 id: intentId,

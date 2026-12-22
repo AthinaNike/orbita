@@ -28,7 +28,6 @@ enum SettingsLanding {
                 if let kind = LocalModelKind(rawValue: subTab) { stateManager.pendingLocalModelsKind = kind }
             case .keys: stateManager.keysSubTabRequest = subTab
             case .tools: stateManager.pendingToolsSubTab = subTab
-            case .workspaces:
             case .agents:
                 // Agent detail tabs (`capabilities` for the Apple app groups)
                 // are routed by `AgentsView.routeSettingsLanding` from the

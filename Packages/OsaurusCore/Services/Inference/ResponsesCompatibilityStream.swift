@@ -51,14 +51,6 @@ extension ResponsesGenerationStream {
                         continuation.yield(.providerOutputItem(item))
                     } else if let item = StreamingReasoningItemHint.decode(delta) {
                         continuation.yield(.reasoningItem(item))
-                    } else if let billing = StreamingBillingHint.decode(delta) {
-                        continuation.yield(.billing(billing))
-                    } else if let tool = StreamingAgentToolHint.decode(delta) {
-                        continuation.yield(.agentTool(tool))
-                    } else if let approval = StreamingOwnerApprovalHint.decode(delta) {
-                        continuation.yield(.ownerApproval(approval))
-                    } else if let spoken = StreamingParticipantMessageHint.decode(delta) {
-                        continuation.yield(.participantMessage(spoken))
                     } else if let tool = StreamingToolHint.decodeDone(delta) {
                         continuation.yield(.remoteToolCompleted(tool))
                     } else if let name = StreamingToolHint.decode(delta) {

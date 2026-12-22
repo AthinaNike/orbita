@@ -3,8 +3,7 @@
 //  osaurus
 //
 //  Settings → General → Notifications: one row per kind of "needs you"
-//  moment with a menu of the channels it reaches (in the app, desktop,
-//  paired phone; push later). The rows sit directly in the Notifications
+//  moment with a menu of the channels it reaches (in the app, desktop). The rows sit directly in the Notifications
 //  section so each is its own row. Backed by `NotificationPreferencesStore`;
 //  routing happens in `AttentionCenter`.
 //
@@ -32,12 +31,6 @@ struct NotificationRouteRow: View {
                     .disabled(channel == .inApp && !appNotificationsOn)
                     .help(Text(verbatim: channel.help))
                 }
-                Divider()
-                Button {
-                } label: {
-                    Label(L("Push (coming soon)"), systemImage: NotificationChannelID.push.icon)
-                }
-                .disabled(true)
             }
             .accessibilityLabel(
                 Text(verbatim: "\(L(String.LocalizationValue(category.settingsTitle))), \(summary)"))
@@ -67,16 +60,13 @@ struct NotificationRouteRow: View {
 }
 
 extension NotificationChannelID {
-    /// Channels that deliver today, in menu order. Push keeps its stored
-    /// value for when a transport ships.
-    static let deliverable: [NotificationChannelID] = [.inApp, .desktop, .phone]
+    /// Channels that deliver today, in menu order.
+    static let deliverable: [NotificationChannelID] = [.inApp, .desktop]
 
     var icon: String {
         switch self {
         case .inApp: return "macwindow"
         case .desktop: return "bell"
-        case .phone: return "iphone"
-        case .push: return "app.badge"
         }
     }
 
@@ -84,8 +74,6 @@ extension NotificationChannelID {
         switch self {
         case .inApp: return L("A toast and the Inbox badge inside Osaurus.")
         case .desktop: return L("macOS notifications with Allow, Deny and Reply.")
-        case .phone: return L("Shown on your iPhone through Sync, which can answer it.")
-        case .push: return L("Push to your phone. Not available yet.")
         }
     }
 }
@@ -98,7 +86,6 @@ extension NotificationCategory {
         case .approvals: return "Approvals"
         case .questions: return "Questions from Agents"
         case .messages: return "Inbound Messages"
-        case .sharedConversations: return "Shared Agent Conversations"
         case .agentNotices: return "Agent Notifications"
         }
     }
@@ -109,7 +96,6 @@ extension NotificationCategory {
         case .approvals: return "Tool calls, teammates' requests on your shared agents, config changes and secrets"
         case .questions: return "Clarifying questions and workflow forms"
         case .messages: return "Channel messages and messages from teammates"
-        case .sharedConversations: return "Someone starts talking to one of your shared agents"
         case .agentNotices: return "An agent asks for your attention"
         }
     }
@@ -120,7 +106,6 @@ extension NotificationCategory {
         case .approvals: return "settings.notifications.approvals"
         case .questions: return "settings.notifications.questions"
         case .messages: return "settings.notifications.messages"
-        case .sharedConversations: return "settings.notifications.sharedConversations"
         case .agentNotices: return "settings.notifications.agentNotices"
         }
     }

@@ -366,7 +366,7 @@ final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
             confirmUnavailable: {
                 await MainActor.run {
                     // The paired phone shows the card for its own runs.
-                    ComputerUsePromptQueue.shared.canPresent || ChatExecutionContext.hasRemoteReviewer
+                    ComputerUsePromptQueue.shared.canPresent
                         ? nil
                         : "no chat window is open to show the approval card"
                 }
@@ -393,12 +393,6 @@ final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
             presenter: TakeoverPresenter(controller: takeover)
         )
 
-        await MainActor.run {
-            FeatureTelemetry.computerUseRun(
-                result.metrics,
-                outcome: ComputerUseTool.outcomeToken(result.outcome)
-            )
-        }
         return try Self.mapOutcome(result, model: resolved.name, maxSteps: limits.maxSteps)
     }
 

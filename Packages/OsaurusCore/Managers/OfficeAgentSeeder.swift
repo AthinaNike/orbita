@@ -93,7 +93,7 @@ enum OfficeAgentSeeder {
         guard !defaults.bool(forKey: seededKey) else { return }
         defaults.set(true, forKey: seededKey)
         guard manager.agent(for: agentId) == nil else { return }
-        manager.add(record(), telemetryOrigin: "orbita_seed")
+        manager.add(record())
     }
 
     /// Gives an existing Ufficio agent the current prompt (designed Word and

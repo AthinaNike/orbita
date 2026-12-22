@@ -50,10 +50,6 @@ struct AgentChannelQuickSayHiStep: View {
 
     private var instructions: String {
         switch kind {
-        case .slack:
-            return L(
-                "In Slack, open a direct message with the app, or invite it to a channel, and send any message. It shows up here so you can allow it. Nothing reaches an agent before you do."
-            )
         default:
             if let botHandle, !botHandle.isEmpty {
                 return L(
@@ -205,7 +201,7 @@ struct AgentChannelQuickWhoAnswersStep: View {
             roomIds: conversationId.map { [$0] } ?? [],
             roomName: ChannelRoomChoices.labeler(connectionId: connectionId),
             existingNames: EventManager.shared.events.map(\.name))
-        _ = EventManager.shared.create(event, telemetryOrigin: "user")
+        _ = EventManager.shared.create(event)
         startCheck()
     }
 

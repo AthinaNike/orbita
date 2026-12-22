@@ -424,7 +424,6 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         autonomousExec: AutonomousExecConfig? = nil,
         claudeCode: ClaudeCodeAgentConfig? = nil,
         runtime: AgentRuntime? = nil,
-        sharedToolApproval: SharedToolApprovalPolicy? = nil,
         pluginInstructions: [String: String]? = nil,
         toolSelectionMode: ToolSelectionMode? = nil,
         manualToolNames: [String]? = nil,
@@ -466,7 +465,6 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         self.autonomousExec = autonomousExec
         self.claudeCode = claudeCode
         self.runtime = runtime
-        self.sharedToolApproval = sharedToolApproval
         self.pluginInstructions = pluginInstructions
         self.toolSelectionMode = toolSelectionMode
         self.manualToolNames = manualToolNames
@@ -730,7 +728,6 @@ extension Agent {
         // Added after initial release; absent in older agent JSON.
         claudeCode = try c.decodeIfPresent(ClaudeCodeAgentConfig.self, forKey: .claudeCode)
         runtime = try? c.decodeIfPresent(AgentRuntime.self, forKey: .runtime)
-        sharedToolApproval = try? c.decodeIfPresent(SharedToolApprovalPolicy.self, forKey: .sharedToolApproval)
         pluginInstructions = try c.decodeIfPresent([String: String].self, forKey: .pluginInstructions)
         toolSelectionMode = try c.decodeIfPresent(ToolSelectionMode.self, forKey: .toolSelectionMode)
         manualToolNames = try c.decodeIfPresent([String].self, forKey: .manualToolNames)
@@ -1023,10 +1020,6 @@ public struct AgentCapabilities: Sendable, Equatable {
     /// Transitional in-memory payload for callers constructing a capability
     /// snapshot from legacy settings. It is never an authorization key.
     var legacySpawnableAgentNames: [String]
-    /// Shared workspace agents this agent may delegate to.
-    /// Empty → no workspace targets. The Default agent ignores this and uses
-    /// the global `SubagentConfiguration.spawnableWorkspaceAgents` pool.
-    public var spawnableWorkspaceAgents: [WorkspaceAgentRef]
     /// Knowledge tools (`search_knowledge` / `read_knowledge` /
     /// `list_knowledge`) exposed to the model — per-agent opt-in.
     public var knowledgeEnabled: Bool
@@ -1073,7 +1066,6 @@ public struct AgentCapabilities: Sendable, Equatable {
         videoEnabled: Bool = false,
         spawnableAgentIDs: [UUID] = [],
         spawnableAgentNames: [String] = [],
-        spawnableWorkspaceAgents: [WorkspaceAgentRef] = [],
         knowledgeEnabled: Bool = false,
         knowledgeCollectionIds: [UUID] = [],
         knowledgeCuratorEnabled: Bool = false,
@@ -1100,7 +1092,6 @@ public struct AgentCapabilities: Sendable, Equatable {
         self.videoEnabled = videoEnabled
         self.spawnableAgentIDs = SpawnableAgentIdentity.normalizedIDs(spawnableAgentIDs)
         self.legacySpawnableAgentNames = spawnableAgentNames
-        self.spawnableWorkspaceAgents = spawnableWorkspaceAgents
         self.knowledgeEnabled = knowledgeEnabled
         self.knowledgeCollectionIds = knowledgeCollectionIds
         self.knowledgeCuratorEnabled = knowledgeCuratorEnabled
@@ -1412,13 +1403,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
     /// Decode-only compatibility payload for pre-UUID agent JSON. Runtime
     /// authorization never matches this list directly.
     var legacySpawnableAgentNames: [String]
-    /// Teammates' shared workspace agents this agent may delegate to over the
-    /// relay (per-agent allow-list, by durable
-    /// `(workspaceId, agentAddress)`). Opt-in, empty by default. The Default
-    /// agent ignores this and uses `SubagentConfiguration
-    /// .spawnableWorkspaceAgents`. Durable configuration only — live presence
-    /// is probed at spawn time and never edits this list.
-    public var spawnableWorkspaceAgents: [WorkspaceAgentRef]
     /// Per-agent backend-qualified image-generation model. Bare legacy ids
     /// migrate to local targets during decode.
     public var imageGenerationTarget: MediaModelTarget?
@@ -1538,7 +1522,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         knowledgeEnabled: Bool = false,
         knowledgeCollectionIds: [UUID] = [],
         knowledgeCuratorEnabled: Bool = false,
-        spawnableWorkspaceAgents: [WorkspaceAgentRef] = [],
         enabledAppleApps: Set<AppleApp> = [],
         calculatorEnabled: Bool = false,
         redactionToolsEnabled: Bool = false,
@@ -1585,7 +1568,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         self.knowledgeEnabled = knowledgeEnabled
         self.knowledgeCollectionIds = knowledgeCollectionIds
         self.knowledgeCuratorEnabled = knowledgeCuratorEnabled
-        self.spawnableWorkspaceAgents = SubagentConfiguration.normalizedWorkspaceAgents(spawnableWorkspaceAgents)
         self.enabledAppleApps = enabledAppleApps
         self.calculatorEnabled = calculatorEnabled
         self.redactionToolsEnabled = redactionToolsEnabled
@@ -1679,11 +1661,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
             (try? c.decodeIfPresent([UUID].self, forKey: .knowledgeCollectionIds)) ?? []
         knowledgeCuratorEnabled =
             try c.decodeIfPresent(Bool.self, forKey: .knowledgeCuratorEnabled) ?? false
-        // Absent for every agent written before workspace spawn targets
-        // existed; lenient so a malformed ref never discards the settings.
-        spawnableWorkspaceAgents = SubagentConfiguration.normalizedWorkspaceAgents(
-            (try? c.decodeIfPresent([WorkspaceAgentRef].self, forKey: .spawnableWorkspaceAgents)) ?? []
-        )
         // Built-in Apple apps: absent for every agent written before they
         // shipped → empty (off). Unknown names (a removed app) are dropped
         // rather than failing the decode.
@@ -1766,7 +1743,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         case knowledgeEnabled
         case knowledgeCollectionIds
         case knowledgeCuratorEnabled
-        case spawnableWorkspaceAgents
         case enabledAppleApps
         case enabledWorkflowIDs
         case codeModeEnabled
@@ -1813,9 +1789,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         try c.encode(knowledgeEnabled, forKey: .knowledgeEnabled)
         try c.encode(knowledgeCollectionIds, forKey: .knowledgeCollectionIds)
         try c.encode(knowledgeCuratorEnabled, forKey: .knowledgeCuratorEnabled)
-        if !spawnableWorkspaceAgents.isEmpty {
-            try c.encode(spawnableWorkspaceAgents, forKey: .spawnableWorkspaceAgents)
-        }
         // Sorted for a stable on-disk shape.
         try c.encode(AppleApp.sorted(enabledAppleApps).map(\.rawValue), forKey: .enabledAppleApps)
         if !enabledWorkflowIDs.isEmpty {

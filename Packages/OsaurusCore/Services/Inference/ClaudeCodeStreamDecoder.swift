@@ -30,6 +30,24 @@
 
 import Foundation
 
+/// One step of the runtime's own tool loop, for the chat's progress row:
+/// phase, tool name, call id and flags only, never arguments or results.
+public struct AgentToolTrace: Sendable, Equatable {
+    public let phase: String
+    public let name: String
+    public let callId: String?
+    public let isError: Bool
+    public let endRun: Bool
+
+    init(phase: String, name: String, callId: String?, isError: Bool, endRun: Bool) {
+        self.phase = phase
+        self.name = name
+        self.callId = callId
+        self.isError = isError
+        self.endRun = endRun
+    }
+}
+
 /// One decoded event from the CLI stream.
 public enum ClaudeCodeStreamEvent: Sendable, Equatable {
     /// Visible assistant prose.
@@ -38,7 +56,7 @@ public enum ClaudeCodeStreamEvent: Sendable, Equatable {
     case reasoning(String)
     /// Sanitized tool trace — name, phase, and error state only. Never args
     /// or results; those stay inside the CLI.
-    case toolTrace(StreamingAgentToolHint.Trace)
+    case toolTrace(AgentToolTrace)
     /// A tool call the CLI's permission rules refused. Replaces the failed
     /// completion trace so the chat can say why, without carrying the result.
     case toolDenied(callId: String?, name: String)
@@ -129,7 +147,7 @@ public struct ClaudeCodeStreamDecoder: Sendable {
             if let callId { toolNamesByCallId[callId] = name }
             return [
                 .toolTrace(
-                    StreamingAgentToolHint.Trace(
+                    AgentToolTrace(
                         phase: "started",
                         name: name,
                         callId: callId,
@@ -189,7 +207,7 @@ public struct ClaudeCodeStreamDecoder: Sendable {
             }
             events.append(
                 .toolTrace(
-                    StreamingAgentToolHint.Trace(
+                    AgentToolTrace(
                         phase: "completed",
                         name: name,
                         callId: callId,
@@ -234,7 +252,7 @@ public struct ClaudeCodeStreamDecoder: Sendable {
         // Close out any tool activity the UI is still showing as running.
         events.append(
             .toolTrace(
-                StreamingAgentToolHint.Trace(
+                AgentToolTrace(
                     phase: "completed",
                     name: "",
                     callId: nil,

@@ -65,7 +65,6 @@ private struct EmptyStateContent: View, Equatable {
     let agents: [Agent]
     let activeAgentId: UUID
     let quickActions: [AgentQuickAction]
-    let onOpenModelManager: () -> Void
     let onUseFoundation: (() -> Void)?
     let onQuickAction: (String) -> Void
 
@@ -77,7 +76,6 @@ private struct EmptyStateContent: View, Equatable {
             && lhs.agents == rhs.agents
             && lhs.activeAgentId == rhs.activeAgentId
             && lhs.quickActions == rhs.quickActions
-            && lhs.pendingLocalModelId == rhs.pendingLocalModelId
     }
 
     var body: some View {
@@ -87,11 +85,9 @@ private struct EmptyStateContent: View, Equatable {
             agents: agents,
             activeAgentId: activeAgentId,
             quickActions: quickActions,
-            onOpenModelManager: onOpenModelManager,
             onUseFoundation: onUseFoundation,
             onQuickAction: onQuickAction,
-            onOpenOnboarding: nil,
-            pendingLocalModelId: pendingLocalModelId
+            onOpenOnboarding: nil
         )
     }
 }
@@ -408,13 +404,6 @@ final class ChatSession: ObservableObject {
     /// Skill ID to inject as one-off context for the next outgoing message.
     /// Set when the user selects a skill from the slash command popup; cleared after send.
     @Published var pendingOneOffSkillId: UUID?
-    /// Instructions for the next run only (a phone's voice-call note),
-    /// appended to its system prompt and never saved. Cleared at send.
-    var pendingRunInstructions: String?
-    /// A hosted image run's settings from the requesting device, applied over
-    /// the image composer's for the next run only.
-    var pendingHostedImageSettings: HostRunRequest.ImageSettings?
-
     /// Single-slot queued send. Non-nil when the user has pressed Send while
     /// `isStreaming` is true. The chip in `FloatingInputCard` shows a preview
     /// and a × to cancel. Auto-flushed by `completeRunCleanup` when the run
@@ -1540,9 +1529,8 @@ final class ChatSession: ObservableObject {
     /// cold-start fallback pick became permanent. The persisted model stays
     /// as the fallback when the agent's default isn't available yet (remote
     /// catalog still loading, model uninstalled). Leaves window chats
-    /// (`source == .chat`) alone, where a manual pick must survive, unless
-    /// `inWindowChat`.
-    func applyAgentDefaultModelForDispatch(inWindowChat: Bool = false) {
+    /// (`source == .chat`) alone, where a manual pick must survive.
+    func applyAgentDefaultModelForDispatch() {
         if admittedDelegationModel == nil, let locked = Self.lockedModelSelection(for: agentId, in: pickerItems) {
             guard selectedModel != locked else { return }
             isLoadingModel = true
@@ -1552,7 +1540,7 @@ final class ChatSession: ObservableObject {
             isLoadingModel = false
             return
         }
-        guard inWindowChat || source != .chat else { return }
+        guard source != .chat else { return }
         if let admitted = admittedDelegationModel {
             // Preserve an unavailable target for the runtime's ordinary error,
             // rather than loading different weights than admission priced.
@@ -1573,25 +1561,6 @@ final class ChatSession: ObservableObject {
         loadActiveModelOptions(for: model)
         applyImageModelDefaults(for: model)
         isLoadingModel = false
-    }
-
-    /// Selects `model` for the next run without saving it as the agent's
-    /// choice. Returns false when the picker has no such model, or when the
-    /// agent is locked to a different one (the locked model is selected).
-    @discardableResult
-    func pinModelForRun(_ model: String) -> Bool {
-        if admittedDelegationModel == nil, Self.lockedModelSelection(for: agentId, in: pickerItems) != nil {
-            applyAgentDefaultModelForDispatch()
-            return selectedModel == (Self.resolvePickerModelId(model, in: pickerItems) ?? model)
-        }
-        guard let id = Self.resolvePickerModelId(model, in: pickerItems) else { return false }
-        guard selectedModel != id else { return true }
-        isLoadingModel = true
-        selectedModel = id
-        loadActiveModelOptions(for: id)
-        applyImageModelDefaults(for: id)
-        isLoadingModel = false
-        return true
     }
 
     /// Pick the picker item that best matches the agent's preferred model
@@ -1682,23 +1651,6 @@ final class ChatSession: ObservableObject {
         return resolved
     }
 
-    /// The agent's pinned default model when it's a local model that isn't
-    /// usable yet — absent from the picker with its download in flight,
-    /// paused, or failed. nil once the model lands (or was never in that
-    /// setup window).
-    static func pendingLocalDefaultModelId(for agentId: UUID?, in optionIds: [String]) -> String? {
-        let model = AgentManager.shared.effectiveModel(for: agentId ?? Agent.defaultId)
-        return LocalSetupBridge.isPending(model, availableIds: optionIds) ? model : nil
-    }
-
-    /// The pinned-but-still-downloading local default for this session. Stays
-    /// non-nil while the temporary Cloud model is selected so the chat empty
-    /// state can keep showing local download progress; becomes nil once the
-    /// local bundle lands.
-    var pendingLocalSetupModelId: String? {
-        Self.pendingLocalDefaultModelId(for: agentId, in: pickerItems.map(\.id))
-    }
-
     func refreshPickerItems() async {
         let newOptions = await ModelPickerItemCache.shared.buildModelPickerItems()
         applyPickerItems(newOptions)
@@ -1783,11 +1735,6 @@ final class ChatSession: ObservableObject {
             newSelected = model
         } else if let prev = selectedModel, newOptionIds.contains(prev) {
             newSelected = prev
-        } else if Self.pendingLocalDefaultModelId(for: agentId, in: newOptionIds) != nil {
-            // Pinned local default still downloading: first-run includes
-            // temporary Osaurus Cloud access, so adopt the catalog-driven
-            // lower-cost capable Router model as soon as it appears.
-            newSelected = Self.osaurusRouterValueCandidate(in: newOptions)?.id
         } else {
             newSelected = newOptions.firstChatCapable?.id
         }
@@ -7175,11 +7122,7 @@ final class ChatSession: ObservableObject {
         let turnSupportsImages = selectedModelSupportsImages
         let turnSupportsAudio = selectedModelSupportsAudio
         let turnSupportsVideo = selectedModelSupportsVideo
-        var imageSettings = imageComposerSettings
-        if let hosted = pendingHostedImageSettings {
-            pendingHostedImageSettings = nil
-            imageSettings = hosted.applied(to: imageSettings)
-        }
+        let imageSettings = imageComposerSettings
         let turnModelOptions = generationControls.modelOptions ?? [:]
         let storedTurnModelOptions = storedTurnOptions
 
@@ -10678,8 +10621,6 @@ struct ChatView: View {
                                     emptyStateView
                                 }
                             } else {
-                                PendingLocalSetupStrip(
-                                    session: session, ownsFirstRun: OnboardingFirstRun.shared.ownsSession(session))
                                 // Message thread. While a prompt
                                 // overlay is mounted, blur the thread
                                 // and stop hit-testing so the prompt
@@ -10846,9 +10787,6 @@ struct ChatView: View {
                                 agents: windowState.agents,
                                 activeAgentId: windowState.agentId,
                                 quickActions: emptyStateQuickActions,
-                                onOpenModelManager: {
-                                    AppDelegate.shared?.showManagementWindow(initialTab: .models)
-                                },
                                 onUseFoundation: windowState.foundationModelAvailable && lockedAgentModel == nil
                                     ? {
                                         session.selectedModel = session.pickerItems.firstChatCapable?.id ?? "foundation"
@@ -10871,14 +10809,13 @@ struct ChatView: View {
                                     AppDelegate.shared?.showOnboardingWindow()
                                 },
                                 onRetryConnection: {
-                                    // Reconnect the managed Osaurus Router and any
-                                    // enabled providers, then re-resolve the picker.
+                                    // Reconnect the enabled providers, then re-resolve the picker.
                                     await RemoteProviderManager.shared.connectEnabledProviders()
                                     await session.refreshPickerItems()
                                 },
                                 onOpenProviders: {
                                     AppDelegate.shared?.showManagementWindow(initialTab: .providers)
-                                },
+                                }
                             )
                         }
                     }
@@ -11507,10 +11444,6 @@ struct ChatView: View {
             agents: windowState.agents,
             activeAgentId: windowState.agentId,
             quickActions: emptyStateQuickActions,
-            pendingLocalModelId: session.pendingLocalSetupModelId,
-            onOpenModelManager: {
-                AppDelegate.shared?.showManagementWindow(initialTab: .models)
-            },
             onUseFoundation: windowState.foundationModelAvailable && lockedAgentModel == nil
                 ? {
                     session.selectedModel =

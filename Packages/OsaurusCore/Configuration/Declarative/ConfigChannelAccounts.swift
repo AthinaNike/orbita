@@ -46,10 +46,6 @@ enum ConfigChannelAccounts {
         for platform in ConfigChannelPlatform.allCases {
             guard let accounts = platform.section(in: channels)?.accounts else { continue }
             let base = "channels.\(platform.rawValue).accounts"
-            guard platform != .imessage && platform != .whatsapp else {
-                issues.append("\(base): \(platform.kind.displayName) has one account.")
-                continue
-            }
             var seen = Set<String>()
             for (index, account) in accounts.enumerated() {
                 guard let raw = account.id?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
@@ -67,10 +63,6 @@ enum ConfigChannelAccounts {
                 }
                 if account.accounts != nil {
                     issues.append("\(label).accounts: accounts don't nest.")
-                }
-                if account.botTokenRef != nil || account.appTokenRef != nil {
-                    issues.append(
-                        "\(label): tokens for an extra account are added in Settings → Channels, not from config.")
                 }
                 if account.hasLegacyInbound {
                     issues.append("\(label): use `routing` to say who answers on this account.")

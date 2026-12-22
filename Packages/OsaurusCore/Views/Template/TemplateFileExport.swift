@@ -3,13 +3,9 @@
 //  osaurus
 //
 //  How a template leaves or enters the Mac as a file: Export File writes a
-//  sanitized `.osaurustemplate` (JSON) through a save panel, signed with
-//  the master key whenever this Mac has an Osaurus identity, and a dropped
-//  or chosen file is read for the import sheet. Publish uploads these
-//  same bytes (`exportData`) to the store registry. Files opened from
-//  Finder and `templates-import` links reach the same sheet through
-//  `TemplateImportRouter`; links are accepted only for template files on
-//  the store registry and always end in the same review. There is no
+//  sanitized `.osaurustemplate` (JSON) through a save panel, and a dropped
+//  or chosen file is read for the import sheet. Files opened from Finder
+//  reach the same sheet through `TemplateImportRouter`. There is no
 //  clipboard or paste path.
 //
 
@@ -39,49 +35,32 @@ enum TemplateFileExport {
         Data(try TemplateExportSanitizer.sanitized(template).jsonString().utf8)
     }
 
+    /// Asks where to write `template` and writes the sanitized copy there.
+    @MainActor
+    static func save(_ template: Template) {
+        Task { @MainActor in
+            guard let url = await chooseDestination(for: template) else { return }
+            do {
+                try exportData(template).write(to: url, options: .atomic)
+                ToastManager.shared.action(
+                    L("Saved \"\(template.name)\""), message: nil, action: .revealInFinder(url),
+                    buttonTitle: L("Show in Finder"))
+            } catch {
+                ToastManager.shared.error(L("Export"), message: error.localizedDescription)
+            }
+        }
+    }
+
     /// Where to write `template`; nil when the user cancels.
     @MainActor
-    static func chooseDestination(for template: Template, signing: Bool) async -> URL? {
+    static func chooseDestination(for template: Template) async -> URL? {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [contentType]
         panel.nameFieldStringValue = suggestedFileName(template)
         panel.title = L("Export Template")
-        panel.message =
-            signing
-            ? L("Signed with your ORBITA ID. Saved answers, secret values, bindings, run history, and absolute paths are left out.")
-            : L("Saved answers, secret values, bindings, run history, and absolute paths are left out.")
+        panel.message = L("Saved answers, secret values, bindings, run history, and absolute paths are left out.")
         guard await panel.beginModal() == .OK else { return nil }
         return panel.url
-    }
-
-    enum SignOutcome: Equatable {
-        case signed
-        case unsigned
-        /// Signing was asked for and did not finish (declined or failed);
-        /// the file was written unsigned.
-        case signingFailed(String)
-    }
-
-    /// Writes the sanitized template, signed when asked. A signature that
-    /// does not finish leaves the file unsigned rather than unwritten.
-    @MainActor
-    static func write(_ template: Template, to url: URL, sign: Bool, authorName: String?) throws -> SignOutcome {
-        let sanitized = TemplateExportSanitizer.sanitized(template)
-        var outgoing = sanitized
-        var outcome = SignOutcome.unsigned
-        if sign {
-            do {
-                outgoing = try TemplateSigner.signedWithMasterKey(sanitized, authorName: authorName)
-                outcome = .signed
-            } catch {
-                outcome = .signingFailed(error.localizedDescription)
-            }
-        } else if let authorName {
-            outgoing.author = TemplateAuthor(name: authorName, address: nil)
-            outgoing = outgoing.sealed()
-        }
-        try exportData(outgoing).write(to: url, options: .atomic)
-        return outcome
     }
 
     static func readFile(_ url: URL) throws -> String {

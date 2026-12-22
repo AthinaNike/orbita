@@ -2,8 +2,8 @@
 //  RoutableWorkflowCatalog.swift
 //  osaurus
 //
-//  Everything `run_workflow` may run, in one list: installed workflows and
-//  hosted links marked "Osaurus can run this for you", plus the one-node
+//  Everything `run_workflow` may run, in one list: installed workflows
+//  marked "ORBITA can run this for you", plus the one-node
 //  wrapper for each agent. This is the only reader of the wrappers besides `run_workflow`:
 //  the Workflows UI, `osaurus_config`, `osaurus_inspect`, the Architect,
 //  pickers, and HTTP/MCP listings read the stores, which never hold one.
@@ -15,7 +15,6 @@ import Foundation
 public struct RoutableWorkflowDoc: Sendable, Hashable {
     public enum Kind: String, Sendable, Hashable {
         case installed
-        case hosted
         case wrapper
     }
 
@@ -85,7 +84,7 @@ public struct OrchestratorTeam: Sendable, Hashable {
 
 @MainActor
 public enum RoutableWorkflowCatalog {
-    /// Installed and hosted workflows the Orchestrator may run, then
+    /// Installed workflows the Orchestrator may run, then
     /// wrappers.
     public static func docs() -> [RoutableWorkflowDoc] { listing().docs }
 
@@ -99,14 +98,6 @@ public enum RoutableWorkflowCatalog {
                 summary: workflow.summary ?? "",
                 inputs: inputs(from: workflow.definition.inputSchema),
                 kind: .installed)
-        }
-        docs += HostedWorkflowLinkStore.shared.orchestratorVisible.map { link in
-            RoutableWorkflowDoc(
-                id: link.id.uuidString,
-                name: link.name,
-                summary: link.summary ?? "",
-                inputs: inputs(from: link.inputs),
-                kind: .hosted)
         }
         let wrappers = wrapperListing()
         let taken = Set(docs.map { $0.name.lowercased() })

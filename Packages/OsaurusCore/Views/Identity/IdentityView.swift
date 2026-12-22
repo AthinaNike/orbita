@@ -972,22 +972,9 @@ private struct AgentAddressesSection: View {
     private func rotateKey(for agent: Agent) {
         errorMessage = nil
         do {
-            guard let rotation = try agentManager.rotateAddress(of: agent) else { return }
+            guard try agentManager.rotateAddress(of: agent) != nil else { return }
             restartServerIfRunning()
-            if let previous = rotation.previousAddress {
-            }
             onChange()
-            if let previous = rotation.previousAddress, OsaurusRouter.isEnabled,
-                let rotated = agentManager.agent(for: rotation.agentId)
-            {
-                Task { @MainActor in
-                    if !migration.failed.isEmpty {
-                        errorMessage = L(
-                            "Key rotated, but \(migration.failed.count) workspace share(s) still point at the old address. Re-share the agent there manually."
-                        )
-                    }
-                }
-            }
         } catch {
             errorMessage = error.localizedDescription
         }

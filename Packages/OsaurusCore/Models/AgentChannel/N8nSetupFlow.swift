@@ -105,7 +105,7 @@ enum N8nConnectionSlug {
 /// Copyable HTTP Request / HMAC / curl fragments that match the wire
 /// contract. Pure functions so the sheet and tests share one source.
 enum N8nSetupRecipe {
-    static func origin(port: Int, location: AgentChannelN8nCallerLocation, relayURL: String? = nil) -> String {
+    static func origin(port: Int, location: AgentChannelN8nCallerLocation) -> String {
         switch location {
         case .thisMac:
             return "http://127.0.0.1:\(port)"
@@ -113,30 +113,23 @@ enum N8nSetupRecipe {
             return "http://host.docker.internal:\(port)"
         case .lan:
             return "http://<this-mac-ip>:\(port)"
-        case .remote:
-            if let relayURL, !relayURL.isEmpty {
-                return relayURL.hasSuffix("/") ? String(relayURL.dropLast()) : relayURL
-            }
-            return "https://<relay-url>"
         }
     }
 
     static func inboundURL(
         connectionId: String,
         port: Int,
-        location: AgentChannelN8nCallerLocation,
-        relayURL: String? = nil
+        location: AgentChannelN8nCallerLocation
     ) -> String {
-        "\(origin(port: port, location: location, relayURL: relayURL))/channels/n8n/\(connectionId)/inbound"
+        "\(origin(port: port, location: location))/channels/n8n/\(connectionId)/inbound"
     }
 
     static func pollURL(
         connectionId: String,
         port: Int,
-        location: AgentChannelN8nCallerLocation,
-        relayURL: String? = nil
+        location: AgentChannelN8nCallerLocation
     ) -> String {
-        "\(origin(port: port, location: location, relayURL: relayURL))/channels/n8n/\(connectionId)/tasks/{task_id}"
+        "\(origin(port: port, location: location))/channels/n8n/\(connectionId)/tasks/{task_id}"
     }
 
     /// Compact v1 envelope the HTTP Request node can paste as JSON.

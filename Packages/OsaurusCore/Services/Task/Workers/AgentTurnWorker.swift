@@ -107,9 +107,8 @@ enum AgentTurnWorker: TaskWorker {
         let request = dispatchRequest(event: event, action: action, occurrence: input.occurrence, taskId: taskId)
         let manager = BackgroundTaskManager.shared
         guard let handle = await manager.dispatchChat(request, admittedTaskId: taskId) else {
-            let refusal = action.target?.workspaceRef.flatMap { manager.consumeWorkspaceDispatchRefusal(for: $0) }
             return TaskOutcome(
-                status: .failed, error: refusal ?? L("The agent could not accept the run."),
+                status: .failed, error: L("The agent could not accept the run."),
                 reason: "dispatch_unavailable")
         }
         onStarted(handle.id, nil)

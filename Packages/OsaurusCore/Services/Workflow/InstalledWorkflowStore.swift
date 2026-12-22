@@ -25,7 +25,6 @@ public final class InstalledWorkflowStore: ObservableObject {
         // After launch settles, so the setup check sees models and tools.
         Task { @MainActor in
             self.clearStaleSetupFlags()
-            _ = HostedWorkflowLinkStore.shared
             #if DEBUG
                 PushTestWorkflow.installIfAsked()
             #endif
@@ -341,12 +340,6 @@ public final class InstalledWorkflowStore: ObservableObject {
     public func setOrchestratorVisible(_ visible: Bool, id: UUID) throws {
         guard var w = workflow(id: id) else { return }
         w.orchestratorVisible = visible
-        try save(w)
-    }
-
-    public func setTeammatesCanRun(_ allowed: Bool, id: UUID) throws {
-        guard var w = workflow(id: id), w.teammatesCanRun != allowed else { return }
-        w.teammatesCanRun = allowed
         try save(w)
     }
 

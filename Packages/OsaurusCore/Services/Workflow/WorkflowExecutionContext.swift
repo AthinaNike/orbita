@@ -70,11 +70,9 @@ enum WorkflowExecutionContext {
         return try await ChatExecutionContext.$currentFolderRoot.withValue(context.folderRoot) {
             try await ChatExecutionContext.$toolPermissionRunScope.withValue(context.permissionScope) {
                 try await ChatExecutionContext.$isExternalSurface.withValue(caller.isExternalSurface) {
-                    try await ChatExecutionContext.$hasRemoteReviewer.withValue(caller.hasRemoteReviewer) {
-                        try await ChatExecutionContext.$isUnattendedDispatch.withValue(caller.isUnattendedDispatch) {
-                            try await bindPromptScope(caller) {
-                                try await bindWorkflowAccess(context, granted: granted, grantedPaths, writableRoots, body)
-                            }
+                    try await ChatExecutionContext.$isUnattendedDispatch.withValue(caller.isUnattendedDispatch) {
+                        try await bindPromptScope(caller) {
+                            try await bindWorkflowAccess(context, granted: granted, grantedPaths, writableRoots, body)
                         }
                     }
                 }

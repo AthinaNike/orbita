@@ -206,7 +206,7 @@ final class HomeWidgetModel: ObservableObject {
     }
 
     nonisolated static func matches(caller: WorkflowCaller, input: JSONValue, scope: [String: JSONValue]) -> Bool {
-        guard caller.kind != .test, caller.kind != .workflow, caller.onBehalfOf == nil else { return false }
+        guard caller.kind != .test, caller.kind != .workflow else { return false }
         guard !scope.isEmpty else { return true }
         let given = input.objectValue ?? [:]
         return scope.allSatisfy { given[$0.key] == $0.value }

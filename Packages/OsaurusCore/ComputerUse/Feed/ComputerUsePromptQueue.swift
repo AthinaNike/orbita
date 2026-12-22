@@ -18,16 +18,11 @@ public struct ConfirmRequest: Identifiable, Sendable, Equatable {
     public let id: UUID
     public let toolCallId: String
     public let preview: ActionPreview
-    /// Raised by a run from the owner's paired phone: listed on
-    /// `GET /computer-use/prompts` for the phone to answer (MOBILE_PROTOCOL
-    /// §16.4). Every Mac chat window still shows it too.
-    public let fromPairedPhone: Bool
 
-    public init(id: UUID = UUID(), toolCallId: String, preview: ActionPreview, fromPairedPhone: Bool = false) {
+    public init(id: UUID = UUID(), toolCallId: String, preview: ActionPreview) {
         self.id = id
         self.toolCallId = toolCallId
         self.preview = preview
-        self.fromPairedPhone = fromPairedPhone
     }
 }
 
@@ -46,13 +41,10 @@ public enum CloudVisionConsentChoice: String, Sendable, Equatable {
 public struct CloudVisionConsentRequest: Identifiable, Sendable, Equatable {
     public let id: UUID
     public let toolCallId: String
-    /// See `ConfirmRequest.fromPairedPhone`.
-    public let fromPairedPhone: Bool
 
-    public init(id: UUID = UUID(), toolCallId: String, fromPairedPhone: Bool = false) {
+    public init(id: UUID = UUID(), toolCallId: String) {
         self.id = id
         self.toolCallId = toolCallId
-        self.fromPairedPhone = fromPairedPhone
     }
 }
 
@@ -116,8 +108,7 @@ public final class ComputerUsePromptQueue: ObservableObject {
         }
         let request = ConfirmRequest(
             toolCallId: toolCallId,
-            preview: preview,
-            fromPairedPhone: ChatExecutionContext.hasRemoteReviewer
+            preview: preview
         )
         ComputerUseTraceLog.recordConfirmationQueue(
             toolCallId: toolCallId,
@@ -234,8 +225,7 @@ public final class ComputerUsePromptQueue: ObservableObject {
     /// Cancellation-aware (resolves as `.deny`) so the loop never hangs.
     public func requestCloudVisionConsent(toolCallId: String) async -> CloudVisionConsentChoice {
         let request = CloudVisionConsentRequest(
-            toolCallId: toolCallId,
-            fromPairedPhone: ChatExecutionContext.hasRemoteReviewer
+            toolCallId: toolCallId
         )
         return await withTaskCancellationHandler {
             await withCheckedContinuation {
@@ -312,73 +302,5 @@ public final class ComputerUsePromptQueue: ObservableObject {
             AttentionProducers.endWaiting(itemId: request.id)
             continuation.resume(returning: .deny)
         }
-    }
-}
-
-// MARK: - Paired phone (MOBILE_PROTOCOL §16.4)
-
-extension ComputerUsePromptQueue {
-    /// The phone's pending confirm and consent cards as
-    /// `GET /computer-use/prompts` JSON, confirmations first.
-    public func pairedPhoneListJSON() -> Data {
-        var rows: [[String: Any]] = pending.filter(\.fromPairedPhone).map { request in
-            let preview = request.preview
-            var row: [String: Any] = [
-                "id": request.id.uuidString,
-                "kind": "action",
-                "action": preview.actionLabel,
-                "effect": preview.effect.rawValue,
-                // "Approve the rest" needs an app to scope the lease to.
-                "offers_approve_rest": !(preview.appName ?? "").isEmpty,
-            ]
-            if let app = preview.appName { row["app"] = app }
-            if let target = preview.targetLabel { row["target"] = target }
-            if let note = preview.note { row["note"] = note }
-            if let typed = preview.typedText { row["typed_text"] = typed }
-            return row
-        }
-        rows += pendingConsent.filter(\.fromPairedPhone).map { request -> [String: Any] in
-            ["id": request.id.uuidString, "kind": "cloud_vision_consent"]
-        }
-        return (try? JSONSerialization.data(withJSONObject: ["prompts": rows], options: [.sortedKeys]))
-            ?? Data(#"{"prompts":[]}"#.utf8)
-    }
-
-    /// How a phone's answer landed.
-    public enum PairedPhoneAnswer: Sendable {
-        case answered
-        /// Already answered, the run ended, or never the phone's card.
-        case notPending
-        /// The card is still waiting: this decision does not fit its kind.
-        case invalidDecision
-    }
-
-    /// Answers one of the phone's cards. Actions take `approve | deny |
-    /// approve_rest`; consent takes `allow_once | allow_always | deny`. A
-    /// decision that does not fit is refused, never read as an approval, and
-    /// leaves the card pending.
-    public func resolveFromPairedPhone(id: UUID, decision: String) -> PairedPhoneAnswer {
-        func phone(_ outcome: AttentionResolution.Outcome) -> AttentionResolution {
-            AttentionResolution(outcome: outcome, surface: .phone, decidedBy: .ownerDevice(L("iPhone")))
-        }
-        if pending.contains(where: { $0.id == id && $0.fromPairedPhone }) {
-            switch decision {
-            case "approve": resolve(id: id, approved: true, attention: phone(.approved))
-            case "deny": resolve(id: id, approved: false, attention: phone(.denied))
-            case "approve_rest": resolveApprovingRest(id: id, attention: phone(.allowedForConversation))
-            default: return .invalidDecision
-            }
-            return .answered
-        }
-        if pendingConsent.contains(where: { $0.id == id && $0.fromPairedPhone }) {
-            switch decision {
-            case "allow_once": resolveConsent(id: id, choice: .allowOnce, attention: phone(.approved))
-            case "allow_always": resolveConsent(id: id, choice: .allowAlways, attention: phone(.approved))
-            case "deny": resolveConsent(id: id, choice: .deny, attention: phone(.denied))
-            default: return .invalidDecision
-            }
-            return .answered
-        }
-        return .notPending
     }
 }

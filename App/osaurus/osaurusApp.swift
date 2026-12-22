@@ -14,10 +14,10 @@ import SwiftUI
 /// Process entry point.
 ///
 /// `OSAURUS_SPAWN_CHECK=1` makes the binary print a sentinel and exit before any
-/// app singleton initializes. CI's launch gate (`scripts/build/verify_launch.sh`)
-/// relies on this: a signed-but-unspawnable build (e.g. AMFI rejecting a
+/// app singleton initializes. It is there to check a
+/// build before shipping it: a signed-but-unspawnable build (e.g. AMFI rejecting a
 /// restricted entitlement, the failure that bricked 0.19.3) produces no sentinel
-/// and a nonzero exit, so the release fails instead of shipping a dead app.
+/// and a nonzero exit.
 @main
 enum OsaurusMain {
     static func main() {
@@ -205,13 +205,13 @@ private extension osaurusApp {
         CommandGroup(replacing: .appInfo) {
             Button {
                 NSApp.orderFrontStandardAboutPanel(options: [
-                    .applicationName: "Osaurus",
+                    .applicationName: "ORBITA",
                     .applicationVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
                         ?? "1.0",
                     .version: Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1",
                 ])
             } label: {
-                Text(verbatim: LCached("About Osaurus"))
+                Text(verbatim: LCached("About ORBITA"))
             }
         }
     }
@@ -312,11 +312,6 @@ private extension osaurusApp {
 
             Divider()
             Button {
-                openManagementTab(.models)
-            } label: {
-                Text(verbatim: LCached("Models"))
-            }
-            Button {
                 openManagementTab(.tools)
             } label: {
                 Text(verbatim: LCached("Tools"))
@@ -334,38 +329,11 @@ private extension osaurusApp {
     var helpMenuCommands: some Commands {
         CommandGroup(replacing: .help) {
             Button {
-                openURL("https://docs.osaurus.ai/")
-            } label: {
-                Text(verbatim: AppShortcut.help.title)
-            }
-            .keyboardShortcut(shortcut(.help))
-
-            Button {
                 Task { @MainActor in appDelegate.showKeyboardShortcuts() }
             } label: {
                 Text(verbatim: AppShortcut.keyboardShortcuts.title)
             }
             .keyboardShortcut(shortcut(.keyboardShortcuts))
-
-            Divider()
-
-            Button {
-                openURL("https://docs.osaurus.ai/")
-            } label: {
-                Text(verbatim: LCached("Documentation"))
-            }
-
-            Button {
-                openURL("https://discord.gg/osaurus")
-            } label: {
-                Text(verbatim: LCached("Discord Community"))
-            }
-
-            Button {
-                openURL("https://github.com/osaurus-ai/osaurus/issues/new")
-            } label: {
-                Text(verbatim: LCached("Report an Issue…"))
-            }
 
             Divider()
 

@@ -558,14 +558,12 @@ public struct SystemPromptComposer: Sendable {
         snapshot: AgentConfigSnapshot
     ) -> (
         agents: [UUID],
-        launcherModelOverride: String?,
-        workspaceAgents: [WorkspaceAgentRef]
+        launcherModelOverride: String?
     ) {
         if let frozen = snapshot.spawnConfiguration {
             return (
                 agents: frozen.agentIDs,
-                launcherModelOverride: frozen.launcherModelOverride,
-                workspaceAgents: frozen.workspaceAgents
+                launcherModelOverride: frozen.launcherModelOverride
             )
         }
         let config = SubagentConfigurationStore.snapshot()
@@ -583,12 +581,6 @@ public struct SystemPromptComposer: Sendable {
                 isDefault: isDefault,
                 config: config,
                 settings: settings
-            ),
-            workspaceAgents: SubagentToolVisibility.effectiveSpawnableWorkspaceAgents(
-                isDefault: isDefault,
-                config: config,
-                perAgentEnabled: snapshot.spawnDelegationEnabled,
-                perAgentTargets: snapshot.spawnableWorkspaceAgents
             )
         )
     }
@@ -634,8 +626,7 @@ public struct SystemPromptComposer: Sendable {
             ? .empty
             : await SpawnDescriptors.resolveForRequest(
                 agentIDs: configuredSpawn.agents,
-                launcherModelOverride: configuredSpawn.launcherModelOverride,
-                workspaceAgents: configuredSpawn.workspaceAgents
+                launcherModelOverride: configuredSpawn.launcherModelOverride
             )
 
         trace?.mark("resolve_tools_start")
@@ -900,7 +891,7 @@ public struct SystemPromptComposer: Sendable {
         let channelDestinationsSection: String?
         if !effectiveToolsOff, resolvedNames.contains(AgentChannelPublishTool.toolName) {
             channelDestinationsSection = Self.channelDestinationsSection(
-                bindings: AgentChannelAutoDestinationResolver.effectiveConfiguration()
+                bindings: AgentChannelConfigurationStore.load()
                     .usableBindings(
                         agentId: agentId,
                         source: ChatExecutionContext.currentSessionSource
@@ -1352,7 +1343,6 @@ public struct SystemPromptComposer: Sendable {
                     label: L("Subagents"),
                     content: SystemPromptTemplates.delegationGuidance(
                         agents: toolset.spawnTargets.agents.filter { $0.id != snapshot.agentId },
-                        workspaceAgents: toolset.spawnTargets.workspaceAgents,
                         launcherHasFolder: executionMode.usesHostFolderTools
                     )
                 )
@@ -1678,28 +1668,6 @@ public struct SystemPromptComposer: Sendable {
     ) -> Bool {
         if configuration.connections.contains(where: \.enabled) { return true }
         if !configuration.bindings.isEmpty { return true }
-        if !discord.readableChannelIds.isEmpty || !discord.writableChannelIds.isEmpty {
-            return true
-        }
-        if !slack.readableChannelIds.isEmpty || !slack.writableChannelIds.isEmpty
-            || !SlackConnectionConfigurationStore.accountConnectionIds().isEmpty
-        {
-            return true
-        }
-        if !ChannelAccounts.accounts(kind: .discord).filter({ !$0.isPrimary }).isEmpty
-            || !ChannelAccounts.accounts(kind: .telegram).filter({ !$0.isPrimary }).isEmpty
-        {
-            return true
-        }
-        if !telegram.readableChatIds.isEmpty || !telegram.writableChatIds.isEmpty {
-            return true
-        }
-        if !imessage.readableChatIds.isEmpty || !imessage.writableChatIds.isEmpty {
-            return true
-        }
-        if !whatsapp.readableChatIds.isEmpty || !whatsapp.writableChatIds.isEmpty {
-            return true
-        }
         if !EmailChannelService.shared.configuration().accounts.isEmpty {
             return true
         }
@@ -2376,8 +2344,7 @@ public struct SystemPromptComposer: Sendable {
             ? .empty
             : SpawnDescriptors.resolveForPreview(
                 agentIDs: configuredSpawn.agents,
-                launcherModelOverride: configuredSpawn.launcherModelOverride,
-                workspaceAgents: configuredSpawn.workspaceAgents
+                launcherModelOverride: configuredSpawn.launcherModelOverride
             )
         let tools = resolveTools(
             snapshot: snapshot,
@@ -2910,10 +2877,6 @@ public struct SystemPromptComposer: Sendable {
             }
         }
 
-        // `ask_owner` belongs to a shared-agent run whose caller isn't the
-        // owner; the agent-run endpoint adds it there. Never a baseline tool.
-        byName.removeValue(forKey: AskOwnerTool.toolName)
-
         // Built-in Apple apps: authoritative per-agent gate. Every tool of an
         // app the agent has NOT enabled is stripped in BOTH auto and manual
         // mode, with no `additionalToolNames` / ticked-manual-name bypass —
@@ -3164,18 +3127,9 @@ public struct SystemPromptComposer: Sendable {
                 perAgentEnabled: snapshot.spawnDelegationEnabled,
                 perAgentTargets: snapshot.spawnableAgentIDs
             )
-        let configuredWorkspaceAgents =
-            snapshot.spawnConfiguration?.workspaceAgents
-            ?? SubagentToolVisibility.effectiveSpawnableWorkspaceAgents(
-                isDefault: isDefault,
-                config: config,
-                perAgentEnabled: snapshot.spawnDelegationEnabled,
-                perAgentTargets: snapshot.spawnableWorkspaceAgents
-            )
         let currentTargets = spawnTargets ?? SpawnDescriptors.resolveForPreview(
             agentIDs: configuredAgentIDs,
-            launcherModelOverride: configuredSpawnPools(snapshot: snapshot).launcherModelOverride,
-            workspaceAgents: configuredWorkspaceAgents
+            launcherModelOverride: configuredSpawnPools(snapshot: snapshot).launcherModelOverride
         )
         let allowedAgentIDs =
             currentTargets.runnableAgentIDs
@@ -3187,14 +3141,10 @@ public struct SystemPromptComposer: Sendable {
             AgentDescriptionBackfill.shared.scheduleIfNeeded(target.id)
         }
         // A custom agent's `run_workflow` names only its own agents, the
-        // same names its wrappers answer to. Workspace targets enter by
-        // durable roster name, never by presence or provider state — see
-        // `SpawnDescriptors` and the prefix-cache invariant in
-        // `WorkspaceAgentLiveness`.
+        // same names its wrappers answer to.
         if !isDefault, let runWorkflow = byName[RunWorkflowTool.toolName] {
             let names =
                 currentTargets.agents.filter { allowedAgentIDs.contains($0.id) }.map(\.name)
-                + currentTargets.workspaceAgents.map(\.qualifiedName)
             if names.isEmpty {
                 byName.removeValue(forKey: RunWorkflowTool.toolName)
             } else {

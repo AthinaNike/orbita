@@ -7,8 +7,7 @@
 //  the checks: enabled → size → setup handshake → signature → rate limit
 //  → (fetch on notify) → submit. Every refusal for a known event is
 //  written to the ledger so the Automations screen can say why a delivery
-//  did not run. Provider registration (install/uninstall) persists the
-//  provider's webhook id in `event_source_state`.
+//  did not run.
 //
 
 import Foundation
@@ -37,66 +36,6 @@ final class WebhookEventSource: EventSourceAdapter {
 
     func status(_ eventId: UUID) -> EventSourceStatus {
         manager.sourceStatus[eventId] ?? EventSourceStatus()
-    }
-
-    // MARK: - Registration
-
-    static func registrationScope(_ id: UUID) -> String {
-        EventRunDatabase.eventScopePrefix(id) + ":webhook"
-    }
-
-    func install(_ event: OsaurusEvent) async throws {
-        guard let config = event.source.webhook,
-            let registration = WebhookProviderProfile.profile(for: config).registration
-        else { return }
-        guard let url = Self.relayURL(for: event, token: config.token).flatMap(URL.init(string:)) else {
-            throw WebhookRegistrationError.noPublicURL
-        }
-        let state = try await registration.install(event: event, callbackURL: url)
-        manager.setSourceState(state, scope: Self.registrationScope(event.id))
-        manager.setSourceStatus(event.id) { $0.installed = true }
-    }
-
-    func uninstall(_ event: OsaurusEvent) async {
-        guard let config = event.source.webhook,
-            let registration = WebhookProviderProfile.profile(for: config).registration
-        else { return }
-        let scope = Self.registrationScope(event.id)
-        if let state = await manager.sourceState(scope: scope) {
-            await registration.uninstall(event: event, state: state)
-        }
-        manager.setSourceState(nil, scope: scope)
-        manager.setSourceStatus(event.id) { $0.installed = nil }
-    }
-
-    func reconcileInstalled(_ events: [OsaurusEvent]) async {
-        for event in events where event.isEnabled {
-            guard let config = event.source.webhook,
-                let registration = WebhookProviderProfile.profile(for: config).registration
-            else { continue }
-            let state = await manager.sourceState(scope: Self.registrationScope(event.id))
-            if let state, await registration.verify(event: event, state: state) {
-                manager.setSourceStatus(event.id) { $0.installed = true }
-                continue
-            }
-            do {
-                try await install(event)
-            } catch {
-                manager.setSourceStatus(event.id) {
-                    $0.installed = false
-                    $0.lastError = error.localizedDescription
-                }
-            }
-        }
-    }
-
-    /// The relay URL through the event's own agent when its tunnel is up,
-    /// otherwise through any connected agent (the route is not
-    /// agent-scoped); nil when no tunnel is up.
-    static func relayURL(for event: OsaurusEvent, token: String) -> String? {
-        let preferred =
-        guard let id = preferred, let address = AgentManager.shared.agent(for: id)?.agentAddress else { return nil }
-        return RelayTunnelManager.publicURL(forAddress: address) + "/events/\(token)"
     }
 
     // MARK: - Run Now
@@ -250,16 +189,5 @@ final class WebhookEventSource: EventSourceAdapter {
 
     func resetRateLimits() {
         recentHits.removeAll()
-    }
-}
-
-enum WebhookRegistrationError: LocalizedError {
-    case noPublicURL
-
-    var errorDescription: String? {
-        switch self {
-        case .noPublicURL:
-            L("This Mac has no agent address to receive webhooks on. Turn on the agent relay, then try again.")
-        }
     }
 }

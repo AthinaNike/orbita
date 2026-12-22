@@ -241,7 +241,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // `shared` isn't first created on main against an unopened store.
         Task { @MainActor in
             await ChatSessionsManager.prewarmShared()
-            ChatSessionsManager.shared.retitleLegacyPhoneChats()
         }
 
         // Warm the GitHub API token cache off the main thread so the first
@@ -429,12 +428,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         if !keychainDisabledTestMode {
             MasterKey.warmExistsCacheInBackground()
         }
-
-        // Seed channel credential availability (Keychain bot-token probes +
-        // the iMessage helper digest check) off-main so the first prompt
-        // preview / Settings recompute reads a cached answer instead of
-        // paying a synchronous SecItemCopyMatching on the main thread.
-        AgentChannelCredentialAvailability.shared.seedAllInBackground()
 
         // Resolve the user's login-shell PATH off-main now so host MCP servers and the Claude Code launcher
         // see version-manager toolchains (mise / nvm / asdf) without waiting on the probe later (#3024).
@@ -2796,8 +2789,7 @@ extension AppDelegate {
     /// of the chat window, like Workflows; the name predates that.
     @MainActor public func showManagementWindow(
         initialTab: ManagementTab? = nil,
-        deeplinkAgentId: UUID? = nil,
-        deeplinkRemoteAgentId: UUID? = nil
+        deeplinkAgentId: UUID? = nil
     ) {
         if initialTab == .workflows {
             ChatWindowManager.shared.showWorkflowsSurface()
@@ -2814,9 +2806,6 @@ extension AppDelegate {
         let state = ManagementStateManager.shared
         if let deeplinkAgentId, AgentManager.shared.agent(for: deeplinkAgentId)?.isBuiltIn == false {
             state.pendingAgentDetailId = deeplinkAgentId
-        }
-        if let deeplinkRemoteAgentId {
-            state.pendingRemoteAgentDetailId = deeplinkRemoteAgentId
         }
         closePopoverAndPerform {
             // The Models grid would otherwise not notice external models

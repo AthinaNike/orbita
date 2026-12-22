@@ -63,7 +63,7 @@ struct ArchitectPreviewPanel: View {
         CreationDraftColumn {
             CreationStepper(
                 steps: WorkflowMakeStage.allCases.map(\.title), current: phase.stage.rawValue,
-                isActive: phase.isActive, isComplete: phase == .live)
+                isActive: phase.isActive, isComplete: phase == .added)
         } content: {
             // Once a try passes, the widget it feeds leads: that is what
             // the person will see every day.
@@ -168,7 +168,7 @@ struct ArchitectPreviewPanel: View {
                     SettingsSkeletonBar(height: theme.space.s10)
                         .settingsShimmer(delay: 0.15)
                 }
-                if let draft, phase != .added, phase != .live, let editing = DraftEditing(draft) {
+                if let draft, phase != .added, let editing = DraftEditing(draft) {
                     Text(verbatim: editing.label(draftName: draft.name))
                         .textStyle(.caption)
                         .foregroundStyle(theme.text.tertiary)
@@ -251,7 +251,6 @@ struct ArchitectPreviewPanel: View {
         case .didntWork: return Chip(text: L("Didn't work"), tone: .error)
         case .worked: return Chip(text: L("Works"), tone: .success)
         case .added: return Chip(text: L("In My Workflows"), tone: .success)
-        case .live: return Chip(text: L("Live"), tone: .success)
         }
     }
 
@@ -339,22 +338,11 @@ struct ArchitectPreviewPanel: View {
             SettingsButton(.secondary, "Run…", icon: "play.fill", help: L("Open its form, filled with the example")) {
                 runIt(draft)
             }
-            SettingsButton(.primary, "Share…", icon: "square.and.arrow.up", help: L("Save it as a file, or publish a page you control")) {
-                drafts.shareRequest = WorkflowShareRequest(draftID: draft.id)
+            SettingsButton(.primary, "Save as File…", icon: "square.and.arrow.up", help: L("Save it as a file to keep or send")) {
+                DraftFileExport.save(draft)
             }
             .keyboardShortcut(.defaultAction)
             .settingsLandingAnchor("workflows.shareAfterSave")
-        case .live:
-            SettingsButton(.secondary, "Manage…", help: L("Change who can see it, publish a new version, or take it down")) {
-                drafts.shareRequest = WorkflowShareRequest(draftID: draft.id)
-            }
-            if let record {
-                SettingsButton(.primary, "Copy Link", icon: "link") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(record.url.absoluteString, forType: .string)
-                    ToastManager.shared.success(L("Link copied"))
-                }
-            }
         }
     }
 
@@ -396,9 +384,6 @@ struct ArchitectPreviewPanel: View {
         case .worked:
             result(draft, latest: latest)
             if editsInput { inputForm(draft) }
-        case .live:
-            contract(draft)
-            page(draft)
         }
     }
 
@@ -415,7 +400,7 @@ struct ArchitectPreviewPanel: View {
             addNotes(draft)
         case .added:
             if let triggerNote = lastAdd?.triggerNote { note(triggerNote) }
-        case .imagining, .building, .readyToTry, .trying, .live:
+        case .imagining, .building, .readyToTry, .trying:
             EmptyView()
         }
     }
@@ -514,7 +499,7 @@ struct ArchitectPreviewPanel: View {
     /// Whether the widget preview sits above the card: it has a widget and
     /// a try has passed.
     static func widgetLeads(_ draft: WorkflowDraft, phase: ArchitectPreviewPhase) -> Bool {
-        !draft.definition.widgets.isEmpty && (phase == .worked || phase == .added || phase == .live)
+        !draft.definition.widgets.isEmpty && (phase == .worked || phase == .added)
     }
 
     private func widgetOffer(_ draft: WorkflowDraft, onSend: @escaping (String) -> Void, chrome: SettingsChrome)

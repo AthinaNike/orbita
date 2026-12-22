@@ -17,8 +17,6 @@ public final class WorkflowDraftStore: ObservableObject {
     /// A draft whose test run needs setup first; its sidebar opens the
     /// setup wizard.
     @Published public var setupRequest: UUID?
-    /// A saved draft to share; its Architect panel opens Share in place.
-    @Published public var shareRequest: WorkflowShareRequest?
 
     nonisolated static var directory: URL { OsaurusPaths.workflowDrafts() }
 
@@ -94,7 +92,7 @@ public final class WorkflowDraftStore: ObservableObject {
         {
             delete(draft.id, keepTestRuns: true)
         }
-        var draft = create(sessionID: Self.inlineSessionPrefix + UUID().uuidString, telemetryOrigin: "inline")
+        var draft = create(sessionID: Self.inlineSessionPrefix + UUID().uuidString)
         draft.definition.inputSchema = ArchitectInlineHandoff.requestSchema
         write(draft)
         return draft
@@ -126,12 +124,6 @@ public final class WorkflowDraftStore: ObservableObject {
     /// A new draft, empty or starting from `template` (Edit in the Architect).
     @discardableResult
     public func create(sessionID: String?, from template: Template? = nil) -> WorkflowDraft {
-        create(sessionID: sessionID, from: template, telemetryOrigin: nil)
-    }
-
-    /// `telemetryOrigin` overrides the `workflow_draft_started` origin token
-    /// (`inline` for a chat handoff); otherwise `edit` or `blank`.
-    private func create(sessionID: String?, from template: Template? = nil, telemetryOrigin: String?) -> WorkflowDraft {
         var draft = WorkflowDraft(sessionID: sessionID)
         if let template, let definition = template.workflow {
             draft.name = template.name
@@ -653,19 +645,6 @@ final class WorkflowDraftDiskWriter: @unchecked Sendable {
         } catch {
             print("[Osaurus] Failed to save workflow draft: \(error)")
         }
-    }
-}
-
-/// Share asked for from the Architect: which draft, and whether to open
-/// straight on publishing (resubmitting after the Osaurus team asked for
-/// changes).
-public struct WorkflowShareRequest: Equatable, Sendable {
-    public var draftID: UUID
-    public var resubmits: Bool
-
-    public init(draftID: UUID, resubmits: Bool = false) {
-        self.draftID = draftID
-        self.resubmits = resubmits
     }
 }
 

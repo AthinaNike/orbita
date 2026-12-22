@@ -504,35 +504,22 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
         // auto-approves, external/headless surfaces and unattended
         // schedule/watcher dispatches auto-deny (never park a card nobody
         // can answer, and never let an unattended run reconfigure the app).
-        // The owner's paired phone is attended: its runs park the plan for
-        // the phone to answer (`GET /config/approvals`, MOBILE_PROTOCOL
-        // §16.3), with longer to read it than the Mac's card gives.
         let approval: ConfigApprovalOutcome
         var approvalId: UUID?
         if ChatExecutionContext.autoApproveToolPrompts {
             approval = .approved
         } else if ChatExecutionContext.denyUnapprovedToolPrompts
             || ChatExecutionContext.isUnattendedDispatch
-            || (ChatExecutionContext.isExternalSurface && !ChatExecutionContext.hasRemoteReviewer)
+            || ChatExecutionContext.isExternalSurface
         {
             // Nobody was asked, so the model must not be told the user said
             // no: that reads as a decision and ends the setup it was doing.
             return ToolEnvelope.failure(
                 kind: .rejected,
-                message: "Configuration changes need the user's approval in the Osaurus app, "
+                message: "Configuration changes need the user's approval in the ORBITA app, "
                     + "and this run has no way to show it. Nothing was applied.",
                 tool: name,
                 retryable: false
-            )
-        } else if ChatExecutionContext.hasRemoteReviewer {
-            let id = UUID()
-            approvalId = id
-            approval = await ConfigApprovalQueue.shared.requestApproval(
-                plan: plan,
-                prune: prune,
-                fromPairedPhone: true,
-                timeout: .seconds(300),
-                id: id
             )
         } else {
             let id = UUID()
@@ -810,38 +797,7 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
             if !w.agents.isEmpty { row["agents"] = w.agents }
             return row
         }
-        let links: [(link: HostedWorkflowLink, agents: [String])] = await MainActor.run {
-            let agents = AgentManager.shared.agents
-            return HostedWorkflowLinkStore.shared.links.map { link in
-                (link, agents.filter { $0.settings.enabledWorkflowIDs.contains(link.id) }.map(\.name))
-            }
-        }
-        let hosted: [[String: Any]] = links.map { entry in
-            let link = entry.link
-            var row: [String: Any] = [
-                "name": link.name, "tool_name": link.toolName, "input_schema": link.inputs.compactJSONString,
-                "runs_on": link.hostLabel, "orchestrator_can_run": link.orchestratorVisible,
-            ]
-            if let summary = link.summary, !summary.isEmpty { row["summary"] = summary }
-            if !entry.agents.isEmpty { row["agents"] = entry.agents }
-            return row
-        }
-        let available: [[String: Any]] = offered.map { item in
-            var row: [String: Any] = [
-                "name": item.name, "workspace": item.workspaceName, "author": item.author, "kind": item.kind.rawValue,
-            ]
-            if !item.summary.isEmpty { row["summary"] = item.summary }
-            return row
-        }
-        var result: [String: Any] = ["workflows": rows + hosted]
-        if !available.isEmpty {
-            result["available_in_workspaces"] = available
-            result["available_usage"] =
-                "available_in_workspaces are shared in the user's workspaces but not on this Mac yet; none of them "
-                + "can run now. kind install: the user installs a copy in Main window → Workflows → Workspaces. "
-                + "run_on_their_mac: the user adds it there (Add to My Workflows) and it runs on its owner's Mac "
-                + "after they approve. both: either. Tell the user which one fits; never claim you ran it."
-        }
+        var result: [String: Any] = ["workflows": rows]
         let emptyUsage =
             "No workflows are installed. A trigger that needs no workflow is still an `automations` entry: a "
             + "simple text task (a quote, a reminder) takes `instructions` alone however often it fires, tool "
@@ -850,7 +806,7 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
             + "trigger); the user can also add one in Main window → Workflows."
         let runUsage =
             "The Orchestrator runs one with orchestrator_can_run when the user asks for it in chat, with an input "
-            + "matching its input_schema; the others the user must mark \"Osaurus can run this for you\" in Main window → "
+            + "matching its input_schema; the others the user must mark \"ORBITA can run this for you\" in Main window → "
             + "Workflows first. A workflow with needs_setup cannot run until the user finishes setup there. To let a "
             + "custom agent call workflows, apply `agents: [{name: \"<agent>\", workflows: [\"<name>\"]}]`."
         let triggerUsage =
@@ -859,22 +815,13 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
             + "trigger value (e.g. \"{{schedule.scheduled_for}}\", \"{{webhook.body.title}}\", \"{{message.text}}\") "
             + "or fixed text. A required key left out takes its schema default; one with no default must be "
             + "bound, or the plan is refused."
-        let hostedUsage =
-            hosted.isEmpty
-            ? ""
-            : " A row with runs_on runs on that teammate's Mac: they approve each run, and an automation can't "
-                + "start it."
-        result["usage"] = rows.isEmpty && hosted.isEmpty ? emptyUsage : runUsage + " " + triggerUsage + hostedUsage
+        result["usage"] = rows.isEmpty ? emptyUsage : runUsage + " " + triggerUsage
         return ToolEnvelope.success(tool: name, result: result)
     }
 
     /// Who configuration history credits with an apply from this tool.
     static func historyCaller(template: AgentTemplate?) -> ConfigChangeCaller {
         if let template { return .templateInstall(templateId: template.slug) }
-        if ChatExecutionContext.hasRemoteReviewer {
-            return .pairedPhone(
-                deviceKey: ChatExecutionContext.syncReviewerScope ?? ChatExecutionContext.currentSessionId ?? "")
-        }
         return .configurator(sessionId: ChatExecutionContext.currentSessionId ?? "")
     }
 

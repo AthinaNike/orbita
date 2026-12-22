@@ -222,12 +222,6 @@ enum EventMigration {
 
     // MARK: - Channels
 
-    /// The legacy `inboundDispatch` block of a platform config file, read
-    /// raw so the platform models no longer carry it.
-    private struct LegacyPlatformFile: Decodable {
-        var inboundDispatch: AgentChannelInboundDispatchConfiguration?
-    }
-
     private struct LegacyConnectionsFile: Decodable {
         struct Connection: Decodable {
             struct N8n: Decodable {
@@ -243,21 +237,6 @@ enum EventMigration {
 
     static func legacyChannelEvents(notes: inout [String]) -> [OsaurusEvent] {
         var out: [OsaurusEvent] = []
-        let platforms: [(AgentChannelKind, URL)] = [
-            (.discord, DiscordConnectionConfigurationStore.configurationFileURL()),
-            (.slack, SlackConnectionConfigurationStore.configurationFileURL()),
-            (.telegram, TelegramConnectionConfigurationStore.configurationFileURL()),
-            (.imessage, IMessageConnectionConfigurationStore.configurationFileURL()),
-            (.whatsapp, WhatsAppConnectionConfigurationStore.configurationFileURL()),
-        ]
-        for (kind, url) in platforms {
-            guard let data = try? Data(contentsOf: url),
-                let file = try? JSONDecoder().decode(LegacyPlatformFile.self, from: data),
-                let inbound = file.inboundDispatch
-            else { continue }
-            let connectionId = ChannelMessageSourceConfig.nativeConnectionId(for: kind) ?? kind.rawValue
-            out += events(fromInbound: inbound, kind: kind, connectionId: connectionId, label: kind.displayName)
-        }
         if let data = try? Data(contentsOf: AgentChannelConfigurationStore.configurationFileURL()),
             let file = try? JSONDecoder().decode(LegacyConnectionsFile.self, from: data)
         {

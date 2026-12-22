@@ -717,8 +717,6 @@ struct ProviderCredentialPromptSheet: View {
         switch request.providerType {
         case .openAICodex:
             return ("chatgpt.com", .https, nil, "/backend-api")
-        case .osaurus:
-            return ("localhost", .http, 8080, "/v1")
         default:
             return ("api.openai.com", .https, nil, "/v1")
         }

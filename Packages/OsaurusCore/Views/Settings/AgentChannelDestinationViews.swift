@@ -17,11 +17,6 @@ enum AgentChannelConnectionPresentation {
     static func kind(for connectionId: String) -> AgentChannelKind {
         if let account = ChannelAccounts.account(connectionId: connectionId) { return account.kind }
         switch connectionId.lowercased() {
-        case AgentChannelConnection.nativeDiscordConnectionId: return .discord
-        case AgentChannelConnection.nativeSlackConnectionId: return .slack
-        case AgentChannelConnection.nativeTelegramConnectionId: return .telegram
-        case AgentChannelConnection.nativeIMessageConnectionId: return .imessage
-        case AgentChannelConnection.nativeWhatsAppConnectionId: return .whatsapp
         case AgentChannelConnection.nativeEmailConnectionId: return .email
         default:
             return AgentChannelConnectionManager.shared.connection(id: connectionId)?.kind
@@ -32,11 +27,6 @@ enum AgentChannelConnectionPresentation {
     static func displayName(for connectionId: String) -> String {
         if let name = ChannelAccounts.displayName(connectionId: connectionId) { return name }
         switch connectionId.lowercased() {
-        case AgentChannelConnection.nativeDiscordConnectionId: return "Discord"
-        case AgentChannelConnection.nativeSlackConnectionId: return "Slack"
-        case AgentChannelConnection.nativeTelegramConnectionId: return "Telegram"
-        case AgentChannelConnection.nativeIMessageConnectionId: return "iMessage"
-        case AgentChannelConnection.nativeWhatsAppConnectionId: return "WhatsApp"
         case AgentChannelConnection.nativeEmailConnectionId: return "Email"
         default:
             let connection = AgentChannelConnectionManager.shared.connection(id: connectionId)
@@ -130,8 +120,6 @@ struct AgentChannelDestinationRowCard: View {
     @ObservedObject private var roomDirectory = AgentChannelRoomDirectory.shared
 
     let binding: AgentChannelBinding
-    /// Derived from the channel setup rather than stored configuration.
-    let isAutomatic: Bool
     let showAgentName: Bool
     let onCustomize: () -> Void
     let onChanged: () -> Void
@@ -190,14 +178,6 @@ struct AgentChannelDestinationRowCard: View {
                         .help(presentation.technicalRoute)
                     if let typeBadge = presentation.typeBadge {
                         StatusChip(typeBadge, tone: .neutral)
-                    }
-                    if isAutomatic {
-                        StatusChip(L("Automatic"), tint: theme.text.secondary)
-                            .help(
-                                L(
-                                    "Added because an automation runs this agent for this channel and the room allows bot posts. No setup needed."
-                                )
-                            )
                     }
                 }
                 Text(presentation.subtitle)
@@ -274,7 +254,7 @@ struct AgentChannelDestinationRowCard: View {
         do {
             try AgentChannelConnectionManager.shared.upsertBinding(
                 updated,
-                replacingOriginalId: isAutomatic ? nil : binding.id
+                replacingOriginalId: binding.id
             )
             onChanged()
         } catch {
@@ -386,7 +366,7 @@ struct AgentChannelAgentOnChannelsSection: View {
     /// posting place for it, in the order Channels lists them.
     private func reload() {
         let events = EventManager.shared.events
-        let bindings = AgentChannelAutoDestinationResolver.effectiveConfiguration().bindings
+        let bindings = AgentChannelConfigurationStore.load().bindings
         var ids: [String] = []
         var seen = Set<String>()
         func note(_ id: String) {
@@ -434,7 +414,6 @@ struct AgentChannelAgentDestinationsSection: View {
     var showsChannelsLink = true
 
     @State private var bindings: [AgentChannelBinding] = []
-    @State private var storedBindingIds: Set<String> = []
     @State private var sheetTarget: SheetTarget?
 
     private enum SheetTarget: Identifiable {
@@ -477,7 +456,7 @@ struct AgentChannelAgentDestinationsSection: View {
 
             if bindings.isEmpty {
                 Text(
-                    "Nowhere to post yet. A place appears here automatically when an automation runs this agent for a room the bot may post in — the agent then always asks before sending. You can also add a specific place below.",
+                    "Nowhere to post yet. Add a place below; the agent always asks before sending unless you change it.",
                     bundle: .module
                 )
                 .font(SettingsFont.rowDescription)
@@ -488,7 +467,6 @@ struct AgentChannelAgentDestinationsSection: View {
                     ForEach(bindings) { binding in
                         AgentChannelDestinationRowCard(
                             binding: binding,
-                            isAutomatic: !storedBindingIds.contains(binding.id),
                             showAgentName: false,
                             onCustomize: { sheetTarget = .edit(binding) },
                             onChanged: reload
@@ -558,8 +536,7 @@ struct AgentChannelAgentDestinationsSection: View {
 
     private func reload() {
         let stored = AgentChannelConnectionManager.shared.loadConfiguration().bindings
-        storedBindingIds = Set(stored.map(\.id))
-        bindings = AgentChannelAutoDestinationResolver.effectiveConfiguration()
+        bindings = AgentChannelConfigurationStore.load()
             .bindings(agentId: agentId)
             .sorted {
                 $0.displayLabel.localizedCaseInsensitiveCompare($1.displayLabel)
@@ -587,13 +564,13 @@ struct AgentChannelDestinationEditorSheet: View {
 
     @State private var bindingId = ""
     @State private var agentId: UUID = Agent.defaultId
-    @State private var connectionId = AgentChannelConnection.nativeDiscordConnectionId
+    @State private var connectionId = AgentChannelConnection.nativeEmailConnectionId
     @State private var roomId = ""
     @State private var threadId = ""
     @State private var label = ""
     @State private var guidance = ""
     @State private var outboundMode: AgentChannelBindingOutboundMode = .confirm
-    // Every run kind by default, matching automatic destinations: ask-first
+    // Every run kind by default: ask-first
     // mode keeps a human on each send regardless of what triggered the run.
     @State private var allowedSources: Set<AgentChannelBindingRunSource> = Set(
         AgentChannelBindingRunSource.allCases
@@ -621,28 +598,13 @@ struct AgentChannelDestinationEditorSheet: View {
 
     private var theme: ThemeProtocol { themeManager.currentTheme }
     private var isNew: Bool { binding == nil }
-    /// Whether the row being edited exists in stored configuration. An
-    /// AUTOMATIC (derived) row opens in this editor too; saving it
-    /// materializes a stored customization, and there is nothing to delete.
+    /// Whether the row being edited exists in stored configuration.
     private var isStoredBinding: Bool {
         guard let binding else { return false }
         return manager.binding(id: binding.id) != nil
     }
-    /// A stored customization of an automatic route: deleting it reverts
-    /// the room to its automatic ask-first behavior instead of removing it.
-    private var deleteRevertsToAutomatic: Bool {
-        guard let binding else { return false }
-        return AgentChannelAutoDestinationResolver.isAutomaticBindingId(binding.id)
-    }
-
     private var connectionOptions: [String] {
-        var options = [AgentChannelKind.discord, .slack, .telegram].flatMap {
-            ChannelAccounts.accounts(kind: $0).map(\.connectionId)
-        }
-        options += [
-            AgentChannelConnection.nativeIMessageConnectionId,
-            AgentChannelConnection.nativeWhatsAppConnectionId,
-        ]
+        var options = ChannelAccounts.all().map(\.connectionId)
         options.append(contentsOf: manager.editableConnections().map(\.id))
         if !options.contains(connectionId) {
             options.append(connectionId)
@@ -704,17 +666,13 @@ struct AgentChannelDestinationEditorSheet: View {
         .onChange(of: threadId) { _ in resetAutonomousAckForRouteChange() }
         .onChange(of: agentId) { _ in resetAutonomousAckForRouteChange() }
         .themedAlert(
-            deleteRevertsToAutomatic ? L("Reset this room?") : L("Remove this room?"),
+            L("Remove this room?"),
             isPresented: $showDeleteConfirmation,
-            message: deleteRevertsToAutomatic
-                ? L(
-                    "Your customization is removed. If the room is still writable and this agent still answers there, it returns to Automatic — the agent asks before every post."
-                )
-                : L(
+            message: L(
                     "The agent can no longer post here on its own. Waiting or drafted posts for this room can no longer be sent."
                 ),
             primaryButton: .destructive(
-                deleteRevertsToAutomatic ? L("Reset") : L("Remove")
+                L("Remove")
             ) { performDelete() },
             secondaryButton: .cancel(L("Cancel")),
             presentationStyle: .contained
@@ -1197,12 +1155,11 @@ struct AgentChannelDestinationEditorSheet: View {
                 )
             }
             HStack {
-                // Only stored rows have anything to delete; an automatic row
-                // opened for customization simply cancels back to automatic.
+                // Only stored rows have anything to delete.
                 if !isNew, isStoredBinding {
                     AgentChannelSheetActionButton(
-                        title: deleteRevertsToAutomatic ? L("Reset") : L("Remove"),
-                        busyTitle: deleteRevertsToAutomatic ? L("Reset") : L("Remove"),
+                        title: L("Remove"),
+                        busyTitle: L("Remove"),
                         isBusy: false,
                         isDestructive: true,
                         action: { showDeleteConfirmation = true }
@@ -1366,7 +1323,7 @@ struct AgentChannelDestinationEditorSheet: View {
         let source = label.trimmingCharacters(in: .whitespacesAndNewlines)
         let base = Self.slugified(source.isEmpty ? "\(connectionId)-\(roomId)" : source)
         let existing = Set(
-            AgentChannelAutoDestinationResolver.effectiveConfiguration().bindings.map(\.id)
+            AgentChannelConfigurationStore.load().bindings.map(\.id)
         )
         guard existing.contains(base) else { return base }
         var counter = 2

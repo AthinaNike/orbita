@@ -141,43 +141,12 @@ private struct OverviewTabContent: View {
         ServerStatusCard()
         SettingsDrillInList(items: ServerTab.drillInItems, onSelect: onSelect)
         AccessKeysSection()
-        LocalRouterSpendSection()
         CommandLineToolSection()
         CLIAccessSection()
         CodexCLISetupSection()
-        SettingsSection(title: "Remote Access") {
-            SettingsLinkRow(
-                title: "Remote Access and Model Sharing",
-                description: "Public addresses for your agents, guests, and whether peers may use your models are in Sharing → Access.",
-                actionTitle: "Open Access"
-            ) {
-                ManagementStateManager.shared.selectedTab = .access
-            }
-        }
         #if DEBUG
             SettingsKitGallerySection()
         #endif
-    }
-}
-
-// MARK: - Key-less local Router spend
-
-/// Opt-in for key-less loopback Router spend. Off by default so a local
-/// process can't spend credits through the unauthenticated loopback API;
-/// callers with a valid access key are always allowed regardless.
-private struct LocalRouterSpendSection: View {
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        SettingsSection(title: "Osaurus Router") {
-            SettingsToggle(
-                title: "Allow local API access without a key",
-                description:
-                    "Lets local processes route requests through the Osaurus Router (spending credits) via the HTTP API without an access key. Keep this off unless you trust every process on this Mac.",
-                anchorId: "server.localRouterSpend",
-                isOn: $isEnabled
-            )
-        }
     }
 }
 
@@ -754,7 +723,6 @@ private struct APIReferenceTabContent: View {
                     serverStoppedBanner
                 }
                 endpointsCard
-                documentationSection
             }
             .padding(.vertical, theme.space.s24)
             .settingsPageColumn()
@@ -874,36 +842,6 @@ private struct APIReferenceTabContent: View {
                 }
             }
         }
-    }
-
-    private var documentationSection: some View {
-        VStack(alignment: .leading, spacing: theme.space.s12) {
-            Label {
-                Text("Documentation", bundle: .module)
-            } icon: {
-                Image(systemName: "book")
-            }
-            .textStyle(.label, weight: 600)
-            .foregroundColor(theme.text.primary)
-
-            Text("Learn how to integrate ORBITA into your applications.", bundle: .module)
-                .font(SettingsFont.caption)
-                .foregroundColor(theme.text.secondary)
-
-            Button(action: {
-                if let url = URL(string: "https://docs.osaurus.ai/") {
-                    NSWorkspace.shared.open(url)
-                }
-            }) {
-                HStack(spacing: theme.space.s8) {
-                    Image(systemName: "arrow.up.right.square")
-                    Text("Open Documentation", bundle: .module)
-                }
-            }
-            .assignedSettingsButtonStyle(.primary)
-        }
-        .padding(theme.space.s16)
-        .settingsChrome(.inset)
     }
 
     // MARK: - Actions

@@ -221,16 +221,9 @@ public enum WorkflowStepRisk {
         case .workflow(let spec):
             add(.subworkflow, L("Runs “\(spec.workflow)”"), detail: L("Another installed workflow, with its own steps and access."), tone: .caution)
         case .agent(let spec):
-            if spec.workspace != nil {
-                add(
-                    .delegates, L("Asks \(spec.agent), a teammate's agent"),
-                    detail: L("A teammate's shared agent runs the task on their Mac; the task text leaves this Mac."),
-                    tone: .caution)
-            } else {
-                add(
-                    .delegates, L("Asks \(spec.agent)"),
-                    detail: L("Another agent on this Mac, with its own model, tools, and permissions."), tone: .caution)
-            }
+            add(
+                .delegates, L("Asks \(spec.agent)"),
+                detail: L("Another agent on this Mac, with its own model, tools, and permissions."), tone: .caution)
         case .map(let spec):
             add(.fanOut, L("Repeats per item, \(spec.concurrency) at a time"), tone: .neutral)
             out += badges(for: spec.body(parentID: node.id), in: definition, locality: locality, history: nil)

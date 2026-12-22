@@ -107,7 +107,6 @@ public enum AppShortcut: String, CaseIterable, Identifiable, Sendable {
     case runWorkflow
     case settings
     case keyboardShortcuts
-    case help
 
     public var id: String { rawValue }
 
@@ -141,7 +140,7 @@ public enum AppShortcut: String, CaseIterable, Identifiable, Sendable {
         case .toggleSidebar, .toggleContextPanel, .back, .zoomIn, .zoomOut, .actualSize: .view
         case .stopGenerating, .focusMessageField, .nextAgent, .previousAgent, .toggleVoiceDetection: .chat
         case .newWorkflow, .runWorkflow: .workflows
-        case .settings, .keyboardShortcuts, .help: .app
+        case .settings, .keyboardShortcuts: .app
         }
     }
 
@@ -173,7 +172,6 @@ public enum AppShortcut: String, CaseIterable, Identifiable, Sendable {
         case .runWorkflow: LCached("Run Workflow")
         case .settings: LCached("Settings…")
         case .keyboardShortcuts: LCached("Keyboard Shortcuts")
-        case .help: LCached("Osaurus Help")
         }
     }
 
@@ -207,7 +205,6 @@ public enum AppShortcut: String, CaseIterable, Identifiable, Sendable {
         case .runWorkflow: ShortcutKeys(.return)
         case .settings: ShortcutKeys(",")
         case .keyboardShortcuts: ShortcutKeys("/")
-        case .help: ShortcutKeys("?")
         }
     }
 

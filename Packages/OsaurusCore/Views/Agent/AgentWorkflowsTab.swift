@@ -44,11 +44,11 @@ struct AgentWorkflowsTab: View {
         Set(agents.agent(for: agentId)?.settings.enabledWorkflowIDs ?? [])
     }
 
-    private var totalCount: Int { store.workflows.count + links.links.count }
+    private var totalCount: Int { store.workflows.count }
 
     private var enabledCount: Int {
         let ids = enabled
-        return store.workflows.filter { ids.contains($0.id) }.count + links.links.filter { ids.contains($0.id) }.count
+        return store.workflows.filter { ids.contains($0.id) }.count
     }
 
     private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -110,49 +110,29 @@ struct AgentWorkflowsTab: View {
     @ViewBuilder
     private var lists: some View {
         let installed = listedWorkflows
-        if installed.isEmpty && hosted.isEmpty {
+        if installed.isEmpty {
             filteredEmptyState
         } else {
-            if !installed.isEmpty {
-                SettingsSection(
-                    title: "On This Mac",
-                    subtitle: "Runs here, with this agent's own keys first, then the shared ones."
-                ) {
-                    ForEach(installed) { workflow in
-                        SettingsAbilityRow(
-                            title: workflow.name,
-                            description: workflow.summary ?? "",
-                            icon: "flowchart",
-                            isOn: binding(for: workflow.id),
-                            pausedNote: pausedNote(workflow),
-                            onPausedNoteTap: workflow.needsSetup
-                                ? nil
-                                : {
-                                    CredentialRegistry.shared.focusAgentId = agentId
-                                    ManagementStateManager.shared.selectedTab = .keys
-                                },
-                            verbatim: true
-                        ) {
-                            toolLine(workflow.toolName)
-                        }
-                    }
-                }
-            }
-            if !hosted.isEmpty {
-                SettingsSection(
-                    title: "On Teammates' Macs",
-                    subtitle: "Each run goes to its owner's Mac, waits for their approval, and uses their keys."
-                ) {
-                    ForEach(hosted) { link in
-                        SettingsAbilityRow(
-                            title: link.name,
-                            description: L("Runs on \(link.hostLabel)"),
-                            icon: "person.2",
-                            isOn: binding(for: link.id),
-                            verbatim: true
-                        ) {
-                            toolLine(link.toolName)
-                        }
+            SettingsSection(
+                title: "On This Mac",
+                subtitle: "Runs here, with this agent's own keys first, then the shared ones."
+            ) {
+                ForEach(installed) { workflow in
+                    SettingsAbilityRow(
+                        title: workflow.name,
+                        description: workflow.summary ?? "",
+                        icon: "flowchart",
+                        isOn: binding(for: workflow.id),
+                        pausedNote: pausedNote(workflow),
+                        onPausedNoteTap: workflow.needsSetup
+                            ? nil
+                            : {
+                                CredentialRegistry.shared.focusAgentId = agentId
+                                ManagementStateManager.shared.selectedTab = .keys
+                            },
+                        verbatim: true
+                    ) {
+                        toolLine(workflow.toolName)
                     }
                 }
             }

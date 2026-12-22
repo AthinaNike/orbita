@@ -31,7 +31,6 @@ import os
 protocol ChatWarmupSessionContext: AnyObject {
     var selectedModel: String? { get }
     var selectedModelIsLocal: Bool { get }
-    var isRemoteAgentTarget: Bool { get }
     var isStreaming: Bool { get }
     func isImageGenerationModel(_ id: String?) -> Bool
 }

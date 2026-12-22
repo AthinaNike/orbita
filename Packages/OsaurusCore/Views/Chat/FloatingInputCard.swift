@@ -62,6 +62,7 @@ struct FloatingInputCard: View {
     let appliesAgentReasoningDefault: Bool
     /// Per-category breakdown of context token usage
     var contextBreakdown: ContextBreakdown = .zero
+    @Binding var imageComposerSettings: ImageComposerSettings
     let onSend: (String?) -> Void
     let onStop: () -> Void
     var placeholderIdeas: [String] = []
@@ -3202,10 +3203,6 @@ extension FloatingInputCard {
                 runtimeSwitchLocked: isStreaming,
                 onSelectHarness: { selectHarness($0) },
                 onExploreLocal: {
-                    dismissModelPicker()
-                    AppDelegate.shared?.showManagementWindow(initialTab: .models)
-                },
-                onExploreCloud: {
                     dismissModelPicker()
                     AppDelegate.shared?.showManagementWindow(initialTab: .models)
                 },

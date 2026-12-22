@@ -157,7 +157,6 @@ public final class EventManager {
                     if persists {
                         EventMigration.runIfNeeded(ledger: ledger)
                         EmailAutomationMigration.runIfNeeded(ledger: ledger)
-                        ChannelAccountMigration.runIfNeeded()
                     }
                     continuation.resume(returning: (persists ? EventStore.loadAll() : [], ledgerOpen))
                 }
@@ -371,7 +370,7 @@ public final class EventManager {
     /// `automation_created`; nil keeps agent self-schedules and plugin
     /// installs out of that metric.
     @discardableResult
-    public func create(_ event: OsaurusEvent, telemetryOrigin: String? = nil) -> OsaurusEvent {
+    public func create(_ event: OsaurusEvent) -> OsaurusEvent {
         var created = event
         created.updatedAt = Date()
         ensureWebhookSecret(created)
@@ -380,9 +379,6 @@ public final class EventManager {
         didChangeEvents()
         if created.isEnabled { install(created) }
         adapter(for: created.sourceKind).eventDidChange(created, previous: nil)
-        if let telemetryOrigin {
-            FeatureTelemetry.automationCreated(trigger: created.sourceKind.rawValue, origin: telemetryOrigin)
-        }
         return created
     }
 
@@ -1023,7 +1019,7 @@ public final class EventManager {
             work = .agentTurn(
                 AgentTurnWork(
                     agentId: action.target?.localId,
-                    targetKey: action.target?.localId?.uuidString ?? action.target?.workspaceRef?.key,
+                    targetKey: action.target?.localId?.uuidString,
                     source: event.map {
                         SelfScheduleAutomations.isAgentOwned($0)
                             ? .selfSchedule : AgentTurnWorker.persistedSource($0.sourceKind)

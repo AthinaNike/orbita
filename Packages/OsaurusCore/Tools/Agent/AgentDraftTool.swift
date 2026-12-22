@@ -219,7 +219,6 @@ final class AgentDraftTool: OsaurusTool, PermissionedTool, @unchecked Sendable {
             return ToolEnvelope.failure(kind: .executionError, message: "\(error)", tool: tool)
         }
         let updated = store.draft(id: draft.id) ?? draft
-        if draft.touched.isEmpty, !updated.touched.isEmpty { FeatureTelemetry.agentCreationDrafted() }
         var out: [String: Any] = [
             "changed": result.changed.map(\.rawValue),
             "draft": summary(updated),

@@ -148,7 +148,7 @@ struct TemplateImportSheet: View {
                 note(
                     "exclamationmark.triangle.fill",
                     L(
-                        "Your copy of this template is signed by \(SharedAgentIdentity.shortAddress(address)) and this file is not. It can only be imported as a copy."
+                        "Your copy of this template is signed by \(ParticipantFormatter.shortAddress(address)) and this file is not. It can only be imported as a copy."
                     ),
                     tint: theme.status.warning.foreground
                 )

@@ -44,7 +44,6 @@ public enum PromptItem: Identifiable {
         case .clarify(let c): return ObjectIdentifier(c)
         case .workflowDialog(let w): return ObjectIdentifier(w)
         case .workflowSave(let w): return ObjectIdentifier(w)
-        case .ownerApproval(let o): return ObjectIdentifier(o)
         case .delegationReview(let d): return ObjectIdentifier(d)
         }
     }
@@ -61,7 +60,7 @@ public enum PromptItem: Identifiable {
             return false
         case .workflowDialog(let w):
             return w.hasSecretField
-        case .workflowSave, .ownerApproval, .delegationReview:
+        case .workflowSave, .delegationReview:
             return false
         }
     }
@@ -74,7 +73,6 @@ public enum PromptItem: Identifiable {
         switch self {
         case .secret(let s): s.cancel()
         case .clarify(let c): c.cancel()
-        case .ownerApproval(let o): o.abandon()
         case .delegationReview(let d): d.abandon()
         case .workflowDialog, .workflowSave: break
         }
@@ -91,7 +89,6 @@ public enum PromptItem: Identifiable {
         case .clarify(let c): c.cancelByUser()
         case .workflowDialog(let w): w.dismiss()
         case .workflowSave(let w): w.cancel()
-        case .ownerApproval(let o): o.answer(.denied)
         case .delegationReview(let d): d.decline()
         }
     }

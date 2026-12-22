@@ -2,40 +2,33 @@
 //  ChannelAccounts.swift
 //  osaurus
 //
-//  Every account of a native channel is its own channel connection: each
-//  Discord or Telegram bot, each Slack workspace, each Email account. The
-//  primary account keeps the channel's original id (`discord`, `slack`,
-//  `email`, ...), so history, cursors, triggers and bindings made before
-//  there were several keep working. Others get `<kind>-<id>`.
+//  Every Email account is its own channel connection. The primary account
+//  keeps the channel's original id (`email`), so history, cursors, triggers
+//  and bindings made before there were several keep working. Others get
+//  `email-<id>`.
 //
-//  Nothing here is stored. Bots are their sign-in sessions, Slack
-//  workspaces their `slack-<team>.json` settings files, and Email accounts
-//  the entries of `email.json`.
+//  Nothing here is stored: accounts are the entries of `email.json`.
 //
 
 import Foundation
 
 extension Notification.Name {
-    /// A Discord, Telegram or Slack account's settings file was saved or
-    /// removed; the object is its connection id.
+    /// An account's settings were removed; the object is its connection id.
     static let channelAccountSettingsChanged = Notification.Name("ai.osaurus.channelAccountSettingsChanged")
 }
 
 struct ChannelAccount: Equatable, Sendable, Identifiable {
     let kind: AgentChannelKind
     let connectionId: String
-    /// The account's own name ("Support bot", "Acme", "Work mail"); the
-    /// channel's name for the primary bot or workspace.
+    /// The account's own name ("Work mail").
     let name: String
     let isPrimary: Bool
-    /// The sign-in session holding a bot's token.
-    let sessionId: UUID?
-    /// A Slack workspace's team id, or an Email account's mail account id.
+    /// The mail account's id.
     let reference: String?
 
     var id: String { connectionId }
 
-    /// "Discord · Support bot", or "Discord" while the account has no name
+    /// "Email · Work mail", or "Email" while the account has no name
     /// of its own yet.
     var displayName: String {
         name.isEmpty || name == kind.displayName ? kind.displayName : "\(kind.displayName) · \(name)"
@@ -44,10 +37,7 @@ struct ChannelAccount: Equatable, Sendable, Identifiable {
 
 enum ChannelAccounts {
     /// Kinds that can hold more than one account.
-    static let multiAccountKinds: [AgentChannelKind] = [.discord, .telegram, .slack, .email]
-
-    /// Kinds whose extra accounts are bots signed in with a token.
-    static let botKinds: [AgentChannelKind] = [.discord, .telegram]
+    static let multiAccountKinds: [AgentChannelKind] = [.email]
 
     /// The original id of a native channel: its primary account.
     static func primaryConnectionId(_ kind: AgentChannelKind) -> String? {
@@ -55,16 +45,6 @@ enum ChannelAccounts {
     }
 
     // MARK: - Ids
-
-    static func connectionId(botSession session: SignInSession) -> String? {
-        guard case .channel(let kind) = session.service, botKinds.contains(kind) else { return nil }
-        if session.isPrimary { return primaryConnectionId(kind) }
-        return "\(kind.rawValue)-\(session.id.uuidString.lowercased())"
-    }
-
-    static func connectionId(slackTeamId teamId: String) -> String {
-        "slack-\(SlackConnectionConfiguration.normalizedId(teamId).lowercased())"
-    }
 
     static func connectionId(emailAccount sourceConnectionId: String) -> String {
         "email-\(sourceConnectionId.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())"
@@ -79,59 +59,25 @@ enum ChannelAccounts {
         multiAccountKinds.flatMap(accounts(kind:))
     }
 
-    /// The kind's accounts, the primary one first. Single-account kinds
-    /// (iMessage, WhatsApp) have just their primary.
+    /// The kind's accounts, the primary one first.
     static func accounts(kind: AgentChannelKind) -> [ChannelAccount] {
         guard let primaryId = primaryConnectionId(kind) else { return [] }
         switch kind {
-        case .discord, .telegram:
-            let sessions = SignInSessionResolver.state.sessions(for: .channel(kind))
-            let primarySession = sessions.first(where: \.isPrimary)
-            let primary = ChannelAccount(
-                kind: kind, connectionId: primaryId,
-                name: primarySession.map { ChannelAccountNaming.isAutomatic($0.name, kind: kind) ? kind.displayName : $0.name }
-                    ?? kind.displayName,
-                isPrimary: true, sessionId: primarySession?.id, reference: nil)
-            return [primary]
-                + sessions.filter { !$0.isPrimary }.compactMap { session in
-                    connectionId(botSession: session).map {
-                        ChannelAccount(
-                            kind: kind, connectionId: $0, name: session.name, isPrimary: false,
-                            sessionId: session.id, reference: nil)
-                    }
-                }
-        case .slack:
-            let primary = ChannelAccount(
-                kind: .slack, connectionId: primaryId, name: primaryConfig.workspaceName ?? kind.displayName,
-                isPrimary: true, sessionId: nil, reference: primaryConfig.configuredTeamIds.first)
-            return [primary]
-                + SlackConnectionConfigurationStore.accountConnectionIds().compactMap { id in
-                    guard let teamId = config.configuredTeamIds.first else { return nil }
-                    return ChannelAccount(
-                        kind: .slack, connectionId: id, name: config.workspaceName ?? teamId, isPrimary: false,
-                        sessionId: nil, reference: teamId)
-                }
         case .email:
             let accounts = EmailChannelConfigurationStore.load().accounts.map { account in
                 ChannelAccount(
                     kind: .email, connectionId: account.channelConnectionId,
                     name: account.name.trimmingCharacters(in: .whitespacesAndNewlines),
-                    isPrimary: account.channelConnectionId == primaryId, sessionId: nil,
+                    isPrimary: account.channelConnectionId == primaryId,
                     reference: account.connectionId)
             }
             guard accounts.contains(where: \.isPrimary) else {
                 let placeholder = ChannelAccount(
-                    kind: .email, connectionId: primaryId, name: kind.displayName, isPrimary: true, sessionId: nil,
+                    kind: .email, connectionId: primaryId, name: kind.displayName, isPrimary: true,
                     reference: nil)
                 return [placeholder] + accounts
             }
             return accounts.sorted { $0.isPrimary && !$1.isPrimary }
-        case .imessage, .whatsapp:
-            return [
-                ChannelAccount(
-                    kind: kind, connectionId: primaryId, name: kind.displayName, isPrimary: true, sessionId: nil,
-                    reference: nil)
-            ]
         case .n8n, .customHTTP:
             return []
         }
@@ -181,8 +127,7 @@ enum ChannelAccounts {
 }
 
 /// An account's name: what the user typed, or else what the provider calls
-/// the bot or workspace. Bots keep it on their sign-in session, Slack
-/// workspaces in their settings file, Email accounts in `email.json`.
+/// it. Kept in `email.json`.
 enum ChannelAccountNaming {
     /// Names Osaurus gave before the account had one of its own.
     static func isAutomatic(_ name: String, kind: AgentChannelKind) -> Bool {
@@ -195,18 +140,6 @@ enum ChannelAccountNaming {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let account = ChannelAccounts.account(connectionId: connectionId) else { return }
         switch account.kind {
-        case .discord, .telegram:
-            let store = SignInSessionStore.shared
-            let sessionId = account.sessionId ?? store.ensurePrimary(for: .channel(account.kind)).id
-            store.rename(sessionId, to: trimmed.isEmpty ? account.kind.displayName : trimmed)
-            NotificationCenter.default.post(name: .signInSessionsDidChange, object: nil)
-        case .slack:
-            try? SlackConnectionConfigurationStore.save(config, connectionId: account.connectionId)
-            if let session = SignInSessionStore.shared.sessions(for: .channel(.slack))
-                .first(where: { $0.reference != nil && $0.reference == account.reference }), !trimmed.isEmpty
-            {
-                SignInSessionStore.shared.rename(session.id, to: trimmed)
-            }
         case .email:
             var configuration = EmailChannelConfigurationStore.load()
             guard let index = configuration.accounts.firstIndex(where: { $0.channelConnectionId == account.connectionId })

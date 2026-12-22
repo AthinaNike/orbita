@@ -89,11 +89,6 @@ final class AgentChannelConnectionManager: @unchecked Sendable {
     static let shared = AgentChannelConnectionManager()
 
     private static let reservedConnectionIds = Set([
-        AgentChannelConnection.nativeDiscordConnectionId,
-        AgentChannelConnection.nativeSlackConnectionId,
-        AgentChannelConnection.nativeTelegramConnectionId,
-        AgentChannelConnection.nativeIMessageConnectionId,
-        AgentChannelConnection.nativeWhatsAppConnectionId,
         AgentChannelConnection.nativeEmailConnectionId,
     ])
     private static let supportedHTTPMethods = Set(["GET", "POST", "PUT", "PATCH", "DELETE"])

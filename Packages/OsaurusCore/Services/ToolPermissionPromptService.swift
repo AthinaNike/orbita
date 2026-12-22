@@ -104,11 +104,6 @@ enum ToolPermissionPromptService {
         /// Set only for a custom agent's own run on this Mac.
         var agentChoice: AgentApprovalChoice? = nil
 
-        /// Only paired-phone cards reach the phone's `GET /approvals`, as in
-        /// the computer-use and config queues: a card from a Mac chat is
-        /// answered on the Mac.
-        var fromPairedPhone: Bool { requester == .pairedPhone }
-
         var presentation: ToolApprovalPresentation {
             ToolApprovalPresentation.make(
                 toolName: toolName,
@@ -157,18 +152,11 @@ enum ToolPermissionPromptService {
     enum Requester: Equatable, Sendable {
         /// A run started here; the card shows on this Mac.
         case thisMac
-        /// A run of the user's paired phone, which also answers it.
-        case pairedPhone
-        /// A run this Mac hosts for another of the user's devices. No panel
-        /// shows here: the card goes to the run's sync conversation.
-        case syncedDevice(scope: String)
         /// An `osaurus agent run` in a terminal on this Mac. The panel shows
         /// here, and that terminal may answer it too.
         case terminal(session: String)
 
         static var current: Requester {
-            if let scope = ChatExecutionContext.syncReviewerScope { return .syncedDevice(scope: scope) }
-            if ChatExecutionContext.hasRemoteReviewer { return .pairedPhone }
             if let session = ChatExecutionContext.terminalReviewerSession { return .terminal(session: session) }
             return .thisMac
         }
@@ -297,9 +285,9 @@ enum ToolPermissionPromptService {
         aheadQueue.removeAll()
     }
 
-    // MARK: - Remote approvals (Osaurus Connect)
+    // MARK: - Terminal approvals
 
-    /// One card as a paired phone sees it (docs/MOBILE_PROTOCOL.md §16).
+    /// One card as the terminal that started the run sees it.
     struct RemotePrompt: Sendable, Equatable {
         let id: UUID
         let toolName: String
@@ -311,19 +299,6 @@ enum ToolPermissionPromptService {
         let surface: String?
         /// True for the card on screen; the rest are queued behind it.
         let isPresented: Bool
-    }
-
-    /// Everything outstanding from the paired phone's runs, presented card
-    /// first. The phone shows these and answers them with `resolveRemotely`.
-    static var remotePrompts: [RemotePrompt] {
-        var result: [RemotePrompt] = []
-        if let slot, let request = presentedRequest, request.fromPairedPhone {
-            result.append(remotePrompt(id: slot.id, request: request, isPresented: true))
-        }
-        for entry in queue where entry.id != slot?.id && entry.request.fromPairedPhone {
-            result.append(remotePrompt(id: entry.id, request: entry.request, isPresented: false))
-        }
-        return result
     }
 
     /// The cards raised by the terminal run with approval `session`,
@@ -376,94 +351,6 @@ enum ToolPermissionPromptService {
             surface: request.executionSurface?.rawValue,
             isPresented: isPresented
         )
-    }
-
-    /// Answers a card from a paired phone, exactly as the panel's buttons do:
-    /// the waiting run resumes and any open panel is torn down. False when
-    /// the id is unknown — already answered on the Mac, or the run ended —
-    /// or the card is not from one of the phone's runs.
-    @discardableResult
-    static func resolveRemotely(id: UUID, outcome: PromptResolution) -> Bool {
-        guard continuations[id] != nil, pendingRequest(id: id)?.fromPairedPhone == true else { return false }
-        resolve(
-            id: id,
-            outcome: outcome,
-            attention: AttentionResolution(
-                outcome: attentionOutcome(for: outcome),
-                surface: .phone,
-                decidedBy: .ownerDevice(L("iPhone"))
-            )
-        )
-        return true
-    }
-
-    // MARK: - Synced-device approvals
-
-    /// Posted when the cards held for a sync conversation change;
-    /// `userInfo["scope"]` is the conversation.
-    static let syncedPromptsDidChangeNotification = Notification.Name("ToolPermissionPromptService.syncedPrompts")
-
-    /// A card held for the device the user is chatting on.
-    struct SyncedPrompt: Sendable, Equatable {
-        let id: UUID
-        let toolName: String
-        let description: String
-        let argumentsJSON: String
-        let offersRunLease: Bool
-        let surface: String?
-        let requestedAt: Date
-    }
-
-    private struct HeldPrompt {
-        let scope: String
-        let prompt: SyncedPrompt
-        let commitApproval: (@MainActor @Sendable (ApprovalOutcome) -> Void)?
-        let commitResolution: (@MainActor @Sendable (PromptResolution) -> Void)?
-    }
-
-    private static var syncedHeld: [UUID: HeldPrompt] = [:]
-
-    private static func holdForSyncedDevice(id: UUID, scope: String, request: PromptRequest) {
-        syncedHeld[id] = HeldPrompt(
-            scope: scope,
-            prompt: SyncedPrompt(
-                id: id,
-                toolName: request.toolName,
-                description: request.description,
-                argumentsJSON: request.argumentsJSON,
-                offersRunLease: request.offersRunLease && !request.perCallApprovalOnly,
-                surface: request.executionSurface?.rawValue,
-                requestedAt: Date()
-            ),
-            commitApproval: request.commitApproval,
-            commitResolution: request.commitResolution
-        )
-        AttentionProducers.beginWaiting(itemId: id, step: L("Waiting for approval"))
-        postSyncedChange(scope: scope)
-    }
-
-    private static func postSyncedChange(scope: String) {
-        NotificationCenter.default.post(name: syncedPromptsDidChangeNotification, object: nil, userInfo: ["scope": scope])
-    }
-
-    /// The cards waiting on the device chatting in `scope`, oldest first.
-    static func syncedPrompts(scope: String) -> [SyncedPrompt] {
-        syncedHeld.values.filter { $0.scope == scope }.map(\.prompt).sorted { $0.requestedAt < $1.requestedAt }
-    }
-
-    /// Answers a held card from the device chatting in `scope`. False when
-    /// the id isn't waiting there.
-    @discardableResult
-    static func resolveFromSyncedDevice(id: UUID, scope: String, outcome: PromptResolution) -> Bool {
-        guard let held = syncedHeld[id], held.scope == scope else { return false }
-        let outcome = !held.prompt.offersRunLease && outcome == .allowForRun ? .allowOnce : outcome
-        resolve(id: id, outcome: outcome)
-        return true
-    }
-
-    /// Denies every card held for `scope`, when its run ends.
-    static func denySyncedPrompts(scope: String) {
-        for (id, held) in syncedHeld where held.scope == scope { resolve(id: id, outcome: .denied) }
     }
 
     // MARK: - Entry points
@@ -715,10 +602,6 @@ enum ToolPermissionPromptService {
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 continuations[id] = continuation
-                if case .syncedDevice(let scope) = request.requester {
-                    holdForSyncedDevice(id: id, scope: scope, request: request)
-                    return
-                }
                 queue.append(
                     PendingPrompt(
                         id: id,
@@ -827,16 +710,6 @@ enum ToolPermissionPromptService {
     /// `attention` describes who answered and where; nil means the owner on
     /// the panel.
     private static func resolve(id: UUID, outcome: PromptResolution, attention: AttentionResolution? = nil) {
-        if let held = syncedHeld.removeValue(forKey: id) {
-            AttentionProducers.endWaiting(itemId: id)
-            if let continuation = continuations.removeValue(forKey: id) {
-                commit(outcome, to: held.commitApproval)
-                held.commitResolution?(outcome)
-                continuation.resume(returning: outcome)
-            }
-            postSyncedChange(scope: held.scope)
-            return
-        }
         let commitApproval = pendingRequest(id: id)?.commitApproval
         let commitResolution = pendingRequest(id: id)?.commitResolution
         if let answered = pendingRequest(id: id), continuations[id] != nil {

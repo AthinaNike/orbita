@@ -195,7 +195,6 @@ enum WorkflowRunHistoryModel {
     }
 
     static func startedBy(_ caller: WorkflowCaller, agentName: (UUID) -> String?) -> String {
-        if let teammate = caller.onBehalfOf { return ParticipantFormatter.compact(teammate) }
         if caller.kind == .event, let name = caller.eventName, !name.isEmpty { return L("Automation · \(name)") }
         if caller.isUnattendedDispatch { return L("Scheduled") }
         if caller.isExternalSurface { return L("API") }

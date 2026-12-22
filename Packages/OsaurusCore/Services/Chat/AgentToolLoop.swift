@@ -418,12 +418,11 @@ enum AgentLoopModelStep {
 /// reasoning-only model stop. Merely advertising tool schemas is not evidence
 /// that an agent/tool workflow occurred: ordinary direct chats may expose
 /// baseline tools while a reasoning-only bundle intentionally returns on its
-/// reasoning rail. Structured tool work in this logical run and remote-agent
-/// execution are the two contracts that require a visible final response.
+/// reasoning rail. Structured tool work in this logical run is the
+/// contract that requires a visible final response.
 enum AgentLoopVisibleResponsePolicy {
     static func requiresVisibleFinalResponse(
-        hasStructuredToolWork: Bool,
-        isRemoteAgentTarget: Bool
+        hasStructuredToolWork: Bool
     ) -> Bool {
         hasStructuredToolWork
     }

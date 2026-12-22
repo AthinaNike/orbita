@@ -252,7 +252,7 @@ struct WorkflowAutomationsSection: View {
 
     private func add(_ source: EventSource) {
         let event = AutomationDefaults.event(for: workflow, source: source)
-        let created = manager.create(event, telemetryOrigin: "user")
+        let created = manager.create(event)
         highlight(created.id)
     }
 
@@ -272,7 +272,7 @@ struct WorkflowAutomationsSection: View {
 
     private func save(_ event: OsaurusEvent, isNew: Bool) {
         if isNew {
-            let created = manager.create(event, telemetryOrigin: "user")
+            let created = manager.create(event)
             highlight(created.id)
             if created.sourceKind == .webhook { WorkflowAutomationLinks.openInSettings(created.id) }
         } else {

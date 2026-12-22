@@ -244,12 +244,6 @@ final class ServerController: ObservableObject {
                     + "idleResidency=\(idleResidency)"
             )
 
-            // The 6-digit pairing, kept beside Sync (also once an iPhone uses it) for iPhones still on Classic.
-            if configuration.exposeToNetwork {
-                MobileConnectAdvertiser.shared.startAdvertising(port: configuration.port)
-            } else {
-                MobileConnectAdvertiser.shared.stopAdvertising()
-            }
         } catch {
             handleServerError(error)
         }

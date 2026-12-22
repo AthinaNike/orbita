@@ -748,35 +748,6 @@ struct ChatCompletionRequest: Codable, Sendable {
     /// vmlx-swift's `CacheCoordinator` is content-addressed and discovers
     /// reusable prefixes autonomously.
     var session_id: String? = nil
-    /// Osaurus Connect: continue one of the Mac's own chat sessions — its
-    /// turns become the model context and the new turns are appended back
-    /// (docs/MOBILE_PROTOCOL.md §14.5). Owner callers only.
-    var osaurus_session_id: String? = nil
-    /// Osaurus Connect: `osaurus_session_id` names a chat the phone starts
-    /// with this run; the Mac creates it when it has no such chat
-    /// (docs/MOBILE_PROTOCOL.md §14.5). The owner's paired phone only.
-    var osaurus_create_session: Bool? = nil
-    /// Osaurus Connect: the phone's name for this run. The owner's phone run
-    /// keeps going when its connection drops, and the phone rejoins it by
-    /// this id (docs/MOBILE_PROTOCOL.md §6.4). Owner callers only.
-    var osaurus_run_id: String? = nil
-    /// Osaurus Connect: this run is a turn of a voice call on the phone. It
-    /// keeps the call's turns lean (no web search for local models, the
-    /// call's warm model kept). The phone sends its own spoken-reply note as
-    /// a system message; the Mac adds none (docs/MOBILE_PROTOCOL.md §6.5).
-    /// Owner callers only.
-    var osaurus_voice_call: Bool? = nil
-    /// Osaurus Connect: how the Privacy Filter treats this voice-call turn,
-    /// as the user chose when the call started: `off` sends it as written,
-    /// `auto` redacts every detection without a review. Honoured only from
-    /// the owner on the Secure Channel
-    /// (docs/MOBILE_PROTOCOL.md §6.5).
-    var osaurus_privacy: String? = nil
-    /// Shared-agent runs: `"host"` means the caller sends only its new
-    /// message with `session_id`, and the host's transcript of that
-    /// conversation is the history (docs/MOBILE_PROTOCOL.md §21.3). Absent:
-    /// the caller replays the conversation, as before.
-    var osaurus_history: String? = nil
     /// Deterministic-sampling seed (OpenAI v1.x). When set, identical
     /// requests should yield identical completions on the same backend.
     var seed: Int? = nil
@@ -927,13 +898,6 @@ struct ChatCompletionRequest: Codable, Sendable {
         case seed, response_format, stream_options
         case logprobs, top_logprobs
         case enable_thinking, reasoning_effort, chat_template_kwargs
-    }
-
-    /// Osaurus Connect fields, decoded only: they belong to this Mac and are
-    /// never encoded into a request forwarded to a provider.
-    private enum OsaurusCodingKeys: String, CodingKey {
-        case osaurus_session_id, osaurus_create_session, osaurus_run_id, osaurus_voice_call, osaurus_privacy
-        case osaurus_history, osaurus_caller
     }
 
     /// vLLM / SGLang / vmlx-py carry template switches in `chat_template_kwargs`.
@@ -1129,13 +1093,6 @@ extension ChatCompletionRequest {
             throw DecodingError.dataCorruptedError(forKey: .thinking_token_budget, in: budgetContainer,
                 debugDescription: reason)
         }
-        let osaurus = try decoder.container(keyedBy: OsaurusCodingKeys.self)
-        osaurus_session_id = try osaurus.decodeIfPresent(String.self, forKey: .osaurus_session_id)
-        osaurus_create_session = try osaurus.decodeIfPresent(Bool.self, forKey: .osaurus_create_session)
-        osaurus_run_id = try osaurus.decodeIfPresent(String.self, forKey: .osaurus_run_id)
-        osaurus_voice_call = try osaurus.decodeIfPresent(Bool.self, forKey: .osaurus_voice_call)
-        osaurus_privacy = try osaurus.decodeIfPresent(String.self, forKey: .osaurus_privacy)
-        osaurus_history = try osaurus.decodeIfPresent(String.self, forKey: .osaurus_history)
     }
 }
 
@@ -1400,7 +1357,7 @@ struct ChatCompletionChunk: Codable, Sendable {
     var osaurus_model_load: ModelLoadState? = nil
 }
 
-/// `osaurus_model_load` on an agent run's stream (MOBILE_PROTOCOL §6.5).
+/// `osaurus_model_load` on an agent run's stream.
 struct ModelLoadState: Codable, Sendable, Equatable {
     /// `loading` or `ready`.
     let state: String

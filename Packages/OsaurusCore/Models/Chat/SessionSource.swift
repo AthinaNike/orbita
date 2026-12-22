@@ -46,11 +46,6 @@ public enum SessionSource: String, Codable, CaseIterable, Sendable {
     /// under the TARGET agent's own settings and persists in its chat
     /// history. One fresh session per delegation call.
     case delegation
-    /// A shared agent run served by THIS instance for a workspace teammate
-    /// (`/agents/{id}/run` authenticated with a workspace-minted key). The
-    /// conversation is the teammate's; the host keeps a local, read-only
-    /// copy under the shared agent tagged with the caller.
-    case workspace
 }
 
 // MARK: - Runtime provenance
@@ -109,8 +104,6 @@ extension SessionSource {
             return "imported"
         case .delegation:
             return "delegated"
-        case .workspace:
-            return "via workspace"
         }
     }
 
@@ -129,7 +122,6 @@ extension SessionSource {
         case .selfSchedule: return "alarm.fill"
         case .imported: return "square.and.arrow.down.fill"
         case .delegation: return "arrow.triangle.branch"
-        case .workspace: return "rectangle.3.group.fill"
         }
     }
 
@@ -148,7 +140,6 @@ extension SessionSource {
         case .selfSchedule: return "Self-scheduled"
         case .imported: return "Imported"
         case .delegation: return "Orchestrator"
-        case .workspace: return "Workspace"
         }
     }
 }
@@ -203,9 +194,7 @@ extension SessionSource {
         // while carrying their own configured idle policy through children.
         case .chat, .imported, .delegation:
             return ChatExecutionContext.resolvedInferenceSource(.chatUI)
-        // A teammate's run arrives over the same authenticated HTTP surface
-        // as any API caller and carries no chat-window residency intent.
-        case .http, .workspace: return .httpAPI
+        case .http: return .httpAPI
         case .plugin: return .plugin
         case .channel: return .channel
         case .schedule: return .schedule

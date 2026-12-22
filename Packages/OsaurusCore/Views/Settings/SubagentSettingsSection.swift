@@ -42,8 +42,6 @@ struct SubagentSettingsSection: View {
                 localHandoffEnabled: configuration.localTextDelegationEnabled,
                 modelOverride: mainChatSpawnModelOverride,
                 spawnableAgentIDs: $configuration.spawnableAgentIDs,
-                spawnableWorkspaceAgents: $configuration.spawnableWorkspaceAgents,
-                removedWorkspaceAgents: $configuration.removedWorkspaceAgents,
                 permissionDefaults: $configuration.permissionDefaults,
                 budgets: $configuration.budgets,
                 anchorPrefix: "settings.agents.delegation",
@@ -80,16 +78,13 @@ struct SubagentSettingsSection: View {
 
     private var mainSpawnReadiness: AgentCapabilityReadiness {
         let configuredAgentIDs = configuration.spawnableAgentIDs
-        let configuredCount =
-            configuredAgentIDs.count + configuration.spawnableWorkspaceAgents.count
+        let configuredCount = configuredAgentIDs.count
         let availability = SpawnDescriptors.resolveForPreview(
             agentIDs: configuredAgentIDs,
             launcherModelOverride:
-                configuration.subagentModelOverrides[SubagentCapabilityRegistry.spawn.id],
-            workspaceAgents: configuration.spawnableWorkspaceAgents
+                configuration.subagentModelOverrides[SubagentCapabilityRegistry.spawn.id]
         )
-        let runnableCount =
-            availability.runnableAgentIDs.count + availability.runnableWorkspaceAgents.count
+        let runnableCount = availability.runnableAgentIDs.count
         let checking = availability.agentTargets.contains { $0.state == .checking }
 
         return AgentCapabilityReadiness.subagent(

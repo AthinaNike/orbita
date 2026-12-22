@@ -120,22 +120,6 @@ final class SSEResponseWriter: ResponseWriter {
         var osaurus_agent_tool: Trace
     }
 
-    /// Router billing summary relayed verbatim in the shape the Osaurus
-    /// Router itself emits (`{"osaurus": {...}}`), so the teammate's
-    /// `RemoteProviderService` decodes it with the same code path.
-    struct RouterSummaryRelayChunk: Encodable {
-        struct Summary: Encodable {
-            var request_id: String?
-            var cost_micro: String
-            var status: String
-            var token_source: String
-            var input_tokens: Int
-            var output_tokens: Int
-            var billed_to: String?
-        }
-        var osaurus: Summary
-    }
-
     /// Says a run's step is loading its local model, or that it is loaded
     /// (`osaurus_model_load`, empty choices), on `/agents/{id}/run`.
     func writeModelLoad(
@@ -153,23 +137,6 @@ final class SSEResponseWriter: ResponseWriter {
             system_fingerprint: nil
         )
         chunk.osaurus_model_load = ModelLoadState(state: state, model: model)
-        writeSSEChunk(chunk, context: context)
-    }
-
-    /// Relay a workspace-billed router summary to the caller of
-    /// `/agents/{id}/run` so its spend chip ticks in real time.
-    func writeRouterSummary(_ summary: RouterBillingSummary, context: ChannelHandlerContext) {
-        let chunk = RouterSummaryRelayChunk(
-            osaurus: .init(
-                request_id: summary.requestId,
-                cost_micro: summary.costMicro,
-                status: summary.status,
-                token_source: summary.tokenSource,
-                input_tokens: summary.inputTokens,
-                output_tokens: summary.outputTokens,
-                billed_to: summary.billedTo
-            )
-        )
         writeSSEChunk(chunk, context: context)
     }
 
@@ -224,66 +191,6 @@ final class SSEResponseWriter: ResponseWriter {
             )
         )
         writeSSEChunk(chunk, context: context)
-    }
-
-    private struct OwnerApprovalChunk: Encodable {
-        var id: String
-        var object: String
-        var created: Int
-        var model: String
-        var choices: [StreamChoice]
-    }
-
-    /// A tool call on a shared agent is waiting on (or was settled by) the
-    /// agent's owner. Name only; arguments never leave the host.
-    func writeOwnerApproval(
-        _ status: OwnerApprovalStatus,
-        model: String,
-        responseId: String,
-        created: Int,
-        context: ChannelHandlerContext
-    ) {
-        writeSSEChunk(
-            OwnerApprovalChunk(
-                id: responseId,
-                object: "chat.completion.chunk",
-                created: created,
-                model: model,
-                choices: [],
-                osaurus_owner_approval: status
-            ),
-            context: context
-        )
-    }
-
-    private struct ParticipantMessageChunk: Encodable {
-        var id: String
-        var object: String
-        var created: Int
-        var model: String
-        var choices: [StreamChoice]
-    }
-
-    /// Someone else in a hosted conversation (the agent's owner) said
-    /// something while this run was live.
-    func writeParticipantMessage(
-        _ message: ParticipantMessage,
-        model: String,
-        responseId: String,
-        created: Int,
-        context: ChannelHandlerContext
-    ) {
-        writeSSEChunk(
-            ParticipantMessageChunk(
-                id: responseId,
-                object: "chat.completion.chunk",
-                created: created,
-                model: model,
-                choices: [],
-                osaurus_participant_message: message.wire
-            ),
-            context: context
-        )
     }
 
     @inline(__always)
@@ -484,7 +391,6 @@ final class SSEResponseWriter: ResponseWriter {
         do {
             try sseEncoder.encodeAndWrite(chunk, into: &buffer)
             buffer.writeString("\n\n")
-            recorder?.record(String(buffer: buffer))
             Self.writeBackpressureAware(
                 HTTPServerResponsePart.body(.byteBuffer(buffer)),
                 context: context
@@ -551,7 +457,6 @@ final class SSEResponseWriter: ResponseWriter {
             )
             try encoder.encodeAndWrite(err, into: &buffer)
             buffer.writeString("\n\n")
-            recorder?.record(String(buffer: buffer))
             context.write(NIOAny(HTTPServerResponsePart.body(.byteBuffer(buffer))), promise: nil)
             context.flush()
         } catch {
@@ -562,7 +467,6 @@ final class SSEResponseWriter: ResponseWriter {
             buffer.writeString("\",\"type\":\"")
             buffer.writeString(type)
             buffer.writeString("\"}}\n\n")
-            recorder?.record(String(buffer: buffer))
             context.write(NIOAny(HTTPServerResponsePart.body(.byteBuffer(buffer))), promise: nil)
             context.flush()
         }
@@ -572,24 +476,16 @@ final class SSEResponseWriter: ResponseWriter {
     /// legacy `/v1/completions` stream, whose `text_completion` chunk shape
     /// (`choices[].text`) differs from the chat `delta` chunks the typed
     /// helpers above emit.
-    /// `transient`: the recorder keeps only the newest such frame (see
-    /// `DetachedPhoneRun.recordTransient`).
-    func writeRawJSONData(_ json: String, context: ChannelHandlerContext, transient: Bool = false) {
+    func writeRawJSONData(_ json: String, context: ChannelHandlerContext) {
         var buffer = context.channel.allocator.buffer(capacity: json.utf8.count + 8)
         buffer.writeString("data: ")
         buffer.writeString(json)
         buffer.writeString("\n\n")
-        if transient {
-            recorder?.recordTransient(String(buffer: buffer))
-        } else {
-            recorder?.record(String(buffer: buffer))
-        }
         context.write(NIOAny(HTTPServerResponsePart.body(.byteBuffer(buffer))), promise: nil)
         context.flush()
     }
 
     func writeEnd(_ context: ChannelHandlerContext) {
-        recorder?.finish()
         var tail = context.channel.allocator.buffer(capacity: 16)
         tail.writeString("data: [DONE]\n\n")
         context.write(NIOAny(HTTPServerResponsePart.body(.byteBuffer(tail))), promise: nil)
@@ -659,26 +555,6 @@ final class SSEResponseWriter: ResponseWriter {
         }
         writeSSEChunk(Chunk(id: responseId, created: created, model: model,
             generation_metrics: metrics), context: context)
-    }
-
-    /// Emit the `osaurus_artifacts` extension chunk of a hosted shared-agent
-    /// run (empty `choices`; see `RemoteRunArtifacts`).
-    func writeArtifactsChunk(
-        _ artifacts: [RemoteRunArtifact],
-        model: String,
-        responseId: String,
-        created: Int,
-        context: ChannelHandlerContext
-    ) {
-        var chunk = ChatCompletionChunk(
-            id: responseId,
-            created: created,
-            model: model,
-            choices: [],
-            system_fingerprint: nil
-        )
-        chunk.osaurus_artifacts = artifacts
-        writeSSEChunk(chunk, context: context)
     }
 
     /// Emit an Osaurus extension progress chunk for local prefill. The chunk

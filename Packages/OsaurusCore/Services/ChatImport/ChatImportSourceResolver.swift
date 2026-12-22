@@ -67,15 +67,6 @@ enum ChatImportSourceResolver {
                 bundle.documents.append(
                     counter.next(origin: link.raw, path: index == 0 ? "link payload" : "link payload \(index + 1)", text: payload))
             }
-            if let templateURL = URL(string: link.raw), OrbitaIdentity.isAppScheme(templateURL.scheme),
-                templateURL.host?.lowercased() == TemplateImportRouter.deepLinkHost
-            {
-                if TemplateImportRouter.remoteURL(from: templateURL) == nil {
-                    bundle.refusals.append(.nonStoreTemplate(link.raw))
-                } else {
-                    bundle.storeTemplateLinks.append(templateURL)
-                }
-            }
         case .web(let url):
             if let refusal = refusal(for: url, raw: link.raw) {
                 bundle.refusals.append(refusal)
@@ -104,9 +95,7 @@ enum ChatImportSourceResolver {
         {
             return .a2aAgentCard(raw)
         }
-        if path.hasSuffix("." + TemplateFileExport.fileExtension.lowercased()),
-            !WorkflowsRegistryAPIClient.isRegistryTemplateURL(url)
-        {
+        if path.hasSuffix("." + TemplateFileExport.fileExtension.lowercased()) {
             return .nonStoreTemplate(raw)
         }
         return nil

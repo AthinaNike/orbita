@@ -17,11 +17,6 @@ import SwiftUI
 extension AgentChannelKind {
     var displayName: String {
         switch self {
-        case .discord: "Discord"
-        case .slack: "Slack"
-        case .telegram: "Telegram"
-        case .imessage: "iMessage"
-        case .whatsapp: "WhatsApp"
         case .email: "Email"
         case .n8n: "n8n"
         case .customHTTP: "Custom HTTP"
@@ -30,11 +25,6 @@ extension AgentChannelKind {
 
     var icon: String {
         switch self {
-        case .discord: "bubble.left.and.bubble.right.fill"
-        case .slack: "number"
-        case .telegram: "paperplane.fill"
-        case .imessage: "message.fill"
-        case .whatsapp: "phone.bubble.fill"
         case .email: "envelope.fill"
         case .n8n: "arrow.triangle.branch"
         case .customHTTP: "curlybraces"
@@ -642,29 +632,6 @@ struct AgentChannelSectionHeading: View {
         SettingsSectionHeader(title: title, subtitle: detail)
     }
 }
-
-// MARK: - Trust Allowlisted Senders
-
-/// Lets runs from this connection's authorized senders use the Mac's Apple
-/// apps. Offered only on `AgentChannelInboundAuthorizationPolicy.senderTrustKinds`.
-struct AgentChannelTrustSendersToggle: View {
-    static let anchorId = "agentChannels.trustAllowlistedSenders"
-
-    @Binding var isOn: Bool
-
-    var body: some View {
-        SettingsToggle(
-            title: "Trust Allowlisted Senders",
-            description:
-                "Authorized senders can use this Mac's Apple apps (Calendar, Reminders, Mail and more) on agents that have them on, including subagents those agents start. Tools set to Ask stay refused until you set them to Auto under Tools; sending and deleting always need you in the app.",
-            anchorId: Self.anchorId,
-            isOn: $isOn
-        )
-    }
-}
-
-// MARK: - Auto-Reply Off Notice
-
 
 /// Inline warning shown under the dispatch routing controls when the
 /// responding agent's applicable plugin tools exceed the channel preload

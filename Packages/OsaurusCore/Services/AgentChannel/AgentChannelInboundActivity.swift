@@ -236,13 +236,6 @@ enum AgentChannelInboundActivityPresentation {
         switch target {
         case .local(let id):
             agentName = AgentManager.shared.agent(for: id)?.displayName ?? L("Unknown agent")
-        case .workspace(let ref):
-            let name = AgentTargetResolver.displayName(for: ref)
-            if let workspace = AgentTargetResolver.workspaceName(for: ref) {
-                agentName = L("\(name) (workspace agent · \(workspace))")
-            } else {
-                agentName = L("\(name) (workspace agent)")
-            }
         }
         switch rule {
         case "default":

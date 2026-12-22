@@ -157,11 +157,6 @@ public final class RemoteProviderManager: ObservableObject {
         configuration.add(provider)
         if isEphemeral {
             ephemeralProviderIds.insert(provider.id)
-        } else {
-            // KPI: a user-configured remote provider. Only the closed-enum
-            // type is captured. Ephemeral providers are excluded — they
-            // aren't a deliberate configuration action.
-            FeatureTelemetry.remoteProviderAdded(providerType: provider.providerType.rawValue)
         }
 
         // Initialize state

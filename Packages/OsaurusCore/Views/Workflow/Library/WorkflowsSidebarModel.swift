@@ -3,8 +3,7 @@
 //  osaurus
 //
 //  What the Workflows sidebar lists, from plain values so it is testable:
-//  Pinned, All Workflows (installed and teammates' hosted links), Drafts
-//  and Workspaces, each workflow with its status and the few words that
+//  Pinned, All Workflows and Drafts, each workflow with its status and the few words that
 //  say how it runs. The view draws it; `WorkflowsOverviewModel` feeds it.
 //
 
@@ -39,8 +38,6 @@ struct WorkflowsSidebarModel: Equatable {
 
     enum RowKind: Equatable, Hashable, Sendable {
         case installed(UUID)
-        /// A teammate's workflow that runs on their Mac.
-        case hosted(UUID)
     }
 
     struct Row: Equatable, Identifiable, Sendable {
@@ -50,32 +47,24 @@ struct WorkflowsSidebarModel: Equatable {
         let subtitle: String
         let status: Status
         let isPinned: Bool
-        let isPublished: Bool
-        /// Hosted links can't be automated or shared from here.
-        var canAutomate: Bool { if case .installed = kind { return true } else { return false } }
         var id: RowKind { kind }
 
         /// Stable tie-break between two rows with the same name.
         var sortKey: String {
             switch kind {
             case .installed(let id): return "0" + id.uuidString
-            case .hosted(let id): return "1" + id.uuidString
             }
         }
 
         var workflowID: UUID? {
-            if case .installed(let id) = kind { return id }
-            return nil
+            switch kind {
+            case .installed(let id): return id
+            }
         }
     }
 
     struct DraftRow: Equatable, Identifiable, Sendable {
         let id: UUID
-        let name: String
-    }
-
-    struct WorkspaceRow: Equatable, Identifiable, Sendable {
-        let id: String
         let name: String
     }
 
@@ -92,20 +81,16 @@ struct WorkflowsSidebarModel: Equatable {
     var pinned: [Row] = []
     var all: [Row] = []
     var drafts: [DraftRow] = []
-    var workspaces: [WorkspaceRow] = []
 
-    var isEmpty: Bool { pinned.isEmpty && all.isEmpty && drafts.isEmpty && workspaces.isEmpty }
+    var isEmpty: Bool { pinned.isEmpty && all.isEmpty && drafts.isEmpty }
 
     /// `automations` maps a workflow id to its workflow-action automations,
     /// oldest first. A non-empty `query` matches names (and an installed
     /// workflow's tags) the way chat search does.
     static func make(
         workflows: [InstalledWorkflow],
-        hostedLinks: [HostedWorkflowLink] = [],
         automations: [UUID: [AutomationFacts]] = [:],
-        publishedTemplateIDs: Set<UUID> = [],
         drafts: [WorkflowDraft] = [],
-        workspaces: [WorkspaceRow] = [],
         query: String = "",
         sort: WorkflowsSidebarSort = .name,
         lastRunAt: [UUID: Date] = [:],
@@ -118,8 +103,7 @@ struct WorkflowsSidebarModel: Equatable {
 
         func row(_ workflow: InstalledWorkflow) -> Row {
             installedRow(
-                workflow, automations: automations[workflow.id] ?? [],
-                isPublished: publishedTemplateIDs.contains(workflow.templateID), lastRunAt: lastRunAt[workflow.id],
+                workflow, automations: automations[workflow.id] ?? [], lastRunAt: lastRunAt[workflow.id],
                 now: now, style: style)
         }
 
@@ -132,20 +116,12 @@ struct WorkflowsSidebarModel: Equatable {
             added[row.sortKey] = workflow.createdAt
             if workflow.isPinned { pinned.append((row, workflow.pinnedAt)) } else { unpinned.append(row) }
         }
-        for link in hostedLinks where matches(link.name) {
-            let row = Row(
-                kind: .hosted(link.id), name: link.name, subtitle: link.hostLabel, status: .manual,
-                isPinned: link.isPinned, isPublished: false)
-            added[row.sortKey] = link.addedAt
-            if link.isPinned { pinned.append((row, link.pinnedAt)) } else { unpinned.append(row) }
-        }
         model.pinned = pinned.sorted { pinOrder($0.at, $0.row, $1.at, $1.row) }.map(\.row)
         model.all = order(unpinned, by: sort, added: added, lastRunAt: lastRunAt, manualOrder: manualOrder)
         model.drafts = drafts.sorted { $0.updatedAt > $1.updatedAt }.compactMap { draft in
             let name = draft.name.isEmpty ? L("Untitled Workflow") : draft.name
             return matches(name) ? DraftRow(id: draft.id, name: name) : nil
         }
-        model.workspaces = workspaces.filter { matches($0.name) }
         return model
     }
 
@@ -203,14 +179,14 @@ struct WorkflowsSidebarModel: Equatable {
     }
 
     static func installedRow(
-        _ workflow: InstalledWorkflow, automations: [AutomationFacts], isPublished: Bool, lastRunAt: Date? = nil,
+        _ workflow: InstalledWorkflow, automations: [AutomationFacts], lastRunAt: Date? = nil,
         now: Date = Date(), style: AutomationSentence.Style = .current
     ) -> Row {
         let status = status(workflow, automations: automations)
         return Row(
             kind: .installed(workflow.id), name: workflow.name,
             subtitle: subtitle(status: status, automations: automations, lastRunAt: lastRunAt, now: now, style: style),
-            status: status, isPinned: workflow.isPinned, isPublished: isPublished)
+            status: status, isPinned: workflow.isPinned)
     }
 
     /// The worst state among the workflow's automations that are on. One

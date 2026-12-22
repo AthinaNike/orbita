@@ -68,36 +68,6 @@ extension WorkflowsView {
     }
 }
 
-// MARK: - Store
-
-/// The foot of Home: workflows other people made, on store.osaurus.ai.
-struct WorkflowsStoreCard: View {
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        HStack(alignment: .center, spacing: theme.space.s12) {
-            LibraryIcon(symbol: "storefront", tint: theme.text.secondary, size: theme.space.s32)
-            VStack(alignment: .leading, spacing: theme.space.s2) {
-                Text("Find more in the Osaurus Store", bundle: .module)
-                    .textStyle(.body, weight: 500)
-                    .foregroundStyle(theme.text.primary)
-                Text("Workflows other people made for mail, meetings, research and more, ready to add.", bundle: .module)
-                    .font(SettingsFont.footnote)
-                    .foregroundStyle(theme.text.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            SettingsButton(.secondary, "Browse the Store", icon: "arrow.up.right", size: .small) {
-                WorkflowsSidebar.openStore()
-            }
-        }
-        .padding(theme.space.s16)
-        .settingsChrome(.card)
-        .accessibilityElement(children: .contain)
-        .settingsLandingAnchor("workflows.storeCard")
-    }
-}
-
 // MARK: - Installing
 
 /// Workflows being added in the background: their downloads and setup,

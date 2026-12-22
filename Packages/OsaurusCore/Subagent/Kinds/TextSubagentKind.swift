@@ -7,10 +7,8 @@
 //   • `.agent(id:)`: resolve a user-configured spawnable Agent and run a real
 //     chat session of that agent (its prompt + model + tools) through
 //     `AgentDelegationDispatcher`.
-//   • `.workspaceAgent(ref)`: run a teammate's shared agent on THEIR Mac over
-//     the relay (Mode 2).
 //
-//  Both run through the shared host (`SubagentSession`), so the recursion
+//  It runs through the shared host (`SubagentSession`), so the recursion
 //  guard, live feed, and the optional residency handoff are shared, and hand
 //  back only a compact digest. The in-memory `AgentSubagentRunner` path
 //  survives ONLY for the deterministic eval seam (`modelOverride`).
@@ -20,7 +18,7 @@
 //  that unloads the orchestrator (single GPU residency) and reloads it after the
 //  run. This holds in every direction — local→local evicts, local→remote and
 //  remote→anything do not — because the shared `SubagentModelResolution.resolve`
-//  runs the live residency decision for both targets. The reject-before-evict
+//  runs the live residency decision. The reject-before-evict
 //  policy gates (not spawnable, permission denied, handoff disabled) are resolved
 //  up front so nothing is evicted before we know the run can proceed.
 //
@@ -36,12 +34,6 @@ final class TextSubagentKind:
     enum Target: Sendable {
         /// A delegation target agent by stable UUID (its prompt + model).
         case agent(id: UUID)
-        /// A teammate's shared workspace agent, run on THEIR
-        /// Mac over the relay (Mode 2). No local model resolves and no
-        /// residency changes; the run is a headless dispatched chat session
-        /// (`AgentDelegationDispatcher.run(target:)`), and liveness is probed
-        /// when the run starts — a miss is a tool result, never a prompt change.
-        case workspaceAgent(WorkspaceAgentRef)
     }
 
     private let target: Target
@@ -173,12 +165,6 @@ final class TextSubagentKind:
     private(set) var resolvedModelName: String?
     private var resolvedAgentName: String = ""
     private var resolvedAgentId: UUID?
-    /// Workspace display name for a `.workspaceAgent` target, when the roster
-    /// knows it (approval card + result payload). Set by
-    /// `resolveWorkspaceAgentTarget`.
-    private var resolvedWorkspaceName: String?
-    /// Owner display name of a workspace target, for the approval card.
-    private var resolvedOwnerName: String?
     /// Delegated targets only: the enforced run contract, derived ONCE during
     /// `resolveAgentTarget` from the launcher's budgets, the seed, the target
     /// agent's tool posture, and the context window the dispatched session
@@ -338,45 +324,11 @@ final class TextSubagentKind:
         }
     }
 
-    /// Entry point for a teammate's shared workspace agent.
-    /// `agentName` pre-seeds the feed title (roster / pairing name); the
-    /// resolver re-reads it. There is no eval model seam: the host picks the
-    /// model.
-    init(
-        workspaceAgent ref: WorkspaceAgentRef,
-        agentName: String? = nil,
-        input: String,
-        permissionPreauthorized: Bool = false,
-        continueSessionId: UUID? = nil,
-        workspaceMode: DelegationWorkspaceMode? = nil,
-        workflowStep: WorkflowStep? = nil
-    ) {
-        self.target = .workspaceAgent(ref)
-        self.input = input
-        self.modelOverride = nil
-        self.permissionPreauthorized = permissionPreauthorized || workflowStep != nil
-        self.continueSessionId = continueSessionId
-        self.workspaceMode = workspaceMode
-        self.workflowStep = workflowStep
-        if let agentName, !agentName.isEmpty {
-            self.resolvedAgentName = agentName
-        }
-    }
-
-    /// The workspace ref for a `.workspaceAgent` target, else nil.
-    var workspaceTargetRef: WorkspaceAgentRef? {
-        if case .workspaceAgent(let ref) = target { return ref }
-        return nil
-    }
-
     /// Human label of the spawn target for error/result copy: the resolved
     /// agent name (or the requested name pre-resolve).
     private var targetLabel: String {
         switch target {
         case .agent(let id): return resolvedAgentName.isEmpty ? id.uuidString : resolvedAgentName
-        case .workspaceAgent(let ref):
-            return resolvedAgentName.isEmpty
-                ? OsaurusRouterWorkspacePerson.shortWallet(ref.agentAddress) : resolvedAgentName
         }
     }
 
@@ -389,18 +341,13 @@ final class TextSubagentKind:
             return
                 "Delegating to a different local agent requires \"Swap local models for subagents\" "
                 + "enabled in Settings → Agents → Delegation (so the chat model can unload to make room)."
-        case .workspaceAgent:
-            // Never thrown: a workspace run touches no local residency.
-            return "Workspace agent runs do not use local model residency."
         }
     }
 
-    /// Feed / activity title: "Delegated to X" (plus "(workspace)" for a
-    /// teammate's agent).
+    /// Feed / activity title: "Delegated to X".
     var feedTitle: String {
         switch target {
         case .agent: return "Delegated to \(targetLabel)"
-        case .workspaceAgent: return "Delegated to \(targetLabel) (workspace)"
         }
     }
 
@@ -412,18 +359,6 @@ final class TextSubagentKind:
         if case .agent = target { return modelOverride == nil }
         return false
     }
-
-    /// A teammate's shared workspace agent: always a dispatched (Mode 2)
-    /// session on the host — there is no in-memory runner path for it.
-    var isWorkspaceTarget: Bool { workspaceTargetRef != nil }
-
-    /// The permission kind that gates this target: `spawn` for a local
-    /// agent, `spawn_workspace` for a teammate's shared agent (separate
-    /// default and Settings control — see `SubagentPermissionDefaults`).
-    var permissionKindId: String {
-        isWorkspaceTarget ? SubagentPermissionDefaults.workspaceSpawnKindId : capability.id
-    }
-
 
     func resolveModel(_ scope: SubagentScope) async throws -> ResolvedModel {
         let resolved = try await resolveCurrentModel(scope)
@@ -459,20 +394,16 @@ final class TextSubagentKind:
         }
 
         // Deny is resolved before target/provider/model work. Ask remains a
-        // real interactive gate in `permission` (one card per run). A
-        // teammate's shared agent is gated by its own kind
-        // (`spawn_workspace`, default Ask) — the run leaves this Mac.
+        // real interactive gate in `permission` (one card per run).
         self.resolvedPermissionPolicy = SubagentToolVisibility.effectivePermission(
-            capabilityId: permissionKindId,
+            capabilityId: capability.id,
             isDefault: isDefault,
             config: config,
             settings: settings
         )
         if resolvedPermissionPolicy == .deny {
             throw SubagentError.denied(
-                isWorkspaceTarget
-                    ? "Delegating to shared (workspace) agents is denied by this agent's permission settings."
-                    : "Spawning is denied by this agent's permission settings."
+                "Spawning is denied by this agent's permission settings."
             )
         }
 
@@ -497,99 +428,8 @@ final class TextSubagentKind:
                 config: config,
                 settings: settings
             )
-        case .workspaceAgent(let ref):
-            return try await resolveWorkspaceAgentTarget(
-                ref,
-                scope: scope,
-                isDefault: isDefault,
-                config: config,
-                settings: settings
-            )
         }
     }
-
-    /// A teammate's shared workspace agent: gate the
-    /// launcher's workspace allow-list, then resolve a placeholder
-    /// `ResolvedModel(isLocal: false)` from DURABLE state only (pairing's last
-    /// known host model, else a fixed label). Deliberately no relay call here:
-    /// this runs before the permission gate, and a declined spawn must never
-    /// probe. Liveness is probed when `run` dispatches
-    /// (`BackgroundTaskManager.dispatchChat` → `WorkspaceAgentRunClient.prepare`),
-    /// and a miss surfaces as `SubagentError.unavailable` in the tool result.
-    /// No residency plan (`.none` → `.remote` admission, passthrough handoff)
-    /// and no `DelegatedRunContract` — the host enforces its own budgets.
-    private func resolveWorkspaceAgentTarget(
-        _ ref: WorkspaceAgentRef,
-        scope: SubagentScope,
-        isDefault: Bool,
-        config: SubagentConfiguration,
-        settings: AgentSettings?
-    ) async throws -> ResolvedModel {
-        let allowed = SubagentToolVisibility.effectiveSpawnableWorkspaceAgents(
-            isDefault: isDefault,
-            config: config,
-            perAgentEnabled: settings?.spawnDelegationEnabled ?? false,
-            perAgentTargets: settings?.spawnableWorkspaceAgents ?? []
-        )
-        guard
-            SubagentToolVisibility.spawnWorkspaceAgentAllowed(
-                ref,
-                isDefault: isDefault,
-                config: config,
-                perAgentTargets: allowed
-            )
-        else {
-            throw SubagentError.denied(
-                Self.notSpawnableMessage(
-                    kind: "Workspace agent",
-                    name: ref.agentAddress,
-                    isDefault: isDefault
-                )
-            )
-        }
-        let (name, pinnedModel, isOwn, workspaceName, ownerName) = await MainActor.run {
-            (
-                AgentTargetResolver.displayName(for: ref),
-                RemoteAgentManager.shared
-                    .remoteAgent(forAddress: ref.agentAddress, workspaceId: ref.workspaceId)?
-                    .model?.trimmingCharacters(in: .whitespacesAndNewlines),
-                WorkspaceRosterStore.shared.isHostedHere(address: ref.agentAddress),
-                AgentTargetResolver.workspaceName(for: ref),
-                WorkspaceRosterStore.shared
-                    .agent(forAddress: ref.agentAddress, workspaceId: ref.workspaceId)?
-                    .owner?.friendlyName
-            )
-        }
-        self.resolvedWorkspaceName = workspaceName
-        self.resolvedOwnerName = ownerName
-        // One of this instance's own shared agents is a LOCAL agent; running
-        // it over the relay would loop back through our own host.
-        guard !isOwn else {
-            throw SubagentError.denied(
-                "'\(name)' is one of this Osaurus's own agents; spawn it as a local agent instead."
-            )
-        }
-        self.resolvedAgentName = name
-        self.resolvedAgentId = nil
-        self.systemPrompt = ""
-        self.agentToolSpecs = []
-        self.temperature = nil
-        self.targetMaxTokens = nil
-        self.generationSettings = nil
-        self.residencyPlan = .none
-        self.delegatedContract = nil
-        self.minimumAdmissionContextPositions = nil
-        self.admissionContextWasMemoryFitted = false
-        return ResolvedModel(
-            name: (pinnedModel?.isEmpty == false ? pinnedModel : nil) ?? Self.workspaceHostModelLabel,
-            id: nil,
-            isLocal: false
-        )
-    }
-
-    /// Placeholder run-model label for a workspace target whose host model is
-    /// not yet known locally (the host reports it on the first live run).
-    static let workspaceHostModelLabel = "workspace-host"
 
     /// A local agent: gate the agent allow-list, resolve the agent (its
     /// system prompt becomes the seed system message), and resolve its model
@@ -719,6 +559,9 @@ final class TextSubagentKind:
             unavailableMessage: "Agent '\(agent.name)' has no available model configured.",
             // A target locked to its model ignores the launcher's override.
             honorConfiguredOverride: !targetIsLocked,
+            // Carry this exact model into the child so admission and execution
+            // both honor the launcher's configured agent-target override.
+            defaultModel: { AgentManager.shared.effectiveModel(for: targetAgentId) }
         )
         self.residencyPlan = resolved.decision.plan
         if isDelegatedAgentTarget {
@@ -803,7 +646,7 @@ final class TextSubagentKind:
             toolName: toolName,
             description: permissionDescription,
             argumentsJSON: argumentsJSON,
-            permissionKindIds: [permissionKindId]
+            permissionKindIds: [capability.id]
         )
     }
 
@@ -891,7 +734,7 @@ final class TextSubagentKind:
         }
 
         let effectivePermission = SubagentToolVisibility.effectivePermission(
-            capabilityId: permissionKindId,
+            capabilityId: capability.id,
             isDefault: isDefault,
             config: configuration,
             settings: pair.launcher.agent?.settings
@@ -972,56 +815,28 @@ final class TextSubagentKind:
 
     /// One-line permission prompt: "Let this agent delegate a task to X?"
     /// Plain "delegate"/"subagent" vocabulary, naming the target so the user
-    /// knows who runs it (and where, for a teammate's agent).
+    /// knows who runs it.
     var permissionDescription: String {
         switch target {
         case .agent:
             return "Let this agent delegate a task to \(targetLabel)?"
-        case .workspaceAgent:
-            // Name the owner and workspace and say where the cost lands: the
-            // run leaves this Mac and spends that workspace's pool on the
-            // teammate's side.
-            var qualifiers: [String] = []
-            if let owner = resolvedOwnerName, !owner.isEmpty { qualifiers.append("shared by \(owner)") }
-            if let workspace = resolvedWorkspaceName, !workspace.isEmpty {
-                qualifiers.append("in \(workspace)")
-            }
-            let who =
-                qualifiers.isEmpty
-                ? targetLabel : "\(targetLabel) (\(qualifiers.joined(separator: " ")))"
-            return "Let this agent delegate a task to \(who)? It runs on the teammate's Mac and spends "
-                + "that workspace's pool."
         }
     }
 
     private func approvalArgumentsJSON(resolvedModel: String) -> String {
         let targetType: String
         let targetValue: String
-        var extra: [String: Any] = [:]
         switch target {
         case .agent(let id):
             targetType = "agent"
             targetValue = id.uuidString
-        case .workspaceAgent(let ref):
-            targetType = "workspace_agent"
-            targetValue = ref.agentAddress
-            extra["agent_name"] = resolvedAgentName
-            extra["workspace_id"] = ref.workspaceId
-            if let workspaceName = resolvedWorkspaceName {
-                extra["workspace"] = workspaceName
-            }
-            if let owner = resolvedOwnerName, !owner.isEmpty {
-                extra["owner"] = owner
-            }
-            extra["runs_on"] = "teammate's Mac (spends the workspace pool)"
         }
-        var payload: [String: Any] = [
+        let payload: [String: Any] = [
             "target_type": targetType,
             "target": targetValue,
             "input": input,
             "resolved_model": resolvedModel,
         ]
-        for (key, value) in extra { payload[key] = value }
         guard JSONSerialization.isValidJSONObject(payload),
             let data = try? JSONSerialization.data(
                 withJSONObject: payload,
@@ -1048,15 +863,6 @@ final class TextSubagentKind:
         feed: SubagentFeed,
         interrupt: InterruptToken
     ) async throws -> SubagentResult {
-        if let ref = workspaceTargetRef {
-            return try await runWorkspaceDelegated(
-                ref,
-                resolved,
-                parentSessionId: scope.sessionId,
-                feed: feed,
-                interrupt: interrupt
-            )
-        }
         if isDelegatedAgentTarget {
             return try await runDelegated(
                 resolved,
@@ -1463,92 +1269,6 @@ final class TextSubagentKind:
         // accounting (child transcript estimate vs the digest the parent
         // actually pays for). Omitted rather than zeroed when the child
         // recorded no counts, so a missing measurement is visible.
-        var usage: [String: Any] = [:]
-        if let completionTokens = outcome.completionTokens {
-            usage["completion_tokens"] = completionTokens
-        }
-        if let tps = outcome.tokensPerSecond {
-            usage["tokens_per_second"] = (tps * 10).rounded() / 10
-        }
-        if !usage.isEmpty {
-            payload["usage"] = usage
-        }
-        let digestTokens = TokenEstimator.estimate(capped)
-        payload["context"] = [
-            "worker_tokens_estimated": outcome.transcriptTokenEstimate,
-            "digest_tokens": digestTokens,
-            "context_saved_tokens": max(0, outcome.transcriptTokenEstimate - digestTokens),
-        ]
-        return SubagentResult(payload: payload, summary: capped)
-    }
-
-    /// Mode 2 delegation to a teammate's shared workspace agent: the
-    /// dispatcher registers a real background task whose session carries the
-    /// headless remote-agent binding, `dispatchChat` probes the host's
-    /// liveness (feed phase "checking") and connects, and the host runs its
-    /// own agent loop — only the final visible answer streams back. A refusal
-    /// (offline, lapsed key, unshared, pool dry) is `SubagentError.unavailable`
-    /// with the exact reason: the parent model sees it in this tool's result
-    /// and re-plans; nothing in the prompt or schema changes.
-    ///
-    /// No `DelegatedRunContract`: the host enforces its own agent's limits.
-    /// `maxElapsedSeconds` stays the client-side wall clock. No memory
-    /// recording here — the child is the HOST's chat session, not ours.
-    private func runWorkspaceDelegated(
-        _ ref: WorkspaceAgentRef,
-        _ resolved: ResolvedModel,
-        parentSessionId: String?,
-        feed: SubagentFeed,
-        interrupt: InterruptToken
-    ) async throws -> SubagentResult {
-        feed.emitPhase("running", detail: "\(resolvedAgentName) via workspace relay")
-        let budgets = self.budgets.normalized
-        let outcome = try await AgentDelegationDispatcher.run(
-            target: .workspace(ref),
-            targetAgentName: resolvedAgentName,
-            input: input,
-            maxElapsedSeconds: budgets.maxElapsedSeconds,
-            feed: feed,
-            interrupt: interrupt,
-            parentSessionId: workflowStep == nil ? parentSessionId : nil,
-            continueSessionId: continueSessionId,
-            freshSessionId: freshSessionId
-        )
-        delegationOutcome = outcome
-        let digest = outcome.finalText
-        let capped =
-            digest.count > Self.digestMaxChars
-            ? String(digest.prefix(Self.digestMaxChars)) + "\n[digest truncated]"
-            : digest
-        feed.emitStreamDelta(kind: .response, title: "response", delta: capped)
-        // The model the host actually ran, when pairing learned it during
-        // the run; else the placeholder resolved before dispatch.
-        let hostModel = await MainActor.run {
-            RemoteAgentManager.shared
-                .remoteAgent(forAddress: ref.agentAddress, workspaceId: ref.workspaceId)?
-                .model?.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        var payload: [String: Any] = [
-            "kind": "spawn_result",
-            "model": (hostModel?.isEmpty == false ? hostModel : nil) ?? resolved.name,
-            "agent": resolvedAgentName,
-            "workspace_agent": ref.agentAddress,
-            "workspace_id": ref.workspaceId,
-            "summary": capped,
-            // Our client-side transcript of the host run (read-only), openable
-            // from the shared agent's row and the background task's Open Chat.
-            "session_id": outcome.sessionId.uuidString,
-            "needs_input": outcome.needsInput,
-            "delegated": true,
-            "remote": true,
-            "iterations": outcome.assistantTurns,
-            "elapsed_seconds": outcome.elapsed,
-            "handoff": false,
-            "residency_mode": ResidencyPlan.none.mode,
-        ]
-        if let workspaceName = resolvedWorkspaceName {
-            payload["workspace"] = workspaceName
-        }
         var usage: [String: Any] = [:]
         if let completionTokens = outcome.completionTokens {
             usage["completion_tokens"] = completionTokens

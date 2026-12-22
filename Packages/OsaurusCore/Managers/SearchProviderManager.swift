@@ -355,7 +355,6 @@ public final class SearchProviderManager: ObservableObject {
         return HostedFirstSearchResult(
             outcome: outcome,
             source: classifySource(providerId: outcome.provider),
-            billing: nil,
             hostedTextByURL: [:],
             hostedFallbackReason: nil
         )

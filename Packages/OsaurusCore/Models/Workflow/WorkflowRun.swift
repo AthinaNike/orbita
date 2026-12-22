@@ -296,8 +296,6 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
     public var toolCallID: String?
     /// The call came from outside the app (HTTP agent run, MCP bridge).
     public var isExternalSurface: Bool
-    /// The owner's paired phone can answer approvals for the call.
-    public var hasRemoteReviewer: Bool
     /// A schedule or watcher run nobody is watching.
     public var isUnattendedDispatch: Bool
     /// The call refuses any approval prompt instead of asking (an external
@@ -306,7 +304,7 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
     public var deniesUnapprovedPrompts: Bool = false
     /// The person is there to answer a macOS permission dialog.
     public var isAttended: Bool {
-        !isUnattendedDispatch && !isExternalSurface && !background && onBehalfOf == nil
+        !isUnattendedDispatch && !isExternalSurface && !background
             && kind != .event && kind != .test
     }
     /// The calling chat's working folder, when it had one. Tool nodes run
@@ -322,17 +320,6 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
     /// The task that owns this run when a scheduler admitted it (an
     /// automation's workflow). nil runs are recorded as their own task.
     public var taskId: UUID?
-    /// The person or remote agent who asked for this run through one of
-    /// this Mac's shared agents (a workspace teammate, a guest, or their
-    /// agent). nil when the owner, an automation, or a channel started it.
-    /// Survives `nested`, so a subworkflow step is attributed the same way.
-    public var onBehalfOf: Participant?
-    /// The workspace `onBehalfOf` reached the shared agent through. nil for
-    /// guests and when `onBehalfOf` is nil.
-    public var workspaceId: String?
-    /// Started from the owner's paired iPhone over Sync. Its input's values came from the phone, so a
-    /// later phone start never reuses one as a path (`SyncWorkflowInputs`).
-    public var fromPhone: Bool = false
     /// The placed widget (`HomeBoardEntry.id`) that started the run, by its
     /// button or an automation bound to it. Not carried into a step's
     /// sub-run, which is another workflow's.
@@ -345,7 +332,7 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
     public init(
         kind: Kind, agentID: UUID? = nil, agentName: String? = nil, sessionID: String? = nil,
         background: Bool = false, toolCallID: String? = nil, isExternalSurface: Bool = false,
-        hasRemoteReviewer: Bool = false, isUnattendedDispatch: Bool = false, folderPath: String? = nil,
+        isUnattendedDispatch: Bool = false, folderPath: String? = nil,
         parentRunID: UUID? = nil, ancestors: [UUID] = [], eventID: UUID? = nil, eventName: String? = nil,
         channelReply: WorkflowChannelReplyTarget? = nil
     ) {
@@ -357,7 +344,6 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
         self.background = background
         self.toolCallID = toolCallID
         self.isExternalSurface = isExternalSurface
-        self.hasRemoteReviewer = hasRemoteReviewer
         self.isUnattendedDispatch = isUnattendedDispatch
         self.folderPath = folderPath
         self.parentRunID = parentRunID
@@ -389,7 +375,7 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
     }
 
     /// No window can show an approval card or a form for this call.
-    public var isHeadless: Bool { isExternalSurface && !hasRemoteReviewer }
+    public var isHeadless: Bool { isExternalSurface }
 
     enum CodingKeys: String, CodingKey {
         case kind
@@ -399,7 +385,6 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
         case background
         case toolCallID = "tool_call_id"
         case isExternalSurface = "external_surface"
-        case hasRemoteReviewer = "remote_reviewer"
         case isUnattendedDispatch = "unattended"
         case deniesUnapprovedPrompts = "denies_prompts"
         case folderPath = "folder_path"
@@ -410,9 +395,6 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
         case eventName = "event_name"
         case channelReply = "channel_reply"
         case taskId = "task_id"
-        case onBehalfOf = "on_behalf_of"
-        case workspaceId = "workspace_id"
-        case fromPhone = "from_phone"
         case widgetInstanceID = "widget_instance_id"
         case skippedPermissions = "skipped_permissions"
     }
@@ -426,7 +408,6 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
         background = try c.decodeIfPresent(Bool.self, forKey: .background) ?? false
         toolCallID = try c.decodeIfPresent(String.self, forKey: .toolCallID)
         isExternalSurface = try c.decodeIfPresent(Bool.self, forKey: .isExternalSurface) ?? false
-        hasRemoteReviewer = try c.decodeIfPresent(Bool.self, forKey: .hasRemoteReviewer) ?? false
         isUnattendedDispatch = try c.decodeIfPresent(Bool.self, forKey: .isUnattendedDispatch) ?? false
         deniesUnapprovedPrompts = try c.decodeIfPresent(Bool.self, forKey: .deniesUnapprovedPrompts) ?? false
         folderPath = try c.decodeIfPresent(String.self, forKey: .folderPath)
@@ -437,9 +418,6 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
         eventName = try c.decodeIfPresent(String.self, forKey: .eventName)
         channelReply = try c.decodeIfPresent(WorkflowChannelReplyTarget.self, forKey: .channelReply)
         taskId = try c.decodeIfPresent(UUID.self, forKey: .taskId)
-        onBehalfOf = try c.decodeIfPresent(Participant.self, forKey: .onBehalfOf)
-        workspaceId = try c.decodeIfPresent(String.self, forKey: .workspaceId)
-        fromPhone = try c.decodeIfPresent(Bool.self, forKey: .fromPhone) ?? false
         widgetInstanceID = try c.decodeIfPresent(UUID.self, forKey: .widgetInstanceID)
         skippedPermissions = try c.decodeIfPresent([String].self, forKey: .skippedPermissions) ?? []
     }
@@ -453,7 +431,6 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
         try c.encode(background, forKey: .background)
         try c.encodeIfPresent(toolCallID, forKey: .toolCallID)
         try c.encode(isExternalSurface, forKey: .isExternalSurface)
-        try c.encode(hasRemoteReviewer, forKey: .hasRemoteReviewer)
         try c.encode(isUnattendedDispatch, forKey: .isUnattendedDispatch)
         if deniesUnapprovedPrompts { try c.encode(true, forKey: .deniesUnapprovedPrompts) }
         try c.encodeIfPresent(folderPath, forKey: .folderPath)
@@ -464,9 +441,6 @@ public struct WorkflowCaller: Codable, Sendable, Equatable {
         try c.encodeIfPresent(eventName, forKey: .eventName)
         try c.encodeIfPresent(channelReply, forKey: .channelReply)
         try c.encodeIfPresent(taskId, forKey: .taskId)
-        try c.encodeIfPresent(onBehalfOf, forKey: .onBehalfOf)
-        try c.encodeIfPresent(workspaceId, forKey: .workspaceId)
-        if fromPhone { try c.encode(fromPhone, forKey: .fromPhone) }
         try c.encodeIfPresent(widgetInstanceID, forKey: .widgetInstanceID)
         if !skippedPermissions.isEmpty { try c.encode(skippedPermissions, forKey: .skippedPermissions) }
     }

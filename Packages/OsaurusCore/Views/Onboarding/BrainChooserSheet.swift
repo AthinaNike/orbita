@@ -21,7 +21,6 @@ enum BrainChooserSheet {
             return
         }
         let state = ConfigureAIState()
-        state.telemetrySurface = "chat_sheet"
         let width = OnboardingMetrics.windowWidth
         let height = OnboardingMetrics.windowHeight
         let window = NSWindow(

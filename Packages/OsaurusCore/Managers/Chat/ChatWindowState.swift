@@ -365,10 +365,10 @@ final class ChatWindowState: ObservableObject {
             if mainSurface == .home, newValue != .home { HomeLastVisitStore.record() }
         }
     }
-    /// Home, Insights, Help, New Agent and Settings are full-window pages
+    /// Home, Insights, New Agent and Settings are full-window pages
     /// over the window's chat: Cmd+F and Esc belong to the page, not that chat.
     var showsPageSurface: Bool {
-        mainSurface == .home || mainSurface == .insights || mainSurface == .help || mainSurface == .newAgent
+        mainSurface == .home || mainSurface == .insights || mainSurface == .newAgent
             || mainSurface == .settings
     }
     /// A New Agent chat whose card was opened to fill in by hand.
@@ -408,8 +408,6 @@ final class ChatWindowState: ObservableObject {
         /// New Workflow: describe a task to the Architect, or add a
         /// ready-made workflow.
         case create
-        /// What one workspace this Mac belongs to shares.
-        case workspace(String)
         /// Everything workflows did, newest first.
         case activity
 
@@ -417,20 +415,19 @@ final class ChatWindowState: ObservableObject {
             switch self {
             case .workflow(let id): return id
             case .run(let id, _, _): return id
-            case .create, .workspace, .activity: return nil
+            case .create, .activity: return nil
             }
         }
     }
 
     /// The tabs the Workflows home had before its sidebar. Kept so old
     /// `osaurus://workflows/<tab>` links and search rows still land.
-    enum WorkflowsTab: String, CaseIterable { case all, drafts, published, workspaces }
+    enum WorkflowsTab: String, CaseIterable { case all, drafts, published }
 
     /// What the Workflows sidebar marks as on screen.
     enum WorkflowsSidebarSelection: Equatable, Hashable {
         case home
         case workflow(UUID)
-        case workspace(String)
         case create
         case activity
     }
@@ -440,7 +437,6 @@ final class ChatWindowState: ObservableObject {
         switch path.last {
         case nil: return .home
         case .workflow(let id)?, .run(let id, _, _)?: return .workflow(id)
-        case .workspace(let id)?: return .workspace(id)
         case .create?: return .create
         case .activity?: return .activity
         }
@@ -514,12 +510,10 @@ final class ChatWindowState: ObservableObject {
 
     /// Where a Settings search row's `subTab` lands in the Workflows window:
     /// `workflows` or `workflows.<tab>` for the home (an old tab name),
-    /// `workflows.workspaces.<id>` for one workspace, `workflows.workflow.<id>`
-    /// for one workflow's page, `workflows.activity` for Activity, `new` for
+    /// `workflows.workflow.<id>` for one workflow's page, `workflows.activity` for Activity, `new` for
     /// the New Workflow page.
     enum WorkflowsDestination: Equatable {
         case home(WorkflowsTab?)
-        case workspace(String)
         case workflow(UUID)
         case newWorkflow
         case activity
@@ -545,16 +539,11 @@ final class ChatWindowState: ObservableObject {
                 self = .workflow(id)
                 return
             }
-            guard let tab = WorkflowsTab(rawValue: parts[1]) else { return nil }
-            if parts.count == 3 {
-                guard tab == .workspaces, !parts[2].isEmpty else { return nil }
-                self = .workspace(parts[2])
-                return
-            }
+            guard parts.count == 2, let tab = WorkflowsTab(rawValue: parts[1]) else { return nil }
             self = .home(tab)
         }
 
-        /// `osaurus://workflows[/<tab>[/<workspace id>]]`,
+        /// `osaurus://workflows[/<tab>]`,
         /// `osaurus://workflows/workflow/<id>`, or `osaurus://workflows/activity`.
         init?(url: URL) {
             guard OrbitaIdentity.isAppScheme(url.scheme), url.host == "workflows" else { return nil }
@@ -655,7 +644,6 @@ final class ChatWindowState: ObservableObject {
         switch destination {
         case .newWorkflow?: showNewWorkflow()
         case .home(let tab)?: showWorkflowsHome(tab: tab)
-        case .workspace(let id)?: selectWorkflowsPage(.workspace(id))
         case .workflow(let id)?: selectWorkflowsPage(.workflow(id))
         case .activity?: showWorkflowsActivity()
         case nil: showMainSurface(.workflows)
@@ -749,19 +737,7 @@ final class ChatWindowState: ObservableObject {
 
     func showMainSurface(_ surface: MainSurface) {
         if surface == .workflows {
-            if mainSurface != .workflows { FeatureTelemetry.workflowsOpened(page: workflowsPageToken) }
             showsWorkflowLibrary = true
-        } else if surface == .settings {
-            if mainSurface != .settings {
-                // Tab switches while Settings is up are counted by
-                // `ManagementView.handleTabChange`.
-                let tab = ManagementStateManager.shared.selectedTab
-            }
-        } else if surface == .insights {
-            if mainSurface != .insights {
-                FeatureTelemetry.settingsOpened(tab: .insights)
-            }
-        } else if surface == .home {
         } else if surface == .chat, activeTab?.workflowID != nil || agentId == Agent.architectId {
             if let recent = tabs.filter({ $0.workflowID == nil && $0.session.agentId != Agent.architectId })
                 .max(by: { $0.lastActivatedAt < $1.lastActivatedAt }) {
@@ -791,7 +767,6 @@ final class ChatWindowState: ObservableObject {
         case .workflow?: return "workflow"
         case .run?: return "run"
         case .create?: return "new"
-        case .workspace?: return "workspace"
         case .activity?: return "activity"
         }
     }
@@ -1921,11 +1896,6 @@ final class ChatWindowState: ObservableObject {
         refreshSessions()
         refreshFileChanges()
         hibernateColdTabsIfNeeded()
-        // KPI: a new tab starts a new conversation, same as sidebar New Chat
-        // (not counted when the tab is about to load an existing chat).
-        if startsConversation {
-            FeatureTelemetry.chatSessionStarted()
-        }
     }
 
     /// Reorder a tab (drag-to-reorder in the strip). `newIndex` is the

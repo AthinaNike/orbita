@@ -33,16 +33,7 @@ public struct DelegationSection: Codable, Equatable, Sendable {
     public var localTextEnabled: Bool?
     /// Custom agent NAMES the Orchestrator may spawn. Replaces the pool.
     public var spawnableAgents: [String]?
-    /// Teammates' shared workspace agents the Orchestrator may spawn, as
-    /// `Name@Workspace` or `<workspace_id>:<0x-agent-address>`. Replaces the
-    /// pool (and clears removal tombstones for the listed agents).
-    public var spawnableWorkspaceAgents: [String]?
-    /// Per-workspace auto-join of teammates' shared agents into the
-    /// Orchestrator pool, keyed by workspace id (or name). `false` also
-    /// prunes that workspace's agents from the pool. Merge: only listed
-    /// workspaces change; unlisted ones keep the default (`true`).
-    public var workspaceAutoJoin: [String: Bool]?
-    /// Capability kind id (spawn, spawn_workspace, image, ...) ->
+    /// Capability kind id (spawn, image, ...) ->
     /// ask | deny | always_allow. Merge: only listed kinds change.
     public var permissionDefaults: [String: String]?
     /// 256...65536
@@ -132,8 +123,6 @@ public struct DelegationSection: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case localTextEnabled = "local_text_enabled"
         case spawnableAgents = "spawnable_agents"
-        case spawnableWorkspaceAgents = "spawnable_workspace_agents"
-        case workspaceAutoJoin = "workspace_auto_join"
         case permissionDefaults = "permission_defaults"
         case budgetMaxTokens = "budget_max_tokens"
         case budgetMaxTurns = "budget_max_turns"
@@ -159,8 +148,6 @@ public struct DelegationSection: Codable, Equatable, Sendable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeIfPresent(localTextEnabled, forKey: .localTextEnabled)
         try c.encodeIfPresent(spawnableAgents, forKey: .spawnableAgents)
-        try c.encodeIfPresent(spawnableWorkspaceAgents, forKey: .spawnableWorkspaceAgents)
-        try c.encodeIfPresent(workspaceAutoJoin, forKey: .workspaceAutoJoin)
         try c.encodeIfPresent(permissionDefaults, forKey: .permissionDefaults)
         try c.encodeIfPresent(budgetMaxTokens, forKey: .budgetMaxTokens)
         try c.encodeIfPresent(budgetMaxTurns, forKey: .budgetMaxTurns)
@@ -188,7 +175,6 @@ enum ConfigAppBehaviorEnums {
     /// (shared agents are gated separately from local spawns).
     static let permissionKindIds =
         SubagentCapabilityRegistry.all.map { $0.id }
-        + [SubagentPermissionDefaults.workspaceSpawnKindId]
     /// `delegation.helpers` keys.
     static let helperIds = BuiltInWorker.allCases.map { $0.rawValue }
 }

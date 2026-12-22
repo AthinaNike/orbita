@@ -1029,7 +1029,6 @@ enum ConfigEvents {
     // MARK: Resolvers
 
     static func liveAgentResolver(_ value: String) -> AgentDispatchTarget? {
-        if let ref = ConfigAgentTargetReference.workspaceRef(value) { return .workspace(ref) }
         return AgentManager.shared.agents.first {
             !$0.isBuiltIn && $0.name.caseInsensitiveCompare(value) == .orderedSame
         }.map { .local($0.id) }
@@ -1040,7 +1039,6 @@ enum ConfigEvents {
     /// and agents a prune deletes do not resolve.
     static func planAgentResolver(names: Set<String>) -> AgentResolver {
         { value in
-            if let ref = ConfigAgentTargetReference.workspaceRef(value) { return .workspace(ref) }
             guard names.contains(value.lowercased()) else { return nil }
             return liveAgentResolver(value) ?? .local(UUID())
         }
@@ -1282,7 +1280,7 @@ enum ConfigEvents {
                 if existing != nil {
                     manager.update(outcome.event)
                 } else {
-                    manager.create(outcome.event, telemetryOrigin: "config")
+                    manager.create(outcome.event)
                 }
                 matched.insert(outcome.event.id)
                 results.append(

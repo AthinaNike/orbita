@@ -31,7 +31,6 @@ struct AgentPickerAvatar: View {
     let name: String
     let art: AgentPickerAvatarArt
     var isRemote: Bool = false
-    var presenceHelp: String? = nil
     var diameter: CGFloat = AgentPickerRow.avatarDiameter
 
     var body: some View {
@@ -40,12 +39,6 @@ struct AgentPickerAvatar: View {
                 if isRemote {
                     RemoteAvatarBadge(glyphSize: 6, padding: 2)
                         .offset(x: theme.space.s2, y: theme.space.s2)
-                } else if let presence {
-                    Circle()
-                        .frame(width: theme.space.s8, height: theme.space.s8)
-                        .overlay(Circle().strokeBorder(theme.surface.raised, lineWidth: theme.stroke.default))
-                        .offset(x: theme.space.s2, y: theme.space.s2)
-                        .help(presenceHelp ?? "")
                 }
             }
     }
@@ -96,7 +89,6 @@ struct AgentPickerRow: View {
     var subtitle: String? = nil
     let art: AgentPickerAvatarArt
     var isRemote: Bool = false
-    var presenceHelp: String? = nil
     var isSelected: Bool = false
     var trailing: Trailing = .checkmark
     let action: () -> Void
@@ -105,7 +97,7 @@ struct AgentPickerRow: View {
         Button(action: action) {
             HStack(spacing: theme.space.s10) {
                 AgentPickerAvatar(
-                    name: name, art: art, isRemote: isRemote, presence: presence, presenceHelp: presenceHelp
+                    name: name, art: art, isRemote: isRemote
                 )
                 VStack(alignment: .leading, spacing: theme.space.s2) {
                     Text(verbatim: name.isEmpty ? L("Untitled Agent") : name)

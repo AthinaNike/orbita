@@ -86,6 +86,7 @@ enum ConfigApplier {
     ) async -> [ConfigApplyResult] {
         await ConfigApplySerialQueue.shared.acquire()
         if caller != nil { await ConfigHistoryRecorder.noticeDrift(.beforeApply) }
+        let results = await applyLocked(document: document, prune: prune, options: options)
         if let caller {
             await ConfigHistoryRecorder.recordApply(
                 results, caller: caller, approvalId: approvalId, requestText: requestText)
@@ -820,9 +821,6 @@ enum ConfigApplier {
             agent.settings.enabledWorkflowIDs = ids
         }
         patchRuntime(&agent, from: entry, outcome: &outcome)
-        if let policy = entry.sharedToolApproval {
-            agent.sharedToolApproval = policy == .deny ? nil : policy
-        }
         if let mode = entry.toolApprovals { agent.settings.toolApprovalMode = mode }
         for (tool, raw) in entry.tools?.policies ?? [:] {
             guard let value = AgentToolPolicyValue(raw) else { continue }
@@ -1229,45 +1227,10 @@ enum ConfigApplier {
             }
             resolvedAgentIDs = ids
         }
-        var resolvedWorkspaceRefs: [WorkspaceAgentRef]?
-        if let keys = desired.spawnableWorkspaceAgents {
-            var refs: [WorkspaceAgentRef] = []
-            for key in keys {
-                switch resolveWorkspaceAgentKey(key) {
-                case .success(let ref):
-                    refs.append(ref)
-                case .failure(let message):
-                    return ConfigApplyResult(
-                        section: "delegation", target: "delegation", status: .failed,
-                        message: "spawnable_workspace_agents: " + message)
-                }
-            }
-            resolvedWorkspaceRefs = refs
-        }
-        // Per-workspace auto-join: accept the workspace id or its name.
-        var workspaceAutoJoin: [(id: String, enabled: Bool)] = []
-        for (key, enabled) in desired.workspaceAutoJoin ?? [:] {
-            guard let id = resolveWorkspaceId(key) else {
-                return ConfigApplyResult(
-                    section: "delegation", target: "delegation", status: .failed,
-                    message: "workspace_auto_join: no workspace named or identified by `\(key)`.")
-            }
-            workspaceAutoJoin.append((id, enabled))
-        }
         let hints = desired.removedKeyHints
         _ = SubagentConfigurationStore.mutate { config in
             if let v = desired.localTextEnabled { config.localTextDelegationEnabled = v }
             if let ids = resolvedAgentIDs { config.spawnableAgentIDs = ids }
-            if let refs = resolvedWorkspaceRefs {
-                config.spawnableWorkspaceAgents = refs
-                // Listing a shared agent explicitly clears its removal
-                // tombstone; the remaining pool members that were dropped
-                // stay removed (and stop auto-joining).
-                for ref in refs { config.removedWorkspaceAgents.removeAll { $0 == ref } }
-            }
-            for (id, enabled) in workspaceAutoJoin {
-                config.setWorkspaceAutoJoin(enabled, workspaceId: id)
-            }
             for (kind, raw) in desired.permissionDefaults ?? [:] {
                 guard let policy = SubagentPermissionPolicy(rawValue: raw.lowercased()) else {
                     continue
@@ -1292,46 +1255,6 @@ enum ConfigApplier {
         return ConfigApplyResult(
             section: "delegation", target: "delegation", status: .done,
             message: hints.isEmpty ? nil : hints.joined(separator: " "))
-    }
-
-    /// Resolve one `spawnable_workspace_agents` entry: the durable
-    /// `<workspace_id>:<0x-address>` key, a `Name@Workspace` form, a bare
-    /// `0x…` address, or a unique shared-agent display name.
-    enum WorkspaceKeyResolution {
-        case success(WorkspaceAgentRef)
-        case failure(String)
-    }
-
-    @MainActor
-    static func resolveWorkspaceAgentKey(_ raw: String) -> WorkspaceKeyResolution {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let ref = WorkspaceAgentRef(key: trimmed) { return .success(ref) }
-        switch AgentTargetResolver.resolve(trimmed, scope: .localAndWorkspace) {
-        case .success(.workspace(let ref)):
-            return .success(ref)
-        case .success(.local):
-            return .failure(
-                "`\(raw)` is one of this Osaurus's own agents; list it under spawnable_agents.")
-        case .failure(.ambiguous(let forms)):
-            return .failure(
-                "`\(raw)` matches more than one shared agent; use one of: "
-                    + forms.map { "`\($0)`" }.joined(separator: ", ") + ".")
-        case .failure(.notFound):
-            return .failure(
-                "`\(raw)` is not a shared agent on any workspace you belong to. Use "
-                    + "`Name@Workspace` or `<workspace_id>:<0x-address>`.")
-        }
-    }
-
-    /// Workspace id for a `delegation.workspace_auto_join` key (id or display name).
-    @MainActor
-    static func resolveWorkspaceId(_ raw: String) -> String? {
-        let folded = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !folded.isEmpty else { return nil }
-        // Unknown to the roster right now (cold start / offline): accept an
-        // id-shaped key verbatim so a document applied before the first
-        // roster poll still records the user's choice.
-        return folded.contains(" ") ? nil : folded
     }
 
     // MARK: - Commands (Wave 3c)
@@ -1480,40 +1403,9 @@ enum ConfigApplier {
                 continue
             }
 
-            // Secret references resolve first so a bad reference fails the
-            // platform before any partial store write. Values never appear
-            // in results — only the ref display names do.
-            var botToken: (value: String, display: String)?
-            if let raw = section.botTokenRef {
-                let (secret, display) = await resolveSecretRef(raw)
-                guard let secret else {
-                    results.append(
-                        ConfigApplyResult(
-                            section: "channels", target: target.label, status: .failed,
-                            message: "bot_token_ref: could not resolve \(display) — nothing "
-                                + "was changed."))
-                    continue
-                }
-                botToken = (secret, display)
-            }
-            var appToken: (value: String, display: String)?
-            if let raw = section.appTokenRef {
-                let (secret, display) = await resolveSecretRef(raw)
-                guard let secret else {
-                    results.append(
-                        ConfigApplyResult(
-                            section: "channels", target: target.label, status: .failed,
-                            message: "app_token_ref: could not resolve \(display) — nothing "
-                                + "was changed."))
-                    continue
-                }
-                appToken = (secret, display)
-            }
-
             var mutation = ConfigChannelMutation()
             mutation.writeEnabled = section.writeEnabled
             mutation.defaultReadLimit = section.defaultReadLimit
-            mutation.spaceAllowlist = section.spaceAllowlist
             mutation.readAllowlist = section.readAllowlist
             mutation.writeAllowlist = section.writeAllowlist
             mutation.senderAllowlist = section.senderAllowlist
@@ -1521,33 +1413,8 @@ enum ConfigApplier {
             do {
                 try platform.apply(mutation, connectionId: target.connectionId)
                 if !touchedPlatforms.contains(platform) { touchedPlatforms.append(platform) }
-                var messages: [String] = []
-                var tokenFailed = false
-                if let botToken {
-                    if platform.saveBotToken(botToken.value) {
-                        messages.append("Stored the bot token from \(botToken.display).")
-                    } else {
-                        tokenFailed = true
-                        messages.append(
-                            "Could not store the bot token from \(botToken.display) — "
-                                + "Keychain unavailable; set it in Settings.")
-                    }
-                }
-                if let appToken {
-                    if platform.saveAppToken(appToken.value) {
-                        messages.append("Stored the app token from \(appToken.display).")
-                    } else {
-                        tokenFailed = true
-                        messages.append(
-                            "Could not store the app token from \(appToken.display) — "
-                                + "Keychain unavailable; set it in Settings.")
-                    }
-                }
                 results.append(
-                    ConfigApplyResult(
-                        section: "channels", target: target.label,
-                        status: tokenFailed ? .needsUserAction : .done,
-                        message: messages.isEmpty ? nil : messages.joined(separator: " ")))
+                    ConfigApplyResult(section: "channels", target: target.label, status: .done))
             } catch {
                 results.append(
                     ConfigApplyResult(
@@ -2213,14 +2080,6 @@ enum ConfigApplier {
         let request = ProviderCredentialRequest(
             provider: provider, providerName: provider.name,
             mode: .rotate(existingId: provider.id))
-        // From the paired phone there is nobody at this Mac to type the key:
-        // the panel would hold the run with nothing on the phone saying why.
-        // Leave it for the Mac and say so.
-        if ChatExecutionContext.hasRemoteReviewer {
-            return ConfigApplyResult(
-                section: "providers", target: entryName, status: .needsUserAction,
-                message: Self.credentialsNeedTheMac(providerName: provider.name))
-        }
         let outcome = await ProviderCredentialPromptService.requestCredentials(request)
         if Task.isCancelled {
             return ConfigApplyResult(
@@ -2323,43 +2182,8 @@ enum ConfigApplier {
         case .codexOAuth:
             request = ProviderCredentialRequest(
                 providerType: .openAICodex, providerName: entry.name, mode: .addNew)
-        case .osaurusAgent:
-            request = ProviderCredentialRequest(
-                providerType: .osaurus, providerName: entry.name, mode: .addNew)
         }
 
-        // See `requestCredentials(forExisting:)`: no Mac panel for a phone run.
-        // A preset that takes no key (e.g. Ollama) needs nothing from the
-        // panel, so it is created here as the panel path would with a blank
-        // key. Everything else names the step the Mac has to do.
-        if ChatExecutionContext.hasRemoteReviewer {
-            if case .preset = resolution, request.instructions.storageAuthType == .none {
-                let id = await MainActor.run {
-                    buildAndAddProvider(
-                        entry: entry,
-                        resolution: resolution,
-                        storageAuthType: .none,
-                        extraFields: nil,
-                        apiKey: nil,
-                        oauthTokens: nil)
-                }
-                return ProviderAddOutcome(
-                    result: ConfigApplyResult(section: "providers", target: entry.name, status: .done),
-                    createdProviderId: id)
-            }
-            let step: String
-            switch resolution {
-            case .preset: step = "its API key has to be entered"
-            case .codexOAuth: step = "it needs a sign-in"
-            case .osaurusAgent: step = "it needs pairing"
-            }
-            return ProviderAddOutcome(
-                result: ConfigApplyResult(
-                    section: "providers", target: entry.name, status: .needsUserAction,
-                    message: "'\(entry.name)' was not added: \(step) on the Mac, which can't be done "
-                        + "from the phone. Tell the user to add it in Osaurus → Settings → Providers "
-                        + "on their Mac, or to run this setup from the Mac."))
-        }
         let outcome = await ProviderCredentialPromptService.requestCredentials(request)
         if Task.isCancelled {
             return ProviderAddOutcome(
@@ -2456,8 +2280,6 @@ enum ConfigApplier {
             defaults = (cfg.host, cfg.providerProtocol, cfg.port, cfg.basePath)
         case .codexOAuth:
             defaults = ("chatgpt.com", .https, nil, "/backend-api")
-        case .osaurusAgent:
-            defaults = ("localhost", .http, 8080, "/v1")
         }
         let providerType = resolution.providerType
         let extras = extraFields ?? [:]

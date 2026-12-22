@@ -29,11 +29,6 @@ struct AgentChannelAddChannelSheet: View {
     var body: some View {
         Group {
             switch selectedKind {
-            case .discord:
-            case .slack:
-            case .telegram:
-            case .imessage:
-            case .whatsapp:
             case .email:
                 EmailSettingsView(onBack: goBack, newAccount: opensNewAccount(.email))
             case .n8n:

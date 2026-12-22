@@ -65,7 +65,6 @@ enum ChannelRoutingNames {
         switch target {
         case .none: true
         case .agent(.local(let id)): AgentManager.shared.agent(for: id) == nil
-        case .agent(.workspace): false
         case .workflow(let id): InstalledWorkflowStore.shared.workflow(id: id) == nil
         }
     }
@@ -167,7 +166,7 @@ struct ChannelRoutingSection: View {
             EventEditorSheet(
                 request: request,
                 onSave: { event in
-                    if request.existing == nil { _ = manager.create(event, telemetryOrigin: "user") } else { manager.update(event) }
+                    if request.existing == nil { _ = manager.create(event) } else { manager.update(event) }
                     editor = nil
                     reload()
                 },
@@ -492,7 +491,7 @@ struct ChannelRoutingSection: View {
         rooms = ChannelRoomChoices.live(connectionId: connectionId)
         roster = ChannelAgentRoster.build(
             events: manager.events(kind: kind, connectionId: connectionId),
-            bindings: AgentChannelAutoDestinationResolver.effectiveConfiguration().bindings,
+            bindings: AgentChannelConfigurationStore.load().bindings,
             connectionId: connectionId,
             writableRoomIds: rooms.writable
         )
@@ -506,7 +505,7 @@ struct ChannelRoutingSection: View {
             target: target, targetName: ChannelRoutingNames.target(target),
             roomIds: roomIds, roomName: rooms.label, existingNames: manager.events.map(\.name),
             workflowDefinition: definition)
-        _ = manager.create(event, telemetryOrigin: "user")
+        _ = manager.create(event)
         reload()
     }
 
@@ -517,7 +516,7 @@ struct ChannelRoutingSection: View {
                 targetName: rule.target.map(ChannelRoutingNames.target) ?? rule.event.name,
                 existingNames: manager.events.map(\.name))
         else { return }
-        _ = manager.create(copy, telemetryOrigin: "user")
+        _ = manager.create(copy)
         reload()
     }
 
@@ -971,7 +970,7 @@ struct ChannelPostingSection: View {
         rooms = ChannelRoomChoices.live(connectionId: connectionId)
         roster = ChannelAgentRoster.build(
             events: manager.events(kind: kind, connectionId: connectionId),
-            bindings: AgentChannelAutoDestinationResolver.effectiveConfiguration().bindings,
+            bindings: AgentChannelConfigurationStore.load().bindings,
             connectionId: connectionId,
             writableRoomIds: rooms.writable
         )

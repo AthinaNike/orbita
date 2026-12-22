@@ -98,11 +98,6 @@ public struct ServerConfiguration: Codable, Equatable, Sendable {
     /// Default: 32 MiB (generous for multimodal chat completions).
     public var maxRequestBodyBytes: Int
 
-    /// Tighter ceiling for the pairing routes (`/pair-invite`,
-    /// `/secure/session`), which are unauthenticated and
-    /// only ever carry a small JSON envelope. A 64 KiB cap is several
-    /// orders of magnitude more than a real pairing request needs.
-    public var maxPairingBodyBytes: Int
 
     private enum CodingKeys: String, CodingKey {
         case port
@@ -124,7 +119,6 @@ public struct ServerConfiguration: Codable, Equatable, Sendable {
         case modelLoadRAMSoftThreshold
         case modelLoadRAMHardThreshold
         case maxRequestBodyBytes
-        case maxPairingBodyBytes
     }
 
     public init(from decoder: Decoder) throws {
@@ -191,9 +185,6 @@ public struct ServerConfiguration: Codable, Equatable, Sendable {
         self.maxRequestBodyBytes =
             try container.decodeIfPresent(Int.self, forKey: .maxRequestBodyBytes)
             ?? defaults.maxRequestBodyBytes
-        self.maxPairingBodyBytes =
-            try container.decodeIfPresent(Int.self, forKey: .maxPairingBodyBytes)
-            ?? defaults.maxPairingBodyBytes
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -221,7 +212,6 @@ public struct ServerConfiguration: Codable, Equatable, Sendable {
         try container.encode(modelLoadRAMSoftThreshold, forKey: .modelLoadRAMSoftThreshold)
         try container.encode(modelLoadRAMHardThreshold, forKey: .modelLoadRAMHardThreshold)
         try container.encode(maxRequestBodyBytes, forKey: .maxRequestBodyBytes)
-        try container.encode(maxPairingBodyBytes, forKey: .maxPairingBodyBytes)
     }
 
     public init(
@@ -243,8 +233,7 @@ public struct ServerConfiguration: Codable, Equatable, Sendable {
         loadModelWhileTyping: Bool = true,
         modelLoadRAMSoftThreshold: Double = Self.defaultModelLoadRAMSoftThreshold,
         modelLoadRAMHardThreshold: Double = Self.defaultModelLoadRAMHardThreshold,
-        maxRequestBodyBytes: Int = 32 * 1024 * 1024,
-        maxPairingBodyBytes: Int = 64 * 1024
+        maxRequestBodyBytes: Int = 32 * 1024 * 1024
     ) {
         self.port = port
         self.exposeToNetwork = exposeToNetwork
@@ -269,7 +258,6 @@ public struct ServerConfiguration: Codable, Equatable, Sendable {
         self.modelLoadRAMSoftThreshold = normalized.soft
         self.modelLoadRAMHardThreshold = normalized.hard
         self.maxRequestBodyBytes = maxRequestBodyBytes
-        self.maxPairingBodyBytes = maxPairingBodyBytes
     }
 
     /// Default configuration
@@ -291,8 +279,7 @@ public struct ServerConfiguration: Codable, Equatable, Sendable {
             loadModelWhileTyping: true,
             modelLoadRAMSoftThreshold: Self.defaultModelLoadRAMSoftThreshold,
             modelLoadRAMHardThreshold: Self.defaultModelLoadRAMHardThreshold,
-            maxRequestBodyBytes: 32 * 1024 * 1024,
-            maxPairingBodyBytes: 64 * 1024
+            maxRequestBodyBytes: 32 * 1024 * 1024
         )
     }
 

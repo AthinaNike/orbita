@@ -509,13 +509,11 @@ public struct Schedule: Codable, Identifiable, Sendable, Equatable {
     /// workspace agent. nil = no agent (refused at execution time).
     public var target: AgentDispatchTarget?
     /// The local agent, for readers that only understand local agents.
-    /// nil for workspace targets; setting it replaces `target` with `.local`.
+    /// setting it replaces `target` with `.local`.
     public var agentId: UUID? {
         get { target?.localId }
         set { target = newValue.map(AgentDispatchTarget.local) }
     }
-    /// The shared workspace agent this schedule runs, or nil for local.
-    public var workspaceTarget: WorkspaceAgentRef? { target?.workspaceRef }
     /// Extra parameters for future extensibility
     public var parameters: [String: String]
     /// Working directory path (for display)

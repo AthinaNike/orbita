@@ -511,13 +511,6 @@ extension ModelPickerItem {
             || (mediaModel?.kind == .image && mediaModel?.isAvailable == true)
     }
 
-    /// A ready on-device image model, the kind the paired phone can generate
-    /// with (docs/MOBILE_PROTOCOL.md §12.5). Cloud image models reach the
-    /// phone separately, with their price, so it can confirm the spend itself.
-    var isPhoneImageModel: Bool {
-        source.isImageGeneration && isImageGenerationDelegateCandidate
-    }
-
     var isImageEditDelegateCandidate: Bool {
         (source.isImageGeneration && imageReady && (imageCapabilities?.imageEdit == true))
             || (mediaModel?.kind == .image

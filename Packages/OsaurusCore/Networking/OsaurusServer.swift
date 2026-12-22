@@ -99,7 +99,6 @@ public actor OsaurusServer: Sendable {
                         // Connection cap (first handler): a flood of idle-held
                         // sockets can't exhaust file descriptors / pin memory.
                         ConnectionLimitHandler(),
-                        responseEncryptor,
                         // Slow-loris / idle-hold defense cannot use NIO idle
                         // timeouts on this pipeline: long local non-streaming
                         // model calls intentionally produce no response bytes
@@ -111,8 +110,7 @@ public actor OsaurusServer: Sendable {
                             configuration: serverConfiguration,
                             apiKeyValidatorProvider: { validatorSnapshot.value() },
                             eventLoop: channel.eventLoop,
-                            trustLoopback: trustLoopback,
-                            responseEncryptor: responseEncryptor
+                            trustLoopback: trustLoopback
                         ),
                     ])
                 }

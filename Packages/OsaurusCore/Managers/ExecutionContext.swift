@@ -26,10 +26,6 @@ public final class ExecutionContext: ObservableObject {
     /// remote host runs its own.
     public let agentId: UUID
 
-    /// The teammate's shared agent this context runs, when it is a Mode 2
-    /// headless run; nil for every local run.
-    public let workspaceTarget: WorkspaceAgentRef?
-
     /// Display title for the execution
     public let title: String?
 
@@ -39,14 +35,6 @@ public final class ExecutionContext: ObservableObject {
     /// (e.g. an orchestrator-created Watcher). Restored directly when no
     /// bookmark is present so the run still reaches its target folder.
     let folderPath: String?
-
-    /// Set for a run another of the user's devices asked this Mac for: it
-    /// uses the agent's model even though it continues a window chat, since
-    /// the device the user chats on can't pick this Mac's model.
-    var followsAgentModel = false
-    /// A model the requesting device picked for this run (`hostRun.model`),
-    /// used instead of the agent's. Already checked against the picker.
-    var pinnedModel: String?
 
     /// Whether execution is currently in progress
     public var isExecuting: Bool { chatSession.isStreaming }
@@ -70,7 +58,6 @@ public final class ExecutionContext: ObservableObject {
     ) {
         self.id = id
         self.agentId = agentId
-        self.workspaceTarget = nil
         self.title = title
         self.folderBookmark = folderBookmark
         self.folderPath = folderPath
@@ -97,45 +84,6 @@ public final class ExecutionContext: ObservableObject {
         self.chatSession = session
     }
 
-    /// A headless Mode 2 run of a teammate's shared workspace agent. The
-    /// session is stamped exactly like a shared-agent chat tab
-    /// (`ChatWindowState.makeBlankTab(.workspace)`): hosted under the Default
-    /// agent, `workspaceContext` set so History files it under the team
-    /// agent, and the Mode 2 binding installed on the session itself since
-    /// there is no window to carry it. `prepared` comes from
-    /// `WorkspaceAgentRunClient.prepare`, i.e. the agent just answered a
-    /// liveness probe and its provider is connected.
-    init(
-        id: UUID = UUID(),
-        workspace prepared: WorkspaceAgentRunClient.Prepared,
-        title: String? = nil,
-        source: SessionSource,
-        automationKind: EventSourceKind? = nil,
-        externalSessionKey: String? = nil,
-        loadIntent: ModelLoadIntent = .interactive,
-        delegationBudget: DelegatedRunContract? = nil,
-        callingAgentId: UUID? = nil
-    ) {
-        self.id = id
-        self.agentId = Agent.defaultId
-        self.workspaceTarget = prepared.ref
-        self.title = title
-        self.folderBookmark = nil
-        self.folderPath = nil
-
-        let session = ChatSession()
-        session.delegationBudget = delegationBudget
-        session.agentId = Agent.defaultId
-        session.sessionId = id
-        session.source = source
-        session.automationKind = automationKind
-        session.loadIntent = loadIntent
-        session.externalSessionKey = externalSessionKey
-        session.dispatchTaskId = id
-        session.title = title ?? prepared.displayName
-        self.chatSession = session
-    }
-
     /// Reattach to a previously-persisted session so a new dispatch appends
     /// turns to the same conversation row instead of starting fresh. Used by
     /// `BackgroundTaskManager.dispatchChat` when the request carries an
@@ -149,16 +97,13 @@ public final class ExecutionContext: ObservableObject {
         reusing liveSession: ChatSession? = nil,
         folderBookmark: Data? = nil,
         folderPath: String? = nil,
-        workspace prepared: WorkspaceAgentRunClient.Prepared? = nil,
         loadIntent: ModelLoadIntent = .interactive,
         delegationBudget: DelegatedRunContract? = nil,
         delegationModel: String? = nil,
-        delegationWorkspaceMode: DelegationWorkspaceMode? = nil,
-        callingAgentId: UUID? = nil
+        delegationWorkspaceMode: DelegationWorkspaceMode? = nil
     ) {
         self.id = existing.id
         self.agentId = existing.agentId ?? Agent.defaultId
-        self.workspaceTarget = prepared?.ref
         self.title = existing.title
         self.folderBookmark = folderBookmark
         self.folderPath = folderPath
@@ -185,13 +130,6 @@ public final class ExecutionContext: ObservableObject {
         if existing.source == .delegation, session.delegationWorkspaceMode == nil, existing.turns.isEmpty {
             session.delegationWorkspaceMode = delegationWorkspaceMode
         }
-        if let prepared {
-            session.headlessRemoteAgentBinding = .init(
-                providerId: prepared.providerId,
-                effectiveModel: prepared.effectiveModel,
-                callingAgentId: callingAgentId
-            )
-        }
         // `load(from:)` may have failed to restore the model if picker
         // items aren't loaded yet; `prepare()` re-applies after refresh.
         self.chatSession = session
@@ -211,7 +149,6 @@ public final class ExecutionContext: ObservableObject {
     init(adopting session: ChatSession, folderBookmark: Data? = nil, folderPath: String? = nil) {
         self.id = session.sessionId ?? UUID()
         self.agentId = session.agentId ?? Agent.defaultId
-        self.workspaceTarget = nil
         self.title = session.title
         self.folderBookmark = folderBookmark
         self.folderPath = folderPath
@@ -239,22 +176,14 @@ public final class ExecutionContext: ObservableObject {
         }
         // Headless dispatches follow the agent's current default model on
         // every turn; the persisted session model is only a fallback. No-op
-        // for window chats (see the method doc) unless `followsAgentModel`.
-        // A workspace target sends no model at all (the host picks its own),
-        // so leave the pin alone.
-        if workspaceTarget == nil {
-            if let pinnedModel {
-                chatSession.pinModelForRun(pinnedModel)
-            } else {
-                chatSession.applyAgentDefaultModelForDispatch(inWindowChat: followsAgentModel)
-            }
-        }
+        // for window chats (see the method doc).
+        chatSession.applyAgentDefaultModelForDispatch()
     }
 
     /// Begin execution with the given prompt.
     @discardableResult
     public func start(prompt: String, taskIntent: ChatTaskIntent? = nil, generationOverrides: ChatTurnOverrides? = nil) async -> String? {
-        do { try generationOverrides?.validate(forWorkspaceAgent: workspaceTarget != nil) }
+        do { try generationOverrides?.validate() }
         catch {
             let message = error.localizedDescription
             chatSession.lastStreamError = message

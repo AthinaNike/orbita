@@ -3,38 +3,17 @@
 //  osaurus
 //
 //  The Welcome chapter: the greeting over the landscape, and a glass card
-//  with the pitch, "Get started", the legal line, and the usage-data
-//  opt-in. The dino itself belongs to the window's stage (`OnboardingView`)
+//  with the pitch and "Get started". The dino itself belongs to the window's stage (`OnboardingView`)
 //  so it can walk into the next chapter.
 //
 
 import SwiftUI
-
-// MARK: - State
-
-/// Welcome step state. Holds the anonymous-usage opt-in so the choice made
-/// via the switch survives the slide transition and can be read by the
-/// parent's "Get started" CTA. Moving usage consent here (the *first* step)
-/// is deliberate: `TelemetryService` buffers the onboarding funnel until a
-/// decision is made, so opting in up front lets us capture the drop-off
-/// point even when the user bails partway through.
-@MainActor
-final class WelcomeState: ObservableObject {
-    /// Opt-OUT, so it defaults ON (consistent with crash reporting). The
-    /// parent reads this on the "Get started" CTA and, when on, calls
-    /// `TelemetryService.setEnabled(true)` to flush the buffered funnel and
-    /// send everything that follows live; switching it off leaves telemetry
-    /// undecided so `finishOnboarding` finalizes a decline.
-    /// ORBITA sends no usage data; there is no switch for it.
-    @Published var shareUsageData: Bool = false
-}
 
 // MARK: - Chapter view
 
 struct HelloChapterView: View {
     @Environment(\.theme) private var theme
 
-    @ObservedObject var state: WelcomeState
     @ObservedObject var stage: OnboardingStage
     let onGetStarted: () -> Void
 
@@ -71,26 +50,12 @@ struct HelloChapterView: View {
         .onboardingEntrance(1)
     }
 
-    /// First-run affirmative acceptance: proceeding is the action that
-    /// accepts the Terms and Privacy Policy, which is more defensible than a
-    /// passive footer link alone.
-    private var legalNotice: some View {
-        MarkdownLinkText(
-            markdown: OsaurusWebLinks.acceptanceMarkdown,
-            style: .caption,
-            textColor: OnboardingPalette.labelSecondary,
-            linkColor: OnboardingPalette.accentBlue,
-            alignment: .leading
-        )
-        .fixedSize(horizontal: false, vertical: true)
-    }
 }
 
 // MARK: - Greeting layout
 
 /// The stage's greeting over the landscape at top left, and a chapter's
-/// glass card at bottom right. Welcome and the Classic upgrade screen
-/// share it.
+/// glass card at bottom right.
 struct OnboardingGreetingLayout<Card: View>: View {
     @Environment(\.theme) private var theme
 

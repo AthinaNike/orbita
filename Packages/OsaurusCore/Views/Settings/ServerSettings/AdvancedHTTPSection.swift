@@ -27,15 +27,6 @@ struct AdvancedHTTPSection: View {
                 value: requestBodyBinding,
                 clamp: 1 ... 8192
             )
-
-            OptionalIntField(
-                label: "Max Pairing Body (KB)",
-                placeholder: "64",
-                help:
-                    "Tighter cap for the unauthenticated pairing endpoints. Should stay small.",
-                value: pairingBodyBinding,
-                clamp: 1 ... 1024 * 1024
-            )
         }
     }
 
@@ -46,17 +37,6 @@ struct AdvancedHTTPSection: View {
             set: { newValue in
                 guard let mb = newValue, mb > 0 else { return }
                 draft.maxRequestBodyBytes = mb * 1024 * 1024
-            }
-        )
-    }
-
-    /// Stored in bytes; surfaced and edited in KB.
-    private var pairingBodyBinding: Binding<Int?> {
-        Binding(
-            get: { draft.maxPairingBodyBytes / 1024 },
-            set: { newValue in
-                guard let kb = newValue, kb > 0 else { return }
-                draft.maxPairingBodyBytes = kb * 1024
             }
         )
     }

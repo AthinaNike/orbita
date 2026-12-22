@@ -20,8 +20,6 @@ import SwiftUI
 public enum OnboardingStep: Int, CaseIterable {
     case welcome
     case configureAI
-    /// In place of Welcome for an install that came from Classic.
-    case classicUpgrade
 }
 
 // MARK: - Navigation Direction
@@ -56,24 +54,23 @@ public struct OnboardingView: View {
     /// Latched while the day-one team is created at finish, before the
     /// farewell beat; blocks a second finish.
     @State private var isSeedingTeam = false
-    /// Guards the one-shot `onboarding_started` + first `stepViewed` emit.
-    @State private var didTrackStart = false
+    /// Guards the one-shot first appearance.
+    @State private var didStart = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Guards the one-shot identity/Router warm-up kicked off when the user
+    /// Guards the one-shot identity warm-up kicked off when the user
     /// reaches the Configure AI step, and tells `configureImplicitDefaults`
     /// that identity setup is already in flight (so it doesn't start a second,
     /// racing `OsaurusIdentity.setup()` at finish).
-    @State private var didPrepareManagedBrain = false
+    @State private var didPrepareIdentity = false
 
-    @StateObject private var welcomeState = WelcomeState()
     @StateObject private var configureAIState = ConfigureAIState()
     @StateObject private var stage: OnboardingStage
     @StateObject private var pointer = OnboardingPointer()
 
-    // Identity, sandbox, and crash reporting are configured implicitly on
+    // Identity and sandbox are configured implicitly on
     // completion (see `configureImplicitDefaults`) rather than shown as their
-    // own steps — the crypto/sandbox/diagnostics vocabulary read as jargon to
+    // own steps — the crypto/sandbox vocabulary read as jargon to
     // non-technical users.
 
     /// An installed bundle asked to skip the intro: the window opens on
@@ -81,42 +78,16 @@ public struct OnboardingView: View {
     private let skipsIntro: Bool
     /// Welcome and Model; what follows happens on Home.
     private let chapters: [OnboardingChapter]
-    /// The install came from Classic: the window opens on the upgrade
-    /// screen, which offers the starter team or keeps the setup as it is.
-    private let classicUpgrade: Bool
-
     public init(onComplete: @escaping () -> Void) {
-        if OnboardingService.shared.shouldOfferClassicUpgrade {
-            self.init(
-                classicUpgrade: state,
-                needsModel: AgentManager.shared.effectiveModel(for: Agent.defaultId) == nil,
-                onComplete: onComplete)
-            return
-        }
         self.init(skipsIntro: BundleOnboardingPreferences.effective.skip, onComplete: onComplete)
     }
 
     init(skipsIntro: Bool, onComplete: @escaping () -> Void) {
         self.onComplete = onComplete
         self.skipsIntro = skipsIntro
-        self.classicUpgrade = false
         self.chapters = [.welcome, .model]
         _currentStep = State(initialValue: skipsIntro ? .configureAI : .welcome)
         _stage = StateObject(wrappedValue: OnboardingStage())
-        _classicUpgradeState = StateObject(
-            wrappedValue: ClassicUpgradeState(roster: [], raptorOffer: nil, asksUsageConsent: false))
-    }
-
-    /// The upgrade screen. Model appears only when the Orchestrator has no
-    /// model yet, so adding the team runs Configure AI first.
-    init(classicUpgrade state: ClassicUpgradeState, needsModel: Bool, onComplete: @escaping () -> Void) {
-        self.onComplete = onComplete
-        self.skipsIntro = false
-        self.classicUpgrade = true
-        self.chapters = needsModel ? [.welcome, .model] : [.welcome]
-        _currentStep = State(initialValue: .classicUpgrade)
-        _stage = StateObject(wrappedValue: OnboardingStage(classicUpgrade: true))
-        _classicUpgradeState = StateObject(wrappedValue: state)
     }
 
     private var chapter: OnboardingChapter { currentStep == .configureAI ? .model : .welcome }
@@ -185,24 +156,17 @@ public struct OnboardingView: View {
             }
         }
         .onAppear {
-            // `.onAppear` can fire more than once (window re-activation); the
-            // flag keeps "started" and the first step-view to a single emit.
-            if !didTrackStart {
-                didTrackStart = true
-                if skipsIntro {
-                    openOnBrainSetup()
-                }
-                if !isFinishing && !isSeedingTeam { OnboardingTelemetry.stepViewed(currentStep) }
+            // `.onAppear` can fire more than once (window re-activation).
+            if !didStart {
+                didStart = true
+                if skipsIntro { openOnBrainSetup() }
             }
             if !skipsIntro { stage.greet() }
         }
         .onChange(of: helpTopic) { _, _ in stage.closeHelp() }
         .onChange(of: currentStep) { _, newStep in
-            // Warm up identity + Router as soon as this step appears. Both the
-            // Cloud-only path and the temporary bridge used during a local
-            // download should be ready before the user reaches chat.
             if newStep == .configureAI {
-                prepareManagedBrainReadiness()
+                prepareIdentity()
             }
         }
 
@@ -217,31 +181,14 @@ public struct OnboardingView: View {
         switch currentStep {
         case .welcome:
             HelloChapterView(
-                state: welcomeState,
                 stage: stage,
-                onGetStarted: {
-                    // Commit the usage opt-in here (not on toggle) so the whole
-                    // funnel from this point on is captured even if the user
-                    // bails before the final step. Granting flushes the events
-                    // buffered so far and sends everything after live. Leaving
-                    // it unchecked keeps telemetry undecided — still buffering,
-                    // still nothing sent — and `finishOnboarding` records the
-                    // decline at the end.
-                    continueToBrainSetup()
-                }
+                onGetStarted: { advance(to: .configureAI) }
             )
         case .configureAI:
             ConfigureAIStepView(
                 state: configureAIState,
-                onComplete: {
-                    if classicUpgrade {
-                        finishClassicInstall()
-                    } else {
-                        finishOnboarding(via: .finishButton)
-                    }
-                }
+                onComplete: { finishOnboarding(skipped: false) }
             )
-        case .classicUpgrade:
         }
     }
 
@@ -253,10 +200,8 @@ public struct OnboardingView: View {
         case .configureAI:
             switch configureAIState.screen {
             case .home, .localApps: return .paths
-            case .local: return .localModel
             case .keys, .byok, .claudeCode: return .ownAccount
             }
-        case .classicUpgrade: return .classicUpgrade(offersRaptor: classicUpgradeState.raptor != nil)
         }
     }
 
@@ -264,7 +209,7 @@ public struct OnboardingView: View {
     /// clear of the setup panel.
     private var helpMaxRight: CGFloat {
         switch currentStep {
-        case .welcome, .classicUpgrade:
+        case .welcome:
             return OnboardingMetrics.windowWidth - OnboardingLayout.contentPadding
                 - OnboardingLayout.helloCardWidth - OnboardingLayout.columnGap
         case .configureAI:
@@ -272,18 +217,7 @@ public struct OnboardingView: View {
         }
     }
 
-    private func helpPages() -> [String] {
-        let totalMemoryGB = SystemMonitorService.shared.totalMemoryGB
-        let pick = configureAIState.selectedModel.map { model in
-            OnboardingHelp.Pick(
-                name: model.simplifiedName,
-                downloadSize: model.formattedDownloadSize,
-                isDownloaded: model.isDownloaded,
-                reason: ConfigureAIState.pickReason(for: model, totalMemoryGB: totalMemoryGB)
-            )
-        }
-        return OnboardingHelp.pages(helpTopic, pick: pick, skipStartsOnCloud: !classicUpgrade && skipStartsOnCloud)
-    }
+    private func helpPages() -> [String] { OnboardingHelp.pages(helpTopic) }
 
     // MARK: - Overlay controls
 
@@ -298,23 +232,14 @@ public struct OnboardingView: View {
                         OnboardingCircleIconButton(
                             systemName: "arrow.left",
                             action: {
-                                advance(to: classicUpgrade ? .classicUpgrade : .welcome, direction: .backward)
+                                advance(to: .welcome, direction: .backward)
                             },
                             accessibilityLabelKey: "Back"
                         )
                         .transition(.opacity)
                     }
                     Spacer(minLength: 0)
-                    OnboardingGlassTextButton(title: "Skip setup") {
-                        if classicUpgrade {
-                            finishClassicKeep(skipped: true)
-                        } else {
-                            finishOnboarding(via: .skipButton)
-                        }
-                    }
-                    .help(
-                        !classicUpgrade && skipStartsOnCloud
-                            ? L("Starts you on Osaurus Cloud, with free credit. You can switch to this Mac any time.") : "")
+                    OnboardingGlassTextButton(title: "Skip setup") { finishOnboarding(skipped: true) }
                 }
             }
             .frame(height: OnboardingLayout.glassButtonDiameter)
@@ -324,16 +249,11 @@ public struct OnboardingView: View {
         .animation(OnboardingMotion.snappy, value: currentStep)
     }
 
-    /// One-shot background warm-up for the managed Osaurus brain: create the
-    /// identity master key when missing (fresh install — no biometric prompt),
-    /// then attempt the Router connect so its model catalog is populated by
-    /// the time `OnboardingBrainPin` looks for it. Safe to run for users
-    /// who end up choosing local/BYOK: identity is created at finish anyway
-    /// (`configureImplicitDefaults`), and the connect only runs while the
-    /// router is enabled.
-    private func prepareManagedBrainReadiness() {
-        guard !didPrepareManagedBrain else { return }
-        didPrepareManagedBrain = true
+    /// One-shot background warm-up: create the identity master key when
+    /// missing (fresh install — no biometric prompt).
+    private func prepareIdentity() {
+        guard !didPrepareIdentity else { return }
+        didPrepareIdentity = true
         Task.detached(priority: .utility) {
             // Same gate as `configureImplicitDefaults`: `setup()` on an
             // existing identity falls into `loadExistingIdentity()`, which
@@ -342,16 +262,6 @@ public struct OnboardingView: View {
                 _ = try? await OsaurusIdentity.setup()
             }
         }
-    }
-
-    // MARK: - Sandbox availability
-
-    /// Whether this machine supports the sandbox (macOS 26+ / Containerization).
-    /// Only gates whether `configureImplicitDefaults` persists the default
-    /// sandbox config. `SandboxManager.State.shared` publishes this
-    /// synchronously on app launch via its seeded `initialAvailability`.
-    private var sandboxAvailable: Bool {
-        SandboxManager.State.shared.availability.isAvailable
     }
 
     // MARK: - Slide Transition (push-fade)
@@ -367,15 +277,7 @@ public struct OnboardingView: View {
 
     private func advance(to step: OnboardingStep, direction: OnboardingDirection = .forward) {
         self.direction = direction
-        // Seed the Configure AI selection *before* the step is inserted.
-        // `ConfigureAIStepView.onAppear` fires mid-slide, and a view inserted
-        // into an in-flight offset transition renders at its final position
-        // instead of sliding — the recommended-model card (gated on
-        // `selectedModel`) visibly detached from the step slide. The step's
-        // own `onAppear` keeps the same calls as an idempotent safety net.
         if step == .configureAI {
-            configureAIState.ensureLocalSelection()
-            configureAIState.refreshFreeDiskSpace()
             stage.enterBrain()
         } else {
             stage.returnToHello()
@@ -385,111 +287,64 @@ public struct OnboardingView: View {
         }
     }
 
-    /// The step after Welcome. The full distribution ships Raptor 0.7 inside
-    /// the app and `BundledModelSeeder` installs it at launch, so when that
-    /// model is on disk and fits comfortably there is nothing left to choose:
-    /// commit it as the local brain and finish, skipping Configure AI. Every
-    /// other case (light build, seed still copying, model deleted, tight RAM)
-    /// proceeds to the Configure AI step.
-    private func continueToBrainSetup() {
-        if let bundled = configureAIState.bundledLocalBrainReady(
-            totalMemoryGB: SystemMonitorService.shared.totalMemoryGB
-        ) {
-            configureAIState.commitBundledLocalBrain(bundled)
-            return
-        }
-        advance(to: .configureAI)
-    }
-
     /// The bundle-skip start: the window opens on Configure AI, so do what
-    /// `advance(to: .configureAI)` and the step change would have done. A
-    /// bundled brain that is ready still finishes without the step.
+    /// `advance(to: .configureAI)` and the step change would have done.
     private func openOnBrainSetup() {
-        if let bundled = configureAIState.bundledLocalBrainReady(
-            totalMemoryGB: SystemMonitorService.shared.totalMemoryGB
-        ) {
-            configureAIState.commitBundledLocalBrain(bundled)
-            return
-        }
-        configureAIState.ensureLocalSelection()
-        configureAIState.refreshFreeDiskSpace()
         stage.enterBrain()
-        prepareManagedBrainReadiness()
+        prepareIdentity()
     }
 
-    /// Leaving now with no brain chosen starts on Osaurus Cloud, the same
-    /// as its card. A re-run that already has a model keeps it.
-    /// ORBITA has no Osaurus Cloud: skipping never picks it.
-    private var skipStartsOnCloud: Bool {
-        false && configureAIState.selectedBrainSource == nil
-            && (OnboardingService.shared.isFreshInstall
-                || AgentManager.shared.effectiveModel(for: Agent.defaultId) == nil)
-    }
+    // MARK: - Finish
 
-    // MARK: - Classic upgrade
+    /// Completes the first run: the Orchestrator becomes the active agent, a
+    /// fresh install gets the starter team, and the chosen brain is pinned.
+    private func finishOnboarding(skipped: Bool) {
+        // One-shot: the farewell beat below keeps the window interactive for
+        // a moment, so a double-tap on Skip/CTA must not re-run completion.
+        guard !isFinishing, !isSeedingTeam else { return }
 
-    /// Add starter team. The Raptor download starts first (a disk shortfall
-    /// stops here with its warning); with no model on the Orchestrator,
-    /// Configure AI runs before the team is made.
-    private func addStarterTeam() {
-        guard !isFinishing, !isSeedingTeam, classicUpgradeState.startRaptorDownloadIfChosen() else { return }
-        if AgentManager.shared.effectiveModel(for: Agent.defaultId) == nil {
-            advance(to: .configureAI)
+        // First chat lands on the built-in Orchestrator: it introduces
+        // ORBITA, configures things, and routes work to the team.
+        AgentManager.shared.setActiveAgent(Agent.defaultId)
+        configureImplicitDefaults()
+
+        // A fresh install gets the team before the first chat opens. The
+        // teammates are pinned with the Orchestrator so delegating never
+        // swaps a local model. Onboarding completes after the seed, so a quit
+        // mid-seed runs it again on the next launch.
+        if OnboardingService.shared.isFreshInstall {
+            isSeedingTeam = true
+            let options = TeamSeeder.Options(
+                developerMac: DeveloperMacSignal.isDeveloperMac(),
+                brainIsLocal: configureAIState.committedProviderIsLocal,
+                excludedTeammates: BundleOnboardingPreferences.effective.excludeTeammates
+            )
+            // Lessons open on Start here for a newcomer; a bundle that skips
+            // the intro leaves them collapsed.
+            if skipped || !skipsIntro { LessonProgressStore.shared.noteFreshInstall() }
+            Task { @MainActor in
+                let team = await TeamSeeder.seedFreshInstall(options)
+                OnboardingBrainPin.pin(configureAIState, forAgents: [Agent.defaultId] + team.map(\.id))
+                OnboardingService.shared.completeOnboarding()
+                playFarewell()
+            }
             return
         }
-        finishClassicInstall()
-    }
 
-    /// Creates the team and default workflows, and records the choice after
-    /// the seed, so a quit mid-seed offers the screen again on the next
-    /// launch.
-    private func finishClassicInstall() {
-        guard !isFinishing, !isSeedingTeam else { return }
-        isSeedingTeam = true
-        commitClassicUpgradeConsent(granted: classicUpgradeState.shareUsageData)
-
-        // New chats start with the Orchestrator.
-        AgentManager.shared.setActiveAgent(Agent.defaultId)
-        let brainIsLocal =
-            configureAIState.selectedBrainSource != nil
-            ? configureAIState.hasCommittedLocal : Self.orchestratorRunsLocally()
-        let options = TeamSeeder.Options(
-            developerMac: DeveloperMacSignal.isDeveloperMac(),
-            brainIsLocal: brainIsLocal,
-            excludedTeammates: BundleOnboardingPreferences.effective.excludeTeammates
-        )
-        Task { @MainActor in
-            let team = await TeamSeeder.seedClassicUpgrade(options)
-            // Pins only a brain chosen on Configure AI; otherwise the team
-            // already runs on the Orchestrator's model.
-            OnboardingBrainPin.pin(configureAIState, forAgents: [Agent.defaultId] + team.map(\.id))
-            OnboardingService.shared.recordClassicUpgradeChoice(.installed)
-            playFarewell()
-        }
-    }
-
-    /// Keep my setup (or Skip setup): nothing is created and no model,
-    /// agent, or credit changes. The card's Raptor switch still applies to
-    /// Keep my setup, which the person pressed with it in view.
-    private func finishClassicKeep(skipped: Bool) {
-        guard !isFinishing, !isSeedingTeam else { return }
-        if !skipped {
-            guard classicUpgradeState.startRaptorDownloadIfChosen() else { return }
-        }
-        commitClassicUpgradeConsent(granted: !skipped && classicUpgradeState.shareUsageData)
-        OnboardingService.shared.recordClassicUpgradeChoice(.kept)
+        // Pin the Orchestrator's default model to the brain the user chose on
+        // the Configure AI step, so the first chat respects their selection.
+        OnboardingBrainPin.pin(configureAIState, forAgents: [Agent.defaultId])
+        OnboardingService.shared.completeOnboarding()
         playFarewell()
     }
 
-    /// The usage switch shows only while consent is undecided; Skip setup
-    /// declines, as it does on Welcome.
-    private func commitClassicUpgradeConsent(granted: Bool) {
-        guard classicUpgradeState.asksUsageConsent, TelemetryService.shared.needsConsentDecision else { return }
-    }
+    // MARK: - Sandbox availability
 
-    private static func orchestratorRunsLocally() -> Bool {
-        guard let model = AgentManager.shared.effectiveModel(for: Agent.defaultId) else { return false }
-        return SetupChecker.isLocalModel(model, catalog: ConfigModelReference.liveCatalog())
+    /// Whether this machine supports the sandbox (macOS 26+ / Containerization).
+    /// Only gates whether `configureImplicitDefaults` persists the default
+    /// sandbox config.
+    private var sandboxAvailable: Bool {
+        SandboxManager.State.shared.availability.isAvailable
     }
 
     /// The chapter content dissolves, then the window becomes the chat
@@ -502,8 +357,8 @@ public struct OnboardingView: View {
         }
     }
 
-    /// Identity, sandbox, and crash reporting no longer have their own
-    /// onboarding steps — the crypto/sandbox/diagnostics vocabulary read as
+    /// Identity and sandbox no longer have their own
+    /// onboarding steps — the crypto/sandbox vocabulary read as
     /// jargon to non-technical users. We set them up implicitly here so the
     /// user gets the same end state without ever seeing the technical framing.
     private func configureImplicitDefaults() {
@@ -515,17 +370,11 @@ public struct OnboardingView: View {
         // unwanted noise for someone re-running onboarding. Skipped when the
         // Configure AI step's warm-up already kicked setup off (it may still
         // be in flight, so `exists()` alone can't dedupe it).
-        if !didPrepareManagedBrain && !OsaurusIdentity.exists() {
+        if !didPrepareIdentity && !OsaurusIdentity.exists() {
             Task.detached(priority: .utility) {
                 _ = try? await OsaurusIdentity.setup()
             }
         }
-
-        // Crash reporting: opt-out (default ON), previously its own consent
-        // step. `CrashReportingService` already defaults to enabled when no
-        // choice was persisted, so finishing onboarding simply leaves the
-        // default in place — an earlier explicit opt-out (Settings) is never
-        // overridden here.
 
         // Sandbox: persist the default CPU/RAM config on machines that
         // support it and download the runtime in the background (no VM

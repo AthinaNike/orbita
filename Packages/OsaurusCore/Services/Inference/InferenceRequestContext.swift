@@ -35,10 +35,6 @@ struct InferenceRequestContext: Sendable {
     var samplingParametersAreImplicit: Bool = false
     var isAgentRequest: Bool = false
     var idempotencyKey: String? = nil
-    var runAsRemoteAgent: Bool = false
-    var remoteAgentLogModel: String? = nil
-    var remoteAgentProviderId: UUID? = nil
-    var remoteAgentCallerId: UUID? = nil
     var suppressProgressUI: Bool = false
     var warmupPrefill: Bool = false
     var cacheStableSystemPrefix: String? = nil

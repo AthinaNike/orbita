@@ -29,7 +29,7 @@ public enum TemplateSignatureStatus: Equatable, Sendable {
         case .unsigned: return L("Unsigned")
         case .signed(let address, let known):
             return known == nil
-                ? L("Signed by \(SharedAgentIdentity.shortAddress(address))") : L("Signed by an agent on this Mac")
+                ? L("Signed by \(ParticipantFormatter.shortAddress(address))") : L("Signed by an agent on this Mac")
         case .invalid: return L("Signature does not match")
         }
     }

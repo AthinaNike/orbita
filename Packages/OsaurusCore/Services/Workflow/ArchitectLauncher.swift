@@ -120,41 +120,6 @@ enum ArchitectLauncher {
         repair(run, of: workflow, in: state)
     }
 
-    /// "Revise with Architect" on a change request from store review: opens
-    /// the workflow for editing (its saved template when it isn't installed
-    /// here), tells the draft why, and sends the reviewer's message as the
-    /// brief. Saving offers Resubmit for Review. False when the template
-    /// isn't on this Mac.
-    @discardableResult
-    static func revise(templateID: UUID, name: String, review: WorkflowsRegistryReview) -> Bool {
-        guard let workflow = InstalledWorkflowStore.shared.workflow(templateID: templateID) else {
-            guard let template = TemplateStore.shared.allTemplates(kind: .workflow).first(where: { $0.id == templateID })
-            else { return false }
-            guard open(template: template) else { return false }
-            if let state = ChatWindowManager.shared.lastFocusedWindowId.flatMap(ChatWindowManager.shared.windowState(id:)),
-                let draft = WorkflowDraftStore.shared.draft(forSession: state.session.sessionId?.uuidString)
-            {
-                WorkflowDraftStore.shared.notePending(draft.id, note)
-                state.session.send(brief)
-            }
-            return true
-        }
-        let manager = ChatWindowManager.shared
-        let windowID =
-            manager.lastFocusedWindowId.flatMap { manager.windowState(id: $0) == nil ? nil : $0 }
-            ?? manager.createWindow(agentId: Agent.architectId)
-        guard let state = manager.windowState(id: windowID) else { return false }
-        manager.showWindow(id: windowID)
-        edit(workflow, in: state)
-        if let sessionID = ensureSessionID(state.session),
-            let draft = WorkflowDraftStore.shared.draft(forSession: sessionID)
-        {
-            WorkflowDraftStore.shared.notePending(draft.id, note)
-        }
-        state.session.send(brief)
-        return true
-    }
-
     /// A fresh, empty draft in a new Architect chat.
     static func newWorkflow(in state: ChatWindowState) {
         defer { state.showWorkflowDetail() }

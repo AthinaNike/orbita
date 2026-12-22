@@ -172,7 +172,6 @@ final class WorkflowActivityLogger {
         }
         if caller.kind == .event, let name = caller.eventName { return "\(kind) · \(name)" }
         guard let name = caller.agentName, caller.kind == .agent else { return kind }
-        if let teammate = caller.onBehalfOf { return "\(kind) · \(name) · \(ParticipantFormatter.short(teammate))" }
         return "\(kind) · \(name)"
     }
 

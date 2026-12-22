@@ -34,22 +34,14 @@ enum AgentChannelConnectionServiceError: LocalizedError, Equatable, Sendable {
 }
 
 final class AgentChannelConnectionService: @unchecked Sendable {
-    private static let discordConnectionId = AgentChannelConnection.nativeDiscordConnectionId
-    private static let slackConnectionId = AgentChannelConnection.nativeSlackConnectionId
-    private static let telegramConnectionId = AgentChannelConnection.nativeTelegramConnectionId
-    private static let imessageConnectionId = AgentChannelConnection.nativeIMessageConnectionId
-    private static let whatsappConnectionId = AgentChannelConnection.nativeWhatsAppConnectionId
+    static let shared = AgentChannelConnectionService()
+
     private static let emailConnectionId = AgentChannelConnection.nativeEmailConnectionId
     private let emailService: EmailChannelService
     private let customJSONRunner: any AgentChannelCustomJSONRunning
     private let writeKillSwitch: ChannelWriteKillSwitch
 
     init(
-        discordService: DiscordConnectionService,
-        slackService: SlackConnectionService = .shared,
-        telegramService: TelegramConnectionService = .shared,
-        imessageService: IMessageConnectionService = .shared,
-        whatsappService: WhatsAppConnectionService = .shared,
         emailService: EmailChannelService = .shared,
         customJSONRunner: any AgentChannelCustomJSONRunning = AgentChannelCustomJSONRunner(),
         writeKillSwitch: ChannelWriteKillSwitch = .shared
@@ -59,21 +51,10 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         self.writeKillSwitch = writeKillSwitch
     }
 
-    /// One row per channel account (every bot, workspace and mail account),
+    /// One row per channel account (every mail account),
     /// then the custom connections.
     func listConnections() -> [[String: Any]] {
         var rows: [[String: Any]] = []
-        for kind in [AgentChannelKind.discord, .slack, .telegram] {
-            for account in ChannelAccounts.accounts(kind: kind) {
-                switch kind {
-                case .discord: rows.append(discordConnectionDictionary(discordService(account.connectionId)))
-                case .slack: rows.append(slackConnectionDictionary(slackService(account.connectionId)))
-                default: rows.append(telegramConnectionDictionary(telegramService(account.connectionId)))
-                }
-            }
-        }
-        rows.append(imessageConnectionDictionary())
-        rows.append(whatsappConnectionDictionary())
         let email = emailService.configuration()
         let emailIds = email.accounts.isEmpty ? [Self.emailConnectionId] : email.accounts.map(\.channelConnectionId)
         for id in emailIds { rows.append(emailConnectionDictionary(id)) }
@@ -88,19 +69,30 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         do {
             let connection = try resolveConnection(connectionId)
             switch connection.kind {
-            case .discord:
-                return payload
-            case .slack:
-                return payload
-            case .telegram:
-                return payload
-            case .imessage:
-                return payload
-            case .whatsapp:
-                return payload
             case .email:
+                let diagnostics = await emailService.diagnostics(channelConnectionId: connection.id)
+                var payload = diagnostics.dictionary
+                payload["connection_id"] = connection.id
+                payload["kind"] = connection.kind.rawValue
+                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
+                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
+                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
+                payload["message_store"] = emailService.messageStoreDiagnostics()
+                payload["transport_health"] = await AgentChannelTransportHealthCenter.shared
+                    .allStates(connectionId: connection.id)
+                    .map(\.dictionary)
+                payload["receive_transport"] = [
+                    "status": diagnostics.receiveReady ? "configured" : "not_configured",
+                    "transport_id": EmailChannelTransportRuntime.transportId,
+                    "summary": "Watched mailboxes are checked when Receive Mail is on, at least one account is watched, and allowed senders are configured.",
+                ]
                 return payload
             case .customHTTP:
+                var payload = await customJSONRunner.diagnostics(connection: connection)
+                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
+                payload["custom_actions"] = connection.customHTTP?.actions.keys.sorted() ?? []
+                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
+                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
                 return payload
             case .n8n:
                 // Outbound (optional push) rides the custom JSON runner; the
@@ -116,6 +108,19 @@ final class AgentChannelConnectionService: @unchecked Sendable {
                         "outbound": "not_configured",
                     ]
                 }
+                payload["standard_actions"] = connection.supportedActions.map(\.rawValue)
+                payload["action_policies"] = actionPolicies(for: connection).map(\.dictionary)
+                payload["relay_receive_policy"] = relayReceivePolicy(for: connection).dictionary
+                payload["inbound_ingress"] = await AgentChannelWebhookIngress.shared
+                    .healthSnapshot(connectionId: connection.id)
+                    .dictionary
+                payload["receive_transport"] = [
+                    "status": EventManager.channelListeners(kind: connection.kind, connectionId: connection.id)
+                        .isEmpty ? "not_configured" : "configured",
+                    "transport_id": AgentChannelWebhookIngress.transportId,
+                    "summary":
+                        "n8n posts verified envelopes to /channels/n8n/\(connection.id)/inbound and polls /channels/n8n/\(connection.id)/tasks/{task_id} for replies.",
+                ]
                 return payload
             }
         } catch {
@@ -129,56 +134,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     func listSpaces(connectionId: String?) async throws -> [[String: Any]] {
         let connection = try requireAction(.listSpaces, connectionId: connectionId)
         switch connection.kind {
-        case .discord:
-            return try await discord(connection).listServers().map { row in
-                [
-                    "id": row["id"] ?? "",
-                    "name": row["name"] ?? "",
-                    "kind": "server",
-                    "connection_id": connection.id,
-                    "raw": row,
-                ]
-            }
-        case .slack:
-            return try await slack(connection).listWorkspaces().map { row in
-                [
-                    "id": row["id"] ?? "",
-                    "name": row["name"] ?? "",
-                    "kind": "workspace",
-                    "connection_id": connection.id,
-                    "raw": row,
-                ]
-            }
-        case .telegram:
-            return telegram(connection).listSpaces().map { row in
-                [
-                    "id": row["id"] ?? "",
-                    "name": row["name"] ?? "",
-                    "kind": row["kind"] ?? "messaging_network",
-                    "connection_id": connection.id,
-                    "raw": row,
-                ]
-            }
-        case .imessage:
-            return imessageService.listSpaces().map { row in
-                [
-                    "id": row["id"] ?? "",
-                    "name": row["name"] ?? "",
-                    "kind": row["kind"] ?? "messaging_network",
-                    "connection_id": connection.id,
-                    "raw": row,
-                ]
-            }
-        case .whatsapp:
-            return whatsappService.listSpaces().map { row in
-                [
-                    "id": row["id"] ?? "",
-                    "name": row["name"] ?? "",
-                    "kind": row["kind"] ?? "messaging_network",
-                    "connection_id": connection.id,
-                    "raw": row,
-                ]
-            }
         case .email:
             return await emailService.listSpaces(channelConnectionId: connection.id).map { row in
                 var out = row
@@ -193,75 +148,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     func listRooms(connectionId: String?, spaceId: String) async throws -> [[String: Any]] {
         let connection = try requireAction(.listRooms, connectionId: connectionId)
         switch connection.kind {
-        case .discord:
-            return try await discord(connection).listChannels(guildId: spaceId).map { row in
-                [
-                    "id": row["id"] ?? "",
-                    "name": row["name"] ?? "",
-                    "kind": "room",
-                    "space_id": spaceId,
-                    "connection_id": connection.id,
-                    "read_allowed": row["read_allowed"] ?? false,
-                    "write_allowed": row["write_allowed"] ?? false,
-                    "raw": row,
-                ]
-            }
-        case .slack:
-            return try await slack(connection).listChannels(teamId: spaceId).map { row in
-                [
-                    "id": row["id"] ?? "",
-                    "name": row["name"] ?? "",
-                    // Slack's real conversation type (channel / private_channel /
-                    // im / mpim) so pickers and rows can label DMs as DMs.
-                    "kind": row["type"] ?? "room",
-                    "space_id": spaceId,
-                    "connection_id": connection.id,
-                    "read_allowed": row["read_allowed"] ?? false,
-                    "write_allowed": row["write_allowed"] ?? false,
-                    "raw": row,
-                ]
-            }
-        case .telegram:
-            return try await telegram(connection).listChats().map { row in
-                [
-                    "id": row["id"] ?? "",
-                    "name": row["name"] ?? "",
-                    // Telegram's chat type (private / group / supergroup /
-                    // channel) when known, else the generic kind.
-                    "kind": row["type"] ?? row["kind"] ?? "chat",
-                    "space_id": spaceId,
-                    "connection_id": connection.id,
-                    "read_allowed": row["read_allowed"] ?? false,
-                    "write_allowed": row["write_allowed"] ?? false,
-                    "raw": row,
-                ]
-            }
-        case .imessage:
-            return try await imessageService.listChats().map { row in
-                [
-                    "id": row["id"] ?? "",
-                    "name": row["name"] ?? "",
-                    "kind": row["kind"] ?? "chat",
-                    "space_id": spaceId,
-                    "connection_id": connection.id,
-                    "read_allowed": row["read_allowed"] ?? false,
-                    "write_allowed": row["write_allowed"] ?? false,
-                    "raw": row,
-                ]
-            }
-        case .whatsapp:
-            return try await whatsappService.listChats().map { row in
-                [
-                    "id": row["id"] ?? "",
-                    "name": row["name"] ?? "",
-                    "kind": row["kind"] ?? "chat",
-                    "space_id": spaceId,
-                    "connection_id": connection.id,
-                    "read_allowed": row["read_allowed"] ?? false,
-                    "write_allowed": row["write_allowed"] ?? false,
-                    "raw": row,
-                ]
-            }
         case .email:
             return await emailService.listRooms(spaceId: spaceId, channelConnectionId: connection.id).map { row in
                 var out = row
@@ -277,17 +163,10 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     func readMessages(connectionId: String?, roomId: String, limit: Int?) async throws -> [String: Any] {
         let connection = try requireAction(.readMessages, connectionId: connectionId)
         switch connection.kind {
-        case .discord:
-            return payload
-        case .slack:
-            return payload
-        case .telegram:
-            return payload
-        case .imessage:
-            return payload
-        case .whatsapp:
-            return payload
         case .email:
+            var payload = try emailService.readMailbox(roomId: roomId, limit: limit, channelConnectionId: connection.id)
+            payload["connection_id"] = connection.id
+            payload["standard_kind"] = "mailbox_messages"
             return payload
         case .customHTTP, .n8n:
             return try await customJSONRunner.readMessages(connection: connection, roomId: roomId, limit: limit)
@@ -297,16 +176,13 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     func readThread(connectionId: String?, threadId: String, limit: Int?) async throws -> [String: Any] {
         let connection = try requireAction(.readThread, connectionId: connectionId)
         switch connection.kind {
-        case .discord:
-            return payload
-        case .slack:
-            return payload
         case .email:
+            var payload = try emailService.readThread(threadId: threadId, limit: limit, channelConnectionId: connection.id)
+            payload["connection_id"] = connection.id
+            payload["standard_kind"] = "thread_messages"
             return payload
         case .customHTTP, .n8n:
             return try await customJSONRunner.readThread(connection: connection, threadId: threadId, limit: limit)
-        case .telegram, .imessage, .whatsapp:
-            throw AgentChannelConnectionServiceError.unsupportedKind(connection.kind)
         }
     }
 
@@ -319,17 +195,13 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     ) async throws -> [String: Any] {
         let connection = try requireAction(.searchMessages, connectionId: connectionId)
         switch connection.kind {
-        case .discord:
-            return payload
-        case .slack:
-            return payload
-        case .telegram:
-            return payload
-        case .imessage:
-            return payload
-        case .whatsapp:
-            return payload
         case .email:
+            var payload = try emailService.searchMessages(
+                query: query, roomIds: roomIds, limitPerRoom: limitPerRoom, maxMatches: maxMatches,
+                channelConnectionId: connection.id)
+            payload["connection_id"] = connection.id
+            payload["room_ids"] = roomIds ?? []
+            payload["standard_kind"] = "message_search"
             return payload
         case .customHTTP, .n8n:
             return try await customJSONRunner.searchMessages(
@@ -345,16 +217,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
     func draftMessage(connectionId: String?, roomId: String, content: String) throws -> [String: Any] {
         let connection = try requireAction(.draftMessage, connectionId: connectionId)
         switch connection.kind {
-        case .discord:
-            return payload
-        case .slack:
-            return payload
-        case .telegram:
-            return payload
-        case .imessage:
-            return payload
-        case .whatsapp:
-            return payload
         case .customHTTP, .n8n:
             return try customJSONRunner.draftMessage(connection: connection, roomId: roomId, content: content)
         case .email:
@@ -362,28 +224,15 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         }
     }
 
-    /// `telegramReplyToMessageId` threads a Telegram send under that
-    /// message; other platforms ignore it.
     func sendMessage(
         connectionId: String?,
         roomId: String,
         content: String,
-        confirmSend: Bool,
-        telegramReplyToMessageId: Int? = nil
+        confirmSend: Bool
     ) async throws -> [String: Any] {
         let connection = try requireAction(.sendMessage, connectionId: connectionId)
         try requireGlobalWritesEnabled()
         switch connection.kind {
-        case .discord:
-            return payload
-        case .slack:
-            return payload
-        case .telegram:
-            return payload
-        case .imessage:
-            return payload
-        case .whatsapp:
-            return payload
         case .customHTTP, .n8n:
             return try await customJSONRunner.sendMessage(
                 connection: connection,
@@ -405,13 +254,15 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         let connection = try requireAction(.replyThread, connectionId: connectionId)
         try requireGlobalWritesEnabled()
         switch connection.kind {
-        case .discord:
-            return payload
-        case .slack:
-            return payload
-        case .whatsapp:
-            return payload
         case .email:
+            var payload = try await emailService.replyToThread(
+                threadId: threadId,
+                content: content,
+                confirmSend: confirmSend,
+                channelConnectionId: connection.id
+            )
+            payload["connection_id"] = connection.id
+            payload["standard_kind"] = "thread_reply_sent"
             return payload
         case .customHTTP, .n8n:
             return try await customJSONRunner.replyThread(
@@ -420,8 +271,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
                 content: content,
                 confirmSend: confirmSend
             )
-        case .telegram, .imessage:
-            throw AgentChannelConnectionServiceError.unsupportedKind(connection.kind)
         }
     }
 
@@ -436,43 +285,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         try requireGlobalWritesEnabled()
         var payload: [String: Any]
         switch connection.kind {
-        case .discord:
-            payload = try await discord(connection).editMessage(
-                channelId: roomId,
-                messageId: messageId,
-                content: content,
-                confirmSend: confirmSend
-            )
-        case .slack:
-            payload = try await slack(connection).editMessage(
-                channelId: roomId,
-                messageId: messageId,
-                content: content,
-                confirmSend: confirmSend
-            )
-        case .telegram:
-            payload = try await telegram(connection).editMessage(
-                chatId: roomId,
-                messageId: messageId,
-                content: content,
-                confirmSend: confirmSend
-            )
-        case .imessage:
-            // Advanced private-API action: gated inside the service on the
-            // per-action enablement AND a live bridge capability probe.
-            payload = try await imessageService.editMessage(
-                chatId: roomId,
-                messageId: messageId,
-                content: content,
-                confirmSend: confirmSend
-            )
-        case .whatsapp:
-            payload = try await whatsappService.editMessage(
-                chatId: roomId,
-                messageId: messageId,
-                content: content,
-                confirmSend: confirmSend
-            )
         case .customHTTP, .n8n:
             payload = try await customJSONRunner.editMessage(
                 connection: connection,
@@ -500,38 +312,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         try requireGlobalWritesEnabled()
         var payload: [String: Any]
         switch connection.kind {
-        case .discord:
-            payload = try await discord(connection).deleteMessage(
-                channelId: roomId,
-                messageId: messageId,
-                confirmSend: confirmSend
-            )
-        case .slack:
-            payload = try await slack(connection).deleteMessage(
-                channelId: roomId,
-                messageId: messageId,
-                confirmSend: confirmSend
-            )
-        case .telegram:
-            payload = try await telegram(connection).deleteMessage(
-                chatId: roomId,
-                messageId: messageId,
-                confirmSend: confirmSend
-            )
-        case .imessage:
-            // iMessage "delete" is unsend — an advanced private-API action.
-            payload = try await imessageService.unsendMessage(
-                chatId: roomId,
-                messageId: messageId,
-                confirmSend: confirmSend
-            )
-        case .whatsapp:
-            // WhatsApp "delete" is revoke — "delete for everyone".
-            payload = try await whatsappService.deleteMessage(
-                chatId: roomId,
-                messageId: messageId,
-                confirmSend: confirmSend
-            )
         case .customHTTP, .n8n:
             payload = try await customJSONRunner.deleteMessage(
                 connection: connection,
@@ -561,47 +341,6 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         try requireGlobalWritesEnabled()
         var payload: [String: Any]
         switch connection.kind {
-        case .discord:
-            payload = try await discord(connection).setReaction(
-                channelId: roomId,
-                messageId: messageId,
-                reaction: reaction,
-                adding: adding,
-                confirmSend: confirmSend
-            )
-        case .slack:
-            payload = try await slack(connection).setReaction(
-                channelId: roomId,
-                messageId: messageId,
-                reaction: reaction,
-                adding: adding,
-                confirmSend: confirmSend
-            )
-        case .telegram:
-            payload = try await telegram(connection).setReaction(
-                chatId: roomId,
-                messageId: messageId,
-                reaction: reaction,
-                adding: adding,
-                confirmSend: confirmSend
-            )
-        case .imessage:
-            // iMessage reactions are tapbacks — an advanced private-API action.
-            payload = try await imessageService.setTapback(
-                chatId: roomId,
-                messageId: messageId,
-                reaction: reaction,
-                adding: adding,
-                confirmSend: confirmSend
-            )
-        case .whatsapp:
-            payload = try await whatsappService.setReaction(
-                chatId: roomId,
-                messageId: messageId,
-                reaction: reaction,
-                adding: adding,
-                confirmSend: confirmSend
-            )
         case .customHTTP, .n8n:
             payload = try await customJSONRunner.setReaction(
                 connection: connection,
@@ -629,137 +368,19 @@ final class AgentChannelConnectionService: @unchecked Sendable {
         try requireGlobalWritesEnabled()
         var payload: [String: Any]
         switch connection.kind {
-        case .discord:
-            payload = try await discord(connection).sendTyping(
-                channelId: roomId,
-                confirmSend: confirmSend
-            )
-        case .telegram:
-            payload = try await telegram(connection).sendTyping(
-                chatId: roomId,
-                confirmSend: confirmSend
-            )
-        case .imessage:
-            payload = try await imessageService.sendTyping(
-                chatId: roomId,
-                confirmSend: confirmSend
-            )
-        case .whatsapp:
-            payload = try await whatsappService.sendTyping(
-                chatId: roomId,
-                confirmSend: confirmSend
-            )
         case .customHTTP, .n8n:
             payload = try await customJSONRunner.sendTyping(
                 connection: connection,
                 roomId: roomId,
                 confirmSend: confirmSend
             )
-        case .slack, .email:
+        case .email:
             throw AgentChannelConnectionServiceError.unsupportedKind(connection.kind)
         }
         payload["connection_id"] = connection.id
         payload["room_id"] = roomId
         payload["standard_kind"] = "typing_sent"
         return payload
-    }
-
-    // MARK: - iMessage-only advanced actions (private API)
-    //
-    // These have no provider-neutral standard action; they exist only for the
-    // native iMessage connection. Routing them through this dispatcher keeps
-    // the global write kill switch and connection resolution in one place;
-    // per-action enablement, confirmation, allowlists, and the live bridge
-    // capability probe are enforced inside IMessageConnectionService.
-
-    func imessageSendAttachment(
-        connectionId: String?,
-        roomId: String,
-        path: String,
-        confirmSend: Bool
-    ) async throws -> [String: Any] {
-        let connection = try requireIMessageConnection(connectionId)
-        try requireGlobalWritesEnabled()
-        return payload
-    }
-
-    func imessageSendEffect(
-        connectionId: String?,
-        roomId: String,
-        content: String,
-        effect: String,
-        confirmSend: Bool
-    ) async throws -> [String: Any] {
-        let connection = try requireIMessageConnection(connectionId)
-        try requireGlobalWritesEnabled()
-        return payload
-    }
-
-    func imessageCreatePoll(
-        connectionId: String?,
-        roomId: String,
-        question: String,
-        options: [String],
-        confirmSend: Bool
-    ) async throws -> [String: Any] {
-        let connection = try requireIMessageConnection(connectionId)
-        try requireGlobalWritesEnabled()
-        return payload
-    }
-
-    func imessageManageGroup(
-        connectionId: String?,
-        roomId: String,
-        operation: IMessageConnectionService.GroupOperation,
-        value: String,
-        confirmSend: Bool
-    ) async throws -> [String: Any] {
-        let connection = try requireIMessageConnection(connectionId)
-        try requireGlobalWritesEnabled()
-        return payload
-    }
-
-    /// Resolve the connection and require it to be the native iMessage one.
-    /// A nil/empty connection id defaults to iMessage here (unlike standard
-    /// actions, which default to Discord) because these tools are
-    /// iMessage-specific by name.
-    private func requireIMessageConnection(_ connectionId: String?) throws -> AgentChannelConnection {
-        let normalized = Self.normalizedId(connectionId ?? "")
-        let resolved = normalized.isEmpty ? Self.imessageConnectionId : normalized
-        let connection = try resolveConnection(resolved)
-        guard connection.kind == .imessage else {
-            throw AgentChannelConnectionServiceError.unsupportedKind(connection.kind)
-        }
-        return connection
-    }
-
-    // MARK: - WhatsApp-only actions
-
-    /// Send a file to a WhatsApp chat. No provider-neutral standard action
-    /// covers media sends; routing through the dispatcher keeps the global
-    /// write kill switch and connection resolution in one place. Path
-    /// fencing, size caps, confirmation, and allowlists are enforced inside
-    /// WhatsAppConnectionService.
-    func whatsappSendAttachment(
-        connectionId: String?,
-        roomId: String,
-        path: String,
-        caption: String?,
-        confirmSend: Bool
-    ) async throws -> [String: Any] {
-        let connection = try requireWhatsAppConnection(connectionId)
-        try requireGlobalWritesEnabled()
-        return payload
-    }
-
-    private func requireWhatsAppConnection(_ connectionId: String?) throws -> AgentChannelConnection {
-        let normalized = Self.normalizedId(connectionId ?? "")
-        let resolved = normalized.isEmpty ? Self.whatsappConnectionId : normalized
-        let connection = try resolveConnection(resolved)
-        guard connection.kind == .whatsapp else {
-            throw AgentChannelConnectionServiceError.unsupportedKind(connection.kind)
-        }
-        return connection
     }
 
     func authorizeInboundMessage(
@@ -883,31 +504,22 @@ final class AgentChannelConnectionService: @unchecked Sendable {
             providerMessageId: providerMessageId,
             spaceId: spaceId,
             roomId: roomId,
-            senderId: senderId,
-            senderTrusted: policy.trustAllowlistedSenders
-                && AgentChannelInboundAuthorizationPolicy.senderTrustKinds.contains(connection.kind)
+            senderId: senderId
         )
     }
 
-    /// Channels whose first message from an unknown chat waits for
-    /// approval. The others need their rooms picked in setup, so only
-    /// unknown people inside picked rooms wait.
-    static let pairsFromFirstMessage: Set<AgentChannelKind> = [.telegram, .slack]
-    static let approvesSendersFromFirstMessage: Set<AgentChannelKind> = [
-        .telegram, .slack, .discord, .imessage, .whatsapp, .email,
-    ]
+    /// Channels where an unknown person writing in an allowed room waits for
+    /// approval.
+    static let approvesSendersFromFirstMessage: Set<AgentChannelKind> = [.email]
 
     /// Turns a refused first message into an Allow / Deny request. n8n
     /// records its own from the verified ingress.
-    /// Unknown rooms wait for approval only where the user does not pick
-    /// rooms up front; unknown people in allowed rooms wait everywhere.
     static func shouldRecordPendingContact(
         _ request: AgentChannelInboundMessageAuthorizationRequest,
         kind: AgentChannelKind,
         roomAllowed: Bool
     ) -> Bool {
-        let kinds = roomAllowed ? approvesSendersFromFirstMessage : pairsFromFirstMessage
-        guard kinds.contains(kind), !request.isBotMessage, !request.isSelfMessage,
+        guard roomAllowed, approvesSendersFromFirstMessage.contains(kind), !request.isBotMessage, !request.isSelfMessage,
             let senderId = request.senderId, !senderId.isEmpty
         else { return false }
         return true
@@ -972,29 +584,14 @@ final class AgentChannelConnectionService: @unchecked Sendable {
 
     private func resolveConnection(_ connectionId: String?) throws -> AgentChannelConnection {
         let id = AgentChannelConnection.normalizedId(connectionId ?? "")
-        let resolvedId = id.isEmpty ? Self.discordConnectionId : id
+        let resolvedId = id.isEmpty ? Self.emailConnectionId : id
         let lowered = resolvedId.lowercased()
-        if lowered == Self.discordConnectionId || isAccount(lowered, of: .discord) {
-            return discordConnection(discordService(lowered))
-        }
-        if lowered == Self.slackConnectionId || isAccount(lowered, of: .slack) {
-            return slackConnection(slackService(lowered))
-        }
-        if lowered == Self.telegramConnectionId || isAccount(lowered, of: .telegram) {
-            return telegramConnection(telegramService(lowered))
-        }
         if lowered.hasPrefix(ChannelAccounts.extraPrefix(.email)),
             emailService.configuration().account(channelConnectionId: lowered) != nil
         {
             return emailConnection(lowered)
         }
-        if resolvedId.lowercased() == Self.imessageConnectionId {
-            return imessageConnection()
-        }
-        if resolvedId.lowercased() == Self.whatsappConnectionId {
-            return whatsappConnection()
-        }
-        if resolvedId.lowercased() == Self.emailConnectionId {
+        if lowered == Self.emailConnectionId {
             return emailConnection(Self.emailConnectionId)
         }
         guard let connection = AgentChannelConfigurationStore.load().connection(id: resolvedId) else {
@@ -1005,125 +602,8 @@ final class AgentChannelConnectionService: @unchecked Sendable {
 
     // MARK: - Accounts
 
-    /// Whether `id` is an extra account of the kind: the injected instance
-    /// (inbound authorization builds this service around it) or one in
-    /// `ChannelAccounts`.
-    private func isAccount(_ id: String, of kind: AgentChannelKind) -> Bool {
-        guard id.hasPrefix(ChannelAccounts.extraPrefix(kind)) else { return false }
-        switch kind {
-        default: return ChannelAccounts.account(connectionId: id) != nil
-        }
-    }
-
     private static func accountName(_ connectionId: String, kind: AgentChannelKind) -> String {
         ChannelAccounts.displayName(connectionId: connectionId) ?? kind.displayName
-    }
-
-    private func imessageConnection() -> AgentChannelConnection {
-        return AgentChannelConnection(
-            id: Self.imessageConnectionId,
-            name: "iMessage",
-            kind: .imessage,
-            enabled: true,
-            supportedActions: [
-                .diagnostics,
-                .listSpaces,
-                .listRooms,
-                .readMessages,
-                .searchMessages,
-                .draftMessage,
-                .sendMessage,
-                // Standard mutations map onto the advanced private-API
-                // actions (edit, unsend, tapback, typing); each is further
-                // gated inside IMessageConnectionService on per-action
-                // enablement and a live bridge capability probe.
-                .editMessage,
-                .deleteMessage,
-                .addReaction,
-                .removeReaction,
-                .sendTyping,
-            ],
-            spaceAllowlist: [IMessageConnectionService.spaceId],
-            readRoomAllowlist: config.readableChatIds,
-            writeRoomAllowlist: config.writableChatIds,
-            writeEnabled: config.writeEnabled,
-            defaultReadLimit: config.defaultReadLimit,
-            // The local helper needs no remote credential; trust is anchored
-            // in the pinned, digest-verified bundled executable instead.
-            secrets: [],
-            inboundAuthorization: AgentChannelInboundAuthorizationPolicy(
-                senderAllowlist: config.senderAllowlist,
-                roomAllowlist: config.readableChatIds,
-                allowUnscopedSpaces: false,
-                allowBotMessages: false,
-                // Operator-controlled: turning Ignore Self Messages off lets
-                // messages sent from this Mac's own account dispatch, which
-                // is the only way to test the loop from a single machine.
-                allowSelfMessages: !config.ignoreSelfMessages,
-                requireProviderEventId: true,
-                auditDecisionReason: "imessage_receive_authorization",
-                trustAllowlistedSenders: config.trustAllowlistedSenders
-            )
-        )
-    }
-
-    private func imessageConnectionDictionary() -> [String: Any] {
-        var row = connectionDictionary(imessageConnection())
-        let readRooms = row["read_room_allowlist"] as? [String] ?? []
-        let writeRooms = row["write_room_allowlist"] as? [String] ?? []
-        return row
-    }
-
-    private func whatsappConnection() -> AgentChannelConnection {
-        return AgentChannelConnection(
-            id: Self.whatsappConnectionId,
-            name: "WhatsApp",
-            kind: .whatsapp,
-            enabled: true,
-            supportedActions: [
-                .diagnostics,
-                .listSpaces,
-                .listRooms,
-                .readMessages,
-                .replyThread,
-                .editMessage,
-                .deleteMessage,
-                .searchMessages,
-                .draftMessage,
-                .sendMessage,
-                .addReaction,
-                .removeReaction,
-                .sendTyping,
-            ],
-            spaceAllowlist: [WhatsAppConnectionService.spaceId],
-            readRoomAllowlist: config.readableChatIds,
-            writeRoomAllowlist: config.writableChatIds,
-            writeEnabled: config.writeEnabled,
-            defaultReadLimit: config.defaultReadLimit,
-            // The credential is the helper's linked WhatsApp Web session;
-            // no Keychain secret exists.
-            secrets: [],
-            inboundAuthorization: AgentChannelInboundAuthorizationPolicy(
-                senderAllowlist: config.senderAllowlist,
-                roomAllowlist: config.readableChatIds,
-                allowUnscopedSpaces: false,
-                allowBotMessages: false,
-                // Operator-controlled: turning Ignore Self Messages off lets
-                // messages sent from the linked account itself dispatch —
-                // the single-number test loop.
-                allowSelfMessages: !config.ignoreSelfMessages,
-                requireProviderEventId: true,
-                auditDecisionReason: "whatsapp_receive_authorization",
-                trustAllowlistedSenders: config.trustAllowlistedSenders
-            )
-        )
-    }
-
-    private func whatsappConnectionDictionary() -> [String: Any] {
-        var row = connectionDictionary(whatsappConnection())
-        let readRooms = row["read_room_allowlist"] as? [String] ?? []
-        let writeRooms = row["write_room_allowlist"] as? [String] ?? []
-        return row
     }
 
     /// Reading is local (mail stored as it arrived) and the only write is a
@@ -1271,7 +751,7 @@ final class AgentChannelConnectionService: @unchecked Sendable {
                 }
                 return (.available, nil)
             }
-        case .discord, .slack, .telegram, .imessage, .whatsapp, .email:
+        case .email:
             switch action {
             case .diagnostics, .listSpaces:
                 return (.available, nil)
@@ -1296,42 +776,9 @@ final class AgentChannelConnectionService: @unchecked Sendable {
                 guard action == .draftMessage || writeKillSwitch.snapshot().writeEnabled else {
                     return (.unavailable, "Global Agent Channel writes are disabled.")
                 }
-                if connection.kind == .imessage,
-                    let gate = imessageAdvancedActionGate(for: action)
-                {
-                    return gate
-                }
                 return (.available, nil)
             }
         }
-    }
-
-    /// iMessage maps several standard mutations onto private-API bridge
-    /// actions. Advertise them as available only when the operator's master
-    /// toggle is on, the specific action is individually enabled, AND the
-    /// last capability probe saw an active bridge — otherwise agents would
-    /// plan around actions that are guaranteed to fail at execution time.
-    /// Returns nil for basic actions that need no advanced gate.
-    private func imessageAdvancedActionGate(
-        for action: AgentChannelAction
-    ) -> (status: AgentChannelActionStatus, reason: String?)? {
-        switch action {
-        case .addReaction, .removeReaction: advanced = .tapback
-        default: return nil
-        }
-        guard config.advancedActionsEnabled else {
-            return (.unavailable, "Advanced iMessage actions are disabled (master toggle in iMessage settings).")
-        }
-        guard config.enabledAdvancedActions.contains(advanced) else {
-            return (.unavailable, "The \(advanced.rawValue) advanced action is not enabled in iMessage settings.")
-        }
-        guard imessageService.lastKnownBridgeAvailable() else {
-            return (
-                .unavailable,
-                "The iMessage private-API bridge is not active (requires SIP and Library Validation disabled by the operator)."
-            )
-        }
-        return nil
     }
 
     private func relayReceivePolicy(for connection: AgentChannelConnection) -> AgentChannelRelayReceivePolicy {

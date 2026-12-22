@@ -444,40 +444,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         return Dispatch(route: route, params: params, remoteServices: remoteServices)
     }
 
-    /// Emit the opt-in `message_sent` KPI event for a top-level chat turn.
-    ///
-    /// De-dup rule (no protocol/flag plumbing): a "message" is a fresh
-    /// user/client turn, identified by the request's last message being a
-    /// `user` message. Tool-loop continuations — the agent-run server loop,
-    /// the Chat UI tool loop, and plugin loops — re-enter the engine with a
-    /// trailing `tool`/`assistant` message appended, so they are naturally
-    /// skipped and never inflate the count. Only the role enum is inspected;
-    /// no message content is read. Fired fire-and-forget on the main actor
-    /// (where `TelemetryService` lives) so it never blocks dispatch, and the
-    /// service itself no-ops unless the user opted in.
-    private func emitMessageSentIfPrimaryTurn(
-        request: ChatCompletionRequest,
-        service: ModelService,
-        effectiveModel: String,
-        stream: Bool
-    ) {
-        emitMessageSentIfPrimaryTurn(request: ResponsesInferenceRequest(chatCompletion: request),
-            service: service, effectiveModel: effectiveModel, stream: stream)
-    }
-
-    private func emitMessageSentIfPrimaryTurn(
-        request: ResponsesInferenceRequest,
-        service: ModelService,
-        effectiveModel: String,
-        stream: Bool
-    ) {
-        // Warmup prefills replay conversation history to heat the KV cache;
-        // they are not a user message even when that history happens to end
-        // with a user turn.
-        guard !request.context.warmupPrefill else { return }
-        guard FeatureTelemetry.isPrimaryUserTurn(request.input) else { return }
-    }
-
     /// This Foundation service's implemented options carry neither field.
     /// Reject explicit requests instead of accepting and silently ignoring them.
     static func validateSamplingExtensions(_ parameters: GenerationParameters, for service: ModelService) throws {
@@ -907,8 +873,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         guard case .service(let service, let effectiveModel) = dispatch.route else {
             throw EngineError(kind: .modelNotFound(requested: request.model))
         }
-        emitMessageSentIfPrimaryTurn(request: request, service: service,
-            effectiveModel: effectiveModel, stream: true)
         let source = loggedSource
         let shouldLog = Self.shouldLogInferenceToInsights(source: source,
             warmupPrefill: request.context.warmupPrefill)
@@ -1034,12 +998,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
         switch route {
         case .service(let service, let effectiveModel):
-            emitMessageSentIfPrimaryTurn(
-                request: request,
-                service: service,
-                effectiveModel: effectiveModel,
-                stream: true
-            )
 
             let source = self.loggedSource
             let warmupPrefill = request.warmupPrefill
@@ -1224,7 +1182,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         case stats(StreamLogStats)
         case reasoning(String)
         case text(String)
-        case billing, prefill, artifact, control
+        case prefill, control
         case drainFailure(String)
     }
 
@@ -1235,9 +1193,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 inputTokenCount: stats.inputTokenCount, stopReason: stats.stopReason))
         }
         if let text = StreamingReasoningHint.decode(delta) { return .reasoning(text) }
-        if StreamingBillingHint.decode(delta) != nil { return .billing }
         if StreamingPrefillProgressHint.decode(delta) != nil { return .prefill }
-        if StreamingArtifactHint.decode(delta) != nil { return .artifact }
         if StreamingToolHint.isSentinel(delta) { return .control }
         return .text(delta)
     }
@@ -1248,8 +1204,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         case .outputTextDelta(let text): return .text(text)
         case .reasoningDelta(let text): return .reasoning(text)
         case .prefillProgress: return .prefill
-        case .billing: return .billing
-        case .artifacts: return .artifact
         case .responseCompleted(let completion):
             return .stats(StreamLogStats(tokenCount: completion.tokenCount,
                 inputTokenCount: completion.inputTokenCount,
@@ -1405,7 +1359,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             var statsHintCount = 0
             var reasoningHintCount = 0
             var toolHintCount = 0
-            var billingHintCount = 0
             var prefillHintCount = 0
             var finishReason: InferenceLog.FinishReason = .stop
             var errorMsg: String? = nil
@@ -1493,12 +1446,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                         continue
                     }
 
-                    if case .billing = event {
-                        billingHintCount += 1
-                        continuation.yield(element)
-                        continue
-                    }
-
                     if case .prefill = event {
                         prefillHintCount += 1
                         continuation.yield(element)
@@ -1507,10 +1454,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
                     // Artifacts returned by a teammate's host (Mode 2): pass
                     // through for `ChatSession` to import; not tokens.
-                    if case .artifact = event {
-                        continuation.yield(element)
-                        continue
-                    }
 
                     // Pass through tool-hint sentinels without counting as tokens
                     if case .control = event {
@@ -1568,13 +1511,13 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
                 let totalTime = Date().timeIntervalSince(startTime)
                 let sentinelCount =
-                    statsHintCount + toolHintCount + billingHintCount + prefillHintCount
+                    statsHintCount + toolHintCount + prefillHintCount
                 let zeroDeltaClassification =
                     deltaCount == 0
                     ? (sentinelCount > 0 ? "sentinel-only" : "empty")
                     : "non-empty"
                 print(
-                    "[Osaurus][Stream] Stream completed: \(deltaCount) content/reasoning deltas in \(String(format: "%.2f", totalTime))s classification=\(zeroDeltaClassification) reasoning=\(reasoningHintCount) stats=\(statsHintCount) toolHints=\(toolHintCount) billingHints=\(billingHintCount) prefillHints=\(prefillHintCount)"
+                    "[Osaurus][Stream] Stream completed: \(deltaCount) content/reasoning deltas in \(String(format: "%.2f", totalTime))s classification=\(zeroDeltaClassification) reasoning=\(reasoningHintCount) stats=\(statsHintCount) toolHints=\(toolHintCount) prefillHints=\(prefillHintCount)"
                 )
 
                 // A blank stream that coincides with a fresh MLX C++ error is
@@ -1778,12 +1721,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
         switch route {
         case .service(let service, let effectiveModel):
-            emitMessageSentIfPrimaryTurn(
-                request: request,
-                service: service,
-                effectiveModel: effectiveModel,
-                stream: false
-            )
 
             // Remote connection metadata + Mode 2 model honesty, mirroring the
             // streaming path so non-streamed chatUI rows are equally honest

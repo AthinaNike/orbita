@@ -815,7 +815,6 @@ extension AgentEntry: Codable {
         case workflows
         case runtime
         case claudeCode = "claude_code"
-        case sharedToolApproval = "shared_tool_approval"
         case toolApprovals = "tool_approvals"
         case orchestratorSpawnable = "orchestrator_spawnable"
     }
@@ -848,7 +847,6 @@ extension AgentEntry: Codable {
         workflows = try c.decodeIfPresent([String].self, forKey: .workflows)
         runtime = try c.decodeIfPresent(String.self, forKey: .runtime)
         claudeCode = try c.decodeIfPresent(AgentClaudeCodeEntry.self, forKey: .claudeCode)
-        sharedToolApproval = try c.decodeIfPresent(SharedToolApprovalPolicy.self, forKey: .sharedToolApproval)
         toolApprovals = try c.decodeIfPresent(AgentToolApprovalMode.self, forKey: .toolApprovals)
         orchestratorSpawnable = try c.decodeIfPresent(Bool.self, forKey: .orchestratorSpawnable)
     }
@@ -881,7 +879,6 @@ extension AgentEntry: Codable {
         try c.encodeIfPresent(workflows, forKey: .workflows)
         try c.encodeIfPresent(runtime, forKey: .runtime)
         try c.encodeIfPresent(claudeCode, forKey: .claudeCode)
-        try c.encodeIfPresent(sharedToolApproval, forKey: .sharedToolApproval)
         try c.encodeIfPresent(toolApprovals, forKey: .toolApprovals)
         try c.encodeIfPresent(orchestratorSpawnable, forKey: .orchestratorSpawnable)
     }

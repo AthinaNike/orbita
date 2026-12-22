@@ -30,8 +30,6 @@ public enum ConfigChangeCaller: Sendable, Equatable {
     case templateInstall(templateId: String)
     /// `osaurus import` bundles and the Automations import.
     case fileImport
-    /// An apply the owner's paired phone approved.
-    case pairedPhone(deviceKey: String)
     /// `POST /admin/config/apply` (the CLI and direct HTTP callers).
     case adminAPI
     case other(String)
@@ -42,7 +40,6 @@ public enum ConfigChangeCaller: Sendable, Equatable {
         case .observed: return "observed"
         case .templateInstall: return "template_install"
         case .fileImport: return "file_import"
-        case .pairedPhone: return "paired_phone"
         case .adminAPI: return "admin_api"
         case .other: return "other"
         }
@@ -53,7 +50,6 @@ public enum ConfigChangeCaller: Sendable, Equatable {
         case .configurator(let sessionId): return sessionId
         case .observed(let noticedAt): return noticedAt.rawValue
         case .templateInstall(let templateId): return templateId
-        case .pairedPhone(let deviceKey): return deviceKey
         case .other(let text): return text
         case .fileImport, .adminAPI: return nil
         }
@@ -65,7 +61,6 @@ public enum ConfigChangeCaller: Sendable, Equatable {
         case "observed": self = .observed(noticedAt: detail.flatMap(NoticedAt.init(rawValue:)) ?? .launch)
         case "template_install": self = .templateInstall(templateId: detail ?? "")
         case "file_import": self = .fileImport
-        case "paired_phone": self = .pairedPhone(deviceKey: detail ?? "")
         case "admin_api": self = .adminAPI
         default: self = .other(detail ?? kind)
         }

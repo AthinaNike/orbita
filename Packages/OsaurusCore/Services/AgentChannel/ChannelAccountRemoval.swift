@@ -3,7 +3,7 @@
 //  osaurus
 //
 //  Removing an extra channel account takes what belonged to it: its
-//  settings file and token, its listener, and the triggers that answered
+//  settings, its listener, and the triggers that answered
 //  on it. Bindings that posted through it are disabled, not deleted, so the
 //  operator sees what stopped. History stays in the message store.
 //
@@ -12,20 +12,10 @@ import Foundation
 
 @MainActor
 enum ChannelAccountRemoval {
-    /// Removes the account and the sign-in session it is listed under.
+    /// Removes the account.
     static func removeAccount(connectionId: String) {
         guard let account = ChannelAccounts.account(connectionId: connectionId), !account.isPrimary else { return }
-        let store = SignInSessionStore.shared
-        let session =
-            account.sessionId.flatMap { store.session(id: $0) }
-            ?? (account.kind == .slack
-                ? store.sessions(for: .channel(.slack)).first { $0.reference != nil && $0.reference == account.reference }
-                : nil)
-        if let session {
-            SignInSessionActions.forget(session)
-        } else {
-            remove(connectionId: account.connectionId)
-        }
+        remove(connectionId: account.connectionId)
     }
 
     /// The triggers removing the account deletes, by name.
@@ -42,15 +32,6 @@ enum ChannelAccountRemoval {
             })
         else { return }
         switch kind {
-        case .discord:
-            if let sessionId = ChannelAccountServices.sessionId(connectionId, kind: kind) {
-                ChannelSessions.deleteBotToken(.discord, sessionId: sessionId)
-            }
-        case .telegram:
-            if let sessionId = ChannelAccountServices.sessionId(connectionId, kind: kind) {
-                ChannelSessions.deleteBotToken(.telegram, sessionId: sessionId)
-            }
-        case .slack:
         case .email:
             var configuration = EmailChannelConfigurationStore.load()
             configuration.accounts.removeAll { $0.channelConnectionId == connectionId }
@@ -62,7 +43,6 @@ enum ChannelAccountRemoval {
             EventManager.shared.delete(id: event.id)
         }
         try? AgentChannelConnectionManager.shared.disableBindings(connectionId: connectionId)
-        ChannelAccountServices.forget(connectionId)
         NotificationCenter.default.post(name: .channelAccountSettingsChanged, object: connectionId)
     }
 }

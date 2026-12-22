@@ -305,46 +305,16 @@
       "comment" : "Privacy - Local Network Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA nutzt das lokale Netzwerk, um deine Chats mit deinen anderen Geräten zu synchronisieren und sich mit Agenten auf ihnen zu verbinden."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "ORBITA uses the local network to sync your chats with your other devices and to connect to agents running on them."
+            "value" : "ORBITA uses the local network to reach servers you add on your other devices, such as Ollama, n8n or an MCP server."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ORBITA usa la rete locale per sincronizzare le tue chat con gli altri tuoi dispositivi e per collegarsi agli agenti che vi sono in esecuzione."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA는 로컬 네트워크를 사용해 다른 기기와 채팅을 동기화하고 그 기기에서 실행 중인 에이전트에 연결합니다."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA использует локальную сеть, чтобы синхронизировать ваши чаты с другими вашими устройствами и подключаться к агентам на них."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA 使用本地网络与你的其他设备同步聊天，并连接在这些设备上运行的智能体。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ORBITA 使用本地網路與你的其他裝置同步聊天，並連接在這些裝置上執行的智慧代理。"
+            "value" : "ORBITA usa la rete locale per collegarsi ai server che aggiungi su altri tuoi dispositivi, come Ollama, n8n o un server MCP."
           }
         }
       }
@@ -607,9 +577,7 @@
         }
       }
     },
-    "Osaurus Template" : {
-
-    }
+    "Osaurus Template" : {}
   },
   "version" : "1.0"
 }

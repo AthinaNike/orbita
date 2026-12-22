@@ -1474,7 +1474,7 @@ public actor ModelRuntime {
     }
 
     /// Loads a local model as the owner's phone call connects (`POST
-    /// /agents/{id}/warm`, MOBILE_PROTOCOL §6.5), so the first turn doesn't
+    /// /agents/{id}/warm`), so the first turn doesn't
     /// wait on it, and keeps it as a call's turn does. Whether it was loaded
     /// already; nil for a name that is no installed local model (a cloud one).
     func warmForVoiceCall(name: String) async throws -> Bool? {
@@ -6705,9 +6705,6 @@ public actor ModelRuntime {
             incoming: parameters.requestSource,
             preserveExisting: parameters.preserveExistingResidencyOwner
         )
-        if ChatExecutionContext.isVoiceCall {
-            voiceCallTurnAt[modelName] = Date()
-        }
 
         // Scoped start/finish around ONLY a cold container load. Hot
         // resident turns still call `loadContainer` to get the holder, but

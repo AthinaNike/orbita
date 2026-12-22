@@ -2982,13 +2982,12 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             let serverPort = self.configuration.port
             let localBaseURL = "http://127.0.0.1:\(serverPort)"
 
-            // Second (and last) MainActor hop: resolve tunnel URL and agent address
-            let (agentAddress, tunnelURL) = await MainActor.run {
-                let address = AgentManager.shared.agent(for: agentUUID)?.agentAddress ?? ""
-                return (address, tunnel)
+            // Second (and last) MainActor hop: resolve the agent address
+            let agentAddress = await MainActor.run {
+                AgentManager.shared.agent(for: agentUUID)?.agentAddress ?? ""
             }
 
-            let baseURL = tunnelURL ?? localBaseURL
+            let baseURL = localBaseURL
             let pluginURL = "\(baseURL)/plugins/\(pluginId)"
 
             let request = OsaurusHTTPRequest(
@@ -5248,9 +5247,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         let hop = Self.makeHop(channel: context.channel, loop: loop)
         runRequestTask(priority: .userInitiated) {
             let approvals: [ApprovalDTO] = await MainActor.run {
-                let prompts =
-                    session.map { ToolPermissionPromptService.terminalPrompts(session: $0) }
-                    ?? ToolPermissionPromptService.remotePrompts
+                let prompts = session.map { ToolPermissionPromptService.terminalPrompts(session: $0) } ?? []
                 return prompts.map { prompt in
                     ApprovalDTO(
                         id: prompt.id.uuidString,
@@ -5349,11 +5346,9 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         let hop = Self.makeHop(channel: context.channel, loop: loop)
         runRequestTask(priority: .userInitiated) { [terminalSession] in
             let answered = await MainActor.run {
-                if let terminalSession {
-                    return ToolPermissionPromptService.resolveFromTerminal(
-                        id: promptId, session: terminalSession, outcome: outcome)
-                }
-                return ToolPermissionPromptService.resolveRemotely(id: promptId, outcome: outcome)
+                guard let terminalSession else { return false }
+                return ToolPermissionPromptService.resolveFromTerminal(
+                    id: promptId, session: terminalSession, outcome: outcome)
             }
             // A card that is gone was already answered on the Mac, or its run
             // ended — say so rather than pretending the decision landed.

@@ -325,7 +325,7 @@ struct WidgetFrame: View {
         let event = WidgetAutomations.schedule(
             for: entry, workflow: workflow, source: source, scope: scope,
             runAs: WorkflowRunLauncher.runAgent(for: workflow.id, windowAgent: windowState.agentId))
-        let created = EventManager.shared.create(event, telemetryOrigin: "user")
+        let created = EventManager.shared.create(event)
         if let frequency, created.isEnabled {
             let name = inputsLabel.map { L("\(title) (\($0))") } ?? title
             WorkflowAutomationUndo.offer(

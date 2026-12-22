@@ -385,8 +385,7 @@ public final class CredentialStore: @unchecked Sendable {
         kind: CredentialKind? = nil,
         description: String? = nil,
         exposeToSandbox: Bool? = nil,
-        origin: CredentialOrigin,
-        countsInTelemetry: Bool = true
+        origin: CredentialOrigin
     ) -> CredentialWriteOutcome {
         guard CredentialKeys.isValid(key) else { return .invalidKey }
         guard !value.isEmpty else { return .emptyValue }
@@ -435,10 +434,6 @@ public final class CredentialStore: @unchecked Sendable {
             return persistIndexLocked()
         }
         notifyChanged(keys: [key])
-        if persisted, existing == nil, countsInTelemetry {
-            let scopeToken = scope.telemetryToken
-            let originToken = origin.rawValue
-        }
         return persisted ? .success : .indexWriteFailed
     }
 
@@ -467,11 +462,7 @@ public final class CredentialStore: @unchecked Sendable {
     /// refuses the delete.
     @discardableResult
     public func delete(_ key: String, scope: CredentialScope) -> CredentialWriteOutcome {
-        let outcome = remove(key, scope: scope)
-        if outcome.isSuccess {
-            let scopeToken = scope.telemetryToken
-        }
-        return outcome
+        remove(key, scope: scope)
     }
 
     private func remove(_ key: String, scope: CredentialScope) -> CredentialWriteOutcome {

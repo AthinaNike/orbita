@@ -125,7 +125,7 @@ public struct ChannelPostingEntry: Codable, Equatable, Sendable {
 struct ConfigEventScope {
     /// Plan / apply section.
     let section: String
-    /// Document path used in issues, e.g. `channels.slack.routing`.
+    /// Document path used in issues, e.g. `channels.email.routing`.
     let path: String
     let noun: String
     /// Prefix for plan / apply targets ("slack routing").

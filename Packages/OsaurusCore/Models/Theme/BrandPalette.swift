@@ -72,11 +72,6 @@ extension AgentChannelKind {
     /// the provider-preset gradients used across the Providers tab.
     var brandGradient: [Color] {
         switch self {
-        case .discord: [Color(hex: "5865F2"), Color(hex: "4051D3")]
-        case .slack: [Color(hex: "611F69"), Color(hex: "4A154B")]
-        case .telegram: [Color(hex: "2AABEE"), Color(hex: "1E96C8")]
-        case .imessage: [Color(hex: "34C759"), Color(hex: "248A3D")]
-        case .whatsapp: [Color(hex: "25D366"), Color(hex: "128C7E")]
         case .email: [Color(hex: "1E88E5"), Color(hex: "1565C0")]
         case .n8n: [Color(hex: "EA4B71"), Color(hex: "C2385A")]
         case .customHTTP: [Color(hex: "64748B"), Color(hex: "475569")]

@@ -235,7 +235,6 @@ struct ServerSettingsTabContent: View {
             || draft.network.corsOrigins != server.runtimeSettings.network.corsOrigins
             || draftLegacy.modelEvictionPolicy != server.configuration.modelEvictionPolicy
             || draftLegacy.maxRequestBodyBytes != server.configuration.maxRequestBodyBytes
-            || draftLegacy.maxPairingBodyBytes != server.configuration.maxPairingBodyBytes
             // Compiled decode is exported to vmlx via `setenv` at model load
             // and latched into a process-lifetime constant on first read —
             // a mid-session flip saves cleanly but cannot take effect until
@@ -255,7 +254,6 @@ struct ServerSettingsTabContent: View {
             || draftLegacy.modelAutomaticIdleLimitSeconds != server.configuration.modelAutomaticIdleLimitSeconds
             || draftLegacy.loadModelWhileTyping != server.configuration.loadModelWhileTyping
             || draftLegacy.maxRequestBodyBytes != server.configuration.maxRequestBodyBytes
-            || draftLegacy.maxPairingBodyBytes != server.configuration.maxPairingBodyBytes
     }
 
     private var validationIssues: [VMLXServerSettingsIssue] {
@@ -515,7 +513,6 @@ struct ServerSettingsTabContent: View {
         reset.loadModelWhileTyping = defaults.loadModelWhileTyping
         reset.globalProxyURL = defaults.globalProxyURL
         reset.maxRequestBodyBytes = defaults.maxRequestBodyBytes
-        reset.maxPairingBodyBytes = defaults.maxPairingBodyBytes
         draftLegacy = reset
     }
 
@@ -538,7 +535,6 @@ struct ServerSettingsTabContent: View {
         updatedConfig.loadModelWhileTyping = draftLegacy.loadModelWhileTyping
         updatedConfig.globalProxyURL = draftLegacy.globalProxyURL
         updatedConfig.maxRequestBodyBytes = draftLegacy.maxRequestBodyBytes
-        updatedConfig.maxPairingBodyBytes = draftLegacy.maxPairingBodyBytes
         if updatedConfig != server.configuration {
             server.configuration = updatedConfig
             server.saveConfiguration()

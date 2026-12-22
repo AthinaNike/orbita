@@ -423,8 +423,7 @@ struct EventEditorSheet: View {
     private func agentActionFields(_ template: EventSourceTemplate) -> some View {
         AgentPicker(
             selectedTarget: $target,
-            agents: agentManager.agents.filter { !$0.isBuiltIn },
-            workspaceAgents: WorkspaceAgentPickerOption.all(roster: roster)
+            agents: agentManager.agents.filter { !$0.isBuiltIn }
         )
         labeled(
             template.sourceKind == .channelMessage
