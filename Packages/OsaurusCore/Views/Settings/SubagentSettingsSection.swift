@@ -45,13 +45,12 @@ struct SubagentSettingsSection: View {
     private var mainSpawnReadiness: AgentCapabilityReadiness {
         let configuredAgentIDs = configuration.spawnableAgentIDs
         let configuredCount = configuredAgentIDs.count
-        let availability = SpawnDescriptors.resolveForPreview(
+        let availability = SpawnDescriptors.resolveLive(
             agentIDs: configuredAgentIDs,
             launcherModelOverride:
                 configuration.subagentModelOverrides[SubagentCapabilityRegistry.spawn.id]
         )
         let runnableCount = availability.runnableAgentIDs.count
-        let checking = availability.agentTargets.contains { $0.state == .checking }
 
         return AgentCapabilityReadiness.subagent(
             flag: .spawn,
@@ -60,7 +59,6 @@ struct SubagentSettingsSection: View {
             hasResolvedModel: true,
             configuredSpawnTargetCount: configuredCount,
             runnableSpawnTargetCount: runnableCount,
-            isCheckingSpawnTargets: checking,
             permission: configuration.permissionDefaults.policy(
                 for: SubagentCapabilityRegistry.spawn.id
             )

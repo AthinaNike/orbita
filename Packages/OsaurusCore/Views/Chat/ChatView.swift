@@ -1351,7 +1351,6 @@ final class ChatSession: ObservableObject {
         loadActiveModelOptions(for: selectedModel)
         applyImageModelDefaults(for: selectedModel)
         isLoadingModel = false
-        notifySessionBecameActive()
     }
 
     /// The model a new session for `agentId` starts on: the locked model, or
@@ -1489,7 +1488,7 @@ final class ChatSession: ObservableObject {
         if modelId.lowercased() == "foundation" { return false }
         guard let option = pickerItems.first(where: { $0.id == modelId }) else { return false }
         if option.mediaModel?.kind == .imageToVideo || option.isVLM { return true }
-        if case .remote = option.source { return !option.isEmbedding }
+        if case .remote = option.source { return true }
         return false
     }
 
@@ -2064,12 +2063,10 @@ final class ChatSession: ObservableObject {
     ) -> ChatMessage {
         let messageText = buildUserMessageText(content: content, attachments: attachments)
         let imageData = supportsImages ? attachments.loadImages() : []
-        let audioPayloads =
+        let audios: [(data: Data, format: String)] =
             supportsAudio
             ? attachments.compactMap(audioPayload)
             : []
-        let audios = audioPayloads.map { (data: $0.data, format: $0.format) }
-        let localAudioSamples = audioPayloads.map(\.localSamples)
         let videos: [(data: Data, mimeSubtype: String)] =
             supportsVideo
             ? attachments.compactMap(videoPayload)
@@ -2081,7 +2078,6 @@ final class ChatSession: ObservableObject {
                 text: messageText,
                 imageData: imageData,
                 audios: audios,
-                localAudioSamples: localAudioSamples,
                 videos: videos
             )
         }
@@ -2188,20 +2184,12 @@ final class ChatSession: ObservableObject {
         return applyingFrozenInjectedPrefix(frozenPrefix, to: withState)
     }
 
-    private static func audioPayload(from attachment: Attachment) -> (
-        data: Data,
-        format: String,
-        localSamples: LocalAudioSamples?
-    )? {
+    private static func audioPayload(from attachment: Attachment) -> (data: Data, format: String)? {
         guard attachment.isAudio, let data = attachment.loadAudioData() else { return nil }
         let format = attachment.audioFormat?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
-        return (
-            data,
-            (format?.isEmpty == false) ? format! : "wav",
-            LiveVoiceAudioInputRegistry.shared.samples(for: attachment.id)
-        )
+        return (data, (format?.isEmpty == false) ? format! : "wav")
     }
 
     private static func videoPayload(from attachment: Attachment) -> (data: Data, mimeSubtype: String)? {
@@ -3005,7 +2993,7 @@ final class ChatSession: ObservableObject {
         assistantTurnId: UUID,
         historyTokens: Int,
         historyBudget: Int,
-        invocation: ModelJobInvocation,
+        parentModelName: String?,
         agentId: UUID
     ) async throws {
         guard isRunActive(runId), !isHarnessAgentActive, !usesOrchestratorContextPolicy,
@@ -3034,7 +3022,7 @@ final class ChatSession: ObservableObject {
         do {
             let summary = try await ContextCompactionService.shared.summarize(
                 turns: snapshot, existingSummary: existing, sessionId: sessionId,
-                invocation: invocation, agentId: agentId, afterToolBatch: true,
+                parentModelName: parentModelName, source: runtimeSource, agentId: agentId, afterToolBatch: true,
                 onPhase: { [weak self] phase in
                     guard let self, self.isRunActive(runId),
                         self.toolLoopCompactionRunId == runId else { return }
@@ -3119,7 +3107,8 @@ final class ChatSession: ObservableObject {
         let turnsSnapshot = turns
         let existing = conversationSummary
         let sid = sessionId
-        let invocation = ModelJobInvocation(parentModelName: selectedModel, source: runtimeSource)
+        let parentModelName = selectedModel
+        let source = runtimeSource
         let compactionAgentID = agentId ?? Agent.defaultId
         compactionState = .running(.preparing)
         compactionTask = Task { @MainActor [weak self] in
@@ -3129,7 +3118,8 @@ final class ChatSession: ObservableObject {
                     turns: turnsSnapshot,
                     existingSummary: existing,
                     sessionId: sid,
-                    invocation: invocation,
+                    parentModelName: parentModelName,
+                    source: source,
                     agentId: compactionAgentID,
                     onPhase: { [weak self] phase in
                         self?.compactionState = .running(phase)
@@ -3460,7 +3450,6 @@ final class ChatSession: ObservableObject {
 
         Task { [weak self] in
             await self?.refreshContextEstimates()
-            self?.notifySessionBecameActive()
         }
     }
 
@@ -7710,7 +7699,7 @@ final class ChatSession: ObservableObject {
                                 historyTokens: ContextBudgetManager.estimateTokens(
                                     for: msgs.filter { $0.role != "system" }),
                                 historyBudget: loopBudgetManager.historyBudget,
-                                invocation: ModelJobInvocation(parentModelName: turnModelId, source: self.source),
+                                parentModelName: turnModelId,
                                 agentId: effectiveAgentId
                             )
                             // Ordinary tool rounds render history once. Only a
@@ -10209,20 +10198,6 @@ struct ChatView: View {
             )
             privacyPresenterToken = token
 
-            // Presenter for the redaction tools' PII-model download gate,
-            // rendered on this window's ThemedAlertHost overlay so it
-            // matches every other app dialog. Value-captured scope (no
-            // windowState retain); last-write-wins across windows, same
-            // pragmatic behavior as other global presenters.
-            // Skip under unit tests so mounting a live ChatView in one test
-            // never intercepts parallel headless `detect_pii` tests with an
-            // interactive download modal that nobody can click.
-            if !RuntimeEnvironment.isUnderTests {
-                let downloadScope = ThemedAlertScope.chat(windowState.windowId)
-                await PIIModelDownloadGate.shared.registerPresenter {
-                    await PIIModelDownloadAlertFlow.run(scope: downloadScope)
-                }
-            }
         }
         .onDisappear {
             // Drop only this window's registration — by passing the
@@ -10361,7 +10336,7 @@ struct ChatView: View {
     private var agentCreatorIntroLead: some View {
         AgentCreatorIntroLead(
             canDraft: session.hasAnyModel || session.isDiscoveringModels,
-            onChooseModel: { AppDelegate.shared?.showManagementWindow(initialTab: .models) })
+            onChooseModel: { AppDelegate.shared?.showManagementWindow(initialTab: .providers) })
     }
 
     private var agentCreatorIntroTrail: some View {

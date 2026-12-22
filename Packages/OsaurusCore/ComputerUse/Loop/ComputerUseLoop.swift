@@ -340,8 +340,7 @@ public enum ComputerUseLoop {
             try await FrameScrubber.scrub(
                 image,
                 mode: mode,
-                honorUserRules: true,
-                useModelDetection: mode == .pii
+                honorUserRules: true
             )
         },
         nextAction: AgentStepProvider? = nil,

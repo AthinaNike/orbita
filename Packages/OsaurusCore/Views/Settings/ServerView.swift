@@ -602,20 +602,11 @@ private struct CodexCLISetupSection: View {
 
     // MARK: Loading
 
-    /// Same enumeration as Server → Models: repo slugs deduped
-    /// case-insensitively, plus `foundation` when available.
+    /// The chat models the server can serve: every connected provider's, plus
+    /// Apple's when available.
     private func loadModels() async {
-        let discovered = await ModelManager.discoverLocalModelsOffMain()
-        var seen: Set<String> = []
-        var ids: [String] = []
-        for model in discovered {
-            let slug =
-                model.id.split(separator: "/").last.map(String.init)?.lowercased()
-                ?? model.id.lowercased()
-            guard !seen.contains(slug) else { continue }
-            seen.insert(slug)
-            ids.append(slug)
-        }
+        var ids = ModelPickerItemCache.shared.items.filter(\.isLikelyChatCapable).map(\.id)
+        ids.removeAll { $0 == "foundation" }
         ids.sort()
         if FoundationModelService.isDefaultModelAvailable() {
             ids.insert("foundation", at: 0)
@@ -623,32 +614,14 @@ private struct CodexCLISetupSection: View {
         modelIds = ids
         hasLoadedModels = true
         if selectedModelId.isEmpty || !ids.contains(selectedModelId) {
-            // Prefer a real bundle over Foundation, whose 4K window makes a
-            // poor Codex default.
+            // Prefer a provider's model over Foundation, whose 4K window
+            // makes a poor Codex default.
             selectedModelId = ids.first(where: { $0 != "foundation" }) ?? ids.first ?? ""
         }
     }
 
     private func resolveContextWindow(for modelId: String) async {
-        guard !modelId.isEmpty else {
-            contextWindow = nil
-            return
-        }
-        let resolved: Int? = await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .utility).async {
-                // What the server will actually retain, not what the bundle
-                // declares: past the KV retention cap the engine rolls the
-                // window silently, so that cap is the number Codex must
-                // compact against.
-                let bundle = ContextSizeResolverBridge.contextLength(modelId: modelId)
-                let cap = ServerRuntimeSettingsStore.resolvedKVRetentionCap()
-                continuation.resume(
-                    returning: CodexCLIConfiguration.effectiveContextWindow(
-                        bundleContextLength: bundle, kvRetentionCap: cap))
-            }
-        }
-        guard modelId == selectedModelId else { return }
-        contextWindow = resolved
+        contextWindow = modelId.isEmpty ? nil : ContextSizeResolverBridge.contextLength(modelId: modelId)
     }
 
     private static let tokenFormatter: NumberFormatter = {
@@ -1039,9 +1012,6 @@ struct APIEndpoint {
     private static let _defaultExampleModel: String = {
         if FoundationModelService.isDefaultModelAvailable() {
             return "foundation"
-        }
-        if let first = ModelManager.discoverLocalModels().first {
-            return first.id
         }
         return "your-model-name"
     }()

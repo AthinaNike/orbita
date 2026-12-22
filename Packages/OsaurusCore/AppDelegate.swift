@@ -215,15 +215,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // those agents vanish from Settings. Idempotent + conflict-safe.
         OsaurusPaths.migrateLegacyPersonasIfNeeded()
 
-        // Make MLX C++ errors recoverable instead of process-fatal. Must run
-        // before any model load can call into MLX so the first forward pass
-        // is already protected. See `MLXErrorRecovery` for the rationale and
-        // the specific crash class this prevents.
-        MLXErrorRecovery.installGlobalHandler()
-
-        // INVARIANT: SSD quota and storage UI share the nonblocking volume cache.
-        VolumeAvailableCapacityCache.installAsDiskCacheFreeSpaceProvider()
-
         // Register in-tree document format adapters before any file-ingress
         // path can run. Idempotent; safe if a future migration moves this.
         DocumentAdaptersBootstrap.registerBuiltIns()
@@ -247,24 +238,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // (and so an in-app token authenticates the very first request).
         GitHubAuth.preloadInBackground()
 
-        // Warm the memoized default-models-directory resolution off the main
-        // thread. Its first access enumerates candidate folders (and can stall
-        // on iCloud-synced ~/Documents); paying that on a utility queue here
-        // means the first main-thread caller hits the cache.
-        DispatchQueue.global(qos: .utility).async {
-            _ = DirectoryPickerService.defaultModelsDirectory()
-        }
-
-        // Same for the Hugging Face token: the Models → Catalog card reads its
-        // presence synchronously at view-init (on the main thread), so warm the
-        // cache here rather than racing that read from `ModelDownloadService`.
-        HuggingFaceAuth.preloadInBackground()
-
-        // The menu-only launch may never create a Chat or Models view. Start
-        // the shared metadata scheduler here too; its first sweep is delayed
-        // and respects the persisted opt-out. No model weights are loaded.
-        _ = ModelManager.shared
-
         // Warm the chat-history database too: the first chat window's
         // synchronous session load otherwise pays the encrypted SQLite open
         // on the main thread during launch.
@@ -272,11 +245,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
 
         // Detect repeated startup crashes and enter safe mode if needed
         LaunchGuard.checkOnLaunch()
-
-        // Migrate legacy → vmlx runtime settings. Deferred out of
-        // `ServerController.init()` so it doesn't run before the app
-        // is fully launched. See `bootstrapRuntimeSettings()`.
-        serverController.bootstrapRuntimeSettings()
 
         // Load the chat configuration cache now, at a predictable point in
         // launch, rather than lazily from whichever caller touches it first
@@ -355,14 +323,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         MainThreadWatchdog.shared.start()
 
         // Respond to macOS memory pressure: free reconstructible UI caches on
-        // warning, and additionally unload idle (lease-free) model weights on
-        // critical, so local models never push the system into swap while
-        // sitting unused.
+        // warning, and additionally unload idle voice models on critical.
         MemoryPressureResponder.shared.start()
-        ModelResidencyWakeObserver.shared.start()
-
-        // Initialize directory access early so security-scoped bookmark is active
-        _ = DirectoryPickerService.shared
 
         let shouldLoadPluginsAtStartup = !keychainDisabledTestMode && !LaunchGuard.shouldSkip(.plugins)
         shouldLoadPluginsAfterFirstServerStart = shouldLoadPluginsAtStartup
@@ -610,10 +572,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
                 // loop escalated past the distillation threshold.
                 if !LaunchGuard.shouldSkip(.distillation) {
                     await MemoryConsolidator.shared.start()
-                    // Large local core models fail the launch drain's
-                    // residency gate; re-drain whenever the model
-                    // actually gets loaded (see MemoryService).
-                    await MemoryService.shared.armResidencyDrainOnModelLoad()
                 }
             }
         }
@@ -657,9 +615,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             KnowledgeManager.shared.scheduleIndexAll()
             KnowledgeFolderWatcher.shared.start()
         }
-
-        // Bundles added or removed in Finder refresh the Local Models lists.
-        LocalModelsFolderWatcher.shared.start()
 
         // Setup global hotkey for Chat overlay (configured)
         applyChatHotkey()
@@ -728,14 +683,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         //    the time our window is on screen, Cmd+, routes through
         //    `settingsCommand` and AppKit won't auto-present the
         //    placeholder again.
-        // Full-distribution installs carry Raptor 0.7 inside the app bundle.
-        // Seed it into the models directory now (an APFS clone, so normally
-        // milliseconds) so onboarding's Create Agent step can skip the brain
-        // download. No-op on the light build and on later launches.
-        Task.detached(priority: .utility) {
-            BundledModelSeeder.seedIfNeeded()
-        }
-
         let presentOnboarding = OnboardingService.shared.shouldShowOnboarding
         // Login-item and CLI launches stay hidden in the menu bar (#2609).
         let silentLaunch = isSilentLaunch
@@ -1426,7 +1373,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             EventManager.shared.stop()
             TaskStore.shared.flush()
             KnowledgeFolderWatcher.shared.stop()
-            LocalModelsFolderWatcher.shared.stop()
             // Detach the sandbox registrar from the container status stream
             // BEFORE phase 2 stops the VM. Otherwise the `.running -> .stopped`
             // edge from `stopContainer` re-enters `registerTools`, which
@@ -1463,15 +1409,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             }
             SpeechService.shared.unloadModel()
 
-            // ── Phase 1: must-not-orphan — stop new GPU work + kill children ──
-            // Cancel in-flight model generations first. This ends the SSE
-            // producers that keep NIO child channels open, so the bounded
-            // server shutdown in phase 2 can drain promptly. Buffers are NOT
-            // freed here — `clearAll(quit:)` does that in phase 3.
-            await runWithDeadline(seconds: 3) {
-                await ModelRuntime.shared.cancelAllGenerations()
-            }
-
+            // ── Phase 1: must-not-orphan — kill children ──
             // Kill orphan-prone child processes: live exec jobs (background
             // `shell_run` / `sandbox_exec`) and MCP stdio runners, then MCP
             // servers. SIGKILL is effectively instant, so these budgets are
@@ -1507,21 +1445,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
                 await HostAPIBridgeServer.shared.stop()
             }
 
-            // ── Phase 3: abandonable — OS reclaims RAM/GPU on exit ──
-            // Drain debounced memory sessions before MLX teardown so the user
-            // doesn't lose pending signals to the 60s debounce race. Bounded
+            // ── Phase 3: abandonable — OS reclaims RAM on exit ──
+            // Drain debounced memory sessions so the user doesn't lose pending signals to the 60s debounce race. Bounded
             // internally (5s) and here (belt + braces).
             await runWithDeadline(seconds: 6) {
                 await MemoryService.shared.flushAllPending(timeoutSeconds: 5)
             }
-            // Free MLX / GPU buffers. `quit: true` caps the lease drain, skips
-            // the cooperative cold-load join, and refuses to free buffers a
-            // stuck lease still references (UAF guard) so a wedged generation
-            // can't hang exit or crash the Metal teardown.
-            await runWithDeadline(seconds: 6) {
-                await ModelRuntime.shared.clearAll(quit: true)
-            }
-
             replyToTerminationOnce()
         }
         return .terminateLater
@@ -2128,9 +2057,6 @@ extension AppDelegate {
     fileprivate static let controlToolsReloadNotification = Notification.Name(
         "it.orbita.control.toolsReload"
     )
-    static let controlModelsReloadNotification = Notification.Name(
-        "it.orbita.control.modelsReload"
-    )
     fileprivate static let controlServeNotification = Notification.Name(
         "it.orbita.control.serve"
     )
@@ -2165,12 +2091,6 @@ extension AppDelegate {
             self,
             selector: #selector(handleToolsReloadCommand(_:)),
             name: Self.controlToolsReloadNotification,
-            object: nil
-        )
-        center.addObserver(
-            self,
-            selector: #selector(handleModelsReloadCommand(_:)),
-            name: Self.controlModelsReloadNotification,
             object: nil
         )
     }
@@ -2291,21 +2211,6 @@ extension AppDelegate {
             await PluginManager.shared.loadAll(forceReload: true)
         }
     }
-
-    @objc private func handleModelsReloadCommand(_ note: Notification) {
-        Task { @MainActor in
-            Self.reloadLocalModelsAfterCLIInstall()
-        }
-    }
-
-    /// Local process notification only: no HTTP server or access key required.
-    static func reloadLocalModelsAfterCLIInstall(
-        invalidateCache: () -> Void = { ModelManager.invalidateLocalModelsCache() },
-        notifications: NotificationCenter = .default
-    ) {
-        invalidateCache()
-        notifications.post(name: .localModelsChanged, object: nil)
-    }
 }
 
 // MARK: Deep Link Handling
@@ -2341,8 +2246,6 @@ extension AppDelegate {
             // Only `orbita://` is registered with the system; an `osaurus://`
             // link reaches ORBITA only when opened from inside it.
             handleOsaurusDeepLink(url)
-        case "huggingface":
-            handleHuggingFaceDeepLink(url)
         default:
             return
         }
@@ -2361,15 +2264,7 @@ extension AppDelegate {
     /// `osaurus://settings?tab=<tab>` — open Settings on a tab
     /// (used by the in-chat osaurus_config result card's "Open in Settings"
     /// links for rows the user must finish by hand).
-    /// `osaurus://open_from_hf?model=<org/repo>[&file=<path>]` — the link
-    /// Hugging Face's "Use this model" menu generates for Osaurus; same
-    /// handling as `huggingface://?model=…` (see `HuggingFaceModelDeepLink`).
     func handleOsaurusDeepLink(_ url: URL) {
-        if HuggingFaceModelDeepLink.matches(url) {
-            handleHuggingFaceDeepLink(url)
-            return
-        }
-
         Task { @MainActor in
             NSApp.activate(ignoringOtherApps: true)
 
@@ -2424,46 +2319,6 @@ extension AppDelegate {
         // there.
         ManagementStateManager.shared.pendingToolsSubTab = ToolsTab.nativePlugins.rawValue
         showManagementWindow(initialTab: .tools)
-    }
-
-    /// `huggingface://?model=<org/repo>[&file=<path>]` and
-    /// `osaurus://open_from_hf?model=<org/repo>[&file=<path>]` — open the
-    /// Model Manager on that repository after checking it is MLX-compatible.
-    fileprivate func handleHuggingFaceDeepLink(_ url: URL) {
-        guard let link = HuggingFaceModelDeepLink.parse(url) else {
-            // No model id provided; ignore silently
-            return
-        }
-        let modelId = link.modelId
-        let file = link.file
-
-        // Resolve to ensure it appears in the UI; enforce MLX-only via metadata
-        Task { @MainActor in
-            let resolution = await ModelManager.shared.resolveModelForDeepLink(byRepoId: modelId)
-            if case .image = resolution {
-                ManagementStateManager.shared.imageGenerationSubTabRequest = ImageGenerationTab.models.rawValue
-                showManagementWindow(initialTab: .imageGeneration)
-                return
-            }
-            // The Models tab is reached through shared state. The requests
-            // are set after the Settings call so a freshly mounted view
-            // replays them and a mounted one receives them as changes.
-            if case .model = resolution {
-                showManagementWindow(initialTab: .models)
-                let state = ManagementStateManager.shared
-                state.pendingModelDeepLink = .init(modelId: modelId, file: file)
-                // Linked model's detail sheet (and its Download button) up.
-                state.pendingModelDetailId = modelId
-                return
-            }
-
-            guard HuggingFaceDeepLinkAlert.present(resolution, modelId: modelId) == .addToken else { return }
-            showManagementWindow(initialTab: .models)
-            let state = ManagementStateManager.shared
-            state.pendingModelDeepLink = .init(modelId: modelId, file: file)
-            state.pendingDeepLinkRetryModelId = modelId
-            state.pendingHuggingFaceTokenPrompt = true
-        }
     }
 }
 
@@ -2802,14 +2657,6 @@ extension AppDelegate {
             state.pendingAgentDetailId = deeplinkAgentId
         }
         closePopoverAndPerform {
-            // The Models grid would otherwise not notice external models
-            // the user deleted on disk while the app stayed running. Prune
-            // them off the main thread; the same refresh also invalidates
-            // cached availability when an external source disappears or
-            // returns.
-            Task.detached(priority: .utility) {
-                ExternalModelLocator.pruneMissing()
-            }
             ChatWindowManager.shared.showSettingsSurface(tab: initialTab)
         }
     }

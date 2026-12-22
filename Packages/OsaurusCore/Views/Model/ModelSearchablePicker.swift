@@ -47,7 +47,7 @@ struct ModelSearchablePicker: View {
     static func option(_ item: ModelPickerItem, id: String? = nil) -> SettingsSearchablePicker.Option {
         let group: String
         switch item.source {
-        case .foundation, .local, .imageGeneration: group = L("On this Mac")
+        case .foundation: group = L("On this Mac")
         case .remote(let providerName, _): group = providerName
         }
         return SettingsSearchablePicker.Option(id: id ?? item.id, title: item.displayName, group: group, keywords: item.id)

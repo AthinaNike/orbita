@@ -617,7 +617,7 @@ struct AgentDraftPanel: View {
                     noneTitle: L("Your default model"),
                     actions: [
                         .init(id: "add-model", title: L("Add Model"), icon: "plus") {
-                            AppDelegate.shared?.showManagementWindow(initialTab: .models)
+                            AppDelegate.shared?.showManagementWindow(initialTab: .providers)
                         }
                     ]
                 )

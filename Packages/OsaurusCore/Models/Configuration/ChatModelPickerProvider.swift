@@ -75,23 +75,13 @@ struct ChatModelPickerProvider: Identifiable, Equatable {
         harnesses: [ChatModelPickerProvider] = []
     ) -> [ChatModelPickerProvider] {
         var foundation: [ModelPickerItem] = []
-        var local: [ModelPickerItem] = []
         var connectedModels: [String: [ModelPickerItem]] = [:]
         var connectedOrder: [(id: String, title: String)] = []
 
         for item in items {
-            guard item.isMLXFormat, !item.isRetiredBundle else { continue }
             switch item.source {
             case .foundation:
                 foundation.append(item)
-            case .local:
-                // The live cache already excludes encoders; retain that
-                // admission rule if another chat host supplies its own items.
-                guard !item.isEmbedding else { continue }
-                local.append(item)
-            case .imageGeneration:
-                guard item.imageReady else { continue }
-                local.append(item)
             case .remote:
                 // Provider UUIDs keep same-named connections distinct.
                 let key = item.source.uniqueKey
@@ -106,7 +96,7 @@ struct ChatModelPickerProvider: Identifiable, Equatable {
             id: "local",
             title: "Local",
             kind: .local,
-            models: foundation + sorted(local)
+            models: foundation
         )
         let connected = connectedOrder.map { entry in
             ChatModelPickerProvider(

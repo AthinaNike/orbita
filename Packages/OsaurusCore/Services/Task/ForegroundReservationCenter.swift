@@ -34,7 +34,7 @@ public final class ForegroundReservationCenter: @unchecked Sendable {
     public var localActive: [ForegroundReservation] { active.filter(\.isLocal) }
 
     /// Takes a reservation. `model` is the picker id; whether it runs on
-    /// this Mac is resolved from the installed-model cache.
+    /// this Mac is read from the connected providers.
     @discardableResult
     public func reserve(owner: String, kind: ForegroundReservation.Kind, model: String?) -> UUID {
         let resolved = Self.resolve(model: model)
@@ -71,14 +71,12 @@ public final class ForegroundReservationCenter: @unchecked Sendable {
         }
     }
 
-    /// The canonical id and locality of a picker model. Unknown and remote
-    /// models are not local: they hold no local RAM.
+    /// The canonical id and locality of a picker model. A model served by
+    /// Ollama or LM Studio on this Mac is local; every other one holds no
+    /// memory here.
     public static func resolve(model: String?) -> (model: String?, isLocal: Bool) {
         guard let model, !model.isEmpty else { return (nil, false) }
-        if let installed = ModelManager.findInstalledModelFromCache(named: model) {
-            return (installed.id.lowercased(), true)
-        }
-        return (model, false)
+        return (model, RemoteProviderManager.runsOnThisMac(pickerModelId: model))
     }
 
     #if DEBUG

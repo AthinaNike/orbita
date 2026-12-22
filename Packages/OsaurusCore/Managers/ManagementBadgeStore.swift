@@ -109,7 +109,6 @@ public final class ManagementBadgeStore: ObservableObject {
         // Combine-published managers. Throttled to absorb burst publishes
         // (e.g. model download progress chunks).
         let publishers: [AnyPublisher<Void, Never>] = [
-            ModelManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             RemoteProviderManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             AgentManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             PluginRepositoryService.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
@@ -134,9 +133,6 @@ public final class ManagementBadgeStore: ObservableObject {
             Notification.Name.eventsChanged,
             Notification.Name.knowledgeCollectionsChanged,
             Notification.Name.knowledgeCurationChanged,
-            // Image / video bundles (the Media badge) are announced here
-            // after an import or delete.
-            Notification.Name.localModelsChanged,
         ] {
             let observer = NotificationCenter.default.addObserver(
                 forName: name,
@@ -241,19 +237,10 @@ public final class ManagementBadgeStore: ObservableObject {
         }
 
         // Background metrics. SQLite must not run on the main thread from a
-        // SwiftUI body, so we hoist it here. The models count is also
-        // resolved here: `isDownloaded` walks the model directory on a cache
-        // miss, so doing it inline would block the main thread. Do not probe identity/Keychain from this path; startup badge
+        // SwiftUI body, so we hoist it here. Do not probe identity/Keychain from this path; startup badge
         // freshness is less important than avoiding password prompts while
         // local chat boots.
-        // Only the arrays are read here; deduplicating them is O(models)
-        // work that runs with the rest of the inventory off the main actor.
-        let suggestedModels = ModelManager.shared.suggestedModels
-        let availableModels = ModelManager.shared.availableModels
         Task.detached(priority: .utility) { [weak self] in
-            let inventoryCandidates = ModelManager.deduplicatedModels(
-                suggested: suggestedModels, available: availableModels)
-            let downloadedModels = Self.modelsBadgeCount(inventoryCandidates: inventoryCandidates)
             let pinned = (try? MemoryDatabase.shared.pinnedFactStats()) ?? 0
             // Pending knowledge proposals drive the "review needed"
             // highlight. Only counted when the knowledge database is
@@ -263,7 +250,6 @@ public final class ManagementBadgeStore: ObservableObject {
                 ? ((try? KnowledgeDatabase.shared.pendingProposalCount()) ?? 0)
                 : 0
             await self?.applyBackgroundBadges(
-                downloadedModels: downloadedModels,
                 pinnedFacts: pinned,
                 pendingKnowledgeProposals: pendingProposals
             )
@@ -272,20 +258,7 @@ public final class ManagementBadgeStore: ObservableObject {
 
     /// Tabs whose count is resolved in the detached background task and
     /// therefore carried over between recomputes rather than recalculated.
-    nonisolated static let backgroundResolvedTabs: [ManagementTab] = [.models, .memory]
-
-    /// The Local Models badge: the installed inventory, the same
-    /// `ModelManager.installedModels(among:)` the Models page header and On
-    /// Device tab count. `inventoryCandidates` is
-    /// `ModelManager.deduplicatedModels()` captured on the main actor; the
-    /// `isDownloaded` probe runs wherever this is called (off main from
-    /// `recompute`). Before this the badge counted `availableModels` while the
-    /// page counted a differently deduplicated list, and the two disagreed
-    /// (91 vs 63) whenever an installed external bundle shared an id with a
-    /// catalog suggestion.
-    nonisolated static func modelsBadgeCount(inventoryCandidates: [MLXModel]) -> Int {
-        ModelManager.installedModels(among: inventoryCandidates).count
-    }
+    nonisolated static let backgroundResolvedTabs: [ManagementTab] = [.memory]
 
     /// The synchronous, main-actor part of the badge computation as a pure
     /// function of the inputs so the "what does each badge count" contract
@@ -368,12 +341,10 @@ public final class ManagementBadgeStore: ObservableObject {
     }
 
     private func applyBackgroundBadges(
-        downloadedModels: Int,
         pinnedFacts: Int,
         pendingKnowledgeProposals: Int
     ) {
         var counts = snapshot.counts
-        counts[.models] = downloadedModels
         counts[.memory] = pinnedFacts
 
         var highlights = snapshot.highlights

@@ -357,9 +357,7 @@ struct WorkflowSavePromptOverlay: View {
 
     private var detailLine: String? {
         if state.saved != nil {
-            return state.awaitingResubmit != nil
-                ? L("It's saved on this Mac. Resubmit it so the ORBITA team can review the fix.")
-                : L("It's saved on this Mac, set up the way you tried it. Run it any time, or share it.")
+            return L("It's saved on this Mac, set up the way you tried it. Run it any time.")
         }
         let summary = state.summary
         let version = state.version > 1 ? L("Version \(state.version)") : nil

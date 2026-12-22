@@ -809,23 +809,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         windowStates.values.flatMap { $0.liveTabSessions.filter { $0.sessionId == sessionId } }
     }
 
-    /// Session IDs of the currently selected conversation in each open interactive
-    /// chat window. Hibernated or inactive tabs are excluded so closed/background
-    /// conversations remain reclaimable when the SSD cache fills.
-    func activeInteractiveSessionIds() -> Set<String> {
-        Set(windowStates.values.compactMap { $0.session.sessionId?.uuidString })
-    }
-
-    /// Syncs the active interactive main-chat session IDs into vMLX's disk-cache
-    /// quota planner so subagents, workflows, and API traffic cannot evict them.
-    func syncProtectedDiskCacheChains(including extraSessionId: String? = nil) {
-        var protected = activeInteractiveSessionIds()
-        if let extraSessionId, !extraSessionId.isEmpty {
-            protected.insert(extraSessionId)
-        }
-        ModelRuntime.setProtectedDiskCacheChains(protected)
-    }
-
     /// Whether `sessionId` is the active tab of the key window while the app
     /// is frontmost — the person is looking at it, so its own inline card
     /// is enough and a notification would be noise.
@@ -855,57 +838,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
     /// stacking on top of a deliberate pause that's waiting on the user.
     public var hasAnyBlockingPromptOverlay: Bool {
         windowStates.values.contains { $0.session.promptQueue.current != nil }
-    }
-
-    /// Returns true when another session streaming `streamingModel` would be evicted by
-    /// loading `requestedModel`. Two sessions targeting the exact same local model share
-    /// the resident weights and `BatchEngine` cleanly (continuously batching when
-    /// `maxBatchSize > 1`, or queueing sequentially when `maxBatchSize == 1`), so only a
-    /// different local model is an eviction conflict.
-    static func localModelConflicts(streamingModel: String?, requestedModel: String?) -> Bool {
-        guard let requested = requestedModel?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !requested.isEmpty
-        else { return true }
-        guard let streaming = streamingModel?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !streaming.isEmpty
-        else { return true }
-        return streaming.caseInsensitiveCompare(requested) != .orderedSame
-    }
-
-    /// True when a chat window OTHER than `excluding` is currently streaming a
-    /// DIFFERENT local model, or a detached registry task is. Loading a second
-    /// model would evict the first and cancel its in-flight stream; requests for
-    /// the same already-loaded local model share the resident `BatchEngine`.
-    func isOtherWindowStreamingLocalModel(
-        excluding windowId: UUID?,
-        forModel targetModel: String? = nil
-    ) -> Bool {
-        // Exclude only the excluded window's ACTIVE session — a sibling tab
-        // in the same window streaming a different local model contends for
-        // model residency exactly like another window does.
-        let excludedSession = windowId.flatMap { windowStates[$0]?.session }
-        return windowStates.values.contains { state in
-            state.tabSessions.contains {
-                $0 !== excludedSession
-                    && $0.isStreamingLocalModel
-                    && Self.localModelConflicts(
-                        streamingModel: $0.selectedModel,
-                        requestedModel: targetModel
-                    )
-            }
-        }
-            || BackgroundTaskManager.shared.isAnyDetachedTaskStreamingLocalModel(
-                excludingSession: excludedSession,
-                forModel: targetModel
-            )
-    }
-
-    /// True when ANY chat window or detached registry task is currently
-    /// streaming a local model. Used to defer speculative model warm-up while
-    /// a user stream is in flight.
-    var isAnyWindowStreamingLocalModel: Bool {
-        windowStates.values.contains { $0.tabSessions.contains { $0.isStreamingLocalModel } }
-            || BackgroundTaskManager.shared.isAnyDetachedTaskStreamingLocalModel()
     }
 
     /// Get the count of active windows
@@ -990,80 +922,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         await ChatSessionsManager.shared.delete(ids: ids)
         for state in windowStates.values {
             state.refreshSessions()
-        }
-    }
-
-    /// Returns the set of local model names selected by currently-open chat
-    /// windows plus any active registry-owned (detached) background tasks.
-    /// Used as a "keep loaded for next interaction" hint for GC.
-    ///
-    /// Safety against unloading a model mid-stream is enforced by `ModelLease`
-    /// inside `ModelRuntime.unloadModelsNotIn` — this set only needs to cover
-    /// the UX heuristic of "the user still has a window (or live background
-    /// run) with this model selected, don't pay reload cost on their next
-    /// keystroke".
-    func activeLocalModelNames() -> Set<String> {
-        let windowSessions = windowStates.values.flatMap { $0.tabSessions }
-        let detachedSessions = BackgroundTaskManager.shared.activeTaskSessions()
-        return Set(
-            (windowSessions + detachedSessions).compactMap { session in
-                guard let model = session.selectedModel,
-                    // Cache-only: runs on the main actor; a cold-cache miss
-                    // just means the model can't be resident yet anyway.
-                    let found = ModelManager.findInstalledModelFromCache(named: model)
-                else { return nil }
-                return found.name
-            }
-        )
-    }
-
-    /// Stop visible and detached chat work that owns `name`, and cancel every
-    /// matching session's speculative warm-up before an explicit cache unload.
-    /// The runtime remains authoritative for HTTP/plugin consumers; this
-    /// bridge exists so chat-owned cancellation also updates chat lifecycle
-    /// state (`stopRequested`, terminal controls, and post-run warm-up policy).
-    @discardableResult
-    func prepareSessionsForExplicitModelUnload(named name: String) -> Int {
-        let sessions =
-            windowStates.values.flatMap { $0.tabSessions }
-            + BackgroundTaskManager.shared.activeTaskSessions()
-        var seen: Set<ObjectIdentifier> = []
-        var prepared = 0
-
-        for session in sessions {
-            guard seen.insert(ObjectIdentifier(session)).inserted,
-                let selectedModel = session.selectedModel,
-                ChatWarmupController.isSelectedModelResident(
-                    selectedModel,
-                    in: [name]
-                )
-            else { continue }
-
-            session.prepareForExplicitModelUnload()
-            prepared += 1
-        }
-        return prepared
-    }
-
-    /// True only for the visible key chat while Osaurus is frontmost. Runtime
-    /// residency notifications use this stronger predicate instead of
-    /// `lastFocusedWindowId`, which can still refer to a hidden/background
-    /// window and must never authorize a speculative replacement warm-up.
-    func isChatWindowActive(id: UUID) -> Bool {
-        guard NSApp.isActive, let window = nsWindows[id] else { return false }
-        return window.isVisible && window.isKeyWindow
-    }
-
-    /// Re-arm speculative warm-up on the active chat window after a
-    /// registry-owned background run reaches a terminal state. While that run
-    /// streamed, `shouldAttemptWarmup` refused every warm-up; nothing else
-    /// re-triggers one until the user refocuses the window, so a chat left
-    /// open through a dispatched run stayed cold indefinitely. Only the
-    /// visible key window re-arms — hidden windows warm on their next focus,
-    /// by which point the finished run's residency release has settled.
-    func rearmChatWarmupAfterBackgroundWork() {
-        for (id, state) in windowStates where isChatWindowActive(id: id) {
-            state.session.notifySessionBecameActive()
         }
     }
 
@@ -1606,9 +1464,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
     // Called by delegate when window becomes key
     fileprivate func windowDidBecomeKey(id: UUID) {
         lastFocusedWindowId = id
-        // Refresh the residency-backed dot. Focus never loads a model or
-        // cancels its idle deadline; the next Send loads on demand.
-        windowStates[id]?.session.notifySessionBecameActive()
         print("[ChatWindowManager] Window \(id) became key")
     }
 
@@ -1668,15 +1523,10 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         sessionCallbacks.removeValue(forKey: id)
         windowDelegates.removeValue(forKey: id)
         windowStates.removeValue(forKey: id)
-        syncProtectedDiskCacheChains()
 
         let closedSessionId = windows[id]?.sessionId
         let closedAgentId = windows[id]?.agentId
-        let noOpenWindowsRemaining = windowStates.isEmpty
         Task {
-            if noOpenWindowsRemaining {
-                await PIIModelDownloadGate.shared.unregisterPresenter()
-            }
             if let sid = closedSessionId {
                 PluginHostContext.invalidateSessionToolCache(sessionId: sid.uuidString)
             }
@@ -1687,36 +1537,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
                 // window A could briefly see the stale A-era assembly on the
                 // next compose pass.
                 await MemoryContextAssembler.shared.invalidateCache(agentId: aid.uuidString)
-            }
-            // Residency on window close (note: hotkey HIDE is not close — a
-            // hidden window keeps its model warm for the quick-toggle flow):
-            // - .immediately: unload anything no remaining window references.
-            // - .automatic / .afterSeconds: evict chat-sourced models
-            //   immediately (zero grace) instead of waiting, so a closed chat
-            //   doesn't pin gigabytes of unified memory. Models last used by
-            //   the HTTP API keep their full residency; the fire-time guard
-            //   re-checks lease count and open windows, so an in-flight
-            //   generation or an instant reopen keeps the model warm.
-            // - .never: explicit user opt-in to permanent residency.
-            let idlePolicy =
-                ServerConfigurationStore.load()?.modelIdleResidencyPolicy
-                ?? ServerConfiguration.default.modelIdleResidencyPolicy
-            switch idlePolicy {
-            case .immediately:
-                let active = self.activeLocalModelNames()
-                await ModelRuntime.shared.unloadModelsNotIn(active, cause: .windowClosed)
-            case .automatic, .afterSeconds:
-                let active = self.activeLocalModelNames()
-                await ModelRuntime.shared.accelerateIdleUnloadAfterChatClose(
-                    keeping: active,
-                    isModelStillWanted: { name in
-                        await MainActor.run {
-                            ChatWindowManager.shared.activeLocalModelNames().contains(name)
-                        }
-                    }
-                )
-            case .never:
-                break
             }
         }
 

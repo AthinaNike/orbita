@@ -8,36 +8,12 @@
 //  re-add can't accidentally drop the user's preference.
 //
 //  When the master toggle is off the rest of the fields are ignored
-//  by the pipeline (we don't even load the model), but they're kept
+//  by the pipeline, but they're kept
 //  intact on disk so flipping it back on doesn't lose the user's
 //  per-provider choices.
 //
 
 import Foundation
-
-/// Which on-device model backend powers AI detection.
-/// - `openai`: the ~2.8 GB `mlx-community/openai-privacy-filter-bf16` MoE
-///   classifier (broad multilingual coverage, large download).
-/// - `rampart`: the ~37 MB `OsaurusAI/rampart-mlx` BERT token classifier
-///   (tiny download, English focus, no `date` category).
-/// - `aiguard`: the ~633 MB `OsaurusAI/aiguard-pii-chinese-mlx-8bit` Qwen3-0.6B
-///   Chinese PII token classifier (21 Chinese PII entity types, Apache 2.0).
-public enum PrivacyAIBackend: String, Codable, Sendable, CaseIterable {
-    case openai
-    case rampart
-    case aiguard
-
-    /// True when this backend's bundle is on disk. Pure filesystem
-    /// check (no actor hop) so `resolvedAIBackend` can be called from
-    /// the outbound pipeline and the settings UI alike.
-    public static func isBundleInstalled(_ backend: PrivacyAIBackend) -> Bool {
-        switch backend {
-        case .openai: return PrivacyFilterModelBundle.exists()
-        case .rampart: return RampartModelManager.bundleExists()
-        case .aiguard: return AIguardModelManager.bundleExists()
-        }
-    }
-}
 
 /// What happens to a fresh detection nobody has decided on yet.
 /// - `ask`: show the review sheet.
@@ -158,36 +134,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     /// regardless of per-provider toggles.
     public var enabled: Bool
 
-    /// Whether the on-device AI detection model participates in
-    /// detection. The deterministic regex layer (built-ins, presets,
-    /// custom rules) runs independently and needs no model, so the
-    /// filter is fully usable with this OFF and the ~2.8 GB bundle
-    /// never downloaded.
-    ///
-    /// When true the pipeline loads the model and FAILS CLOSED if the
-    /// bundle is missing / corrupt — the user opted into AI detection
-    /// and expects it. When false the model is never touched and
-    /// detection runs regex-only (never blocks on a missing model).
-    public var aiDetectionEnabled: Bool
-
-    /// Which model backend the user picked as default for AI detection.
-    /// Defaults to `.openai` for backward compatibility with installs
-    /// that already downloaded that bundle. This is a preference, not
-    /// a guarantee the bundle exists — callers must go through
-    /// `resolvedAIBackend(isInstalled:)` to find the backend that will
-    /// actually run.
-    public var aiDetectionBackend: PrivacyAIBackend
-
-    /// The backend AI detection actually runs with: the user's default
-    /// when its bundle is installed, otherwise whichever other backend
-    /// is installed, otherwise `nil`. Installing a single model must be
-    /// enough to use it — a user who downloads only Rampart should never
-    /// be blocked because the untouched default still says OpenAI.
-    public func resolvedAIBackend(isInstalled: (PrivacyAIBackend) -> Bool) -> PrivacyAIBackend? {
-        if isInstalled(aiDetectionBackend) { return aiDetectionBackend }
-        return PrivacyAIBackend.allCases.first(where: isInstalled)
-    }
-
     /// Per-provider enable map keyed by `RemoteProvider.id.uuidString`.
     /// Missing keys fall back to `defaultForCloudProvider` (true).
     public var providerOverrides: [String: Bool]
@@ -262,8 +208,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
 
     public init(
         enabled: Bool = false,
-        aiDetectionEnabled: Bool = false,
-        aiDetectionBackend: PrivacyAIBackend = .openai,
         providerOverrides: [String: Bool] = [:],
         skipCodeBlocks: Bool = true,
         defaultReviewPolicy: PrivacyReviewPolicy = .ask,
@@ -278,8 +222,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.enabled = enabled
-        self.aiDetectionEnabled = aiDetectionEnabled
-        self.aiDetectionBackend = aiDetectionBackend
         self.providerOverrides = providerOverrides
         self.skipCodeBlocks = skipCodeBlocks
         self.defaultReviewPolicy = defaultReviewPolicy
@@ -396,8 +338,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion
         case enabled
-        case aiDetectionEnabled
-        case aiDetectionBackend
         case providerOverrides
         case skipCodeBlocks
         case alwaysApproveByDefault
@@ -420,18 +360,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         self.schemaVersion =
             try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 0
         self.enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
-        // Default TRUE on decode (key absent) so users upgrading from a
-        // build that predates this field — who had the model installed
-        // and the master toggle on — keep AI detection after the
-        // update. Brand-new configs come through `init` (default
-        // FALSE) instead, so a fresh no-model install starts
-        // regex-only without trying to download the bundle.
-        self.aiDetectionEnabled =
-            try c.decodeIfPresent(Bool.self, forKey: .aiDetectionEnabled) ?? true
-        // Default `.openai` on decode (key absent) so existing installs
-        // keep their current backend; new configs come through `init`.
-        self.aiDetectionBackend =
-            try c.decodeIfPresent(PrivacyAIBackend.self, forKey: .aiDetectionBackend) ?? .openai
         self.providerOverrides =
             try c.decodeIfPresent([String: Bool].self, forKey: .providerOverrides) ?? [:]
         self.skipCodeBlocks =
@@ -521,8 +449,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         // reflect the shape we're actually writing.
         try c.encode(Self.currentSchemaVersion, forKey: .schemaVersion)
         try c.encode(enabled, forKey: .enabled)
-        try c.encode(aiDetectionEnabled, forKey: .aiDetectionEnabled)
-        try c.encode(aiDetectionBackend, forKey: .aiDetectionBackend)
         try c.encode(providerOverrides, forKey: .providerOverrides)
         try c.encode(skipCodeBlocks, forKey: .skipCodeBlocks)
         try c.encode(defaultReviewPolicy, forKey: .defaultReviewPolicy)

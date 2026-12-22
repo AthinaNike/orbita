@@ -362,13 +362,12 @@ public enum TeamSeeder {
         return next
     }
 
-    /// The first-run Privacy Filter: on, regex layer only, review sheet on.
+    /// The first-run Privacy Filter: on, review sheet on.
     /// Written only when no file exists, so a choice already made stands.
     static func writePrivacyFilterIfMissing() {
         guard PrivacyFilterStore.load() == nil else { return }
         var config = PrivacyFilterConfiguration.freshInstall()
         config.enabled = true
-        config.aiDetectionEnabled = false
         config.defaultReviewPolicy = .ask
         PrivacyFilterStore.save(config)
     }

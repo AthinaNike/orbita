@@ -624,7 +624,7 @@ public struct SystemPromptComposer: Sendable {
         let spawnTargets =
             effectiveToolsOff
             ? .empty
-            : await SpawnDescriptors.resolveForRequest(
+            : SpawnDescriptors.resolveLive(
                 agentIDs: configuredSpawn.agents,
                 launcherModelOverride: configuredSpawn.launcherModelOverride
             )
@@ -2342,7 +2342,7 @@ public struct SystemPromptComposer: Sendable {
         let spawnTargets =
             effectiveToolsOff
             ? .empty
-            : SpawnDescriptors.resolveForPreview(
+            : SpawnDescriptors.resolveLive(
                 agentIDs: configuredSpawn.agents,
                 launcherModelOverride: configuredSpawn.launcherModelOverride
             )
@@ -3127,7 +3127,7 @@ public struct SystemPromptComposer: Sendable {
                 perAgentEnabled: snapshot.spawnDelegationEnabled,
                 perAgentTargets: snapshot.spawnableAgentIDs
             )
-        let currentTargets = spawnTargets ?? SpawnDescriptors.resolveForPreview(
+        let currentTargets = spawnTargets ?? SpawnDescriptors.resolveLive(
             agentIDs: configuredAgentIDs,
             launcherModelOverride: configuredSpawnPools(snapshot: snapshot).launcherModelOverride
         )

@@ -23,11 +23,11 @@ public enum OnboardingBrainState: Sendable, Equatable {
     @MainActor
     static func resolve(_ source: ModelPickerItem.Source?) -> OnboardingBrainState {
         switch source {
-        case .local, .foundation: return .local
+        case .foundation: return .local
         case .remote(let name, let providerId):
             let provider = RemoteProviderManager.shared.configuration.providers.first { $0.id == providerId }
             return provider?.isOnThisMac == true ? .local : .provider(name)
-        case .imageGeneration, nil: return .none
+        case nil: return .none
         }
     }
 

@@ -646,7 +646,7 @@ public enum SetupChecker {
                     items.append(
                         SetupItem(
                             kind: .tool, severity: .blocking, title: L("Tool"), detail: reason, value: tool.name,
-                            needsMediaModel: MediaModelSourceResolver.requirement(forTool: tool.name) != nil))
+                            needsMediaModel: ["image", "video"].contains(tool.name)))
                 }
             }
             items += stepAgentItems(def, environment: env)

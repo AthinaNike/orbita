@@ -3,11 +3,9 @@
 //  osaurus
 //
 //  `detect_pii` and `redact_file`: first-class agent access to the
-//  PrivacyFilter engine (Rampart BERT NER + regex detectors) so
-//  redaction-style tasks run as one deterministic pass instead of a
-//  decode-bound agent loop re-emitting file content. Both tools register
-//  unconditionally (stable tool list -> stable KV prefix hash); model
-//  availability degrades in the RESULT via `RedactionToolSupport`.
+//  PrivacyFilter patterns so redaction-style tasks run as one
+//  deterministic pass instead of a decode-bound agent loop re-emitting
+//  file content.
 //
 
 import Foundation
@@ -17,13 +15,14 @@ import Foundation
 struct DetectPIITool: OsaurusTool {
     let name = "detect_pii"
     let description =
-        "Find names, emails, phone numbers, addresses, URLs, account numbers, and secrets in a "
-        + "file or in inline text using the on-device PII model plus deterministic regex detectors. "
+        "Find emails, phone numbers, URLs and account numbers in a "
+        + "file or in inline text using deterministic patterns. People's names and street addresses "
+        + "are not recognized: pass the ones you know as `custom_rules`. "
         + "Use this to preview what a replace/mask/anonymize/redact request would match before "
         + "calling `redact_file`. "
         + "Pass `path` (relative file path) OR `text`. Optionally pass `custom_rules`: an array of "
         + "{name, pattern, placeholder} regex rules for domain-specific patterns the built-in "
-        + "categories miss (e.g. revenue figures) — rules apply to this call only. Returns detected "
+        + "categories miss (e.g. names, revenue figures) — rules apply to this call only. Returns detected "
         + "spans grouped by category with line numbers and counts. This tool is always read-only "
         + "and has no `dry_run` parameter; use `redact_file` to apply replacements."
     let parameters: JSONValue? = .object([
@@ -118,11 +117,10 @@ struct DetectPIITool: OsaurusTool {
             }
         }
 
-        let outcome = await RedactionToolSupport.detect(in: text, customRules: parsed.rules)
+        let entities = await RedactionToolSupport.detect(in: text, customRules: parsed.rules)
         var payload: [String: Any] = [
-            "backend": outcome.backend,
-            "total_detections": outcome.entities.count,
-            "categories": Self.grouped(outcome.entities, in: text),
+            "total_detections": entities.count,
+            "categories": Self.grouped(entities, in: text),
         ]
         if let scannedPath { payload["path"] = scannedPath }
         if !parsed.rejected.isEmpty {
@@ -130,9 +128,7 @@ struct DetectPIITool: OsaurusTool {
                 ["name": $0.name, "reason": $0.reason]
             }
         }
-        var warnings: [String] = []
-        if let degradation = outcome.degradation { warnings.append(degradation) }
-        return ToolEnvelope.success(tool: name, result: payload, warnings: warnings)
+        return ToolEnvelope.success(tool: name, result: payload, warnings: [RedactionToolSupport.coverageNote])
     }
 
     /// Group entities as `{category: {count, samples: [{text, line, occurrences}]}}`
@@ -182,13 +178,13 @@ struct DetectPIITool: OsaurusTool {
 struct RedactFileTool: OsaurusTool, PermissionedTool {
     let name = "redact_file"
     let description =
-        "Replace names, emails, phone numbers, addresses, account numbers, and other sensitive "
-        + "values in a file with placeholder text like `[REDACTED NAME]` in ONE deterministic pass. "
+        "Replace emails, phone numbers, URLs, account numbers, and the values you name in "
+        + "`custom_rules` in a file with placeholder text like `[REDACTED EMAIL]` in ONE deterministic pass. "
         + "Use this whenever asked to replace, remove, mask, anonymize, or redact such values across "
-        + "a file — prefer it over `file_edit` loops or writing a script. Detection uses the "
-        + "on-device PII model plus regex detectors; every occurrence of each detected entity is "
-        + "replaced. Optionally pass `custom_rules` (ephemeral regex rules "
-        + "for domain-specific patterns), `categories` to limit which built-in categories are "
+        + "a file — prefer it over `file_edit` loops or writing a script. Every occurrence of each "
+        + "detected entity is replaced. People's names and street addresses are not recognized on "
+        + "their own: pass the ones to remove as `custom_rules` (regex rules for this call only). "
+        + "Optionally pass `categories` to limit which built-in categories are "
         + "redacted, `placeholders` to override the per-category placeholder text, and "
         + "`dry_run: true` to preview counts without writing (a dry run costs a full scan — when "
         + "the user already asked for the change, call without it). Custom rules apply per call. "
@@ -204,14 +200,14 @@ struct RedactFileTool: OsaurusTool, PermissionedTool {
             "categories": .object([
                 "type": .string("array"),
                 "description": .string(
-                    "Built-in categories to redact (default: all). Any of: accountNumber, address, email, person, phone, url, date, secret"
+                    "Built-in categories to redact (default: all). Any of: accountNumber, email, phone, url"
                 ),
                 "items": .object(["type": .string("string")]),
             ]),
             "placeholders": .object([
                 "type": .string("object"),
                 "description": .string(
-                    "Per-category placeholder overrides, e.g. {\"person\": \"[REDACTED NAME]\"}. Custom-rule matches use the rule's `placeholder`."
+                    "Per-category placeholder overrides, e.g. {\"email\": \"[REDACTED EMAIL]\"}. Custom-rule matches use the rule's `placeholder`."
                 ),
             ]),
             "custom_rules": .object([
@@ -356,14 +352,14 @@ struct RedactFileTool: OsaurusTool, PermissionedTool {
             return envelope
         }
 
-        let outcome = await RedactionToolSupport.detect(
+        let entities = await RedactionToolSupport.detect(
             in: originalContent, customRules: parsed.rules)
 
         // Deduplicate overlapping spans (defensive: the engine merges,
         // but replacement must never double-apply), filter to allowed
         // categories, and replace back-to-front so earlier ranges stay
         // valid as the string mutates.
-        var selected = outcome.entities
+        var selected = entities
         if let allowedCategories {
             // Custom-rule matches carry a custom placeholder label; they
             // are always applied (the agent asked for them explicitly).
@@ -440,7 +436,6 @@ struct RedactFileTool: OsaurusTool, PermissionedTool {
             createsParentDirectories: false,
             fileURL: fileURL
         )
-        preview.payload["backend"] = outcome.backend
         preview.payload["replacements"] = deduped.count
         preview.payload["replacements_by_category"] = countsByCategory
         if !customRuleMatches.isEmpty {
@@ -479,7 +474,7 @@ struct RedactFileTool: OsaurusTool, PermissionedTool {
         }
         var warnings = preview.warnings
         warnings.append(contentsOf: categoryWarnings)
-        if let degradation = outcome.degradation { warnings.append(degradation) }
+        warnings.append(RedactionToolSupport.coverageNote)
         // Honesty guard: without custom rules only the built-in categories
         // were touched, and models have summarized that as "metrics
         // redacted too" (observed live: a final report claimed ~6,000
@@ -487,8 +482,8 @@ struct RedactFileTool: OsaurusTool, PermissionedTool {
         // the result so the model reports what actually changed.
         if parsed.rules.isEmpty {
             warnings.append(
-                "Only built-in categories (names, emails, phones, addresses, accounts, URLs, "
-                    + "dates, secrets) were redacted. Domain-specific values such as revenue "
+                "Only built-in categories (emails, phones, accounts, URLs) "
+                    + "were redacted. Domain-specific values such as revenue "
                     + "figures, percentages, or IDs were NOT touched — pass `custom_rules` "
                     + "regexes in another call to redact those."
             )

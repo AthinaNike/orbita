@@ -11,9 +11,7 @@
 import Foundation
 
 /// Privacy-filter category exposed in placeholders, settings UI, and
-/// review sheets. Maps 1:1 to the vendored `EntityType` from
-/// `PrivacyFilterKit` but uses Osaurus-side prefixes so the token
-/// strings stay short and grep-friendly.
+/// review sheets.
 public enum EntityCategory: String, CaseIterable, Codable, Sendable {
     case accountNumber
     case address
@@ -63,23 +61,6 @@ public enum EntityCategory: String, CaseIterable, Codable, Sendable {
     /// locale changes.
     public var localizedName: String {
         String(localized: String.LocalizationValue(stringLiteral: localizationKey), bundle: .module)
-    }
-
-    /// Build a category from the vendored kit's `EntityType` enum.
-    /// Kept as a free initializer (rather than a typealias) so the
-    /// kit's wire-format strings can drift without breaking the
-    /// settings/UI side.
-    public init?(_ vendor: EntityType) {
-        switch vendor {
-        case .accountNumber: self = .accountNumber
-        case .address: self = .address
-        case .email: self = .email
-        case .person: self = .person
-        case .phone: self = .phone
-        case .url: self = .url
-        case .date: self = .date
-        case .secret: self = .secret
-        }
     }
 }
 

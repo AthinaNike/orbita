@@ -310,13 +310,6 @@ enum AgentSubagentRunner {
                 generationSettings?.apply(to: &request.generation)
                 request.context.agentReasoningDefaults = AgentReasoningDefaults(settings: generationSettings)
                 request.context.isAgentRequest = isAgentRequest
-                // A child is user-visible work, but its cold load must not
-                // evict an unrelated resident owned by HTTP/plugin traffic.
-                // The runtime's background intent is atomic: same-model cache
-                // hits and empty/flexible slots proceed, conflicting strict or
-                // over-budget loads fail honestly before eviction.
-                request.context.preserveExistingResidencyOwner = true
-
                 let stepStarted = Date()
                 let stream: AsyncThrowingStream<ResponsesGenerationEvent, Error>
                 if let responsesStreamProvider {

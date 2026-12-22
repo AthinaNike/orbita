@@ -3605,20 +3605,17 @@ struct AgentDetailView: View {
 
         var configuredSpawnTargetCount = 0
         var runnableSpawnTargetCount = 0
-        var checkingSpawnTargets = false
         if flag == .spawn {
             let configuredAgentIDs = spawnableAgentIDs.filter { $0 != agent.id }
             configuredSpawnTargetCount =
                 configuredAgentIDs.count
-            let availability = SpawnDescriptors.resolveForPreview(
+            let availability = SpawnDescriptors.resolveLive(
                 agentIDs: configuredAgentIDs,
                 launcherModelOverride:
                     subagentModelOverrides[SubagentCapabilityRegistry.spawn.id]
             )
             runnableSpawnTargetCount =
                 availability.runnableAgentIDs.count
-            checkingSpawnTargets =
-                availability.agentTargets.contains { $0.state == .checking }
         }
 
         let permissionKindId: String = {
@@ -3640,7 +3637,6 @@ struct AgentDetailView: View {
             hasResolvedModel: hasResolvedModel,
             configuredSpawnTargetCount: configuredSpawnTargetCount,
             runnableSpawnTargetCount: runnableSpawnTargetCount,
-            isCheckingSpawnTargets: checkingSpawnTargets,
             hasReadyImageModel: ModelPickerItemCache.shared.hasReadyImageModel,
             hasReadyVideoModel: ModelPickerItemCache.shared.hasReadyVideoGenerationModel,
             permission: permission,
@@ -4006,8 +4002,7 @@ struct AgentDetailView: View {
     private func mediaPickerID(for target: MediaModelTarget?) -> String? {
         guard let target else { return nil }
         let item = pickerItems.first {
-            ($0.mediaModel?.target ?? MediaModelTarget(backend: .local, modelID: $0.id))
-                == target
+            $0.mediaModel?.target == target
         }
         return item?.id ?? target.modelID
     }
@@ -4018,7 +4013,7 @@ struct AgentDetailView: View {
     ) -> MediaModelTarget? {
         guard let pickerID else { return nil }
         guard let item = candidates.first(where: { $0.id == pickerID }) else { return nil }
-        return item.mediaModel?.target ?? MediaModelTarget(backend: .local, modelID: item.id)
+        return item.mediaModel?.target
     }
 
     private func subagentPermissionBinding(for kindId: String) -> Binding<SubagentPermissionPolicy> {

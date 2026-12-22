@@ -40,7 +40,7 @@ enum EmbeddingIndexStateStore {
     }
 
     static func indexedModelId(for store: EmbeddingIndexStore) -> String {
-        load()[store.rawValue] ?? EmbeddingProfile.builtInModelId
+        load()[store.rawValue] ?? EmbeddingService.modelId
     }
 
     static func needsRebuild(_ store: EmbeddingIndexStore, modelId: String) -> Bool {
@@ -117,16 +117,16 @@ final class EmbeddingIndexMaintenance: ObservableObject {
     }
 
     func runAfterLaunch() async {
-        guard !isRunning, let profile = EmbeddingService.activeProfile else { return }
+        guard !isRunning, case let modelId = EmbeddingService.modelId else { return }
         var stale = EmbeddingIndexStore.allCases.filter {
-            EmbeddingIndexStateStore.needsRebuild($0, modelId: profile.modelId)
+            EmbeddingIndexStateStore.needsRebuild($0, modelId: modelId)
         }
         guard !stale.isEmpty else { return }
         isRunning = true
         defer { isRunning = false }
         for store in stale { phases[store] = .queued }
         Self.logger.info(
-            "Rebuilding \(stale.map(\.rawValue).joined(separator: ","), privacy: .public) for \(profile.modelId, privacy: .public)"
+            "Rebuilding \(stale.map(\.rawValue).joined(separator: ","), privacy: .public) for \(modelId, privacy: .public)"
         )
 
         var attempt = 0
@@ -134,9 +134,9 @@ final class EmbeddingIndexMaintenance: ObservableObject {
             var remaining: [EmbeddingIndexStore] = []
             for store in stale {
                 phases[store] = .rebuilding
-                EmbeddingIndexStateStore.markRebuilding(store, modelId: profile.modelId)
+                EmbeddingIndexStateStore.markRebuilding(store, modelId: modelId)
                 if await rebuild(store) {
-                    EmbeddingIndexStateStore.markComplete(store, modelId: profile.modelId)
+                    EmbeddingIndexStateStore.markComplete(store, modelId: modelId)
                     phases[store] = .done
                 } else {
                     phases[store] = .deferred

@@ -41,21 +41,11 @@ public final class SpeechModelManager: ObservableObject {
 
     @Published public var availableModels: [SpeechModel] = []
     @Published public var downloadStates: [String: SpeechDownloadState] = [:]
-    /// Where each in-flight download comes from and what it is doing.
-    @Published private(set) var downloadActivity: [String: DownloadActivity] = [:]
-    private var activityTrackers: [String: DownloadActivityTracker] = [:]
     @Published public var selectedModelId: String?
-    @Published public var legacyWhisperModelsExist: Bool = false
-    @Published public var legacyWhisperModelsSizeString: String?
 
     // MARK: - Private Properties
 
     private var activeDownloadTasks: [String: Task<Void, Never>] = [:]
-
-    nonisolated private static let legacyWhisperDirectories: [String] = [
-        "models--argmaxinc--whisperkit-coreml",
-        "models--argmaxinc--whisperkit-pro",
-    ]
 
     // MARK: - Initialization
 
@@ -63,11 +53,9 @@ public final class SpeechModelManager: ObservableObject {
         availableModels = Self.curatedModels
         loadSelectedModel()
 
-        // Seed cheap defaults synchronously so the `@Published` UI binds
-        // immediately, then run the disk probes (FluidAudio cache existence
-        // checks + the recursive legacy-Whisper `directorySize` enumerator —
-        // unbounded on large legacy dirs) off the launch-critical main thread.
-        // `.shared` is constructed during App-struct setup, before
+        // Seed defaults synchronously so the `@Published` UI binds immediately,
+        // then check FluidAudio's cache off the main thread. `.shared` is
+        // constructed during App-struct setup, before
         // `applicationDidFinishLaunching`, so this must not block launch.
         for model in availableModels where downloadStates[model.id] == nil {
             downloadStates[model.id] = .notStarted
@@ -77,39 +65,28 @@ public final class SpeechModelManager: ObservableObject {
         }
     }
 
-    /// Probe the FluidAudio cache and legacy-Whisper directories on a
-    /// background thread, then publish the results on the main actor. Keeps
-    /// the recursive directory-size enumerator off the launch path while the
-    /// synchronous `refreshDownloadStates()` / `refreshLegacyWhisperState()`
-    /// remain available for explicit refreshes (post-download / post-delete).
+    /// Probe the FluidAudio cache on a background thread, then publish the
+    /// results on the main actor.
     public func refreshDiskStateInBackground() async {
         let probes: [(id: String, version: SpeechModelVersion)] =
             availableModels.map { ($0.id, $0.version) }
 
         let scan = await Task.detached(priority: .utility) {
-            () -> (download: [String: Bool], legacyExists: Bool, legacySize: String?) in
+            () -> [String: Bool] in
             var download: [String: Bool] = [:]
             for probe in probes {
                 let faVersion: AsrModelVersion = probe.version == .v2 ? .v2 : .v3
                 let cacheDir = AsrModels.defaultCacheDirectory(for: faVersion)
                 download[probe.id] = AsrModels.modelsExist(at: cacheDir, version: faVersion)
             }
-            let dirs = Self.findLegacyWhisperDirectories()
-            let legacyExists = !dirs.isEmpty
-            let legacySize: String? =
-                legacyExists
-                ? Self.formatBytes(dirs.reduce(Int64(0)) { $0 + Self.directorySize($1) })
-                : nil
-            return (download, legacyExists, legacySize)
+            return download
         }.value
 
-        for (id, isDownloaded) in scan.download {
+        for (id, isDownloaded) in scan {
             // Don't clobber an in-flight download that started while we scanned.
             if case .downloading = downloadStates[id] { continue }
             downloadStates[id] = isDownloaded ? .completed : .notStarted
         }
-        legacyWhisperModelsExist = scan.legacyExists
-        legacyWhisperModelsSizeString = scan.legacySize
     }
 
     // MARK: - Public Methods
@@ -179,7 +156,6 @@ public final class SpeechModelManager: ObservableObject {
         activeDownloadTasks[model.id]?.cancel()
 
         downloadStates[model.id] = .downloading(progress: 0.0)
-        startActivity(model.id) { $0.plan([Self.fluidAudioPath: .internet], fallbacks: []) }
 
         // Pin the download consumer to the main actor: it resumes after an
         // `await` on FluidAudio's downloader (off-main) and then mutates the
@@ -204,7 +180,6 @@ public final class SpeechModelManager: ObservableObject {
                 self.downloadStates[model.id] = .failed(error: error.localizedDescription)
             }
 
-            self.clearActivity(model.id)
             self.activeDownloadTasks[model.id] = nil
         }
 
@@ -216,33 +191,6 @@ public final class SpeechModelManager: ObservableObject {
         activeDownloadTasks[modelId]?.cancel()
         activeDownloadTasks[modelId] = nil
         downloadStates[modelId] = .notStarted
-        clearActivity(modelId)
-    }
-
-    // MARK: - Download activity
-
-    /// FluidAudio fetches a model's files itself; the activity tracks it as
-    /// one transfer.
-    private static let fluidAudioPath = "fluidaudio"
-
-    private func startActivity(_ modelId: String, _ setup: (inout DownloadActivityTracker) -> Void) {
-        var tracker = DownloadActivityTracker()
-        setup(&tracker)
-        activityTrackers[modelId] = tracker
-        downloadActivity[modelId] = tracker.activity
-    }
-
-    private func updateActivity(_ modelId: String, _ change: (inout DownloadActivityTracker) -> Void) {
-        guard var tracker = activityTrackers[modelId] else { return }
-        change(&tracker)
-        activityTrackers[modelId] = tracker
-        let value = tracker.activity
-        if downloadActivity[modelId] != value { downloadActivity[modelId] = value }
-    }
-
-    private func clearActivity(_ modelId: String) {
-        activityTrackers[modelId] = nil
-        if downloadActivity[modelId] != nil { downloadActivity[modelId] = nil }
     }
 
     /// Reset a model's download state (FluidAudio manages its own cache)
@@ -257,75 +205,6 @@ public final class SpeechModelManager: ObservableObject {
     /// Effective download state for a model
     public func effectiveDownloadState(for model: SpeechModel) -> SpeechDownloadState {
         downloadStates[model.id] ?? .notStarted
-    }
-
-    // MARK: - Legacy WhisperKit Cleanup
-
-    /// Refresh whether legacy WhisperKit model directories exist on disk
-    public func refreshLegacyWhisperState() {
-        let directories = Self.findLegacyWhisperDirectories()
-        legacyWhisperModelsExist = !directories.isEmpty
-        if legacyWhisperModelsExist {
-            let totalBytes = directories.reduce(Int64(0)) { $0 + Self.directorySize($1) }
-            legacyWhisperModelsSizeString = Self.formatBytes(totalBytes)
-        } else {
-            legacyWhisperModelsSizeString = nil
-        }
-    }
-
-    /// Delete all legacy WhisperKit model directories from disk
-    public func deleteLegacyWhisperModels() {
-        let fm = FileManager.default
-        for directory in Self.findLegacyWhisperDirectories() {
-            try? fm.removeItem(at: directory)
-        }
-        refreshLegacyWhisperState()
-    }
-
-    nonisolated private static func findLegacyWhisperDirectories() -> [URL] {
-        let fm = FileManager.default
-        let homeDir = fm.homeDirectoryForCurrentUser
-        let hubCache =
-            homeDir
-            .appendingPathComponent(".cache", isDirectory: true)
-            .appendingPathComponent("huggingface", isDirectory: true)
-            .appendingPathComponent("hub", isDirectory: true)
-
-        return legacyWhisperDirectories.compactMap { dirName in
-            let url = hubCache.appendingPathComponent(dirName, isDirectory: true)
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else {
-                return nil
-            }
-            return url
-        }
-    }
-
-    nonisolated private static func directorySize(_ url: URL) -> Int64 {
-        let fm = FileManager.default
-        guard
-            let enumerator = fm.enumerator(
-                at: url,
-                includingPropertiesForKeys: [.fileSizeKey],
-                options: [.skipsHiddenFiles]
-            )
-        else {
-            return 0
-        }
-        var total: Int64 = 0
-        for case let fileURL as URL in enumerator {
-            if let size = try? fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize {
-                total += Int64(size)
-            }
-        }
-        return total
-    }
-
-    nonisolated private static func formatBytes(_ bytes: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.allowedUnits = [.useGB, .useMB]
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: bytes)
     }
 
     // MARK: - Curated Models

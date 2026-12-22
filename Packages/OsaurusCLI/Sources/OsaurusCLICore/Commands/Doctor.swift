@@ -25,7 +25,7 @@ public struct DoctorCommand: Command {
         Usage: osaurus doctor [--port 1...65535] [--json] [--redact] [--verify-signatures]
 
         Diagnoses CLI/app version skew, duplicate app bundles, duplicate running copies,
-        server startup and model storage. --verify-signatures checks code signatures
+        and server startup. --verify-signatures checks code signatures
         (slow with many app bundles installed); --redact writes your home folder as ~.
         """
 
@@ -140,18 +140,6 @@ public struct DoctorCommand: Command {
                         + " signature=\(app.signature.rawValue) notarization=\(app.notarization.rawValue)"
                 )
             }
-        }
-        lines.append(
-            "Models: \(report.modelCountComplete ? "" : "at least ")\(report.modelCount) at \(report.modelRoot)"
-                + " [\(report.modelRootSource)]"
-                + (report.modelRootReadable ? "" : " (not readable)")
-        )
-        if let legacy = report.strandedLegacyModels {
-            lines.append(
-                "Warning: \(legacy.complete ? "" : "at least ")\(legacy.count) model directory/directories in \(legacy.path)"
-                    + " are outside the app's selected model folder. Move them to \(report.modelRoot)"
-                    + " or select that legacy folder in Settings. No files were changed."
-            )
         }
         lines.append("Next step: \(report.recommendation)")
         return lines.joined(separator: "\n")

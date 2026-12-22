@@ -319,6 +319,12 @@ extension ModelPickerItem {
 
 // MARK: - Default-selection capability heuristic
 
+    /// Whether answers are computed on this Mac: Apple's model, or a server
+    /// here (Ollama, LM Studio).
+    var runsOnThisMac: Bool {
+        source == .foundation || RemoteProviderManager.runsOnThisMac(pickerModelId: id)
+    }
+
 extension ModelPickerItem {
     /// Heuristic used only for default-selection: is this item plausibly a
     /// chat-capable model?

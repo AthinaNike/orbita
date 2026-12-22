@@ -321,7 +321,6 @@ struct AgentGenerationSettingsEditor: View {
         )
         .fixedSize()
         .accessibilityLabel(Text("\(title) mode"))
-        .disabled(!currentApplicability.isApplicable(field))
     }
 
     private func inheritedValue(_ field: AgentGenerationField) -> some View {
@@ -373,28 +372,7 @@ struct AgentGenerationSettingsEditor: View {
 
     @ViewBuilder
     private func parameterValue(_ title: String, field: AgentGenerationField) -> some View {
-        if !currentApplicability.isApplicable(field) {
-            VStack(alignment: .leading, spacing: theme.space.s4) {
-                if draft[keyPath: field.path].isCustom {
-                    Text(draft[keyPath: field.path].text).font(SettingsFont.mono)
-                    Text("Saved; not used by this model", bundle: .module)
-                        .font(SettingsFont.rowDescription)
-                } else {
-                    Text("Not used by this model", bundle: .module)
-                        .font(SettingsFont.rowDescription)
-                }
-            }
-            .foregroundColor(theme.text.tertiary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(title))
-            .accessibilityValue(
-                draft[keyPath: field.path].isCustom
-                    ? Text("\(draft[keyPath: field.path].text). Saved; not used by this model", bundle: .module)
-                    : Text("Not used by this model", bundle: .module)
-            )
-        } else if draft[keyPath: field.path].isCustom {
+        if draft[keyPath: field.path].isCustom {
             SettingsTextField(
                 placeholder: L("Value"),
                 text: Binding(get: { draft[keyPath: field.path].text }, set: { draft[keyPath: field.path].text = $0 }),

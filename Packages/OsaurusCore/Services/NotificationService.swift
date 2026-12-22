@@ -23,9 +23,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     private lazy var center: UNUserNotificationCenter? =
         Bundle.main.bundleIdentifier != nil && !RuntimeEnvironment.isUnderTests ? .current() : nil
 
-    private let categoryId = "OSU_MODEL_READY"
-    private let actionOpenId = "OSU_OPEN_MODELS"
-
     private override init() {
         super.init()
     }
@@ -33,19 +30,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     func configureOnLaunch() {
         guard let center else { return }
         center.delegate = self
-        // Register category with an action to open the Model Manager window
-        let openAction = UNNotificationAction(
-            identifier: actionOpenId,
-            title: L("Open Models"),
-            options: [.foreground]
-        )
-        let category = UNNotificationCategory(
-            identifier: categoryId,
-            actions: [openAction],
-            intentIdentifiers: [],
-            options: []
-        )
-        center.setNotificationCategories(Set([category] + DesktopNotificationChannel.categories()))
+        center.setNotificationCategories(Set(DesktopNotificationChannel.categories()))
 
         // Request authorization (best-effort; user may have already granted/denied)
         authorization = Task.detached {
@@ -94,24 +79,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             identifier: "plugin-verify-fail-\(UUID().uuidString)",
             content: content,
             trigger: nil
-        )
-        center.add(request, withCompletionHandler: nil)
-    }
-
-    func postModelReady(modelId: String, modelName: String) {
-        guard let center else { return }
-        let content = UNMutableNotificationContent()
-        content.title = L("Model ready")
-        content.body = L("\(modelName) is downloaded and ready to use.")
-        content.userInfo = ["modelId": modelId]
-        content.categoryIdentifier = categoryId
-
-        // Deliver shortly after scheduling
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.2, repeats: false)
-        let request = UNNotificationRequest(
-            identifier: "model-ready-\(modelId)",
-            content: content,
-            trigger: trigger
         )
         center.add(request, withCompletionHandler: nil)
     }
@@ -312,21 +279,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             return
         }
 
-        let isPluginNotification = info["pluginCount"] != nil
-        let modelId = info["modelId"] as? String
+        guard info["pluginCount"] != nil else { return }
 
         Task { @MainActor in
-            // The standalone Plugins section was retired; native plugins now
-            // live under Tools → Native Plugins, so route plugin notifications
-            // there.
-            if isPluginNotification {
-                ManagementStateManager.shared.pendingToolsSubTab = ToolsTab.nativePlugins.rawValue
-            }
-            // Model links ride shared state (see `pendingModelDeepLink`).
-            AppDelegate.shared?.showManagementWindow(initialTab: isPluginNotification ? .tools : .models)
-            if let modelId, !isPluginNotification {
-                ManagementStateManager.shared.pendingModelDeepLink = .init(modelId: modelId, file: nil)
-            }
+            ManagementStateManager.shared.pendingToolsSubTab = ToolsTab.nativePlugins.rawValue
+            AppDelegate.shared?.showManagementWindow(initialTab: .tools)
         }
     }
 }

@@ -1140,15 +1140,15 @@ struct ModelPickerView: View {
                 return [
                     .foundation(),
                     ModelPickerItem(
-                        id: "mlx-community/Llama-3.2-3B-Instruct-4bit",
+                        id: "ollama/llama3.2:3b",
                         displayName: "Llama 3.2 3B Instruct 4bit",
-                        source: .local,
+                        source: .remote(providerName: "Ollama", providerId: UUID()),
                         isVLM: false
                     ),
                     ModelPickerItem(
-                        id: "mlx-community/Qwen2-VL-7B-Instruct-4bit",
+                        id: "ollama/qwen2.5vl:7b",
                         displayName: "Qwen2 VL 7B Instruct 4bit",
-                        source: .local,
+                        source: .remote(providerName: "Ollama", providerId: UUID()),
                         isVLM: true
                     ),
                     ModelPickerItem(
@@ -1175,7 +1175,7 @@ struct ModelPickerView: View {
         /// segmented effort row together. An explicit override toggles the
         /// Default pill and reset affordance like the live picker.
         struct ThinkingPreviewWrapper: View {
-            @State private var selected: String? = "qwen3.5-35b-a3b-4bit"
+            @State private var selected: String? = "ollama/qwen3.5:35b"
             @State private var thinkingOverride: Bool? = nil
             @State private var effortOverride: String? = nil
 
@@ -1211,9 +1211,9 @@ struct ModelPickerView: View {
                 ModelPickerView(
                     options: [
                         ModelPickerItem(
-                            id: "qwen3.5-35b-a3b-4bit",
+                            id: "ollama/qwen3.5:35b",
                             displayName: "Qwen3.5 35B A3B 4bit",
-                            source: .local,
+                            source: .remote(providerName: "Ollama", providerId: UUID()),
                             isVLM: false
                         )
                     ],

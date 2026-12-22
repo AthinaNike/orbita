@@ -66,7 +66,6 @@ final class OnboardingFirstRun {
     }
 
     private var cachedPlan: OnboardingPlan??
-    private var preloadTask: Task<Void, Never>?
     private var brainObservation: AnyCancellable?
     private var lastBrain: OnboardingBrainState?
     private var requestInFlight = false
@@ -159,8 +158,6 @@ final class OnboardingFirstRun {
     /// A close cancels a first load still running for this chat.
     func windowClosing(_ session: ChatSession) {
         guard ownsSession(session) else { return }
-        preloadTask?.cancel()
-        preloadTask = nil
         brainObservation = nil
     }
 
@@ -200,7 +197,6 @@ final class OnboardingFirstRun {
     private func attach(_ session: ChatSession) {
         focusWindow(on: session)
         lastBrain = brainState(of: session)
-        startPreload(session)
         brainObservation = session.$selectedModel.combineLatest(session.$pickerItems)
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
             .sink { [weak self, weak session] _ in
@@ -229,16 +225,6 @@ final class OnboardingFirstRun {
         withAnimation(window.theme.motion.quick) { window.showSidebar = true }
     }
 
-    /// Starts loading the local model the chat will answer with, through
-    /// the ordinary load path. Cancelled when the window closes.
-    private func startPreload(_ session: ChatSession) {
-        guard case .local = brainState(of: session), let model = session.selectedModel,
-            ModelManager.findInstalledMLXModelFromCache(named: model) != nil
-        else { return }
-        preloadTask?.cancel()
-        preloadTask = Task { try? await ModelRuntime.shared.preload(name: model) }
-    }
-
     /// The bridge handing over to the local model, or a model arriving,
     /// is the runtime's notice to make, not the model's.
     private func brainMayHaveChanged(_ session: ChatSession) {
@@ -247,7 +233,6 @@ final class OnboardingFirstRun {
         let previous = lastBrain
         lastBrain = brain
         guard brain != previous else { return }
-        if case .local = brain { startPreload(session) }
         if var plan, !plan.isComplete {
             let wasChoosingBrain = plan.current?.id == OnboardingSteps.brain
             plan.advance(OnboardingAppSnapshot(plan: plan, brain: brain))
@@ -754,8 +739,6 @@ final class OnboardingFirstRun {
         self.store = store
         self.defaults = defaults
         cachedPlan = nil
-        preloadTask?.cancel()
-        preloadTask = nil
         brainObservation = nil
         lastBrain = nil
         routingTask = nil

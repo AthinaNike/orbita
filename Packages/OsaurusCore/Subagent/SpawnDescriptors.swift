@@ -60,7 +60,6 @@ public struct SpawnAgentDescriptor: Sendable, Equatable {
 /// or removed in Settings.
 enum SpawnTargetState: Sendable, Equatable {
     case runnable
-    case checking
     case disconnected
     case missing
     /// Runs on an external harness, which delegation can't drive.
@@ -107,68 +106,15 @@ public enum SpawnDescriptors {
         var runsOnHarness = false
     }
 
-    /// Resolve a real request against authoritative local installation truth.
-    /// Cold discovery suspends off-main instead of blocking the UI or treating
-    /// a valid bundle as removed.
+    /// Resolves `agentIDs` against the providers connected right now.
     @MainActor
-    static func resolveForRequest(
-        agentIDs: [UUID],
-        launcherModelOverride: String?
-    ) async -> SpawnTargetAvailabilitySnapshot {
-        let shouldDiscoverLocalModels = requiresLocalDiscovery(
-            agentIDs: agentIDs,
-            launcherModelOverride: launcherModelOverride
-        )
-        let localModels =
-            shouldDiscoverLocalModels
-            ? await ModelManager.discoverLocalModelsOffMain()
-            : []
-        return resolve(
-            agentIDs: agentIDs,
-            agentSources: liveAgentSources(),
-            localModels: localModels,
-            localCatalogIsAuthoritative: !shouldDiscoverLocalModels
-                || ModelManager.isLocalModelsCacheWarm,
-            pickerItems: ModelPickerItemCache.shared.items,
-            connectedRemoteTargets:
-                RemoteProviderManager.shared.connectedSpawnModelTargetIndex(),
-            remoteProviderNames: Dictionary(
-                uniqueKeysWithValues:
-                    RemoteProviderManager.shared.configuration.providers.map {
-                        ($0.id, $0.name)
-                    }
-            ),
-            foundationAvailable: AppConfiguration.shared.foundationModelAvailable,
-            launcherModelOverride: launcherModelOverride
-        )
-    }
-
-    /// Whether request composition needs authoritative local-install truth.
-    /// Each target agent's own effective model can be local; a launcher
-    /// override needs the same check.
-    static func requiresLocalDiscovery(
-        agentIDs: [UUID],
-        launcherModelOverride: String?
-    ) -> Bool {
-        !agentIDs.isEmpty
-            || !(launcherModelOverride?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .isEmpty ?? true)
-    }
-
-    /// Synchronous context-budget preview. Cold misses remain `checking` and
-    /// are not advertised; the real request above completes discovery.
-    @MainActor
-    static func resolveForPreview(
+    static func resolveLive(
         agentIDs: [UUID],
         launcherModelOverride: String?
     ) -> SpawnTargetAvailabilitySnapshot {
-        let authoritative = ModelManager.isLocalModelsCacheWarm
-        return resolve(
+        resolve(
             agentIDs: agentIDs,
             agentSources: liveAgentSources(),
-            localModels: ModelManager.localModelsSnapshotNonBlocking(),
-            localCatalogIsAuthoritative: authoritative,
             pickerItems: ModelPickerItemCache.shared.items,
             connectedRemoteTargets:
                 RemoteProviderManager.shared.connectedSpawnModelTargetIndex(),
@@ -183,12 +129,10 @@ public enum SpawnDescriptors {
         )
     }
 
-    /// Compatibility view for callers that only need currently runnable
-    /// descriptors. Production request composition uses `resolveForRequest`
-    /// so cold local discovery is completed before the schema is frozen.
+    /// View for callers that only need currently runnable descriptors.
     @MainActor
     public static func resolve(agentIDs: [UUID]) -> [SpawnAgentDescriptor] {
-        resolveForPreview(agentIDs: agentIDs, launcherModelOverride: nil).agents
+        resolveLive(agentIDs: agentIDs, launcherModelOverride: nil).agents
     }
 
     /// Pure classification seam used by focused lifecycle tests.
@@ -196,8 +140,6 @@ public enum SpawnDescriptors {
     static func resolve(
         agentIDs: [UUID],
         agentSources: [AgentSource],
-        localModels: [MLXModel],
-        localCatalogIsAuthoritative: Bool,
         pickerItems: [ModelPickerItem],
         connectedRemoteTargets: RemoteProviderManager.ConnectedSpawnModelTargetIndex,
         remoteProviderNames: [UUID: String],
@@ -224,8 +166,6 @@ public enum SpawnDescriptors {
             let modelState = effectiveModel.map {
                 resolveModelState(
                     id: $0,
-                    localModels: localModels,
-                    localCatalogIsAuthoritative: localCatalogIsAuthoritative,
                     connectedRemoteTargets: connectedRemoteTargets,
                     remoteProviderNames: remoteProviderNames,
                     foundationAvailable: foundationAvailable
@@ -233,7 +173,6 @@ public enum SpawnDescriptors {
             }
             let locality = classify(
                 modelId: effectiveModel,
-                localModels: localModels,
                 pickerItems: pickerItems,
                 connectedRemoteTargets: connectedRemoteTargets,
                 remoteProviderNames: remoteProviderNames,
@@ -260,12 +199,9 @@ public enum SpawnDescriptors {
     }
 
     /// Execution truth for one model id (an agent's effective model): is it
-    /// installed / connected right now, disconnected, missing, or still
-    /// being discovered?
+    /// connected right now, disconnected, or missing?
     private static func resolveModelState(
         id: String,
-        localModels: [MLXModel],
-        localCatalogIsAuthoritative: Bool,
         connectedRemoteTargets: RemoteProviderManager.ConnectedSpawnModelTargetIndex,
         remoteProviderNames: [UUID: String],
         foundationAvailable: Bool
@@ -273,11 +209,6 @@ public enum SpawnDescriptors {
         let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed == ModelPickerItem.foundation().id {
             return foundationAvailable ? .runnable : .missing
-        }
-        // Match execution order: an installed local id wins before a legacy
-        // remote picker id with the same spelling.
-        if ModelManager.matchInstalledMLXModel(named: trimmed, in: localModels) != nil {
-            return .runnable
         }
         if connectedRemoteTargets.target(forStoredId: trimmed) != nil {
             return .runnable
@@ -291,7 +222,7 @@ public enum SpawnDescriptors {
             trimmed.hasPrefix(RemoteProviderManager.pickerPrefix(for: name) + "/")
         }
         if !legacyProviders.isEmpty { return .disconnected }
-        return localCatalogIsAuthoritative ? .missing : .checking
+        return .missing
     }
 
     @MainActor
@@ -322,7 +253,6 @@ public enum SpawnDescriptors {
 
     private static func classify(
         modelId: String?,
-        localModels: [MLXModel],
         pickerItems: [ModelPickerItem],
         connectedRemoteTargets: RemoteProviderManager.ConnectedSpawnModelTargetIndex,
         remoteProviderNames: [UUID: String],
@@ -334,11 +264,11 @@ public enum SpawnDescriptors {
         if trimmed == ModelPickerItem.foundation().id {
             return (foundationAvailable ? true : nil, nil, trimmed)
         }
-        if ModelManager.matchInstalledMLXModel(named: trimmed, in: localModels) != nil {
-            return (true, nil, trimmed)
-        }
         if let remote = connectedRemoteTargets.target(forStoredId: trimmed) {
-            return (false, remote.providerName, remote.id)
+            return (
+                RemoteProviderManager.runsOnThisMac(pickerModelId: remote.pickerModelId), remote.providerName,
+                remote.id
+            )
         }
         if let parsed = SpawnRemoteModelIdentity.parse(trimmed) {
             return (false, remoteProviderNames[parsed.providerId], trimmed)
@@ -354,7 +284,7 @@ public enum SpawnDescriptors {
         switch item.source {
         case .remote(let providerName, _):
             return (false, providerName)
-        case .local, .foundation, .imageGeneration:
+        case .foundation:
             return (true, nil)
         }
     }

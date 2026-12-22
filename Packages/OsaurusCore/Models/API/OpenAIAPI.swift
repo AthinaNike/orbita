@@ -147,22 +147,6 @@ struct ModelsResponse: Codable, Sendable {
     }
 }
 
-struct LocalAudioSamples: Sendable, Equatable {
-    let samples: [Float]
-    let sampleRate: Int
-    let preencodedAttachmentId: UUID?
-
-    init(
-        samples: [Float],
-        sampleRate: Int,
-        preencodedAttachmentId: UUID? = nil
-    ) {
-        self.samples = samples
-        self.sampleRate = sampleRate
-        self.preencodedAttachmentId = preencodedAttachmentId
-    }
-}
-
 // MARK: - Multimodal Content Parts
 
 /// OpenAI-compatible content part for multimodal messages.
@@ -264,11 +248,6 @@ struct ChatMessage: Codable, Sendable {
     let content: String?
     /// Multimodal content parts (images, text) - populated when content is an array
     let contentParts: [MessageContentPart]?
-    /// In-process live voice samples aligned to audio input parts. This is
-    /// deliberately not Codable: OpenAI-compatible JSON keeps the portable
-    /// `input_audio` payload, while local MLX requests can bypass the
-    /// WAV/base64/temp-file round trip.
-    let localAudioSamples: [LocalAudioSamples?]
     /// Present when assistant requests tool invocations
     let tool_calls: [ToolCall]?
     /// Required for role=="tool" messages to associate with a prior tool call
@@ -321,18 +300,9 @@ struct ChatMessage: Codable, Sendable {
     /// WAV data can bypass temp-file materialization, and fallback containers
     /// pass the format through to the temp-file extension for AVAudioConverter.
     var audioInputs: [(data: String, format: String)] {
-        audioInputsWithLocalSamples.map { (data: $0.data, format: $0.format) }
-    }
-
-    var audioInputsWithLocalSamples: [(data: String, format: String, localSamples: LocalAudioSamples?)] {
         guard let parts = contentParts else { return [] }
-        var audioIndex = 0
         return parts.compactMap { part in
-            if case .audioInput(let data, let format) = part {
-                let local = audioIndex < localAudioSamples.count ? localAudioSamples[audioIndex] : nil
-                audioIndex += 1
-                return (data, format, local)
-            }
+            if case .audioInput(let data, let format) = part { return (data, format) }
             return nil
         }
     }
@@ -385,7 +355,6 @@ extension ChatMessage {
         // Responses-only carriers; never present in OpenAI chat-completions JSON.
         self.reasoning_item_id = nil
         self.reasoning_encrypted = nil
-        self.localAudioSamples = []
 
         if let stringContent = try? container.decode(String.self, forKey: .content) {
             self.content = stringContent
@@ -440,7 +409,6 @@ extension ChatMessage {
         self.role = role
         self.content = content
         self.contentParts = nil
-        self.localAudioSamples = []
         self.tool_calls = nil
         self.tool_call_id = nil
         self.reasoning_content = nil
@@ -467,7 +435,6 @@ extension ChatMessage {
         self.role = role
         self.content = content
         self.contentParts = nil
-        self.localAudioSamples = []
         self.tool_calls = tool_calls
         self.tool_call_id = tool_call_id
         self.reasoning_content = reasoning_content
@@ -484,7 +451,6 @@ extension ChatMessage {
         self.role = role
         self.content = content
         self.contentParts = contentParts
-        self.localAudioSamples = []
         self.tool_calls = nil
         self.tool_call_id = nil
         self.reasoning_content = nil
@@ -511,7 +477,6 @@ extension ChatMessage {
 
         self.contentParts = parts.isEmpty ? nil : parts
         self.content = text.isEmpty ? nil : text
-        self.localAudioSamples = []
         self.tool_calls = nil
         self.tool_call_id = nil
         self.reasoning_content = nil
@@ -531,7 +496,6 @@ extension ChatMessage {
         text: String,
         imageData: [Data],
         audios: [(data: Data, format: String)],
-        localAudioSamples: [LocalAudioSamples?] = [],
         videos: [(data: Data, mimeSubtype: String)]
     ) {
         self.role = role
@@ -567,7 +531,6 @@ extension ChatMessage {
 
         self.contentParts = parts.isEmpty ? nil : parts
         self.content = text.isEmpty ? nil : text
-        self.localAudioSamples = localAudioSamples
         self.tool_calls = nil
         self.tool_call_id = nil
         self.reasoning_content = nil
@@ -928,16 +891,14 @@ extension ChatCompletionRequest {
         // the effort with `chat_template_kwargs.reasoning_effort`. Without this the
         // kwargs were dropped and an explicit `false` still rendered the thinking
         // rail. The top-level fields win when both are sent. Other families keep
-        // their request contract unchanged. V4.1 is detected from the installed
-        // bundle's `model_type` (name fallback), and only when the kwargs would
-        // change something, so other requests never touch the bundle lookup.
+        // their request contract unchanged.
         let kwargsContainer = try decoder.container(keyedBy: TemplateKwargsCodingKeys.self)
         if let kwargs = try? kwargsContainer.decodeIfPresent(
             [String: JSONValue].self, forKey: .chat_template_kwargs),
             (enable_thinking == nil
                 && (kwargs["enable_thinking"] != nil || kwargs["thinking"] != nil))
                 || (reasoning_effort == nil && kwargs["reasoning_effort"] != nil),
-            DSV41ModelDetection.isDSV41(modelId: model)
+            ModelFamilyNames.isDSV41Family(model)
         {
             if enable_thinking == nil {
                 if case .bool(let enabled)? = kwargs["enable_thinking"] {

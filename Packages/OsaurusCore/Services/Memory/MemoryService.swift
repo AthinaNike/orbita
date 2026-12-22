@@ -334,59 +334,6 @@ public actor MemoryService {
         await syncNow(force: false)
     }
 
-    // MARK: - Residency-triggered Drain
-
-    private var residencyDrainTask: Task<Void, Never>?
-    private var residencyObserverArmed = false
-
-    /// Drain pending signals whenever the core model becomes resident.
-    ///
-    /// A large (>2B) local core model never passes the background
-    /// residency gate on its own, so without this, buffered turns sit
-    /// pending until the user finds the manual "Distill pending" button.
-    /// Observing `.modelRuntimeResidencyChanged` turns "signals wait
-    /// forever" into "signals drain the next time the model is loaded
-    /// for anything". Every drain still routes through `syncNow(force:
-    /// false)`, so the existing gates (enabled, cheap-to-distill,
-    /// chat-idle yield via the coordinator) all keep applying — an
-    /// eviction event or an unrelated model load is a cheap no-op.
-    public func armResidencyDrainOnModelLoad() {
-        guard !residencyObserverArmed else { return }
-        residencyObserverArmed = true
-        NotificationCenter.default.addObserver(
-            forName: .modelRuntimeResidencyChanged, object: nil, queue: nil
-        ) { _ in
-            Task { await MemoryService.shared.residencyDidChange() }
-        }
-    }
-
-    private func residencyDidChange() {
-        // Debounce: residency can flap during model switches/handoffs;
-        // wait for it to settle so a load immediately followed by an
-        // eviction doesn't start a doomed distill.
-        residencyDrainTask?.cancel()
-        residencyDrainTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled else { return }
-            await self?.drainPendingIfCheap()
-        }
-    }
-
-    private func drainPendingIfCheap() async {
-        let config = MemoryConfigurationStore.load()
-        guard config.enabled else { return }
-        // Cheap DB check first — the residency notification fires on
-        // every load/eviction and most of the time there is nothing
-        // pending, so don't touch the model catalog for a no-op.
-        let pending = (try? db.pendingConversations()) ?? []
-        guard !pending.isEmpty else { return }
-        guard await canDistillCheaply() else { return }
-        MemoryLogger.service.info(
-            "residency drain: core model resident with \(pending.count) pending conversation(s); draining"
-        )
-        await syncNow(force: false)
-    }
-
     /// Best-effort flush of every armed debounce task at app quit. Cancels
     /// each pending sleep so distillation runs immediately, then awaits up
     /// to `timeoutSeconds` for them to finish before returning. Callers
@@ -500,50 +447,16 @@ public actor MemoryService {
         )
     }
 
-    /// Foundation/remote: always cheap. Local MLX: cheap iff already
-    /// cached or small (<= `coldLoadParamBudgetBillions`). Unknown
-    /// param count is treated as large.
+    /// Whether the core model can take a background distill right now. An
+    /// unroutable, unset or breaker-open model says no, so the background
+    /// path leaves the signals pending instead of looping on failures.
     ///
     /// Internal (not private) so `DistillationCoordinator` can use it
-    /// as the residency gate before yielding to chat-idle. Both live
-    /// under `Services/Memory/` so the coupling is intentional.
+    /// before yielding to chat-idle.
     func canDistillCheaply() async -> Bool {
-        // Resolve via the router first. The pre-fix code matched the raw
-        // `coreModelIdentifier` against `discoverLocalModels()` and returned
-        // `true` on a *miss* — so an unroutable core model (deleted MLX
-        // model, Foundation on pre-26 macOS, disconnected remote) reported
-        // "cheap", the coordinator proceeded, and `generate` threw
-        // `modelUnavailable` on every attempt → endless `error` rows
-        // (issue #1632 D3). Routing through `resolveStatus()` makes an
-        // unroutable / unset / breaker-open model report "not cheap" so the
-        // background path skips it (signals stay pending) instead of looping.
-        let status = await CoreModelService.shared.resolveStatus()
-        switch status {
-        case .unset, .unavailable, .breakerOpen:
-            return false
-        case .available(let modelId, _, let effectiveModel):
-            // Only locally-hosted MLX models carry a cold-load cost. A
-            // routable model that isn't a discoverable local model
-            // (Foundation, remote provider) is cheap — no load required.
-            guard
-                let local = ModelManager.discoverLocalModels()
-                    .first(where: {
-                        $0.id.caseInsensitiveCompare(modelId) == .orderedSame
-                            || $0.name.caseInsensitiveCompare(modelId) == .orderedSame
-                            || $0.id.caseInsensitiveCompare(effectiveModel) == .orderedSame
-                            || $0.name.caseInsensitiveCompare(effectiveModel) == .orderedSame
-                    })
-            else { return true }
-
-            if await ModelRuntime.shared.isResident(name: local.name) { return true }
-            if let params = local.parameterCountBillions, params <= Self.coldLoadParamBudgetBillions {
-                return true
-            }
-            return false
-        }
+        if case .available = await CoreModelService.shared.resolveStatus() { return true }
+        return false
     }
-
-    private static let coldLoadParamBudgetBillions: Double = 2.0
 
     // MARK: - Chat-history Backfill
 
@@ -1114,20 +1027,14 @@ public actor MemoryService {
         } catch let coreErr as CoreModelError {
             let durationMs = Int(Date().timeIntervalSince(startTime) * 1000)
             switch coreErr {
-            case .modelUnavailable, .circuitBreakerOpen, .backgroundWouldEvictUserModel:
+            case .modelUnavailable, .circuitBreakerOpen:
                 // Config-level / transient backend state. Stay pending and
                 // recover once the model resolves or the breaker closes; do
                 // NOT count toward the cap (a misconfig shouldn't permanently
                 // lose the user's turns).
-                //
-                // `backgroundWouldEvictUserModel` belongs here for the same
-                // reason: the model is busy serving the user, so distillation
-                // steps aside. The signals stay pending and distil on a later
-                // pass, once the runtime is free.
                 let reason: String = {
                     switch coreErr {
                     case .circuitBreakerOpen: return "breaker_open"
-                    case .backgroundWouldEvictUserModel: return "model_in_use"
                     default: return "core_model_unavailable"
                     }
                 }()

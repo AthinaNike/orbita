@@ -29,20 +29,12 @@
 //  Fail-CLOSED end-to-end: every write path that could leak PII
 //  must throw rather than silently degrade. Concretely:
 //
-//    * Engine missing / lazy-load failed →
-//      `PrivacyFilterPipelineError.engineUnavailable`. We do NOT
-//      pass the original messages through; the caller (and the
-//      chat layer) must surface an actionable error pointing at
-//      Settings → Privacy.
 //    * Scrub returned no changes when the user approved entities →
 //      `PrivacyFilterPipelineError.scrubNoOp(approvedCount:)`.
 //      Catches a regression where `applyingScrub` is fed an empty
 //      substitution map.
-//    * Post-scrub leak scan re-detects regex categories AND
-//      ML-only originals in the scrubbed payload → `scrubLeaked`.
-//      The ML re-scan covers `Send anyway` semantics: skipping a
-//      person/address/secret entity still blocks the send, since
-//      the post-scrub invariant uses the model not just regex.
+//    * Post-scrub leak scan re-detects the patterns AND the originals
+//      the user approved in the scrubbed payload → `scrubLeaked`.
 //    * Non-interactive caller (HTTP, plugin, P2P — by request
 //      source, or any caller with no review presenter) with
 //      `requireReviewForNonInteractive` enabled →
@@ -58,11 +50,6 @@
 //  fails for an unknown token we leave it literal (see
 //  `StreamingUnscrubber`'s "Hallucinated placeholder policy").
 //
-//  Settings UI guards against ever flipping the master toggle on
-//  while the engine is unloaded, so the `engineUnavailable` branch
-//  is reserved for transient post-install errors (e.g. on-disk
-//  bundle deleted out from under us by L2's "Remove" button).
-//
 
 import Foundation
 import os
@@ -75,13 +62,6 @@ enum PrivacyFilterPipelineError: Error, Equatable, LocalizedError {
     /// task was cancelled while suspended on it). The caller must
     /// abort the send without contacting the provider.
     case reviewCanceled
-
-    /// Filter is enabled for this provider but we can't actually
-    /// scrub — engine isn't loaded, lazy-load failed, or detection
-    /// threw. Fail-CLOSED: a privacy feature must never silently send
-    /// unscrubbed text just because the model couldn't run. The
-    /// caller surfaces a clear error to the user instead.
-    case engineUnavailable(String)
 
     /// Detection succeeded and the user approved entities, but
     /// `applyingScrub` produced zero substitutions. Almost certainly
@@ -112,9 +92,6 @@ enum PrivacyFilterPipelineError: Error, Equatable, LocalizedError {
         switch self {
         case .reviewCanceled:
             return "Privacy Filter: review canceled."
-        case .engineUnavailable(let detail):
-            return
-                "Privacy Filter is enabled but the on-device model isn't available: \(detail). Open Settings → Privacy to re-download, or disable the filter to send without redaction."
         case .scrubNoOp(let count):
             return count == 1
                 ? "Privacy Filter: 1 approved redaction didn't apply (substitution mismatch). The message was not sent. This is a bug — please report."
@@ -137,7 +114,6 @@ enum PrivacyFilterPipelineError: Error, Equatable, LocalizedError {
     var httpErrorCode: String {
         switch self {
         case .reviewCanceled: return "privacy_filter_review_canceled"
-        case .engineUnavailable: return "privacy_filter_engine_unavailable"
         case .scrubNoOp: return "privacy_filter_scrub_no_op"
         case .signedReasoningRedactionUnsupported: return "privacy_filter_signed_reasoning_unsupported"
         case .scrubLeaked: return "privacy_filter_scrub_leaked"
@@ -147,13 +123,10 @@ enum PrivacyFilterPipelineError: Error, Equatable, LocalizedError {
 
     /// HTTP-status hint for callers that want to map the privacy
     /// pipeline error to a non-200 envelope. Most are 422 (the
-    /// request was understood but couldn't be processed safely);
-    /// `engineUnavailable` is 503 to signal "retry later when the
-    /// model is loaded."
+    /// request was understood but couldn't be processed safely).
     var httpStatus: Int {
         switch self {
         case .reviewCanceled: return 499  // client-closed-request analog
-        case .engineUnavailable: return 503
         case .scrubNoOp, .scrubLeaked, .signedReasoningRedactionUnsupported, .reviewRequiresInteractive: return 422
         }
     }
@@ -335,7 +308,7 @@ enum PrivacyFilterPipeline {
     }
 
     /// Outbound scrub. Returns the original messages + `nil` map when
-    /// the filter is disabled, when the model isn't loaded, or when a
+    /// the filter is disabled, or when a
     /// detection error fires; otherwise returns the substituted
     /// messages plus the map (so streaming + parse-response paths can
     /// unscrub the replies).
@@ -380,92 +353,13 @@ enum PrivacyFilterPipeline {
         let scopeId = ChatExecutionContext.privacyScopeId ?? sessionId ?? Self.fallbackSessionId(for: messages)
         let store = SessionRedactionStore.shared
         // The user turned the filter off for this conversation. Checked
-        // before the model loads; re-checked under the review lock in
+        // before detection; re-checked under the review lock in
         // case a pending review just switched it.
         if await store.effectivePolicy(scopeId, config: config) == .off {
             print("[PrivacyFilter] Bypass: turned off for this conversation (scope \(scopeId)).")
             return OutboundResult(messages: messages, map: await store.get(scopeId), filterApplied: false)
         }
-        // Decouple the on-device AI model from the deterministic regex
-        // layer. When the user has AI detection OFF we never load the
-        // bundle and never fail-closed on a missing model — the regex
-        // layer (built-ins / presets / custom rules) runs standalone,
-        // so the filter is fully usable without the ~2.8 GB download.
-        let useModel = config.aiDetectionEnabled
-        // Run whichever backend is actually on disk: the user's default
-        // if installed, else the other one. Only fail-closed when
-        // nothing is installed at all.
-        let backend = config.resolvedAIBackend(isInstalled: PrivacyAIBackend.isBundleInstalled)
-            ?? config.aiDetectionBackend
-        if useModel {
-            // Warm the resolved backend, bounded to a single lazy-load
-            // attempt per call so a corrupt bundle can't trap every
-            // outbound request in a load loop.
-            var ready = false
-            var loadError: String?
-            switch backend {
-            case .openai:
-                // PrivacyFilterEngine is @MainActor; the await hops to main
-                // for one property read + one detect() per outbound call.
-                var isLoaded = await PrivacyFilterEngine.shared.isLoaded
-                if !isLoaded {
-                    let bundleDir = PrivacyFilterModelBundle.directoryURL()
-                    if PrivacyFilterModelBundle.exists(at: bundleDir) {
-                        do {
-                            try await PrivacyFilterEngine.shared.loadIfNeeded(bundle: bundleDir)
-                            isLoaded = await PrivacyFilterEngine.shared.isLoaded
-                        } catch {
-                            loadError = error.localizedDescription
-                        }
-                    } else {
-                        loadError = "no privacy model installed (looked for OpenAI Privacy Filter at \(bundleDir.path) and Rampart)"
-                    }
-                }
-                ready = isLoaded
-            case .rampart:
-                if RampartModelManager.bundleExists() {
-                    do {
-                        try await RampartModelManager.shared.loadIfNeeded()
-                        ready = true
-                    } catch {
-                        loadError = error.localizedDescription
-                    }
-                } else {
-                    loadError = "no privacy model installed (looked for Rampart, AIguard Chinese PII, and OpenAI Privacy Filter)"
-                }
-            case .aiguard:
-                if AIguardModelManager.bundleExists() {
-                    do {
-                        try await AIguardModelManager.shared.loadIfNeeded()
-                        ready = true
-                    } catch {
-                        loadError = error.localizedDescription
-                    }
-                } else {
-                    loadError = "no privacy model installed (looked for AIguard Chinese PII, Rampart, and OpenAI Privacy Filter)"
-                }
-            }
-            // Fail-CLOSED: the user enabled AI detection expecting their
-            // PII to be scrubbed before reaching cloud providers. If we
-            // can't actually run the model, blocking the send (with an
-            // explanation) is the safer default than silently sending
-            // raw text.
-            guard ready else {
-                let detail = loadError ?? "engine not loaded"
-                print("[PrivacyFilter] BLOCKING send: \(detail).")
-                throw PrivacyFilterPipelineError.engineUnavailable(detail)
-            }
-            let fallbackNote =
-                backend == config.aiDetectionBackend
-                ? "" : "; default [\(config.aiDetectionBackend.rawValue)] not installed, using installed model"
-            print(
-                "[PrivacyFilter] Outbound: filter ENABLED (AI [\(backend.rawValue)] + regex) for provider \(providerId.uuidString)\(fallbackNote); running detection."
-            )
-        } else {
-            print(
-                "[PrivacyFilter] Outbound: filter ENABLED (regex-only, AI detection off) for provider \(providerId.uuidString); running detection."
-            )
-        }
+        print("[PrivacyFilter] Outbound: filter ENABLED for provider \(providerId.uuidString); running detection.")
 
         // Build the effective regex rule set ONCE per pipeline call.
         // This snapshot drives both the detection pass below and the
@@ -487,8 +381,6 @@ enum PrivacyFilterPipeline {
                 providerId: providerId,
                 config: config,
                 ruleset: ruleset,
-                useModel: useModel,
-                backend: backend,
                 requestSource: requestSource,
                 reviewMode: reviewMode
             )
@@ -527,8 +419,6 @@ enum PrivacyFilterPipeline {
         providerId: UUID,
         config: PrivacyFilterConfiguration,
         ruleset: RegexEntityDetector.EffectiveRuleSet,
-        useModel: Bool,
-        backend: PrivacyAIBackend,
         requestSource: RequestSource,
         reviewMode: PrivacyReviewMode
     ) async throws -> OutboundResult {
@@ -552,8 +442,8 @@ enum PrivacyFilterPipeline {
         // scanned yet. Earlier turns normally passed through detect →
         // review on a prior call, and their originals live in the map;
         // re-classifying the entire history on every send was the
-        // dominant latency cost — at 20 turns it ran the MoE 20× per
-        // request for zero new information. But a reopened chat, or one
+        // dominant latency cost — 20× per request at 20 turns, for zero
+        // new information. But a reopened chat, or one
         // whose map was forgotten or evicted, carries history the map
         // never saw, and the `applyingScrub` pass below can only
         // substitute originals the map knows.
@@ -589,31 +479,15 @@ enum PrivacyFilterPipeline {
         var detections: [DetectedEntity] = []
         for (segment, origin) in segments {
             if segment.isEmpty { continue }
-            do {
-                let segmentDetections = try await PrivacyFilterEngine.shared.detect(
-                    in: segment,
-                    map: map,
-                    skipCodeBlocks: config.skipCodeBlocks,
-                    ruleset: ruleset,
-                    useModel: useModel,
-                    backend: backend
-                )
-                // Stamp the source segment onto every detection
-                // before append so the review sheet can render the
-                // surrounding text. Engine returns the entity with
-                // `containingText == nil`; this rewrap is cheap
-                // (struct copy with one string ref) and keeps the
-                // engine API segment-agnostic.
-                let stamped = segmentDetections.map { $0.withContainingText(segment, origin: origin) }
-                detections.append(contentsOf: stamped)
-            } catch {
-                // Fail-CLOSED on detection failure too — the user
-                // enabled the filter expecting protection; a model
-                // crash mid-detection isn't a license to send raw PII.
-                let detail = error.localizedDescription
-                print("[PrivacyFilter] BLOCKING send: detection threw on segment (\(detail)).")
-                throw PrivacyFilterPipelineError.engineUnavailable("detection failed: \(detail)")
-            }
+            let segmentDetections = await PrivacyFilterEngine.shared.detect(
+                in: segment,
+                map: map,
+                skipCodeBlocks: config.skipCodeBlocks,
+                ruleset: ruleset
+            )
+            // Stamp the source segment onto every detection before append
+            // so the review sheet can render the surrounding text.
+            detections += segmentDetections.map { $0.withContainingText(segment, origin: origin) }
         }
 
         // Deduplicate by original string so the review sheet doesn't
@@ -843,11 +717,8 @@ enum PrivacyFilterPipeline {
             }
         }
 
-        // Post-scrub invariant. The classifier + review path is
-        // probabilistic — the model can miss PII, the user can
-        // mistakenly untick a row, substitution can fail on weird
-        // unicode. The regex layer is deterministic, so we use it as
-        // a final gate: re-scan every scrubbable field on the
+        // Post-scrub invariant. Substitution can fail on weird
+        // unicode, so the same patterns are the final gate: re-scan every scrubbable field on the
         // SCRUBBED messages with the SAME ruleset, and if any built-
         // in / preset / custom rule still matches, block the send.
         //

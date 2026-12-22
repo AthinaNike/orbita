@@ -328,12 +328,6 @@ final class ChatWindowState: ObservableObject {
         }
     }
 
-    /// Drives the "a local model is already running in another window" alert
-    /// raised when the user tries to start a second local generation. Only one
-    /// local generation can run at a time across windows; the alert is
-    /// dismissed by its OK button in `ChatView`.
-    @Published var showLocalModelBusyAlert: Bool = false
-
     /// Imperative hook set by `ChatView` while the inline message editor
     /// is active (and cleared on save/cancel). The window-level Esc
     /// monitor invokes it so Esc cancels the edit even when the editor's
@@ -1412,10 +1406,6 @@ final class ChatWindowState: ObservableObject {
         // first keeps the message; for a mid-stream close the post-cleanup
         // save then overwrites this snapshot with the cancel-stamped turns.
         if !session.turns.isEmpty { session.save() }
-        // Shut the warm-up controller BEFORE stop(): stop() on an idle session
-        // runs completeRunCleanup(), whose run-completed hook would otherwise
-        // schedule a fresh warm-up for a session that is being torn down.
-        session.warmupController.shutdown()
         session.stop()
         session.closeHarnessSession()
         session.onSessionChanged = nil
@@ -1690,7 +1680,6 @@ final class ChatWindowState: ObservableObject {
             session.reset(for: agentId)
         }
         adoptAgentWorkingFolder()
-        ChatWindowManager.shared.syncProtectedDiskCacheChains()
         refreshSessions()
         refreshFileChanges()
     }
@@ -1717,7 +1706,6 @@ final class ChatWindowState: ObservableObject {
                 doomed.windowState = nil
                 doomed.onSessionChanged = nil
             } else {
-                doomed.warmupController.shutdown()
                 doomed.stop()
                 doomed.onSessionChanged = nil
                 doomed.windowState = nil
@@ -1847,7 +1835,6 @@ final class ChatWindowState: ObservableObject {
                 hydrateSessionInBackground(session, sessionId: sessionData.id)
             }
         }
-        ChatWindowManager.shared.syncProtectedDiskCacheChains()
         refreshSessions()
         refreshFileChanges()
     }
@@ -1892,7 +1879,6 @@ final class ChatWindowState: ObservableObject {
             session = fresh
             if let abandoned { dropTab(abandoned) }
         }
-        ChatWindowManager.shared.syncProtectedDiskCacheChains()
         refreshSessions()
         refreshFileChanges()
         hibernateColdTabsIfNeeded()
@@ -2230,7 +2216,6 @@ final class ChatWindowState: ObservableObject {
         } else {
             BackgroundTaskManager.shared.unbindWindow(windowId)
         }
-        ChatWindowManager.shared.syncProtectedDiskCacheChains()
         refreshSessions()
         refreshFileChanges()
     }
@@ -2279,7 +2264,6 @@ final class ChatWindowState: ObservableObject {
             return
         }
         if !closingSession.turns.isEmpty { closingSession.save() }
-        closingSession.warmupController.shutdown()
         closingSession.stop()
         closingSession.closeHarnessSession()
         closingSession.onSessionChanged = nil
@@ -2396,7 +2380,6 @@ final class ChatWindowState: ObservableObject {
         // Share (not copy) the saved scroll position: the tab's table may
         // unmount and save after this swap, and the write must still land.
         cold.scrollPositionStore = live.scrollPositionStore
-        live.warmupController.shutdown()
         live.stop()
         live.onSessionChanged = nil
         live.windowState = nil

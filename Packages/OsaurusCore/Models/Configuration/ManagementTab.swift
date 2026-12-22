@@ -46,7 +46,7 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .home: [.agents, .automations, .approvals]
         case .general: [.settings, .chat, .keys, .identity, .privacy]
-        case .models: [.models, .providers, .modelDefaults]
+        case .models: [.providers, .modelDefaults]
         case .capabilities:
             [.browser, .computerUse, .tools, .agentChannels, .agentRuntimes, .search, .voice, .imageGeneration]
         case .context: [.memory, .projects, .knowledge, .skills]
@@ -69,7 +69,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     case architect
     case configurator
     case delegation
-    case models
     case providers
     case modelDefaults
     case imageGeneration
@@ -172,6 +171,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case "themes": .settings
         case "events", "schedules", "watchers": .automations
         case "defaults", "model-defaults": .modelDefaults
+        case "models": .providers
         case "needsYou", "needs-you", "inbox": .approvals
         default: ManagementTab(rawValue: rawValue)
         }
@@ -179,7 +179,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
 
     public var icon: String {
         switch self {
-        case .models: "cube.box.fill"
         case .providers: "cloud.fill"
         case .modelDefaults: "slider.horizontal.3"
         case .agents: "person.2.fill"
@@ -222,7 +221,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     /// the leaf of main-thread hang samples.
     public var label: String {
         switch self {
-        case .models: LCached("Local Models")
         case .providers: LCached("Providers")
         case .modelDefaults: LCached("Model Defaults")
         case .agents: LCached("Agents")

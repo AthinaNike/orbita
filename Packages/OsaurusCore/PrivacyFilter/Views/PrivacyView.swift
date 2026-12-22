@@ -74,9 +74,6 @@ final class PrivacyViewSaveDebouncer: ObservableObject {
 
 struct PrivacyView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
-    @ObservedObject private var downloader = PrivacyFilterModelDownloader.shared
-    @ObservedObject private var rampartManager = RampartModelManager.shared
-    @ObservedObject private var aiguardManager = AIguardModelManager.shared
     @ObservedObject private var providerManager = RemoteProviderManager.shared
     @StateObject private var saveDebouncer = PrivacyViewSaveDebouncer()
     @ObservedObject private var managementState = ManagementStateManager.shared
@@ -88,34 +85,7 @@ struct PrivacyView: View {
     @State private var customRuleEditorContext: CustomRuleEditorContext?
     @State private var selectedTab: PrivacyTab?
 
-    /// True when the detection model is fully installed + verified.
-    /// Gates only the model-dependent affordances: the AI-detection
-    /// toggle, the Model tab's installed/empty state, and whether the
-    /// dry-run tester may use the model. The tabbed surface itself
-    /// always renders since the regex layer needs no bundle.
-    private var isModelReady: Bool {
-        configuration.resolvedAIBackend(isInstalled: isBackendInstalled) != nil
-    }
-
-    /// Install state per backend, read off the observed managers so the
-    /// view re-evaluates when a download finishes.
-    private func isBackendInstalled(_ backend: PrivacyAIBackend) -> Bool {
-        switch backend {
-        case .openai:
-            if case .ready = downloader.state { return true }
-            return false
-        case .rampart:
-            if case .ready = rampartManager.state { return true }
-            return RampartModelManager.bundleExists()
-        case .aiguard:
-            if case .ready = aiguardManager.state { return true }
-            return AIguardModelManager.bundleExists()
-        }
-    }
-
     var body: some View {
-        // Never gated on `isModelReady`: the regex / custom-rule layer
-        // works without the on-device model.
         SettingsDrillInHost(rootTitle: L("Privacy & Security"), selection: $selectedTab) {
             overview
         } detail: { tab in
@@ -166,11 +136,7 @@ struct PrivacyView: View {
     private func applySubTabRequest(_ requested: String?) {
         guard let requested else { return }
         managementState.privacySubTabRequest = nil
-        switch PrivacyTab.resolved(from: requested) {
-        case .model: managementState.openLocalModels(kind: .detection)
-        case let tab?: selectedTab = tab
-        case nil: break
-        }
+        if let tab = PrivacyTab.resolved(from: requested) { selectedTab = tab }
     }
 
     // MARK: - Overview
@@ -189,9 +155,7 @@ struct PrivacyView: View {
                 configuration: $configuration,
                 save: save,
                 saveDebounced: saveDebounced,
-                isModelReady: isModelReady,
                 providers: providerManager.configuration.providers,
-                onOpenModels: {},
                 onOpenProviders: {},
                 forgetActionMessage: nil,
                 forgetAllRedactions: {}
@@ -207,15 +171,13 @@ struct PrivacyView: View {
             SettingsPageHeader(title: tab.title, subtitle: tab.subtitle)
         } content: {
             switch tab {
-            case .overview, .model:
+            case .overview:
                 PrivacyOverviewTab(
                     part: .filter,
                     configuration: $configuration,
                     save: save,
                     saveDebounced: saveDebounced,
-                    isModelReady: isModelReady,
                     providers: providerManager.configuration.providers,
-                    onOpenModels: { managementState.openLocalModels(kind: .detection) },
                     onOpenProviders: { managementState.selectedTab = .providers },
                     forgetActionMessage: forgetActionMessage,
                     forgetAllRedactions: forgetAllRedactions
@@ -227,7 +189,6 @@ struct PrivacyView: View {
                     configuration: $configuration,
                     save: save,
                     saveDebounced: saveDebounced,
-                    isModelReady: isModelReady,
                     customRuleEditorContext: $customRuleEditorContext,
                     onDeleteCustomRule: deleteCustomRule(id:),
                     onToggleCustomRule: setCustomRuleEnabled(id:enabled:)
@@ -312,15 +273,13 @@ struct PrivacyView: View {
 
 /// Drill-in pages of Privacy & Security. Raw values are stable deep-link ids
 /// (`privacySubTabRequest`, settings-search `subTab`); the visible titles
-/// differ, so use `resolved(from:)` for inbound requests. `model` is kept
-/// only so older links forward to Local Models → Privacy Detection.
+/// differ, so use `resolved(from:)` for inbound requests.
 enum PrivacyTab: String, CaseIterable, SettingsDrillInItem {
     /// The redaction filter (per-provider overrides folded in).
     case overview
     case rules
     /// Encryption at rest, backup and key, and file history.
     case storage
-    case model
 
     var id: String { rawValue }
 
@@ -331,7 +290,6 @@ enum PrivacyTab: String, CaseIterable, SettingsDrillInItem {
         case .overview: return L("Privacy Filter")
         case .rules: return L("Detection Rules")
         case .storage: return L("Data & Storage")
-        case .model: return L("Detection Models")
         }
     }
 
@@ -340,7 +298,6 @@ enum PrivacyTab: String, CaseIterable, SettingsDrillInItem {
         case .overview: return "lock.shield.fill"
         case .rules: return "ruler"
         case .storage: return "internaldrive"
-        case .model: return "eye.slash"
         }
     }
 
@@ -349,7 +306,6 @@ enum PrivacyTab: String, CaseIterable, SettingsDrillInItem {
         case .overview: return L("Scrub personal data before anything goes to a cloud provider.")
         case .rules: return L("Patterns, presets and custom rules the filter looks for.")
         case .storage: return L("How local data is protected on disk, and how long agent file changes stay revertible.")
-        case .model: return L("On-device models that power AI detection.")
         }
     }
 
@@ -361,7 +317,6 @@ enum PrivacyTab: String, CaseIterable, SettingsDrillInItem {
         case "filter", "privacy filter", "providers", "provider": return .overview
         case "detection rules": return .rules
         case "data & storage", "data", "encryption", "file history": return .storage
-        case "models", "detection models": return .model
         default: return nil
         }
     }
@@ -388,15 +343,8 @@ private struct PrivacyOverviewTab: View {
     /// Provider-toggle writes funnel through here so flipping a handful
     /// of providers in a row doesn't issue a JSON write per toggle.
     let saveDebounced: () -> Void
-    /// Whether the on-device detection model is installed + verified.
-    /// Gates the AI-detection toggle: AI can't be turned on without
-    /// the bundle (an AI-on + no-model state would fail-close every
-    /// cloud send), so when this is false we show an install prompt.
-    let isModelReady: Bool
     /// Configured remote providers, for the per-provider override rows.
     let providers: [RemoteProvider]
-    /// Jump to the Models tab (install a bundle / pick a backend).
-    let onOpenModels: () -> Void
     /// Jump to the Providers manager so the user can add one.
     let onOpenProviders: () -> Void
     /// Read-only — the parent owns this `@State` and re-renders the
@@ -427,7 +375,7 @@ private struct PrivacyOverviewTab: View {
                 SettingsToggle(
                     title: "Scrub Personal Data Before Sending to Cloud Providers",
                     description: L(
-                        "Replaces names, emails, links, and other personal data with placeholders before a request reaches a cloud provider. Local models (MLX, Foundation) and on-device tools bypass the filter."
+                        "Replaces emails, phone numbers, links, and the other data your rules match with placeholders before a request reaches a connected provider. People's names and street addresses are not recognized: add a custom rule for those. Apple's on-device model and tools bypass the filter."
                     ),
                     anchorId: "privacy.filter.enabled",
                     isOn: Binding(
@@ -438,45 +386,6 @@ private struct PrivacyOverviewTab: View {
                         }
                     )
                 )
-
-                if configuration.enabled {
-                    // Installing a model turns this on by itself
-                    // (see `PrivacyFilterStore.enableAIDetectionAfterInstall`),
-                    // so the toggle is a deliberate off switch, not
-                    // a prerequisite. With nothing installed it is
-                    // disabled: AI-on + no-model would fail-close
-                    // every cloud send.
-                    SettingsToggle(
-                        title: "AI Detection (On-Device Model)",
-                        description: isModelReady
-                            ? L(
-                                "Use the installed model to catch names, addresses, and secrets that pattern rules miss. Turns on automatically when you install a model."
-                            )
-                            : L("Install a model in Local Models → Privacy Detection to turn this on."),
-                        anchorId: "privacy.filter.aiDetection",
-                        isOn: Binding(
-                            get: { configuration.aiDetectionEnabled && isModelReady },
-                            set: { newValue in
-                                configuration.aiDetectionEnabled = newValue
-                                save()
-                            }
-                        )
-                    )
-                    .disabled(!isModelReady)
-                    .opacity(isModelReady ? 1 : 0.6)
-
-                    SettingsLinkRow(
-                        title: "Detection Model",
-                        description: isModelReady
-                            ? "Choose or update the on-device model that powers AI detection."
-                            : "No model installed. Pattern rules still work without one.",
-                        icon: "arrow.right",
-                        actionTitle: isModelReady ? "Manage" : "Install",
-                        anchorId: "privacy.filter.detectionModel"
-                    ) {
-                        onOpenModels()
-                    }
-                }
 
                 if configuration.enabled && !hasActiveDetector {
                     noDetectorNote
@@ -689,11 +598,9 @@ private struct PrivacyOverviewTab: View {
     }
 
     /// True when at least one detection source would actually run for
-    /// an outbound send: the AI layer (model installed + enabled) or
-    /// any active regex source (a built-in category, an enabled preset,
-    /// or an enabled custom rule).
+    /// an outbound send: a built-in category, an enabled preset, or an
+    /// enabled custom rule.
     private var hasActiveDetector: Bool {
-        if isModelReady && configuration.aiDetectionEnabled { return true }
         let anyBuiltin = PrivacyFilterConfiguration.builtinPatternCategories
             .contains { configuration.isBuiltinPatternEnabled($0) }
         if anyBuiltin { return true }
@@ -704,14 +611,14 @@ private struct PrivacyOverviewTab: View {
 
     /// Real informational note (not a gate): the filter is on but no
     /// detector would fire, so nothing gets redacted. Points the user
-    /// at the two ways to fix it.
+    /// at the way to fix it.
     private var noDetectorNote: some View {
         HStack(alignment: .top, spacing: theme.space.s8) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .glyphSize(.caption, weight: .semibold)
                 .foregroundColor(theme.status.warning.foreground)
             Text(
-                "Privacy Filter is on, but no detector is active. Turn on AI detection above, or enable a pattern in Detection Rules — otherwise messages send unredacted.",
+                "Privacy Filter is on, but no detector is active. Enable a pattern in Detection Rules, otherwise messages send unredacted.",
                 bundle: .module
             )
             .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
@@ -788,10 +695,6 @@ private struct PrivacyRulesTab: View {
     /// JSON write instead of four. Falls through to `save` on
     /// `onDisappear` / quit.
     let saveDebounced: () -> Void
-    /// Lets the dry-run tester include the on-device model's spans
-    /// when it's installed + loaded (otherwise it previews the regex
-    /// layer alone).
-    let isModelReady: Bool
     @Binding var customRuleEditorContext: CustomRuleEditorContext?
     let onDeleteCustomRule: (UUID) -> Void
     let onToggleCustomRule: (UUID, Bool) -> Void
@@ -802,7 +705,7 @@ private struct PrivacyRulesTab: View {
             PrivacyRegionsSection(configuration: $configuration, save: save)
             PrivacyPresetRulesSection(configuration: $configuration, saveDebounced: saveDebounced)
             customRulesSection
-            PrivacyDryRunTester(configuration: configuration, isModelReady: isModelReady)
+            PrivacyDryRunTester(configuration: configuration)
         }
     }
 
@@ -954,9 +857,7 @@ private struct PrivacyRulesTab: View {
 // MARK: - Dry-run Tester
 
 /// All-rules dry-run tester. Paste sample text and preview exactly
-/// what the live configuration would redact — the deterministic regex
-/// layer always, plus the on-device model when it's installed + the
-/// user has AI detection on. Runs the real `PrivacyFilterEngine.detect`
+/// what the live configuration would redact. Runs the real `PrivacyFilterEngine.detect`
 /// against a throwaway `RedactionMap` so the previewed placeholder
 /// tokens match what an actual send would mint.
 private struct PrivacyDryRunTester: View {
@@ -964,7 +865,6 @@ private struct PrivacyDryRunTester: View {
     @Environment(\.isEnabled) private var inspectionEnabled
     private var theme: any ThemeProtocol { inheritedTheme }
     let configuration: PrivacyFilterConfiguration
-    let isModelReady: Bool
 
     @State private var sample: String = ""
     @State private var results: [DetectedEntity] = []
@@ -995,9 +895,6 @@ private struct PrivacyDryRunTester: View {
                     .disabled(sample.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isRunning)
 
                     Spacer()
-                    Text(verbatim: layerNote)
-                        .catalogTypography(.caption, theme: theme, fallback: SettingsFont.footnote)
-                        .foregroundColor(theme.text.tertiary)
                 }
 
                 if didRun {
@@ -1005,16 +902,6 @@ private struct PrivacyDryRunTester: View {
                 }
             }
         }
-    }
-
-    /// Which detection layers the next run will use, so the user isn't
-    /// surprised that model-only categories (names, addresses) don't
-    /// appear when AI detection is off or the bundle isn't installed.
-    private var layerNote: String {
-        if configuration.aiDetectionEnabled && isModelReady {
-            return L("Using AI + pattern rules")
-        }
-        return L("Using pattern rules only")
     }
 
     @ViewBuilder
@@ -1091,45 +978,12 @@ private struct PrivacyDryRunTester: View {
         Task { @MainActor in
             let map = RedactionMap(conversationID: UUID())
             let ruleset = RegexEntityDetector.EffectiveRuleSet.build(from: configuration)
-            // Resolve the user's active installed backend (honoring Rampart,
-            // AIguard Chinese PII, or OpenAI Privacy Filter) and warm it if
-            // needed — never triggering a download.
-            let resolvedBackend = configuration.resolvedAIBackend(
-                isInstalled: PrivacyAIBackend.isBundleInstalled
+            let detected = await PrivacyFilterEngine.shared.detect(
+                in: text,
+                map: map,
+                skipCodeBlocks: configuration.skipCodeBlocks,
+                ruleset: ruleset
             )
-            var useModel = false
-            let activeBackend = resolvedBackend ?? configuration.aiDetectionBackend
-            if configuration.aiDetectionEnabled, isModelReady, let resolvedBackend {
-                switch resolvedBackend {
-                case .openai:
-                    if !PrivacyFilterEngine.shared.isLoaded {
-                        let bundleDir = PrivacyFilterModelBundle.directoryURL()
-                        if PrivacyFilterModelBundle.exists(at: bundleDir) {
-                            try? await PrivacyFilterEngine.shared.loadIfNeeded(bundle: bundleDir)
-                        }
-                    }
-                    useModel = PrivacyFilterEngine.shared.isLoaded
-                case .rampart:
-                    if RampartModelManager.bundleExists() {
-                        try? await RampartModelManager.shared.loadIfNeeded()
-                        useModel = true
-                    }
-                case .aiguard:
-                    if AIguardModelManager.bundleExists() {
-                        try? await AIguardModelManager.shared.loadIfNeeded()
-                        useModel = true
-                    }
-                }
-            }
-            let detected =
-                (try? await PrivacyFilterEngine.shared.detect(
-                    in: text,
-                    map: map,
-                    skipCodeBlocks: configuration.skipCodeBlocks,
-                    ruleset: ruleset,
-                    useModel: useModel,
-                    backend: activeBackend
-                )) ?? []
             results = detected
             didRun = true
             isRunning = false

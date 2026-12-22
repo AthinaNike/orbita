@@ -59,13 +59,18 @@ public final class RemoteProviderManager: ObservableObject {
     /// (Insights egress attribution) can label a provider without hopping
     /// to the main actor.
     private nonisolated(unsafe) static var providerNameCache: [UUID: String] = [:]
+    /// Picker prefixes (with their slash) of the enabled providers that run
+    /// on this Mac, behind the same lock.
+    private nonisolated(unsafe) static var onThisMacPrefixes: [String] = []
     private nonisolated static let providerNameLock = NSLock()
 
     private nonisolated static func refreshProviderNameCache(_ providers: [RemoteProvider]) {
         var cache: [UUID: String] = [:]
         for provider in providers { cache[provider.id] = provider.name }
+        let localPrefixes = providers.filter { $0.enabled && $0.isOnThisMac }.map { pickerPrefix(for: $0.name) + "/" }
         providerNameLock.lock()
         providerNameCache = cache
+        onThisMacPrefixes = localPrefixes
         providerNameLock.unlock()
     }
 
@@ -74,6 +79,14 @@ public final class RemoteProviderManager: ObservableObject {
         providerNameLock.lock()
         defer { providerNameLock.unlock() }
         return providerNameCache[id]
+    }
+
+    /// Whether a picker model id belongs to a server on this Mac (Ollama,
+    /// LM Studio), from any actor.
+    public nonisolated static func runsOnThisMac(pickerModelId id: String) -> Bool {
+        providerNameLock.lock()
+        defer { providerNameLock.unlock() }
+        return onThisMacPrefixes.contains { id.hasPrefix($0) }
     }
 
     /// Runtime state for each provider

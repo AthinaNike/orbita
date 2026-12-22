@@ -15,7 +15,7 @@ final class StatusTool: OsaurusTool, @unchecked Sendable {
     static let toolName = "status"
     let name = StatusTool.toolName
     let description =
-        "What Osaurus is doing now: loaded model, workflow runs running or waiting on the user, "
+        "What Osaurus is doing now: workflow runs running or waiting on the user, "
         + "pending approvals, workflows `run_workflow` can run, shadowed workers, config version. "
         + "Changes nothing."
     let parameters: JSONValue? = .object([
@@ -25,7 +25,6 @@ final class StatusTool: OsaurusTool, @unchecked Sendable {
     ])
 
     func execute(argumentsJSON: String) async throws -> String {
-        let resident = await ModelRuntime.shared.residentModelNames()
         let chatModel = ChatExecutionContext.currentModelName
         let sessionBox = ChatExecutionContext.currentChatSessionBox
         let snapshot = await MainActor.run { () -> (running: [[String: String]], parked: [[String: String]], approvals: [String: Int], runnable: [RoutableWorkflowDoc], shadowed: [AgentWrapperCatalog.Shadowed]) in
@@ -61,7 +60,6 @@ final class StatusTool: OsaurusTool, @unchecked Sendable {
         ]
         if !snapshot.shadowed.isEmpty { result["shadowed_workers"] = snapshot.shadowed.map(\.row) }
         if let version = await ConfigHistoryRecorder.latestSequence { result["configuration_version"] = version }
-        result["loaded_models"] = resident
         if let chatModel { result["chat_model"] = chatModel }
         return ToolEnvelope.success(tool: name, result: result)
     }

@@ -19,7 +19,7 @@ struct ManagementView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var stateManager = ManagementStateManager.shared
     // Single fan-in for every sidebar-badge data source. Replaced
-    // direct `@ObservedObject` references to ModelManager,
+    // direct `@ObservedObject` references to RemoteProviderManager,
     // RemoteProviderManager, AgentManager, PluginRepositoryService,
     // SandboxPluginLibrary, and SpeechModelManager — each of which
     // would otherwise re-render the entire settings shell on every
@@ -127,8 +127,6 @@ private extension ManagementView {
         switch tab {
         case .modelDefaults:
             ModelDefaultsView()
-        case .models:
-            LocalModelsView()
         case .imageGeneration:
             ImageGenerationView()
         case .providers:

@@ -473,7 +473,7 @@ struct SpawnConfigurationEditor: View {
                 forPickerModelId: item.id,
                 providerId: providerId
             )
-        case .local, .foundation, .imageGeneration:
+        case .foundation:
             return item.id
         }
     }
@@ -521,7 +521,7 @@ struct SpawnConfigurationEditor: View {
         if modelCandidates.contains(where: { item in
             guard item.id == current else { return false }
             switch item.source {
-            case .local, .foundation, .imageGeneration: return true
+            case .foundation: return true
             case .remote: return false
             }
         }) {

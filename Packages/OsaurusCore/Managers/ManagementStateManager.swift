@@ -152,16 +152,6 @@ public final class ManagementStateManager: ObservableObject {
         pendingNavigation = nil
     }
 
-    /// One-shot request to show a model kind on Local Models (Image, Speech,
-    /// …). `LocalModelsView` applies it and resets it to nil.
-    @Published var pendingLocalModelsKind: LocalModelKind?
-
-    /// Opens Local Models filtered to `kind`.
-    func openLocalModels(kind: LocalModelKind) {
-        pendingLocalModelsKind = kind
-        selectedTab = .models
-    }
-
     /// One-shot request to focus a specific sub-tab inside `VoiceView`.
     /// VoiceView observes this and resets it to nil after applying.
     @Published public var voiceSubTabRequest: String?
@@ -200,13 +190,8 @@ public final class ManagementStateManager: ObservableObject {
     /// `KeysTab`, e.g. "appKeys"). `KeysView` resets it after applying.
     @Published public var keysSubTabRequest: String?
 
-    /// One-shot request to focus a specific sub-tab inside `ImageGenerationView`
-    /// (raw value of `ImageGenerationTab`, e.g. "Models"). `ImageGenerationView`
-    /// observes this and resets it to nil after applying.
-    @Published public var imageGenerationSubTabRequest: String?
-
     /// One-shot request to focus a specific sub-tab inside `ComputerUseSettingsView`
-    /// (raw value of `ComputerUseTab`, e.g. "Models"). `ComputerUseSettingsView`
+    /// (raw value of `ComputerUseTab`, e.g. "Autonomy"). `ComputerUseSettingsView`
     /// observes this and resets it to nil after applying.
     @Published public var computerUseSubTabRequest: String?
 
@@ -219,43 +204,6 @@ public final class ManagementStateManager: ObservableObject {
     /// One-shot request to open the detail page for a specific plugin id from a deeplink.
     /// `PluginsView` observes this and resets it to nil after applying.
     @Published public var pendingPluginDetailId: String?
-
-    /// One-shot request to open the inspector for a specific model repo id
-    /// on the Models tab, from outside Settings.
-    /// `LocalModelsCatalogPage` observes this and resets it to nil after applying.
-    @Published public var pendingModelDetailId: String?
-
-    /// A Hugging Face model link to apply on the Models tab: prefill the
-    /// search with the repo, make sure it is in the catalog, and select its
-    /// row. Delivered through shared state rather than by rebuilding the
-    /// view: a rebuild orphans any SwiftUI sheet that is up (the linked
-    /// model's own import sheet, after the previous link) and traps inside
-    /// SwiftUI on the next window resize (Sentry APPLE-MACOS-EF, reproduced
-    /// live with two consecutive links). `LocalModelsCatalogPage` consumes
-    /// and clears.
-    public struct ModelDeepLinkRequest: Equatable, Sendable {
-        public let modelId: String
-        public let file: String?
-        /// Distinguishes two links to the same repo in a row.
-        public let id: UUID
-
-        public init(modelId: String, file: String?) {
-            self.modelId = modelId
-            self.file = file
-            self.id = UUID()
-        }
-    }
-    @Published public var pendingModelDeepLink: ModelDeepLinkRequest?
-
-    /// One-shot request to pop the Hugging Face token sheet on the Models
-    /// tab. Set by the deep-link handler when the Hub answered 401/403 for
-    /// the linked repo. `LocalModelsCatalogPage` observes this and resets it.
-    @Published public var pendingHuggingFaceTokenPrompt: Bool = false
-
-    /// Repo id to re-resolve once a token has been saved from that prompt,
-    /// so the user lands on the model they clicked instead of an empty
-    /// search. Cleared by `LocalModelsCatalogPage` after the retry.
-    @Published public var pendingDeepLinkRetryModelId: String?
 
     /// One-shot request to pop the "Add Collection" sheet on the Knowledge
     /// tab — e.g. from the project page's Add Collection shortcut, so the

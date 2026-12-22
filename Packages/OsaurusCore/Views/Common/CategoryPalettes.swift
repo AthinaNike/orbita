@@ -124,16 +124,3 @@ extension ContextBreakdown.Tint {
         }
     }
 }
-
-extension CloudModelCategory {
-    var dataInk: DataInk {
-        switch self {
-        case .textToText: .blue
-        case .imageToText: .teal
-        case .image: .purple
-        case .textToVideo: .orange
-        case .imageToVideo: .pink
-        case .all: .gray
-        }
-    }
-}

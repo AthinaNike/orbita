@@ -45,7 +45,8 @@ public enum OsaurusKeychainServices {
     public static let ttsRemote = "ai.osaurus.tts.remote"
     /// GitHub API token (`GitHubAuth`).
     public static let github = "com.dinoki.osaurus.github"
-    /// Hugging Face access token (`HuggingFaceAuth`).
+    /// Hugging Face access token saved by earlier versions; listed so a
+    /// reset still deletes it.
     public static let huggingFace = "com.dinoki.osaurus.huggingface"
     /// Osaurus ID router session token (`OsaurusIDSessionStore`).
     public static let osaurusID = "ai.osaurus.id"

@@ -164,7 +164,7 @@ enum WorkflowFailure {
             switch core {
             case .timedOut, .unresponsive, .circuitBreakerOpen:
                 return make("model_timed_out", .retry, L("Retry from the failed step. If it repeats, raise the step's timeout."))
-            case .modelUnavailable, .backgroundWouldEvictUserModel:
+            case .modelUnavailable:
                 return make("model_unavailable", .setup, L("Bind the step's model slot to a model that is installed or connected."))
             }
         case let code as CodeNodeError:
@@ -203,10 +203,6 @@ enum WorkflowFailure {
                 return make(
                     "privacy_review_required", .settings,
                     L("The Privacy Filter holds background requests for review. Turn off Settings → Privacy & Security → Privacy Filter → Require Review for Background Requests, or pick a local model for the step."))
-            case .engineUnavailable:
-                return make(
-                    "privacy_engine_unavailable", .settings,
-                    L("The Privacy Filter's detection model is not available. Download it again in Local Models → Privacy Detection, or turn off AI detection in Settings → Privacy & Security → Privacy Filter."))
             case .reviewCanceled:
                 return make("privacy_review_canceled", .person, L("The privacy review was closed. Run again and approve it."))
             case .scrubNoOp, .scrubLeaked, .signedReasoningRedactionUnsupported:

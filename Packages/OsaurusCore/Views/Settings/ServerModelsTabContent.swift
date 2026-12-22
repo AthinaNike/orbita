@@ -3,7 +3,7 @@
 //  osaurus
 //
 //  Server > Models: choose which models the API lists on /models and /tags.
-//  Local models are exposed by default; remote provider models are hidden
+//  Apple's on-device model is listed by default; provider models are hidden
 //  until the user opts them in.
 //
 
@@ -12,8 +12,8 @@ import SwiftUI
 // MARK: - Row model
 
 private struct ExposureModelRow: Identifiable, Equatable {
-    /// The id exactly as the API lists it (repo slug, "foundation", or the
-    /// provider-prefixed remote id). Also the exposure-override key.
+    /// The id exactly as the API lists it ("foundation", or the
+    /// provider-prefixed id). Also the exposure-override key.
     let id: String
     let title: String
     let subtitle: String
@@ -41,11 +41,8 @@ struct ServerModelsTabContent: View {
     let searchText: String
 
     @State private var localRows: [ExposureModelRow] = []
-    @State private var hasLoadedLocalRows = false
     /// Snapshot of connected remote providers and their models. Never computed
-    /// inside `body`: `cachedAvailableModels()` mutates the manager's
-    /// `@Published` state (managed-router injection), so calling it during a
-    /// view update would publish mid-render and loop.
+    /// inside `body`: the manager publishes while it answers.
     @State private var remoteGroups: [RemoteProviderGroup] = []
     /// Resolved exposure values for every toggled row, seeded lazily from the
     /// store so bindings stay cheap.
@@ -67,39 +64,26 @@ struct ServerModelsTabContent: View {
             LazyVStack(alignment: .leading, spacing: theme.settingsSectionGap) {
                 introBanner
 
-                // Local models
-                ModelExposureSection(
-                    title: L("Local Models"),
-                    icon: "internaldrive",
-                    exposedCount: exposedCount(in: localRows),
-                    totalCount: localRows.count,
-                    bulkAction: localRows.isEmpty
-                        ? nil
-                        : { exposed in setAll(localRows, exposed: exposed) }
-                ) {
-                    if !hasLoadedLocalRows {
-                        loadingRow
-                    } else if localRows.isEmpty {
-                        SettingsEmptyState(
-                            inline: "arrow.down.circle",
-                            title: "No local models installed yet",
-                            hint: "Download models from the Models manager and they will be exposed here automatically."
-                        )
-                    } else if filteredLocal.isEmpty {
-                        SettingsEmptyState(inline: "magnifyingglass", title: "No local models match your search.")
-                    } else {
+                // Apple's on-device model
+                if !filteredLocal.isEmpty {
+                    ModelExposureSection(
+                        title: L("On this Mac"),
+                        icon: "internaldrive",
+                        exposedCount: exposedCount(in: localRows),
+                        totalCount: localRows.count,
+                        bulkAction: { exposed in setAll(localRows, exposed: exposed) }
+                    ) {
                         ForEach(filteredLocal) { row in
                             exposureToggleRow(row)
                         }
                     }
                 }
 
-                // Remote models
-                remoteModelsHeader
+                providerModelsHeader
 
                 if groups.isEmpty {
                     ModelExposureSection(
-                        title: L("Remote Models"),
+                        title: L("Provider Models"),
                         icon: "cloud",
                         exposedCount: nil,
                         totalCount: nil,
@@ -107,8 +91,8 @@ struct ServerModelsTabContent: View {
                     ) {
                         SettingsEmptyState(
                             inline: "antenna.radiowaves.left.and.right",
-                            title: "No remote providers connected",
-                            hint: "Models from Osaurus Router and your own providers appear here once connected."
+                            title: "No providers connected",
+                            hint: "Models from Ollama, LM Studio and your other providers appear here once connected."
                         )
                     }
                 } else {
@@ -136,7 +120,7 @@ struct ServerModelsTabContent: View {
         }
         .task {
             reloadRemoteGroups()
-            await loadLocalRows()
+            loadLocalRows()
         }
         .onReceive(
             NotificationCenter.default.publisher(for: .remoteProviderModelsChanged)
@@ -181,27 +165,16 @@ struct ServerModelsTabContent: View {
         .settingsChrome(.selected)
     }
 
-    private var remoteModelsHeader: some View {
+    private var providerModelsHeader: some View {
         VStack(alignment: .leading, spacing: theme.space.s2) {
-            Text(L("Remote Models"))
+            Text(L("Provider Models"))
                 .catalogTypography(.heading, theme: theme, fallback: SettingsFont.sectionTitle)
                 .foregroundColor(theme.text.primary)
-            Text(L("Hidden by default. Enable the remote models you want the API to list."))
+            Text(L("Hidden by default. Turn on the ones you want the API to list."))
                 .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
                 .foregroundColor(theme.text.tertiary)
         }
         .padding(.top, theme.space.s4)
-    }
-
-    private var loadingRow: some View {
-        HStack(spacing: theme.space.s8) {
-            SettingsSpinner()
-            Text(L("Scanning installed models…"))
-                .catalogTypography(.caption, theme: theme, fallback: SettingsFont.caption)
-                .foregroundColor(theme.text.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.vertical, theme.space.s12)
     }
 
     private func exposureToggleRow(_ row: ExposureModelRow) -> some View {
@@ -263,44 +236,16 @@ struct ServerModelsTabContent: View {
         }
     }
 
-    private func loadLocalRows() async {
-        let discovered = await ModelManager.discoverLocalModelsOffMain()
-
-        // Mirror `ModelManager.installedModelNames()`: the API id is the repo
-        // slug, deduped case-insensitively, sorted by slug.
-        var seen: Set<String> = []
-        var rows: [ExposureModelRow] = []
-        for model in discovered {
-            let slug =
-                model.id.split(separator: "/").last.map(String.init)?.lowercased()
-                ?? model.id.lowercased()
-            guard !seen.contains(slug) else { continue }
-            seen.insert(slug)
-            rows.append(
-                ExposureModelRow(
-                    id: slug,
-                    title: slug,
-                    subtitle: model.id,
-                    kind: .local
-                )
+    private func loadLocalRows() {
+        guard FoundationModelService.isDefaultModelAvailable() else { return }
+        localRows = [
+            ExposureModelRow(
+                id: "foundation",
+                title: "foundation",
+                subtitle: L("Apple Foundation Model"),
+                kind: .local
             )
-        }
-        rows.sort { $0.id < $1.id }
-
-        if FoundationModelService.isDefaultModelAvailable() {
-            rows.insert(
-                ExposureModelRow(
-                    id: "foundation",
-                    title: "foundation",
-                    subtitle: L("Apple Foundation Model"),
-                    kind: .local
-                ),
-                at: 0
-            )
-        }
-
-        localRows = rows
-        hasLoadedLocalRows = true
+        ]
     }
 
     // MARK: - Helpers

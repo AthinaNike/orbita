@@ -471,52 +471,12 @@ public final class BackgroundTaskManager: ObservableObject {
         }
     }
 
-    /// Sessions of all still-active registry tasks. Residency GC uses this
-    /// so a detached run's model counts as "still wanted" exactly like a
-    /// model selected in an open window.
+    /// Sessions of all still-active registry tasks.
     func activeTaskSessions() -> [ChatSession] {
         backgroundTasks.values.compactMap { state in
             guard state.status.isActive else { return nil }
             return state.chatSession
         }
-    }
-
-    /// True when any registry-owned session is mid-stream on a local model.
-    /// Feeds the "one local generation at a time" admission check so a run
-    /// detached from its window still blocks a competing local send — the
-    /// shared inference context can only run one, and loading a second
-    /// would evict the first and cancel its stream. Sessions currently
-    /// attached to a window are excluded (the window-scan side of the check
-    /// already counts those).
-    func isAnyDetachedTaskStreamingLocalModel(
-        excludingSession excluded: ChatSession? = nil,
-        forModel targetModel: String? = nil
-    ) -> Bool {
-        detachedTaskStreamingLocalModel(excludingSession: excluded, forModel: targetModel) != nil
-    }
-
-    /// The detached task currently holding the single local-model slot, if any.
-    ///
-    /// Same predicate as ``isAnyDetachedTaskStreamingLocalModel(excludingSession:forModel:)``,
-    /// but returning the id instead of a bool, because a caller that has just
-    /// refused the user's send needs to be able to *act* on that run — stop it,
-    /// or reopen its window. Answering only "yes, something is running" is what
-    /// left the busy alert telling people to wait for a window that no longer
-    /// exists.
-    func detachedTaskStreamingLocalModel(
-        excludingSession excluded: ChatSession? = nil,
-        forModel targetModel: String? = nil
-    ) -> UUID? {
-        backgroundTasks.values.first { state in
-            guard let session = state.chatSession, session !== excluded else { return false }
-            guard !isTaskAttachedToWindow(state.id) else { return false }
-            guard session.isStreamingLocalModel else { return false }
-            guard targetModel != nil else { return true }
-            return ChatWindowManager.localModelConflicts(
-                streamingModel: session.selectedModel,
-                requestedModel: targetModel
-            )
-        }?.id
     }
 
     /// Adopt a live in-flight `ChatSession` into the registry so its
@@ -722,7 +682,6 @@ public final class BackgroundTaskManager: ObservableObject {
             type: .cancelled,
             json: PluginHostContext.serializeCancelledEvent(taskTitle: state.taskTitle)
         )
-        releaseResidencyAndRearmChatWarmup(after: state)
         scheduleAutoFinalize(backgroundId)
         persistRetainedTabs()
         recomputeSortedToastTasks()
@@ -1051,9 +1010,6 @@ public final class BackgroundTaskManager: ObservableObject {
         // task-local bindings, `context.start`) lives here so a queued
         // request has no execution side effects until promoted.
         // A queued closure runs in pumpQueue's task, not the invoker's task.
-        // Capture residency authority now; otherwise a delayed child loses its
-        // keep-parent hold/cleanup ownership, or borrows another job's token.
-        let residencyContext = DelegationResidencyContext.capture(source: request.source)
         let startWork: @MainActor () async -> Void = { [weak state] in
             guard let state, state.status.isActive else { return }
             // Register the single conversation owner BEFORE the first await.
@@ -1131,21 +1087,19 @@ public final class BackgroundTaskManager: ObservableObject {
                                         await ChatExecutionContext.$currentParticipant.withValue(
                                             request.author ?? ChatExecutionContext.currentParticipant
                                         ) {
-                                            await residencyContext.run {
-                                                await ChatExecutionContext.$inferenceSourceOverride.withValue(
-                                                    request.inferenceSourceOverride
-                                                ) {
-                                                    context.chatSession.nextSendAuthor = request.author
-                                                    if let startFailure = await context.start(
-                                                        prompt: request.prompt, taskIntent: request.taskIntent,
-                                                        generationOverrides: request.generationOverrides)
-                                                    {
-                                                        // A rejected start never flips isStreaming. Complete this
-                                                        // registered task explicitly rather than waiting forever
-                                                        // for the ordinary streaming-observed terminal path.
-                                                        self.markCompleted(state, success: false, summary: startFailure)
-                                                        self.pumpQueue()
-                                                    }
+                                            await ChatExecutionContext.$inferenceSourceOverride.withValue(
+                                                request.inferenceSourceOverride
+                                            ) {
+                                                context.chatSession.nextSendAuthor = request.author
+                                                if let startFailure = await context.start(
+                                                    prompt: request.prompt, taskIntent: request.taskIntent,
+                                                    generationOverrides: request.generationOverrides)
+                                                {
+                                                    // A rejected start never flips isStreaming. Complete this
+                                                    // registered task explicitly rather than waiting forever
+                                                    // for the ordinary streaming-observed terminal path.
+                                                    self.markCompleted(state, success: false, summary: startFailure)
+                                                    self.pumpQueue()
                                                 }
                                             }
                                         }
@@ -1901,7 +1855,6 @@ public final class BackgroundTaskManager: ObservableObject {
             outputText: outputText
         )
         emitPluginEvent(state, type: eventType, json: json)
-        releaseResidencyAndRearmChatWarmup(after: state)
         // Schedule terminal cleanup. Toast-visible sessions become lightweight
         // durable tabs (observers and live session released); truly headless
         // runs finalize completely. Both paths prevent stale observers from
@@ -1910,56 +1863,6 @@ public final class BackgroundTaskManager: ObservableObject {
         persistRetainedTabs()
         recomputeSortedToastTasks()
         pumpQueue()
-    }
-
-    /// A dispatched run that reached a terminal state no longer needs its
-    /// model, but nothing released it: the run's generations carry a
-    /// non-chat request source, so the chat-close acceleration skips the
-    /// model by design and it sat resident until the full idle policy
-    /// expired — while every speculative chat warm-up refused to displace
-    /// it ("a different model is resident"). Release the finished run's
-    /// residency claim, then re-arm warm-up on the active chat window.
-    ///
-    /// Eviction protections all stay in place: the runtime releases only a
-    /// resident owned by this task's source class, keeps anything an open
-    /// window or still-active task references (this task itself is already
-    /// terminal, so it no longer pins its model), re-checks wants and leases
-    /// at fire time, and the re-armed warm-up still loads with background
-    /// intent — it fills the freed slot and can never evict.
-    private func releaseResidencyAndRearmChatWarmup(after state: BackgroundTaskState) {
-        let taskSource = state.runtimeSource.inferenceSource
-        let modelName = state.chatSession?.selectedModel
-        Task { @MainActor in
-            // The terminal transition can observably fire before the run's
-            // engine teardown releases its model lease and schedules the
-            // idle decision the acceleration below shortens. Give that
-            // teardown a beat; if it still hasn't settled, the guards
-            // no-op the release and the model simply follows the full idle
-            // policy (the freed-slot rewarm covers the chat either way).
-            try? await Task.sleep(for: .milliseconds(300))
-            // Detached chat runs also release after completion, once their
-            // window has closed. The runtime still checks source ownership,
-            // open windows, other active tasks and generation leases.
-            if let modelName, !modelName.isEmpty {
-                await ModelRuntime.shared.accelerateIdleUnloadAfterBackgroundTaskCompleted(
-                    modelName: modelName,
-                    taskSource: taskSource,
-                    keeping: ChatWindowManager.shared.activeLocalModelNames(),
-                    isModelStillWanted: { name in
-                        await MainActor.run {
-                            ChatWindowManager.shared.activeLocalModelNames().contains(name)
-                        }
-                    }
-                )
-            }
-            // Re-arm regardless of source (a detached chat-owned run blocks
-            // other windows' warm-ups the same way while it streams). The
-            // same-model window coalesces onto the still-resident model; a
-            // different-model window warms once the release lands — the
-            // freed-slot path in ChatWarmupController covers the case where
-            // this re-arm still races the unload.
-            ChatWindowManager.shared.rearmChatWarmupAfterBackgroundWork()
-        }
     }
 
     // MARK: - Private: Run-Trace Persistence

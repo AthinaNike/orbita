@@ -118,12 +118,6 @@ public struct ScrubbedFrame: Sendable, Equatable {
 
 public enum FrameScrubber {
 
-    /// Upper bound on how many OCR'd text regions get an on-device model pass
-    /// in `.pii` mode. The model forward pass runs once per region, so this
-    /// caps the latency of the (opt-in, non-default) precise-PII scrub on a
-    /// text-dense screen. `.allText` mode masks everything and never needs it.
-    static let maxModelObservations = 200
-
     /// Scrub a contract `CUImage`. Processing failures throw; a successful
     /// scan with no detected PII still returns a (visually identical) frame.
     ///
@@ -132,20 +126,15 @@ public enum FrameScrubber {
     ///   instead of all built-ins, so a screenshot scrub matches what the text
     ///   filter would mask. `false` keeps the all-built-ins behaviour callers
     ///   (and tests) relied on.
-    /// - `useModelDetection`: in `.pii` mode, also run the on-device NER
-    ///   classifier so `person` / `address` / `date` / `secret` spans — which
-    ///   have no regex — are masked, not just the regex-detectable categories.
     public static func scrub(
         _ image: CUImage,
         mode: ScrubMode = .pii,
-        honorUserRules: Bool = false,
-        useModelDetection: Bool = false
+        honorUserRules: Bool = false
     ) async throws -> ScrubbedFrame {
         try await scrub(
             image,
             mode: mode,
             honorUserRules: honorUserRules,
-            useModelDetection: useModelDetection,
             processing: NativeFrameImageProcessing()
         )
     }
@@ -154,7 +143,6 @@ public enum FrameScrubber {
         _ image: CUImage,
         mode: ScrubMode,
         honorUserRules: Bool,
-        useModelDetection: Bool,
         processing: any FrameImageProcessing
     ) async throws -> ScrubbedFrame {
         guard let cg = decode(image) else { throw FrameScrubError.imageDecodeFailed }
@@ -163,7 +151,6 @@ public enum FrameScrubber {
             cgImage: cg,
             mode: mode,
             ruleset: ruleset,
-            useModelDetection: useModelDetection,
             processing: processing
         )
         guard let encoded = encode(masked, region: image.region) else {
@@ -173,9 +160,7 @@ public enum FrameScrubber {
     }
 
     /// Core scrub over a `CGImage` (default safety net —
-    /// built-ins plus the fresh-install presets — regex only, no
-    /// model). Kept for callers/tests that hold pixels and want the
-    /// deterministic, engine-free behaviour.
+    /// built-ins plus the fresh-install presets).
     public static func scrub(
         cgImage: CGImage,
         mode: ScrubMode = .pii
@@ -183,40 +168,21 @@ public enum FrameScrubber {
         try await scrub(
             cgImage: cgImage,
             mode: mode,
-            ruleset: .defaultSafetyNet(),
-            useModelDetection: false
+            ruleset: .defaultSafetyNet()
         )
     }
 
-    /// Core scrub over a `CGImage` with an explicit regex ruleset and optional
-    /// on-device model pass. Returns the redacted image + a report.
+    /// Core scrub over a `CGImage` with an explicit regex ruleset. Returns the redacted image + a report.
     static func scrub(
         cgImage: CGImage,
         mode: ScrubMode,
         ruleset: RegexEntityDetector.EffectiveRuleSet,
-        useModelDetection: Bool,
         processing: any FrameImageProcessing = NativeFrameImageProcessing()
     ) async throws -> (CGImage, ScrubReport) {
         let scan = try recognizeAndDetect(in: cgImage, mode: mode, ruleset: ruleset, processing: processing)
-        var regions = scan.regions
-        var categories = scan.categories
-        // The regex pass (inside `recognizeAndDetect`) masks the precise spans it
-        // can. The model owns `person`/`address`/`date`/`secret`, which have no
-        // regex — run it per OCR region and mask the whole region on a hit
-        // (recall over precision, the same philosophy the regex line-fallback
-        // uses). `.allText` already masks every region, so the model adds nothing.
-        if mode == .pii, useModelDetection, !scan.observations.isEmpty {
-            let candidates = scan.observations.prefix(maxModelObservations)
-            for obs in candidates where obs.text.count >= 2 {
-                let spans = await PrivacyFilterEngine.shared.modelSpans(in: obs.text)
-                guard !spans.isEmpty else { continue }
-                regions.append(obs.box)
-                for span in spans { categories[categoryToken(span.category), default: 0] += 1 }
-            }
-        }
         let masked: CGImage
         do {
-            masked = try processing.paintMasks(over: cgImage, normalizedRegions: regions)
+            masked = try processing.paintMasks(over: cgImage, normalizedRegions: scan.regions)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -224,8 +190,8 @@ public enum FrameScrubber {
         }
         let report = ScrubReport(
             textRegions: scan.textRegions,
-            maskedRegions: regions.count,
-            categories: categories
+            maskedRegions: scan.regions.count,
+            categories: scan.categories
         )
         return (masked, report)
     }
@@ -253,16 +219,6 @@ public enum FrameScrubber {
         /// the `.pii` model pass, which runs the NER classifier per region and
         /// masks the whole region on a hit. Empty in `.allText` (every region
         /// is already masked, so the model pass is skipped).
-        let observations: [OCRObservation]
-    }
-
-    /// A single recognized text region carried out of the Vision handler as
-    /// `Sendable` geometry, so an async (`@MainActor`) model pass can run after
-    /// the non-`Sendable` Vision objects are gone.
-    private struct OCRObservation: Sendable {
-        let text: String
-        /// Normalized (0…1, bottom-left) bounding box.
-        let box: CGRect
     }
 
     private static func recognizeAndDetect(
@@ -285,7 +241,6 @@ public enum FrameScrubber {
 
         var regions: [CGRect] = []
         var categories: [String: Int] = [:]
-        var scanned: [OCRObservation] = []
         for observation in observations {
             guard let candidate = observation.topCandidates(1).first else { continue }
             switch mode {
@@ -305,15 +260,12 @@ public enum FrameScrubber {
                         regions.append(observation.boundingBox)
                     }
                 }
-                // Carry the region out for the optional model pass.
-                scanned.append(OCRObservation(text: text, box: observation.boundingBox))
             }
         }
         return OCRScan(
             regions: regions,
             categories: categories,
-            textRegions: observations.count,
-            observations: scanned
+            textRegions: observations.count
         )
     }
 

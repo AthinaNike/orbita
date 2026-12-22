@@ -441,8 +441,7 @@ struct AgentSetupWizardView: View {
             case .model:
                 ModelStep(
                     agent: agent, items: items, mutate: mutate,
-                    onAddProvider: { showAddProvider = true },
-                    onBrowseModels: { leave(to: .models) }
+                    onAddProvider: { showAddProvider = true }
                 )
             case .folder: FolderStep(agent: agent, items: items, mutate: mutate)
             case .knowledge: KnowledgeStep(agent: agent, items: items, mutate: mutate)
@@ -482,9 +481,6 @@ private struct ModelStep: View {
     let mutate: ((inout Agent) -> Void) -> Void
     /// Opens the add-provider form over the wizard.
     let onAddProvider: () -> Void
-    /// Leaves for the Models tab to download a bundle, parking the wizard
-    /// so it can be resumed.
-    let onBrowseModels: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.space.s14) {
@@ -517,7 +513,6 @@ private struct ModelStep: View {
                 noneTitle: L("Default (from global settings)"),
                 actions: [
                     .init(id: "add-provider", title: L("Add a provider"), icon: "cloud", handler: onAddProvider),
-                    .init(id: "download-model", title: L("Download a model"), icon: "arrow.down.circle", handler: onBrowseModels),
                 ]
             )
         }

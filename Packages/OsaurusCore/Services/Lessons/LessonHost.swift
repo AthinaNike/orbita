@@ -205,7 +205,7 @@ final class LiveLessonHost: LessonHost {
         case .newWorkflow:
             manager.showWorkflowsSurface(destination: .newWorkflow)
         case .agents: manager.showSettingsSurface(tab: .agents)
-        case .models: manager.showSettingsSurface(tab: .models)
+        case .models: manager.showSettingsSurface(tab: .providers)
         case .tools: manager.showSettingsSurface(tab: .tools)
         case .permissions: manager.showSettingsSurface(tab: .permissions)
         case .automations: manager.showSettingsSurface(tab: .automations)

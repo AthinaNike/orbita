@@ -642,12 +642,7 @@ extension WorkflowModelChoices {
 
     /// Why a model can't run a slot, in the words the model menus group by.
     static func unusableReason(_ item: ModelPickerItem, for slot: ModelRequirement) -> String? {
-        if slot.locality == .localOnly {
-            switch item.source {
-            case .local, .foundation: break
-            default: return L("Doesn't run on this Mac")
-            }
-        }
+        if slot.locality == .localOnly, !item.runsOnThisMac { return L("Doesn't run on this Mac") }
         if slot.needsToolUse, item.supportsToolCalling == false { return L("Can't use tools") }
         if StructuredOutputCapability.support(for: item.id) != .supported { return L("Can't return typed results") }
         return nil
@@ -1142,9 +1137,6 @@ struct WorkflowAgentsStep: View {
             if let allowsWithoutAsking { unattendedRow(allowsWithoutAsking) }
         }
         .settingsLandingAnchor("workflows.setup.agents")
-        .task {
-            if rosters.lastRefreshedAt == nil { await rosters.refresh(reason: .manual) }
-        }
     }
 
     private func row(_ req: AgentRequirement) -> some View {
@@ -1727,7 +1719,7 @@ struct WorkflowReviewStep: View {
         }
         for agent in reqs.agents {
             rows.append(
-                (agent.isShared ? "person.2" : "person.crop.circle", L("Asks \(agent.name)"),
+                ("person.crop.circle", L("Asks \(agent.name)"),
                  Self.agentChoiceLabel(subject.bindings.agents[agent.id])))
         }
         if let def, !def.codeNodes.isEmpty {

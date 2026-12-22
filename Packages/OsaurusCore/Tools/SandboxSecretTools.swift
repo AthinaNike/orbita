@@ -481,7 +481,6 @@ public enum SecretArgumentScrubber {
             role: message.role,
             content: message.content,
             contentParts: message.contentParts,
-            localAudioSamples: message.localAudioSamples,
             tool_calls: scrubbed,
             tool_call_id: message.tool_call_id,
             reasoning_content: message.reasoning_content,
