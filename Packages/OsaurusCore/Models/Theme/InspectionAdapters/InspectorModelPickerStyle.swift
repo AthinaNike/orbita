@@ -131,7 +131,7 @@ struct InspectorNativeModelPickerRecipe {
     }
     var metaHeight: CGFloat { max(textHeight, badgeCaptionHeight + 6) }
     func rowHeight(_ row: ModelPickerRow) -> CGFloat {
-        let meta = row.description?.isEmpty == false || row.parameterCount != nil || row.quantization != nil || row.mediaPrivacy?.isEmpty == false || row.mediaPrice?.isEmpty == false
+        let meta = row.description?.isEmpty == false || row.mediaPrivacy?.isEmpty == false || row.mediaPrice?.isEmpty == false
         let details = row.mediaKind != nil && row.description?.isEmpty == false
         return ceil(max(minimumHeight, 2 * padding + labelHeight + (meta ? gap + metaHeight : 0) + (details ? gap + textHeight : 0)))
     }

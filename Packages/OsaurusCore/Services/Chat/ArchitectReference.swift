@@ -269,9 +269,8 @@ enum ArchitectReference {
                 prerequisite: setup blocks until it is available, no other model may be chosen, and a test on \
                 another model does not count toward saving. Set `locality: "local_only"` when the person says \
                 the material must stay on this Mac. Agentic steps need a model that calls tools; that is \
-                derived for you. Inference nodes run on a cloud provider, Apple Foundation Models, or a local MLX \
-                model whose tokenizer supports constrained decoding (most current bundles; the setup list names \
-                one that does not). Local models enforce `type`, `properties`, `required`, `additionalProperties`, \
+                derived for you. Inference nodes run on a connected provider (Ollama and LM Studio included) or Apple \
+                Foundation Models. Every backend enforces `type`, `properties`, `required`, `additionalProperties`, \
                 `items`, `minItems`/`maxItems`, `enum`, `const`, `anyOf`, and local `$ref`; keep `pattern`, \
                 `format`, and length or numeric bounds out of output schemas so they run everywhere.
                 """),

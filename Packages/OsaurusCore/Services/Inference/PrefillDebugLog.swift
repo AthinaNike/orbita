@@ -9,8 +9,7 @@
 //  hit/miss deltas around each model step — can be reconstructed offline.
 //
 //  This is an investigation aid, not a product feature. It is OFF by default
-//  and enabled with `OSAURUS_PREFILL_DEBUG=1` (the same env var the vmlx
-//  TokenizeDebugLog honors, so one switch lights up both logs). All file
+//  and enabled with `OSAURUS_PREFILL_DEBUG=1`. All file
 //  I/O runs on a dedicated serial queue so logging never blocks the main
 //  thread or the inference path.
 //

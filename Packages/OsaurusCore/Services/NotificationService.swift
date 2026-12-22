@@ -233,10 +233,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             return
         }
 
-        guard
-            response.actionIdentifier == actionOpenId
-                || response.actionIdentifier == UNNotificationDefaultActionIdentifier
-        else {
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else {
             return
         }
 

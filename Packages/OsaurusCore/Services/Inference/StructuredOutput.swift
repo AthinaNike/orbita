@@ -334,7 +334,7 @@ public enum StructuredOutputCapability {
     /// `output_config`, Foundation Models' `GenerationSchema`) require every
     /// object to list its properties; a map with open keys has no form there.
     static func openMapReason(_ backend: String) -> String {
-        "a node output schema has an object with open keys (no `properties`), which \(backend) cannot express. Name the properties, or bind a model with grammar-constrained decoding."
+        "a node output schema has an object with open keys (no `properties`), which \(backend) cannot express. Name the properties."
     }
 
     @MainActor

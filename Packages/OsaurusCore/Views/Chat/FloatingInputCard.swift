@@ -30,6 +30,7 @@ enum ModelPinReason: Equatable {
 }
 
 struct FloatingInputCard: View {
+    @Environment(\.composerAllowsWorkflowSelection) private var allowsWorkflowSelection
     @Binding var text: String
     @Binding var selectedModel: String?
     @Binding var pendingAttachments: [Attachment]
@@ -259,6 +260,19 @@ struct FloatingInputCard: View {
         self._folderState = ObservedObject(wrappedValue: folderState ?? ChatFolderState())
     }
 
+    @ObservedObject private var agentManager = AgentManager.shared
+    @ObservedObject private var harnessRuntimeStore = HarnessRuntimeStore.shared
+    @ObservedObject private var harnessAvailability = HarnessRuntimeAvailability.shared
+    /// A Claude Code row picked while signed out; applied only once the
+    /// sign-in sheet completes.
+    @State private var pendingHarnessSignIn: PendingHarnessSignIn?
+    @State private var showHarnessFolderWarning = false
+    @State private var showSandboxPopover = false
+    @State private var pendingHarnessFolderChange: (() -> Void)?
+    /// The Default agent's runtime and Claude Code options live in a config
+    /// file, not published state, so a change there would not redraw the
+    /// chip. Bumped on `.agentUpdated`; the harness lookups read it.
+    @State private var harnessConfigRevision = 0
     @ObservedObject private var recentFolders = RecentFoldersStore.shared
     // Deliberately NOT `@ObservedObject`: sandbox provisioning publishes
     // per-progress-tick during runtime downloads and the clipboard service
@@ -460,6 +474,8 @@ struct FloatingInputCard: View {
 
     /// Tracks confirmed transcription length to detect actual changes (for silence timeout)
     @State private var lastConfirmedLength: Int = 0
+
+    @State private var pauseTimerCancellable: AnyCancellable? = nil
 
     /// Active pasted-content attachment whose preview sheet is showing.
     /// Set on chip tap; cleared on dismiss.
@@ -2065,6 +2081,25 @@ extension FloatingInputCard {
     /// Presentation uses the actual agent/request precedence without changing model defaults.
     private var effectiveReasoningOptions: [String: ModelOptionValue] {
         reasoningOptions(agentSettings: effectiveGenerationSettings)
+    }
+
+    private var currentChatModelControls: ChatModelControls {
+        selectedModel.flatMap { modelControls[ChatModelControls.key(for: $0)] } ?? ChatModelControls()
+    }
+
+    private var effectiveGenerationSettings: AgentGenerationSettings? {
+        currentChatModelControls.applying(
+            to: agentManager.effectiveGenerationSettings(for: effectiveAgentId))
+    }
+
+    private func updateChatModelControls(_ update: (inout ChatModelControls) -> Void) {
+        guard let model = selectedModel else { return }
+        var controls = currentChatModelControls
+        update(&controls)
+        var values = modelControls
+        let key = ChatModelControls.key(for: model)
+        values[key] = controls.isEmpty ? nil : controls
+        modelControls = values
     }
 
     /// What this chat gets without its own reasoning choice: the agent's saved
@@ -6126,8 +6161,6 @@ private struct ContextBreakdownPopover: View {
         switch modelLimitSource {
         case .foundationFixed:
             return L("Fixed model maximum")
-        case .bundleMetadata:
-            return L("Bundle model maximum")
         case .providerMetadata:
             return L("Provider model maximum")
         case .metadataFallback:
@@ -6845,6 +6878,12 @@ private struct FloatingContextChip: View {
     @Environment(\.theme) private var theme
     @Environment(\.isEnabled) private var componentEnabled
 
+    @State private var showContextBreakdown = false
+    /// A clicked panel stays open until outside-click or another trigger click.
+    @State private var contextPanelPinned = false
+    /// Measured before the first presentation, then updated as sections
+    /// expand.
+    @State private var contextPanelHeight: CGFloat = 0
     private var contextWarningColor: Color? {
         return !componentEnabled ? theme.assignedColor("component.library.23.disabledForeground", fallback: theme.text.disabled)
             : isHardOverflow ? theme.assignedColor("component.library.23.error", fallback: theme.status.error.foreground)

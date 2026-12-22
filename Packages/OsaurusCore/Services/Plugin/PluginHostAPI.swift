@@ -2564,7 +2564,7 @@ final class PluginHostContext: @unchecked Sendable {
             }
 
             do {
-                let vectors = try await MediaActivityLogger.withEmbedding(purpose: "plugin_embed", role: .raw) {
+                let vectors = try await MediaActivityLogger.withEmbedding(purpose: "plugin_embed") {
                     try await EmbeddingService.shared.embed(texts: texts)
                 }
                 var embeddings: [[String: Any]] = []

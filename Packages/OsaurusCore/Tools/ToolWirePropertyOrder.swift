@@ -27,10 +27,6 @@
 import Foundation
 
 public enum ToolWirePropertyOrder {
-    /// Top-level `ToolSpec` sidecar key consumed by vMLX's Jinja bridge
-    /// (`Value.chatTemplateToolValue`) and stripped before rendering.
-    static let localTemplateSidecarKey = "_vmlx_tool_property_order"
-
     private static let lock = NSLock()
     nonisolated(unsafe) private static var orders: [String: [String]] = [:]
 

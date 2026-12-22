@@ -12,8 +12,7 @@ struct GenerationParameters: Sendable {
     let temperature: Float?
     let maxTokens: Int
     /// Whether `maxTokens` came from an explicit client request. When false,
-    /// local MLX services may replace the hardcoded app fallback with the
-    /// model bundle's `generation_config.json.max_new_tokens`.
+    /// a service may use the model's own default instead.
     let maxTokensExplicit: Bool
     /// Optional per-request top_p override (falls back to server configuration when nil)
     let topPOverride: Float?
@@ -28,10 +27,10 @@ struct GenerationParameters: Sendable {
     /// that support it (most OpenAI-compatible upstreams).
     let frequencyPenalty: Float?
     /// Raw OpenAI `presence_penalty`, forwarded as-is to remote services
-    /// that support it. Has no MLX analog so local services ignore it.
+    /// that support it.
     let presencePenalty: Float?
     /// Deterministic sampling seed. When non-nil, services that support
-    /// it (MLX via `MLXRandom.seed`, OpenAI-compatible remotes) will
+    /// it (OpenAI-compatible remotes) will
     /// produce reproducible output for identical inputs.
     let seed: UInt64?
     /// Whether the response must be a JSON object (`response_format:
@@ -41,24 +40,18 @@ struct GenerationParameters: Sendable {
     let jsonMode: Bool
     /// JSON Schema the response must satisfy, sent through the backend's
     /// native structured-output mode (see `StructuredOutputSchema`): a
-    /// cloud provider's schema mode, Apple Foundation Models, or local MLX
-    /// grammar-constrained decoding. Set only by workflow inference nodes;
+    /// provider's schema mode or Apple Foundation Models. Set only by workflow inference nodes;
     /// backends without native support throw
     /// `StructuredOutputError.unsupportedModel` instead of generating.
     var responseSchema: JSONValue? = nil
     /// Model-specific options resolved from the active `ModelProfile` (e.g. aspect ratio).
-    /// Mutable so `MLXService` can select a model's native non-reasoning
-    /// mode for schema-constrained requests.
     var modelOptions: [String: ModelOptionValue]
     /// JSON variables for the active chat template, scoped to this generation.
     let templateKwargs: [String: JSONValue]?
-    /// Explicit API thinking budget. Local MLX hands it to vmlx's per-request
-    /// reasoning ceiling; nil leaves reasoning length to the model and is
+    /// Explicit API thinking budget; nil leaves reasoning length to the model and is
     /// never derived from `maxTokens`.
     var reasoningBudgetTokens: Int? = nil
-    /// Session identifier for chat/history grouping. Not threaded into the
-    /// MLX cache layer — vmlx's `CacheCoordinator` handles prefix reuse
-    /// autonomously via content addressing.
+    /// Session identifier for chat/history grouping.
     let sessionId: String?
     /// User-visible trigger attribution. Separate from `requestSource`, which
     /// also controls residency ownership and therefore must remain `.chatUI`
@@ -66,17 +59,10 @@ struct GenerationParameters: Sendable {
     let activitySource: RequestSource
     /// Optional TTFT trace for diagnostic timing instrumentation.
     let ttftTrace: TTFTTrace?
-    /// Stable per-logical-step idempotency token. Forwarded only to the
-    /// Osaurus Router (in the request body, so it's covered by the request
-    /// signature) so connect-phase and transient agent-loop retries that re-POST
-    /// the same logical request can be deduped server-side and billed once.
-    /// Local services and other remotes ignore it.
+    /// Stable per-logical-step idempotency token, shared by connect-phase and
+    /// transient agent-loop retries of the same logical request.
     let idempotencyKey: String?
-    /// Where the request originated (chat UI, HTTP API, plugin, P2P).
-    /// `ModelRuntime` records this per model so chat-window close can
-    /// accelerate idle unload of chat-sourced models without touching models
-    /// kept warm by API clients. Defaults to `.httpAPI` — the conservative
-    /// choice (never accelerated) for paths that don't set it explicitly.
+    /// Where the request originated (chat UI, HTTP API, plugin).
     let requestSource: RequestSource
     /// How the Privacy Filter confirms fresh detections for this request.
     /// `.autoScrub` is set by callers nobody can answer a review sheet for
@@ -162,14 +148,8 @@ struct ServiceToolInvocation: Error, Sendable {
 
 /// Batch of tool invocations parsed out of a single model completion.
 ///
-/// Local (MLX) models can emit multiple tool-call blocks per response.
-/// vmlx-swift's `BatchEngine.generate` surfaces each as its own
-/// `Generation.toolCall(ToolCall)` event; `GenerationEventMapper`
-/// translates them to `ModelRuntimeEvent.toolInvocation(...)`, and
-/// `ModelRuntime.streamWithTools` collects them for both HTTP completions and
-/// native Chat/agent requests. Native previews can arrive before the full batch;
-/// execution starts only once the response is complete. Remote providers may
-/// also return this batch form.
+/// A model can emit several tool calls in one response. Previews can arrive
+/// before the full batch; execution starts only once the response is complete.
 ///
 /// `invocations` is guaranteed non-empty. Consumers should `catch let invs as
 /// ServiceToolInvocations` BEFORE `catch let inv as ServiceToolInvocation`
@@ -248,13 +228,9 @@ public enum StreamingToolHint: Sendable {
 
 /// In-band signaling for streamed reasoning text. Mirrors `StreamingToolHint`
 /// so the existing `\u{FFFE}` sentinel filter in HTTP handlers and ChatView
-/// catches it the same way. Used by:
-///   - `ModelRuntime.streamWithTools` once `BatchEngine.generate` starts
-///     emitting `Generation.reasoning(String)` (forward-compat — see
-///     `GenerationEventMapper`).
-///   - `RemoteProviderService` for OpenAI-compatible providers that stream
-///     reasoning on a dedicated `reasoning_content` field (DeepSeek, Qwen,
-///     vLLM, etc.) — replaces the previous synthetic `<think>` wrapping.
+/// catches it the same way. Used by `RemoteProviderService` for
+/// OpenAI-compatible providers that stream reasoning on a dedicated
+/// `reasoning_content` field (Ollama, DeepSeek, Qwen, vLLM, etc.).
 enum StreamingReasoningHint: Sendable {
     private static let reasoningPrefix = "\u{FFFE}reasoning:"
 
@@ -348,10 +324,9 @@ enum StreamingToolCallProgressHint: Sendable {
 /// Wire format: `<sentinel>stats:<tokenCount>;<tokensPerSecond>[;<flags>]`.
 /// The optional third field carries comma-separated flags so future
 /// observability signals can be added without breaking older decoders —
-/// current flags are `unclosed`, set when vmlx's
-/// `GenerateCompletionInfo.unclosedReasoning == true` (the model ended
+/// current flags are `unclosed`, set when the model never closed its reasoning (it ended
 /// the stream still inside a `<think>` block, i.e. trapped-thinking),
-/// and `stop=<reason>`, which preserves vmlx's terminal stop reason so
+/// and `stop=<reason>`, which preserves the backend's terminal stop reason so
 /// HTTP writers can distinguish `length` from a natural `stop`.
 enum StreamingStatsHint: Sendable {
     private static let statsPrefix = "\u{FFFE}stats:"

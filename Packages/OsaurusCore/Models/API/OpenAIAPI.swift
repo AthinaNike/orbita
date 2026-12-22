@@ -942,12 +942,11 @@ extension ChatCompletionRequest {
 }
 
 /// OpenAI output-format envelope. Preserve the full schema for validation
-/// and request-local constrained decoding rather than dropping unknown fields.
+/// rather than dropping unknown fields.
 struct ResponseFormat: Codable, Sendable, Equatable {
     let type: String
-    /// Set only for `type == "json_schema"`: API callers asking the local
-    /// runtime for constrained decoding, and workflow inference nodes
-    /// forwarding their output schema to a cloud provider.
+    /// Set only for `type == "json_schema"`: workflow inference nodes
+    /// forwarding their output schema to a provider.
     var json_schema: ResponseJSONSchema? = nil
 
     /// The strict provider-wire form of a workflow node schema (see
@@ -1501,7 +1500,6 @@ extension JSONValue {
 }
 
 extension ToolFunction {
-    /// Convert to MLXLMCommon.ToolSpec-compatible function dictionary
     fileprivate func toFunctionSpec() -> [String: any Sendable] {
         var fn: [String: any Sendable] = [
             "name": name
@@ -1517,24 +1515,13 @@ extension ToolFunction {
 }
 
 extension Tool {
-    /// Convert to Tokenizers.ToolSpec (`[String: any Sendable]`) for MLX chat templates.
-    ///
-    /// The dictionary is normalised via `canonicalize` so every leaf is
-    /// JSON-encodable and the values bridge cleanly through Foundation.
-    /// Byte-stability of the resulting `<tools>` block in the rendered
-    /// prompt is enforced at *encode time* by `JSONEncoder.osaurusCanonical()`
-    /// / `.osaurusCanonical` writing options (see
-    /// `docs/JSON_DETERMINISM.md`). Without those, key iteration order
-    /// from a fresh dictionary literal silently invalidates the MLX paged
-    /// KV cache prefix.
+    /// The tool as a plain dictionary, normalised via `canonicalize` so every
+    /// leaf is JSON-encodable (see `docs/JSON_DETERMINISM.md`).
     func toTokenizerToolSpec() -> [String: any Sendable] {
-        var raw: [String: any Sendable] = [
+        let raw: [String: any Sendable] = [
             "type": type,
             "function": function.toFunctionSpec(),
         ]
-        if let order = ToolWirePropertyOrder.order(for: function.name), !order.isEmpty {
-            raw[ToolWirePropertyOrder.localTemplateSidecarKey] = order
-        }
         return Self.canonicalize(raw) ?? raw
     }
 

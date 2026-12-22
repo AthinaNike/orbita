@@ -15,19 +15,15 @@
 //     number toward steady-state while content-only short answers no longer
 //     get pulled toward setup-cost.
 //   - Counts reasoning channel, content channel, and tool-call argument
-//     stream tokens uniformly. Vmlx's `info.generationTokenCount` already
-//     unifies these on the local-MLX path; this helper enforces the same
-//     unification on the remote-provider fallback path so the visible tok/s
-//     is computed identically across `local-MLX | remote-API | with-tools |
-//     thinking-on/off`.
+//     stream tokens uniformly. The visible tok/s
+//     is computed identically with and without tools, thinking on or off.
 //
 // ## Why a rolling rate (not the full average)
 //
-// `vmlx`'s `GenerateCompletionInfo.tokensPerSecond` is `generationTokenCount
-// / generateTime` — the average over the whole decode loop. For short
+// A backend's own figure is the average over the whole decode loop. For short
 // responses, the DECODE is dominated by:
 //
-//   - first attention pass (one-time per session warmup of MLX kernels)
+//   - first attention pass (one-time per session kernel warmup)
 //   - first reasoning-parser sentinel emission
 //   - the final EOS detection + stop-sequence check
 //
@@ -44,7 +40,7 @@
 // ## Window choice
 //
 // Default: `windowSeconds = 1.5`, `warmupSeconds = 0.4`, `warmupTokens = 4`.
-// - 1.5s window: long enough to smooth across the per-token jitter of MLX
+// - 1.5s window: long enough to smooth across the per-token jitter of
 //   batched decode (each batch step is ~10-30ms of GPU work), short enough
 //   that the displayed value still tracks the user perception of "now"
 //   speed.
@@ -153,7 +149,7 @@ struct RollingTokenRate: Sendable {
         // `windowSeconds`. We floor it at `now - firstAt` (decode elapsed),
         // NOT at `now - oldestInWindow`. Bursty delivery — a provider that
         // buffers then flushes many tokens at the same instant, or a
-        // local-MLX chunk that lands after a prefill stall — clusters every
+        // chunk that lands after a prefill stall — clusters every
         // in-window observation at ~one timestamp, which would collapse an
         // oldest-to-now span toward zero and report a physically impossible
         // rate (windowSum / ~0). `now - firstAt` can never be smaller than

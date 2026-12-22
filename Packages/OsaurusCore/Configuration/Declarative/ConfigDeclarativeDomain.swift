@@ -33,7 +33,7 @@ enum ConfigDeclarativeDomain {
             "template",
             "custom agent", "persona", "create agent", "delete agent",
             "switch agent", "activate agent",
-            "model", "download model", "delete model", "huggingface", "mlx",
+            "model",
             "plugin", "install plugin", "uninstall plugin",
             "mcp", "mcp server", "model context protocol", "tool server",
             "provider", "api key", "anthropic", "openai", "claude", "gpt",

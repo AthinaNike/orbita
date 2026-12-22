@@ -58,7 +58,6 @@ final class PreviewContextCache {
         agentId: UUID,
         executionMode: ExecutionMode,
         model: String?,
-        modelType: String?,
         source: SessionSource?
     ) -> String {
         // `String(reflecting:)` captures the full value of the mode,
@@ -68,7 +67,6 @@ final class PreviewContextCache {
             agentId.uuidString,
             String(reflecting: executionMode),
             model ?? "",
-            modelType ?? "",
             source?.rawValue ?? "",
         ].joined(separator: "\u{1F}")
     }

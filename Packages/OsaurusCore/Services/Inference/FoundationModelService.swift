@@ -113,7 +113,7 @@ enum FoundationModelServiceError: Error, LocalizedError, Equatable {
     /// The Foundation Models system model is text-only on macOS 26.
     /// When the request carries image parts we surface this instead of
     /// silently degrading to text — callers can choose to retry against
-    /// an MLX VLM or a remote provider with vision support.
+    /// a connected model with vision support.
     case visionUnsupported
 
     var errorDescription: String? {
@@ -126,7 +126,7 @@ enum FoundationModelServiceError: Error, LocalizedError, Equatable {
         case .visionUnsupported:
             return
                 "Foundation Models is text-only and cannot accept image inputs. "
-                + "Use an MLX VLM (e.g. Qwen3.5-VL) or a remote provider with vision support."
+                + "Use a connected model with vision support."
         }
     }
 

@@ -4,7 +4,7 @@
 //
 //  Hybrid search (BM25 + vector) over knowledge collection chunks.
 //  Falls back to SQLite FTS text matching when VecturaKit is
-//  unavailable or vector work is not allowed (MLX model resident).
+//  unavailable or vector work is turned off.
 //
 //  Partitioning mirrors the per-agent memory layout: each collection's
 //  vectors live in their own VecturaKit instance under
@@ -124,8 +124,7 @@ public actor KnowledgeSearchService {
         return nil
     }
 
-    /// Same residency guard as memory: never compete with a resident MLX
-    /// model for GPU memory; the FTS path still serves search meanwhile.
+    /// Same switch as memory: the FTS path still serves search when off.
     private func vectorWorkAllowed(_ operation: String, logSkipped: Bool = true) async -> Bool {
         let env = ProcessInfo.processInfo.environment
         if env["OSAURUS_DISABLE_KNOWLEDGE_VECTOR_SEARCH"] == "1"
@@ -219,7 +218,7 @@ public actor KnowledgeSearchService {
     ) async -> [KnowledgeChunkHit] {
         guard topK > 0, !collectionIds.isEmpty else { return [] }
 
-        KnowledgeDebugLog.log("service.search", "checking vectorWorkAllowed (queries ModelRuntime residency)")
+        KnowledgeDebugLog.log("service.search", "checking vectorWorkAllowed")
         let tGuard = KnowledgeDebugLog.now()
         let allowed = await vectorWorkAllowed("search")
         KnowledgeDebugLog.log(

@@ -237,10 +237,7 @@ public enum OsaurusPaths {
         root().appendingPathComponent("helpers", isDirectory: true)
     }
 
-    /// Output directory for locally generated images (vMLXFlux). The image
-    /// engine writes the final PNG here and returns the URL; the chat layer
-    /// copies the bytes into its attachment store and HTTP `response_format:url`
-    /// callers receive a `file://` path under this directory.
+    /// Where images and videos made by a provider are saved.
     public static func generatedImages() -> URL {
         root().appendingPathComponent("generated-images", isDirectory: true)
     }
@@ -251,28 +248,6 @@ public enum OsaurusPaths {
 
     static func mediaJobsFile() -> URL {
         runtime().appendingPathComponent("media-jobs.json", isDirectory: false)
-    }
-
-    /// Disk KV cache directory used by vmlx-swift's `DiskCache` (L2 tier).
-    /// Stores SQLite index + safetensors blocks keyed by model + token hash.
-    public static func diskKVCache() -> URL {
-        cache().appendingPathComponent("kv_v2", isDirectory: true)
-    }
-
-    /// Current size of the disk KV cache in bytes. Returns 0 when the
-    /// directory doesn't exist yet.
-    public static func diskKVCacheUsageBytes() -> Int {
-        directorySizeIfExists(at: diskKVCache())
-    }
-
-    /// Size of `url`, or 0 when it does not exist yet. Split out of
-    /// `diskKVCacheUsageBytes` so callers that resolve a CONFIGURED cache
-    /// directory can measure that one instead of the default. Reporting the
-    /// default directory's size while a custom directory is the one being
-    /// capped produces a plausible number about the wrong thing.
-    public static func directorySizeIfExists(at url: URL) -> Int {
-        guard FileManager.default.fileExists(atPath: url.path) else { return 0 }
-        return directorySize(at: url)
     }
 
     // MARK: - Volume free-space query
@@ -295,7 +270,7 @@ public enum OsaurusPaths {
     /// "unknown, render 'unknown'" rather than coercing to zero.
     // INVARIANT: known purgeable capacity may increase strict free space, but
     // the slow query must not block the positive-strict path. Guarded by
-    // ModelDownloadServiceStorageTests and VolumeAvailableCapacityCacheTests.
+    // VolumeAvailableCapacityCacheTests.
     public static func volumeFreeBytes(forPath path: String) -> Int64? {
         var legacyFree: Int64?
         if let attrs = try? FileManager.default.attributesOfFileSystem(forPath: path),
@@ -358,29 +333,6 @@ public enum OsaurusPaths {
             return total
         }
         return nil
-    }
-
-    /// Deletes every file under the disk KV cache directory. The directory
-    /// itself is left in place (re-created on next model load via
-    /// `ensureExistsSilent`). Safe to call while models are loaded — the
-    /// package's `DiskCache` will reopen its SQLite handle on the next
-    /// `storeAfterGeneration` call, but may log errors for writes that race
-    /// the deletion. For a clean clear, call `ModelRuntime.shared.clearAll()`
-    /// first to release the coordinators.
-    ///
-    /// Returns the number of bytes freed.
-    @discardableResult
-    public static func clearDiskKVCache() -> Int {
-        let url = diskKVCache()
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: url.path) else { return 0 }
-        let before = directorySize(at: url)
-        if let contents = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) {
-            for entry in contents {
-                try? fm.removeItem(at: entry)
-            }
-        }
-        return before
     }
 
     /// Skills directory
