@@ -247,7 +247,7 @@ struct EventEditorSheet: View {
                         .glyphSize(.footnote)
                         .foregroundColor(theme.text.tertiary)
                     Text(
-                        "Want an agent to answer messages on Slack, Discord or another channel? Add a routing rule on that channel in Channels.",
+                        "Want an agent to answer messages by email or on another channel? Add a routing rule on that channel in Channels.",
                         bundle: .module
                     )
                     .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)

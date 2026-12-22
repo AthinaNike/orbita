@@ -46,8 +46,8 @@ enum N8nSetupSection: String, CaseIterable, Sendable {
     var caption: String {
         switch self {
         case .basics: return L("Display name and id")
-        case .location: return L("This Mac, Docker, LAN, or remote")
-        case .howOsaurusReplies: return L("Agent, encryption, optional push")
+        case .location: return L("This Mac, Docker or LAN")
+        case .howOsaurusReplies: return L("Agent, optional push")
         case .connect: return L("Pairing code")
         case .liveCheck: return L("Approve workflows, verify")
         }

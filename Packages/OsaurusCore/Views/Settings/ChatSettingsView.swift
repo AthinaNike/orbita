@@ -282,7 +282,7 @@ struct ChatSettingsView: View {
     /// The writable context cap lives on Server → Cache. Conversation only
     /// points there so we never recreate a competing editor.
     private func navigateToContextWindowCap() {
-        ManagementStateManager.shared.serverSectionRequest = "cache"
+        ManagementStateManager.shared.serverSectionRequest = "context"
         SettingsHighlightCoordinator.shared.request("settings.chat.contextLength")
         ManagementStateManager.shared.selectedTab = .server
     }

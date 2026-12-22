@@ -36,8 +36,7 @@ struct AgentChannelStatusPresentation: Equatable, Sendable {
 }
 
 extension AgentChannelStatusPresentation {
-    /// Present a provider diagnostics status code (Discord, Slack, Telegram,
-    /// custom). Unknown codes fall back to the raw code with a neutral tone so
+    /// Present a provider diagnostics status code (Email, custom). Unknown codes fall back to the raw code with a neutral tone so
     /// new backend statuses degrade gracefully instead of crashing or hiding.
     static func diagnostics(status code: String) -> AgentChannelStatusPresentation {
         switch code {
@@ -50,11 +49,6 @@ extension AgentChannelStatusPresentation {
                 label: L("Bot token rejected or unavailable"),
                 tone: .error
             )
-        case "connected_team_not_allowlisted":
-            return .init(
-                label: L("Connected — the bot's workspace is not in the workspace allowlist"),
-                tone: .warning
-            )
         case "connected_needs_allowlist":
             return .init(
                 label: L("Connected — add readable channel or chat IDs to finish setup"),
@@ -63,16 +57,6 @@ extension AgentChannelStatusPresentation {
         case "connected_receive_storage_disabled":
             return .init(
                 label: L("Connected — receive storage is off"),
-                tone: .warning
-            )
-        case "connected_receive_long_poll_disabled":
-            return .init(
-                label: L("Connected — enable long polling to receive Telegram messages"),
-                tone: .warning
-            )
-        case "connected_receive_needs_readable_chats":
-            return .init(
-                label: L("Connected — add readable chat IDs to finish Telegram receive"),
                 tone: .warning
             )
         case "connected_receive_needs_sender_allowlist":
@@ -89,11 +73,6 @@ extension AgentChannelStatusPresentation {
             return .init(
                 label: L("Connected — writes are on but no writable chats are allowlisted"),
                 tone: .warning
-            )
-        case "connected_long_poll_webhook_conflict":
-            return .init(
-                label: L("Connected — a registered webhook is blocking long polling"),
-                tone: .error
             )
         case "connected_read_write":
             return .init(label: L("Connected — reads and writes enabled"), tone: .success)

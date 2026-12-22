@@ -76,7 +76,7 @@ public struct SettingsSearchEntry: Identifiable, Sendable, Hashable {
             : [destination, section, title]
     }
 
-    /// Management path the Orchestrator should quote, e.g. `Server › Cache › Context Window Cap`.
+    /// Management path the Orchestrator should quote, e.g. `Server › Context Window › Context Window Cap`.
     public var breadcrumbPath: String {
         breadcrumb.joined(separator: " › ")
     }
@@ -399,35 +399,19 @@ public enum SettingsSearchIndex {
         "agents.description",
         "agents.database",
         "imageGeneration.tab",
-        "imageGeneration.download",
         "search.providers",
         "privacy.tab",
         "tools.services",
         "server.connection",
         "server.cors",
         "server.auth",
-        "server.generation",
-        "server.residency",
-        "server.concurrency",
         "server.proxy",
-        "server.cache",
-        "server.memorySafety",
-        "server.decode",
-        "server.speculative",
-        "server.liveActivity",
-        "server.multimodal",
-        "server.tools",
-        "server.power",
-        "server.requestLimits",
-        "server.peerInference",
         "computerUse.enable",
         "themes.appearance",
         "memory.settings",
-        "workspaces.overview",
         "identity.keys",
         "settings.agents.delegation",
         "settings.agents.delegation.mainChat",
-        "settings.agents.delegation.handoff",
         "settings.agents.delegation.starterAgents",
         "settings.agents.delegation.permission",
         "settings.agents.delegation.limits",
@@ -650,7 +634,7 @@ public enum SettingsSearchIndex {
                 "osaurus list unauthorized", "terminal access", "command line access",
             ],
             disambiguation:
-                "Whether the osaurus command was allowed to call this server without an access key, with Revoke. Not installing the command (Command Line Tool) and not the access key list."
+                "Whether the orbita command was allowed to call this server without an access key, with Revoke. Not installing the command (Command Line Tool) and not the access key list."
         ),
         .init(
             id: "settings.general.reset",
@@ -952,14 +936,14 @@ public enum SettingsSearchIndex {
         .init(
             id: "settings.chat.contextLength",
             tab: .server,
-            section: "Cache",
+            section: "Context Window",
             title: "Context Window Cap (tokens)",
             keywords: [
                 "context window", "context", "context length", "context budget",
                 "token budget", "model maximum", "context window cap",
                 "context cap", "max context", "limit context",
             ],
-            subTab: "cache",
+            subTab: "context",
             disambiguation:
                 "Lowers every model's chat window. A custom agent can set a lower cap of its own (agents[].generation_settings.context_length_cap); the tighter of the two applies. Not Memory Budget, not Orchestrator max output tokens, not KV retention.",
             declarativeSection: "chat"
@@ -967,14 +951,14 @@ public enum SettingsSearchIndex {
         .init(
             id: "settings.server.contextMetadataFallback",
             tab: .server,
-            section: "Cache",
+            section: "Context Window",
             title: "Unknown-Model Metadata Fallback (tokens)",
             keywords: [
                 "metadata fallback", "unknown model", "context length fallback",
             ],
-            subTab: "cache",
+            subTab: "context",
             disambiguation:
-                "Used only when a model does not report a maximum. Does not constrain local bundles — use Context Window Cap for that."
+                "Used only when a model does not report a maximum. Does not lower a model whose maximum is known: use Context Window Cap for that."
         ),
         .init(
             id: "settings.chat.topP",
@@ -1008,7 +992,7 @@ public enum SettingsSearchIndex {
             ],
             subTab: "All",
             disambiguation:
-                "Global switch for every agent: tools set to Ask run without an approval card. Tools set to Deny, sends and deletes, MCP tools their server marks destructive, configuration changes, delegation, image and video costs, Computer or Browser Use, and teammates on a shared agent still ask. To turn approvals off or keep them on for one custom agent instead, use Tool Approvals on that agent's Tools tab, which can override this switch either way."
+                "Global switch for every agent: tools set to Ask run without an approval card. Tools set to Deny, sends and deletes, MCP tools their server marks destructive, configuration changes, delegation, image and video costs, and Computer or Browser Use still ask. To turn approvals off or keep them on for one custom agent instead, use Tool Approvals on that agent's Tools tab, which can override this switch either way."
         ),
         .init(
             id: "settings.chat.spellCheck",
@@ -1033,7 +1017,7 @@ public enum SettingsSearchIndex {
                 "env", "env var", "variables", "api key", "api keys", "token", "tokens", "password",
                 "keychain", "mcp credentials", "plugin secrets",
             ],
-            disambiguation: "Vault (General ▸ Vault) is the one place for API keys, tokens, passwords and variables that agents, MCP servers, plugins, channels and workflows use. A key is shared by all agents unless an agent has its own value. Model provider, web search, voice, Hugging Face and GitHub keys are listed under App Keys and still saved where they were. Not Access Keys (Server → Access Keys), which let other apps call this Osaurus."
+            disambiguation: "Vault (General ▸ Vault) is the one place for API keys, tokens, passwords and variables that agents, MCP servers, plugins, channels and workflows use. A key is shared by all agents unless an agent has its own value. Model provider, web search, voice and GitHub keys are listed under App Keys and still saved where they were. Not Access Keys (Server → Access Keys), which let other apps call this ORBITA."
         ),
         .init(
             id: "keys.add",
@@ -1127,12 +1111,11 @@ public enum SettingsSearchIndex {
             title: "Accounts",
             keywords: [
                 "accounts", "oauth", "signed in", "sign-ins", "mcp sign in", "provider sign in", "sessions",
-                "add session", "second account", "make default", "sign out", "sign in again", "discord bot",
-                "telegram bot", "slack workspace", "workflow connections",
+                "add session", "second account", "make default", "sign out", "sign in again",                 "workflow connections",
             ],
             subTab: "accounts",
             disambiguation:
-                "The Accounts tab of the Vault: every sign-in (MCP servers, model providers, workflow connections, channel bots) as sessions grouped by service, each with Add Session, a Default, Rename, Sign In Again, Sign Out and Remove. Discord and Telegram bots and Slack workspaces are listed here so an agent can post as one, but they are added, renamed and removed in Channels (Manage in Channels, or Open in Channels on a bot). API keys are on Your Keys."
+                "The Accounts tab of the Vault: every sign-in (MCP servers, model providers, workflow connections) as sessions grouped by service, each with Add Session, a Default, Rename, Sign In Again, Sign Out and Remove. API keys are on Your Keys."
         ),
         .init(
             id: "keys.accounts.agent",
@@ -1153,10 +1136,10 @@ public enum SettingsSearchIndex {
             title: "App Keys",
             keywords: [
                 "provider api key", "openai key", "anthropic key", "web search key", "tts key", "voice key",
-                "hugging face token", "github token",
+                "github token",
             ],
             subTab: "appKeys",
-            disambiguation: "The App Keys tab: keys ORBITA itself uses for model providers, web search, voice, Hugging Face and GitHub. Edit them here or where they were; agents cannot override them."
+            disambiguation: "The App Keys tab: keys ORBITA itself uses for model providers, web search, voice and GitHub. Edit them here or where they were; agents cannot override them."
         ),
         .init(
             id: "keys.appKeys.tts",
@@ -1180,7 +1163,7 @@ public enum SettingsSearchIndex {
             section: "Notifications",
             title: "Show Notifications",
             keywords: ["toast", "toasts", "notifications", "alerts", "banners", "popups"],
-            disambiguation: "General → Notifications → Show Notifications: the master switch for every toast inside the app. Off, the In the app choice in each row below (Approvals, Questions from Agents…) can't be picked. Desktop notifications and the iPhone follow each row's menu, not this switch; Desktop Notifications Only in the Background keeps desktop notifications quiet while ORBITA is frontmost.",
+            disambiguation: "General → Notifications → Show Notifications: the master switch for every toast inside the app. Off, the In the app choice in each row below (Approvals, Questions from Agents…) can't be picked. Desktop notifications follow each row's menu, not this switch; Desktop Notifications Only in the Background keeps desktop notifications quiet while ORBITA is frontmost.",
             declarativeSection: "app"
         ),
         .init(
@@ -1189,10 +1172,9 @@ public enum SettingsSearchIndex {
             section: "Notifications",
             title: "Approvals",
             keywords: [
-                "approval notifications", "tool approval", "owner approval", "teammate approval", "approve from phone",
-                "notification channels", "desktop notification", "push",
+                "approval notifications", "tool approval",                 "notification channels", "desktop notification", "push",
             ],
-            disambiguation: "General → Notifications → Approvals menu: check In the app (a toast and the Inbox badge), Desktop (macOS notifications with Allow / Deny) or iPhone; Push is listed as coming soon. Includes a teammate's tool call on your shared agent when that agent has Require Approval for Teammate Tool Calls on. Whether a tool needs approval is per tool under Tools, not here."
+            disambiguation: "General → Notifications → Approvals menu: check In the app (a toast and the Inbox badge) or Desktop (macOS notifications with Allow / Deny). Whether a tool needs approval is per tool under Tools, not here."
         ),
         .init(
             id: "settings.notifications.questions",
@@ -1208,10 +1190,9 @@ public enum SettingsSearchIndex {
             section: "Notifications",
             title: "Inbound Messages",
             keywords: [
-                "slack notifications", "discord notifications", "telegram notifications", "imessage", "whatsapp",
-                "email", "channel messages", "message notifications",
+                                "email", "channel messages", "message notifications",
             ],
-            disambiguation: "Notifications for messages arriving on any channel or from another participant in a shared conversation. Which channel messages run an agent is set by automations, not here."
+            disambiguation: "Notifications for messages arriving on any channel. Which channel messages run an agent is set by automations, not here."
         ),
         .init(
             id: "settings.notifications.agentNotices",
@@ -1410,7 +1391,7 @@ public enum SettingsSearchIndex {
             tab: .voice,
             section: "Models",
             title: "Voice Models",
-            keywords: ["download model", "speech model", "parakeet"],
+            keywords: ["speech model", "parakeet", "transcription model"],
             subTab: "Models"
         ),
 
@@ -1483,7 +1464,7 @@ public enum SettingsSearchIndex {
                 "codex profile", "external client", "coding agent",
             ],
             disambiguation:
-                "Points OpenAI's Codex CLI at this ORBITA as a local model provider. Not the \"OpenAI Codex\" remote provider under Providers, which is ORBITA using a ChatGPT subscription."
+                "Points OpenAI's Codex CLI at this ORBITA as a model provider. Not the \"OpenAI Codex\" remote provider under Providers, which is ORBITA using a ChatGPT subscription."
         ),
         .init(
             id: "computerUse.enable",
@@ -1500,12 +1481,12 @@ public enum SettingsSearchIndex {
         .init(
             id: "computerUse.models",
             tab: .computerUse,
-            title: "Computer Use Models",
+            title: "Computer Use Model",
             keywords: [
-                "computer use model", "download computer use model", "grounding model", "gui agent model",
+                "computer use model", "grounding model", "gui agent model",
                 "screen model", "qwen3-vl",
             ],
-            disambiguation: "Opens Local Models → Computer Use. The model Computer Use runs on is chosen in Models → Model Defaults → Computer Use Model."
+            disambiguation: "A row that opens Models → Model Defaults → Computer Use Model, where the model Computer Use runs on is chosen."
         ),
         .init(
             id: "computerUse.lockApp",
@@ -1589,8 +1570,7 @@ public enum SettingsSearchIndex {
             tab: .agentChannels,
             title: "Channels",
             keywords: [
-                "agent channels", "integrations", "channels", "discord", "slack", "telegram",
-                "imessage", "whatsapp", "email", "custom json", "custom http", "remote channel",
+                "agent channels", "integrations", "channels",                 "email", "custom json", "custom http", "remote channel",
             ],
             declarativeSection: "channels"
         ),
@@ -1659,11 +1639,10 @@ public enum SettingsSearchIndex {
             section: "Connect",
             title: "Name",
             keywords: [
-                "account name", "bot name", "workspace name", "rename bot", "rename workspace",
-                "rename email account", "work mail",
+                "account name",                 "rename email account", "work mail",
             ],
             disambiguation:
-                "Top of a Discord, Telegram, Slack or Email account's Connect tab. Filled in from the bot, workspace or mail account when it connects; what you type replaces it and shows in Channels, routing rules, triggers and history (\"Discord · Support bot\").",
+                "Top of an Email account's Connect tab. Filled in from the mail account when it connects; what you type replaces it and shows in Channels, routing rules, triggers and history.",
             declarativeSection: "channels"
         ),
         .init(
@@ -1684,9 +1663,9 @@ public enum SettingsSearchIndex {
             tab: .agentChannels,
             section: "Routing",
             title: "Account",
-            keywords: ["which bot", "which workspace", "which email account", "rule account", "trigger account"],
+            keywords: ["which email account", "rule account", "trigger account"],
             disambiguation:
-                "In a channel rule's Edit… sheet, shown when the channel has more than one account (bots, workspaces or email accounts). Picks which account the rule listens on; the channel's first account is listed first.",
+                "In a channel rule's Edit… sheet, shown when the channel has more than one account. Picks which account the rule listens on; the channel's first account is listed first.",
             declarativeSection: "channels"
         ),
         .init(
@@ -1697,8 +1676,7 @@ public enum SettingsSearchIndex {
             keywords: [
                 "n8n", "workflow automation", "webhook bridge", "channel secret",
                 "hmac signature", "shared secret header", "poll url", "task poll",
-                "host.docker.internal", "plaintext allowed", "secure channel required",
-                "http request", "conversation_id", "topology", "docker desktop",
+                "host.docker.internal", "plaintext allowed",                 "http request", "conversation_id", "topology", "docker desktop",
                 "name it", "who answers", "pair", "prove it", "display name", "connection id",
                 "who may speak", "connect n8n", "remote callers",
             ],
@@ -1724,13 +1702,11 @@ public enum SettingsSearchIndex {
             title: "Where is your n8n?",
             keywords: [
                 "where is n8n", "n8n location", "caller location", "this mac", "docker desktop on this mac",
-                "another machine on my network", "remote (hosted or another network)", "lan n8n", "remote n8n",
-                "hosted n8n",
-                "n8n cloud", "relay", "expose to network", "allow plaintext http",
+                "another machine on my network", "lan n8n",                                 "expose to network", "allow plaintext http",
                 "plaintext from other machines", "remote callers", "426",
             ],
             disambiguation:
-                "Step 2 of the n8n sheet. Picks which URL the pairing code carries (127.0.0.1, host.docker.internal, LAN address, or relay URL), whether Relay is required, and whether the plaintext toggle is shown (LAN only)."
+                "Step 2 of the n8n sheet. Picks which URL the pairing code carries (127.0.0.1, host.docker.internal or the LAN address) and whether the plaintext toggle is shown (LAN only)."
         ),
         .init(
             id: "agentChannels.n8n.plaintextAllowed",
@@ -1738,11 +1714,10 @@ public enum SettingsSearchIndex {
             section: "Native Integrations",
             title: "Allow plaintext HTTP from other machines",
             keywords: [
-                "plaintext http", "remote callers", "plaintext allowed", "secure channel required",
-                "426", "trusted lan", "lan plaintext", "n8n plaintext",
+                "plaintext http", "remote callers", "plaintext allowed",                 "426", "trusted lan", "lan plaintext", "n8n plaintext",
             ],
             disambiguation:
-                "Shown only when Where is your n8n? is 'Another machine on my network'. Off: non-loopback callers must speak Secure Channel or get 426. Remote uses Secure Channel via Relay and never needs this."
+                "Shown only when Where is your n8n? is 'Another machine on my network'. Off: callers not on this Mac get 426. On: the channel secret alone is enough, so use it only on a network you trust."
         ),
         .init(
             id: "agentChannels.n8n.outboundWebhookURL",
@@ -1775,12 +1750,11 @@ public enum SettingsSearchIndex {
             title: "Pair with n8n",
             keywords: [
                 "pairing code", "pair n8n", "pair", "n8n node", "n8n credential", "osaurus channel credential",
-                "n8n-nodes-osaurus", "@osaurus/n8n-nodes-osaurus", "remote n8n", "hosted n8n",
-                "relay url", "secure channel", "channel secret", "rotate secret",
-                "end-to-end encrypted", "osrs-n8n", "ping", "credential test", "no pairing code yet",
+                "n8n-nodes-osaurus", "@osaurus/n8n-nodes-osaurus",                 "channel secret", "rotate secret",
+                "osrs-n8n", "ping", "credential test", "no pairing code yet",
             ],
             disambiguation:
-                "Inside the n8n channel sheet (Settings → Channels → n8n → Pair). One copyable string the ORBITA n8n community node decodes; it contains the channel secret and only the URL valid for Where is your n8n?. Withheld until it can work (e.g. Relay connected for Remote). Not the osk-v1 access key from Share Agent."
+                "Inside the n8n channel sheet (Settings → Channels → n8n → Pair). One copyable string the n8n community node decodes; it contains the channel secret and only the URL valid for Where is your n8n?. Withheld until it can work. Not an API access key (Server → Overview)."
         ),
         .init(
             id: "agentChannels.n8n.pendingApprovals",
@@ -1823,7 +1797,7 @@ public enum SettingsSearchIndex {
                 "duplicate rule", "custom routing", "message rules", "channel automations", "workflow on message",
             ],
             disambiguation:
-                "Open the channel under Channels (Discord, Slack, Telegram, iMessage, WhatsApp, or an n8n connection) → Routing. One row per rule: Where (rooms or Any room), Who answers (agent or workflow), Replies (Automatically / After approval). Rules that start with an alias win, then room rules, then Any room. Channel messages are not listed under Automations.",
+                "Open the channel under Channels (Email, custom HTTP, or an n8n connection) → Routing. One row per rule: Where (rooms or Any room), Who answers (agent or workflow), Replies (Automatically / After approval). Rules that start with an alias win, then room rules, then Any room. Channel messages are not listed under Automations.",
             declarativeSection: "channels"
         ),
         .init(
@@ -1832,10 +1806,8 @@ public enum SettingsSearchIndex {
             section: "Routing",
             title: "Add Rule",
             keywords: [
-                "add rule", "add agent to channel", "let agent answer", "agent respond on slack",
-                "agent respond on discord", "connect agent to channel", "assign agent", "answer messages",
-                "route room to agent", "run workflow on message", "slack trigger", "discord trigger", "imessage rule",
-            ],
+                "add rule", "add agent to channel", "let agent answer",                 "connect agent to channel", "assign agent", "answer messages",
+                "route room to agent", "run workflow on message",             ],
             disambiguation:
                 "In a channel's sheet → Routing. Pick an agent or workflow and the rooms it answers in (or Any room). Edit… on a row opens the full rule (aliases, filters, instructions, queueing).",
             declarativeSection: "channels"
@@ -1845,9 +1817,9 @@ public enum SettingsSearchIndex {
             tab: .agentChannels,
             section: "Routing",
             title: "Create Agent",
-            keywords: ["new agent", "no agent", "agent for channel", "create agent for slack", "create agent for telegram"],
+            keywords: ["new agent", "no agent", "agent for channel", ],
             disambiguation:
-                "Inside Add Rule in a channel's Routing, and in quick setup's Who answers step: makes an agent right there when none can answer yet. Its instructions are edited later under Agents."
+                "Inside Add Rule in a channel's Routing: makes an agent right there when none can answer yet. Its instructions are edited later under Agents."
         ),
         .init(
             id: "agentChannels.pendingApprovals",
@@ -1859,7 +1831,7 @@ public enum SettingsSearchIndex {
                 "unknown sender", "pairing", "who wrote", "allow chat", "refused message",
             ],
             disambiguation:
-                "In a Telegram, Slack, Discord, iMessage, WhatsApp or Email sheet → Receiving. People and chats whose first message was refused; Allow adds their ids to that channel's allowlists. n8n workflows use Who may speak in the n8n sheet instead."
+                "In an Email account's sheet → Receiving. People and chats whose first message was refused; Allow adds their ids to that channel's allowlists. n8n workflows use Who may speak in the n8n sheet instead."
         ),
         .init(
             id: "agentChannels.writableRooms",
@@ -1910,7 +1882,7 @@ public enum SettingsSearchIndex {
             tab: .agentChannels,
             section: "Sending",
             title: "Add Agent",
-            keywords: ["add posting agent", "let agent post", "agent post to slack", "post only agent"],
+            keywords: ["add posting agent", "let agent post", "post only agent"],
             disambiguation:
                 "In a channel's sheet → Sending → Agents that post on their own. Adds an agent that may post to the channel without answering messages. Needs sending turned on for the channel.",
             declarativeSection: "channels"
@@ -1947,7 +1919,7 @@ public enum SettingsSearchIndex {
             title: "Images & Video",
             keywords: [
                 "image", "image generation", "text to image", "ideogram",
-                "diffusion", "mflux", "generate image", "edit image",
+                "generate image", "edit image",
             ]
         ),
         .init(
@@ -1978,9 +1950,7 @@ public enum SettingsSearchIndex {
             section: "Recent Video Jobs",
             title: "Recent Video Jobs",
             keywords: [
-                "video", "text to video", "image to video", "video model", "video jobs", "wan",
-                "local video",
-            ]
+                "video", "text to video", "image to video", "video model", "video jobs",                             ]
         ),
 
         // MARK: Subagents (Orchestrator delegation policy + runtime knobs)
@@ -2038,10 +2008,10 @@ public enum SettingsSearchIndex {
             title: "Use ORBITA Tools",
             keywords: [
                 "orchestrator osaurus tools", "default agent osaurus tools", "claude code delegation",
-                "claude code teammates", "run_workflow", "mcp bridge",
+                "run_workflow", "mcp bridge",
             ],
             disambiguation:
-                "Shown only when the Default agent runs on Claude Code. Gives Claude the Default agent's ORBITA tools and its teammates through run_workflow; on by default. Declarative key: `claude_code.osaurus_tools` on default_agent.",
+                "Shown only when the Default agent runs on Claude Code. Gives Claude the Default agent's ORBITA tools and its subagents through run_workflow; on by default. Declarative key: `claude_code.osaurus_tools` on default_agent.",
             declarativeSection: "default_agent"
         ),
         .init(
@@ -2164,7 +2134,7 @@ public enum SettingsSearchIndex {
                 "delete saved decisions", "show in finder",
             ],
             disambiguation:
-                "Shown when Confirm Before Delegating is on. Keeps each answer with the request and proposed hand-off in ~/.osaurus/training/delegation-decisions.jsonl on this Mac; never uploaded. Declarative: `delegation.save_decisions`.",
+                "Shown when Confirm Before Delegating is on. Keeps each answer with the request and proposed hand-off in ~/.orbita/training/delegation-decisions.jsonl on this Mac; never uploaded. Declarative: `delegation.save_decisions`.",
             declarativeSection: "delegation"
         ),
         .init(
@@ -2199,8 +2169,7 @@ public enum SettingsSearchIndex {
             title: "Allowed subagents",
             keywords: [
                 "default agent", "built-in chat", "spawn pool", "main chat spawn",
-                "allowed agents", "shared workspace agents", "workspace agents",
-                "teammate agents", "auto-join", "remove agent",
+                "allowed agents",                 "remove agent",
             ],
             declarativeSection: "delegation"
         ),
@@ -2235,8 +2204,7 @@ public enum SettingsSearchIndex {
             title: "Permission",
             keywords: [
                 "ask before delegating", "always allow", "approval card", "spawn permission",
-                "local agents permission", "shared agents permission", "workspace permission",
-                "permission for shared (workspace) agents", "deny delegation", "one approval per hand-off",
+                "local agents permission",                 "deny delegation", "one approval per hand-off",
             ],
             disambiguation: "Whether to ask before subagents run. For every tool, see Chat → Auto-allow all tools.",
             declarativeSection: "delegation"
@@ -2248,9 +2216,8 @@ public enum SettingsSearchIndex {
             title: "Limits",
             keywords: [
                 "max output tokens per subagent", "max turns per subagent",
-                "time limit per subagent (seconds)", "max local subagents at once",
-                "max remote subagents at once", "max parallel", "parallel subagents",
-                "remote parallel", "budgets", "subagent limits", "agents end too fast",
+                "time limit per subagent (seconds)",                 "max subagents at once", "max parallel", "parallel subagents",
+                "budgets", "subagent limits", "agents end too fast",
                 "delegation limits", "max delegate tokens", "elapsed seconds",
             ],
             declarativeSection: "delegation"
@@ -2395,7 +2362,7 @@ public enum SettingsSearchIndex {
                 "prune",
             ],
             disambiguation:
-                "Privacy & Security → Activity Log. How many days of Insights activity (model requests, web searches, URL fetches, MCP calls, channel deliveries, Router calls) stay on disk before automatic pruning. Not Memory retention (Memory → Settings) and not File History (General → Advanced)."
+                "Privacy & Security → Activity Log. How many days of Insights activity (model requests, web searches, URL fetches, MCP calls, channel deliveries) stay on disk before automatic pruning. Not Memory retention (Memory → Settings) and not File History (General → Advanced)."
         ),
         .init(
             id: "privacy.activityLog.storeContent",
@@ -2598,7 +2565,7 @@ public enum SettingsSearchIndex {
             ],
             subTab: "settings",
             disambiguation:
-                "Adds recall from one local MCP memory server (stdio or localhost only) next to built-in memory, inside the same Memory Budget; one store shared by every agent with memory on. The server itself is added under Tools. Not Search & Memory (the embedding model) and not a project's Shared Memory."
+                "Adds recall from one local MCP memory server (stdio or localhost only) next to built-in memory, inside the same Memory Budget; one store shared by every agent with memory on. The server itself is added under Tools. Not a project's Shared Memory."
         ),
 
         // MARK: Projects
@@ -2610,7 +2577,7 @@ public enum SettingsSearchIndex {
             title: "Projects",
             keywords: ["project", "group chats", "project settings", "manage projects"],
             disambiguation:
-                "Settings → Projects groups chats around shared instructions, knowledge, memory and a working folder; they appear in the chat sidebar below Agents. Not Workspaces (sharing with teammates)."
+                "Settings → Projects groups chats around shared instructions, knowledge, memory and a working folder; they appear in the chat sidebar below Agents."
         ),
         .init(
             id: "projects.new",
@@ -2735,21 +2702,20 @@ public enum SettingsSearchIndex {
             tab: .agents,
             title: "Templates",
             keywords: [
-                "agent templates", "import agent template", "agent starter", "share agent", "osaurustemplate",
-                "install agent link", "save as template", "export template", "import template", "add template",
+                "agent templates", "import agent template", "agent starter", "osaurustemplate",
+                "save as template", "export template", "import template", "add template",
             ],
-            disambiguation: "Agents header → Templates. Add template (Import Template) takes a file, a paste, or an install link from store.osaurus.ai. Save as Template is in an agent card's … menu and the agent page's Share menu. Workflow templates live in Workflows."
+            disambiguation: "Agents header → Templates. Add template (Import Template) takes a file or a paste. Save as Template is in an agent card's … menu and the agent page's menu. Workflow templates live in Workflows."
         ),
         .init(
             id: "agents.templates.share",
             tab: .agents,
             section: "Templates",
-            title: "Share",
+            title: "Export",
             keywords: [
                 "share agent template", "share template", "export", "export agent template", "save as a file",
-                "two ways to share", "share button", "agent share sheet",
-            ],
-            disambiguation: "Share is the button on every template in your library. It offers two ways: Save as a file (.osaurustemplate) or Publish to store.osaurus.ai. Built-in templates show Export, which saves a file. Share in an agent's own header is different: it invites someone to use that running agent by a pairing link."
+                            ],
+            disambiguation: "Export is the button on every template in your library: it saves the template as a .osaurustemplate file to keep or send."
         ),
         .init(
             id: "agents.templates.filter",
@@ -2757,20 +2723,20 @@ public enum SettingsSearchIndex {
             section: "Templates",
             title: "Template filter",
             keywords: [
-                "filter agent templates", "published templates", "built-in templates", "my templates",
+                "filter agent templates", "built-in templates", "my templates",
                 "yours", "yours chip", "template chips",
             ],
-            disambiguation: "All, Published, Built-in and Yours chips above the Templates grid, each with a count. They appear once a template is published or more than eight are in the library."
+            disambiguation: "All, Built-in and Yours chips above the Templates grid, each with a count. They appear once more than eight templates are in the library."
         ),
         .init(
             id: "agents.templates.shareAfterSave",
             tab: .agents,
             section: "Save as Template",
-            title: "Share…",
+            title: "Export File…",
             keywords: [
-                "share after save", "saved template share", "publish after saving template", "share new template",
+                "share after save", "saved template share", "share new template",
             ],
-            disambiguation: "After Save as Template, the sheet shows Saved with Share… and Done. Share… opens Templates with Share up for the template just saved."
+            disambiguation: "After Save as Template, the sheet shows Saved with Export File… and Done. Export File… saves the template just made as a file."
         ),
         .init(
             id: "agents.configure",
@@ -2870,7 +2836,7 @@ public enum SettingsSearchIndex {
             title: "Delete Agent",
             keywords: ["remove agent", "delete agent", "trash agent"],
             subTab: "advanced",
-            disambiguation: "Custom agent → Advanced → Danger Zone, also in the agent page's ⋯ menu and the agent card's menu. Removes the agent and any sandbox resources it uses after a confirmation. An agent shared with a workspace must be unshared first."
+            disambiguation: "Custom agent → Advanced → Danger Zone, also in the agent page's ⋯ menu and the agent card's menu. Removes the agent and any sandbox resources it uses after a confirmation."
         ),
         .init(
             id: "agents.generation.temperature",
@@ -3149,12 +3115,11 @@ public enum SettingsSearchIndex {
             title: "Workflows",
             keywords: [
                 "agent workflows", "workflow tools", "call a workflow", "enable workflow",
-                "workflow_", "workflow tool", "workspace workflow", "runs on their mac", "teammate workflow",
-                "workflow access", "workflows tab",
+                "workflow_", "workflow tool",                 "workflow access", "workflows tab",
             ],
             subTab: "workflows",
             disambiguation:
-                "Abilities → Workflows, the sub-tab after Tools: which installed workflows this custom agent can call as tools (On This Mac), plus workflows added from a workspace that run on a teammate's Mac (On Teammates' Macs), with Search workflows and All / On filters. Each workflow is off until turned on here: workflows are never auto-discovered, and Tools' Auto-discover doesn't reach them. Installing, adding and setting up workflows lives in Main window → Workflows.",
+                "Abilities → Workflows, the sub-tab after Tools: which installed workflows this custom agent can call as tools (On This Mac), with Search workflows and All / On filters. Each workflow is off until turned on here: workflows are never auto-discovered, and Tools' Auto-discover doesn't reach them. Installing, adding and setting up workflows lives in Main window → Workflows.",
             declarativeSection: "agents"
         ),
 
@@ -3240,8 +3205,7 @@ public enum SettingsSearchIndex {
             section: "Channels",
             title: "On Channels",
             keywords: [
-                "agent channels", "replies", "where it can post", "answers on", "agent slack", "agent discord",
-                "agent telegram", "agent imessage", "agent whatsapp", "edit in channels", "posting places",
+                "agent channels", "replies", "where it can post", "answers on",                 "edit in channels", "posting places",
             ],
             subTab: "channels",
             disambiguation:
@@ -3279,7 +3243,7 @@ public enum SettingsSearchIndex {
             ],
             subTab: "capabilities",
             disambiguation:
-                "Under Tool Settings (collapsed above the tool list) on a custom agent's Tools tab: Use Global Setting (follows Auto-Allow All Tool Calls under Tools & MCP → All Tools), Ask (always show approval cards for this agent, even with that switch on), or Never Ask (skip approval cards for this agent, after a confirmation). Never Ask skips only the standard card: tools set to Deny, sends and deletes, MCP tools their server marks destructive, configuration changes, delegation, image and video costs, Computer or Browser Use, and teammates on a shared agent still ask. Does not apply inside workflow runs or to built-in agents. Turning on Never Ask through a configuration change is marked high risk on its review card.",
+                "Under Tool Settings (collapsed above the tool list) on a custom agent's Tools tab: Use Global Setting (follows Auto-Allow All Tool Calls under Tools & MCP → All Tools), Ask (always show approval cards for this agent, even with that switch on), or Never Ask (skip approval cards for this agent, after a confirmation). Never Ask skips only the standard card: tools set to Deny, sends and deletes, MCP tools their server marks destructive, configuration changes, delegation, image and video costs, and Computer or Browser Use still ask. Does not apply inside workflow runs or to built-in agents. Turning on Never Ask through a configuration change is marked high risk on its review card.",
             declarativeSection: "agents"
         ),
         .init(
@@ -3453,14 +3417,14 @@ public enum SettingsSearchIndex {
             tab: .modelDefaults,
             section: "Images & Video",
             title: "Image Generation Model",
-            keywords: ["default image model", "text to image", "generate image", "ideogram", "mflux"]
+            keywords: ["default image model", "text to image", "generate image", "ideogram", ]
         ),
         .init(
             id: "modelDefaults.imageEdit",
             tab: .modelDefaults,
             section: "Images & Video",
             title: "Edit Model",
-            keywords: ["image edit model", "edit image", "qwen image edit", "inpaint"]
+            keywords: ["image edit model", "edit image", "inpaint"]
         ),
         .init(
             id: "modelDefaults.textToVideo",
@@ -3485,20 +3449,20 @@ public enum SettingsSearchIndex {
                 "computer use model", "default computer use model", "screen control model", "automation model",
                 "grounding model", "click model",
             ],
-            disambiguation: "The app-wide model for Computer Use. An agent's own Computer Use model wins; unset uses the agent's chat model. Downloads live in Local Models → Computer Use."
+            disambiguation: "The app-wide model for Computer Use. An agent's own Computer Use model wins; unset uses the agent's chat model."
         ),
         .init(
             id: "modelDefaults.speech",
             tab: .modelDefaults,
             section: "Speech",
             title: "Speech-to-Text Model",
-            keywords: ["transcription model", "dictation model", "whisper", "parakeet", "default speech model"]
+            keywords: ["transcription model", "dictation model", "whisper", "parakeet", "download speech model", "download voice model", "default speech model"]
         ),
         .init(
             id: "providers.overview",
             tab: .providers,
             title: "Providers",
-            keywords: ["cloud models", "provider", "api key", "openai", "anthropic", "openrouter", "xai"],
+            keywords: ["cloud models", "provider", "api key", "ollama", "lm studio", "local models", "modelli locali", "add model", "openai", "anthropic", "openrouter", "xai"],
             declarativeSection: "providers"
         ),
         .init(
@@ -3598,10 +3562,9 @@ public enum SettingsSearchIndex {
             keywords: [
                 "inbox", "approvals", "waiting for me", "waiting on me", "needs attention", "pending approvals",
                 "approve requests", "allow requests", "agent questions", "attention", "requests for action",
-                "teammate requests", "unanswered",
-            ],
+                            ],
             disambiguation:
-                "Inbox → Needs You, under Automations in the sidebar: everything waiting on your answer, from every agent and teammate (tool calls, a teammate's tool call on your shared agent, an agent's question, a workflow form, a configuration change, a Computer Use step, a secret request, an MCP form). Approvals show Deny and Allow, with Allow for This Conversation under ⋯; questions take a Reply; forms open. The first answer from here, the chat card, the desktop notification or your iPhone wins. Messages and notices are not listed; they arrive as notifications and are in Insights → Interactions. Not the same as General → Notifications → Approvals (where these requests reach you) or the Approvals filter in a workspace's Audit (this Mac)."
+                "Inbox → Needs You, under Automations in the sidebar: everything waiting on your answer, from every agent (tool calls, an agent's question, a workflow form, a configuration change, a Computer Use step, a secret request, an MCP form). Approvals show Deny and Allow, with Allow for This Conversation under ⋯; questions take a Reply; forms open. The first answer from here, the chat card or the desktop notification wins. Messages and notices are not listed; they arrive as notifications and are in Insights → Interactions. Not the same as General → Notifications → Approvals (where these requests reach you)."
         ),
         .init(
             id: "approvals.history",
@@ -3655,11 +3618,11 @@ public enum SettingsSearchIndex {
             tab: .automations,
             title: "Webhook URL",
             keywords: [
-                "webhook", "incoming webhook", "http trigger", "relay url", "event url", "hmac",
+                "webhook", "incoming webhook", "http trigger", "event url", "hmac",
                 "signing secret", "rotate token", "github webhook", "zapier",
             ],
             disambiguation:
-                "Shown on a Webhook automation's detail. POST to /events/<token> locally or through the agent relay; HMAC-SHA256 or a shared-secret header is checked when set. The same card shows the secret (Show / Copy / Rotate Secret) and Try it, a ready-to-run curl command. Not the n8n outbound webhook (Channels → n8n).",
+                "Shown on a Webhook automation's detail. POST to /events/<token> from this Mac or your network; HMAC-SHA256 or a shared-secret header is checked when set. The same card shows the secret (Show / Copy / Rotate Secret) and Try it, a ready-to-run curl command. Not the n8n outbound webhook (Channels → n8n).",
             declarativeSection: "automations"
         ),
         .init(
@@ -4095,11 +4058,11 @@ public enum SettingsSearchIndex {
             keywords: [
                 "workflow", "installed workflows", "pipeline", "dag", "run workflow", "workflows home",
                 "run history", "workflow runs", "past runs", "workflows sidebar",
-                "manage workflows", "make workflows", "publish workflows", "studio", "library", "workflow library",
+                "manage workflows", "make workflows", "studio", "library", "workflow library",
                 "my workflows",
             ],
             subTab: "workflows",
-            disambiguation: "Main window ▸ Workflows: a sidebar (search, Home, Activity, Pinned, All Workflows with + for New Workflow, Drafts, Workspaces, then Osaurus Store at the foot) beside the page picked there. Home has New Workflow (⌘N) and a ⋯ menu (Import a Workflow File…, Connections, All Automations, Browse the Store) in its header, with one line saying what is running and what runs on its own (or how many workflows are ready to run); then Get Started until its steps are done or you hide it, Running Now, Needs Attention, Pinned, Your Workflows and Your Automations, each only when it has something, Ways to Automate until you have an automation, Find more in the Osaurus Store, and your author page at the foot. Picking a workflow opens its page; a row's Run starts it at once when it needs nothing, else asks for its input. The toolbar's sidebar button (⌃⌘S) hides or shows the sidebar. With no workflows and no drafts the page is New Workflow alone, without a sidebar."
+            disambiguation: "Main window ▸ Workflows: a sidebar (search, Home, Activity, Pinned, All Workflows with + for New Workflow, Drafts) beside the page picked there. Home has New Workflow (⌘N) and a ⋯ menu (Import a Workflow File…, Connections, All Automations) in its header, with one line saying what is running and what runs on its own (or how many workflows are ready to run); then Get Started until its steps are done or you hide it, Running Now, Needs Attention, Pinned, Your Workflows and Your Automations, each only when it has something, and Ways to Automate until you have an automation. Picking a workflow opens its page; a row's Run starts it at once when it needs nothing, else asks for its input. The toolbar's sidebar button (⌃⌘S) hides or shows the sidebar. With no workflows and no drafts the page is New Workflow alone, without a sidebar."
         ),
         .init(
             id: "workflows.runningNow",
@@ -4119,12 +4082,11 @@ public enum SettingsSearchIndex {
             section: "Workflows",
             title: "Installing",
             keywords: [
-                "installing workflow", "adding workflow", "download model for workflow", "workflow download",
-                "background install", "install progress", "installer", "minimise install", "cancel install",
+                "installing workflow", "adding workflow",                 "background install", "install progress", "installer", "minimise install", "cancel install",
                 "workflow needs a model", "set up workflow automatically",
             ],
             subTab: "workflows",
-            disambiguation: "On Workflows Home, above Running Now, while a workflow is being added in the background: each one with how far along it is, what ORBITA is doing (Downloading the image model) and the time left, Cancel, Answer when it needs one more answer, and Try Again when it stopped. Click a row (or Show in its toast) to reopen its installer. A finished one leaves for Your Workflows with a toast offering Try It. Adding a workflow opens the installer, which downloads its models, sets up the sandbox and installs packages by itself; Continue in Background minimises it."
+            disambiguation: "On Workflows Home, above Running Now, while a workflow is being added in the background: each one with how far along it is, what ORBITA is doing (Setting up the sandbox) and the time left, Cancel, Answer when it needs one more answer, and Try Again when it stopped. Click a row (or Show in its toast) to reopen its installer. A finished one leaves for Your Workflows with a toast offering Try It. Adding a workflow opens the installer, which sets up the sandbox and installs packages by itself; Continue in Background minimises it."
         ),
         .init(
             id: "workflows.getStarted",
@@ -4133,11 +4095,11 @@ public enum SettingsSearchIndex {
             title: "Get Started",
             keywords: [
                 "first workflow", "getting started", "checklist", "what to do next", "next step", "try a workflow",
-                "let one run on its own", "describe your own", "find more in the store", "you're all set", "hide get started",
+                "let one run on its own", "describe your own", "you're all set", "hide get started",
                 "onboarding", "first time",
             ],
             subTab: "workflows",
-            disambiguation: "The card at the top of Workflows Home on a new setup: four steps, each with one button, that check themselves off when they happen anywhere in Osaurus. Try a workflow (Run Morning Brief, or Set Up when it needs setup first), Let one run on its own (Turn it on makes the suggested schedule, with Undo), Describe your own (New Workflow), and Find more in the Store (Browse the Store). It shows how many are done; × hides it for good, and it says You're all set once all four are done, then leaves after the next relaunch. For a guided walk through building one, use the Creating a Workflow lesson (Home ▸ Start here ▸ Set Up a Workflow, or the Lessons window). Done steps and the hide stay on this Mac."
+            disambiguation: "The card at the top of Workflows Home on a new setup: three steps, each with one button, that check themselves off when they happen anywhere in ORBITA. Try a workflow (Run Morning Brief, or Set Up when it needs setup first), Let one run on its own (Turn it on makes the suggested schedule, with Undo), and Describe your own (New Workflow). It shows how many are done; × hides it for good, and it says You're all set once all three are done, then leaves after the next relaunch. For a guided walk through building one, use the Creating a Workflow lesson (Home ▸ Start here ▸ Set Up a Workflow, or the Lessons window). Done steps and the hide stay on this Mac."
         ),
         .init(
             id: "workflows.yourWorkflows",
@@ -4162,7 +4124,7 @@ public enum SettingsSearchIndex {
                 "one workflow", "more filters", "issues",
             ],
             subTab: "workflows.activity",
-            disambiguation: "Main window ▸ Workflows ▸ Activity in the sidebar (also osaurus://workflows/activity): every run of your workflows, newest first, by day, with All and Needs attention up front, and Ran on their own, Run by me and One Workflow in the filter menu beside them. Click a run to open it. A failure the workflow hasn't finished a run since opens with What happened, its steps, the fix when there is one, Run Again (from the failed step), Ask ORBITA to Fix It, and Technical details (the run page). The sidebar row shows how many workflows have an issue. Settings → Automations → History still lists every automation run."
+            disambiguation: "Main window ▸ Workflows ▸ Activity in the sidebar (also orbita://workflows/activity): every run of your workflows, newest first, by day, with All and Needs attention up front, and Ran on their own, Run by me and One Workflow in the filter menu beside them. Click a run to open it. A failure the workflow hasn't finished a run since opens with What happened, its steps, the fix when there is one, Run Again (from the failed step), Ask ORBITA to Fix It, and Technical details (the run page). The sidebar row shows how many workflows have an issue. Settings → Automations → History still lists every automation run."
         ),
         .init(
             id: "workflows.needsAttention",
@@ -4212,7 +4174,7 @@ public enum SettingsSearchIndex {
                 "show workflows", "sort", "sort by", "order", "reorder", "drag", "my order", "last run", "date added",
             ],
             subTab: "workflows",
-            disambiguation: "The Workflows sidebar's list of every workflow not pinned, in the order Sort By picks (the arrows beside All Workflows on hover: Name, Last Run, Date Added or My Order; drag a row to a new place and it switches to My Order); click All Workflows to fold or unfold it (Pinned, Drafts and Workspaces fold the same way, and a search opens them all), and its + is New Workflow, with teammates' workflows (their owner's Mac on the second line). Each row: a dot that is filled when an automation runs it, marked when its last automated run failed, hollow when you run it by hand, and a setup mark while it needs setup; the few words that say how it runs (Not run yet or Last run today when you run it by hand, Weekdays at 8:00 AM, Needs attention), or a spinner and Step 4 of 6 while it runs; Automate (bolt) and Run (play, Set Up first when needed) appear on hover. Click the row for its page; right-click for Pin, Automate, Share, Run, Rename, Publish, Save as File, Uninstall and the rest."
+            disambiguation: "The Workflows sidebar's list of every workflow not pinned, in the order Sort By picks (the arrows beside All Workflows on hover: Name, Last Run, Date Added or My Order; drag a row to a new place and it switches to My Order); click All Workflows to fold or unfold it (Pinned and Drafts fold the same way, and a search opens them all), and its + is New Workflow. Each row: a dot that is filled when an automation runs it, marked when its last automated run failed, hollow when you run it by hand, and a setup mark while it needs setup; the few words that say how it runs (Not run yet or Last run today when you run it by hand, Weekdays at 8:00 AM, Needs attention), or a spinner and Step 4 of 6 while it runs; Automate (bolt) and Run (play, Set Up first when needed) appear on hover. Click the row for its page; right-click for Pin, Automate, Share, Run, Rename, Publish, Save as File, Uninstall and the rest."
         ),
         .init(
             id: "workflows.new",
@@ -4227,7 +4189,7 @@ public enum SettingsSearchIndex {
                 "research a company", "compare two contracts", "browse more in the osaurus store",
             ],
             subTab: "new",
-            disambiguation: "The New Workflow page, titled What would you like to automate?, opened from New Workflow in the Workflows header, the + beside All Workflows in the sidebar, Describe your own in Get Started, or ⌘N (with no workflows and no drafts it is the whole Workflows page): the Architect's composer (sending starts a new draft with your words as its first message); under it a few ideas (Organize my Downloads, Monthly expense report, Research a company, Compare two contracts), each putting its sentence in the box to finish, and How it works; then Or start from a ready-made one, the templates not set up yet, each opening a preview with Add; and at the foot Browse more in the Osaurus Store and Import a Workflow."
+            disambiguation: "The New Workflow page, titled What would you like to automate?, opened from New Workflow in the Workflows header, the + beside All Workflows in the sidebar, Describe your own in Get Started, or ⌘N (with no workflows and no drafts it is the whole Workflows page): the Architect's composer (sending starts a new draft with your words as its first message); under it a few ideas (Organize my Downloads, Monthly expense report, Research a company, Compare two contracts), each putting its sentence in the box to finish, and How it works; then Or start from a ready-made one, the templates not set up yet, each opening a preview with Add; and at the foot Import a Workflow."
         ),
         .init(
             id: "workflows.newHowItWorks",
@@ -4262,7 +4224,7 @@ public enum SettingsSearchIndex {
                 "filter workflows", "find a workflow", "tag filter", "workflow search", "search by tag",
             ],
             subTab: "workflows",
-            disambiguation: "The field at the top of the Workflows sidebar: narrows Pinned, All Workflows, Drafts and Workspaces by name, and workflows by their tags too. The Workflows lens in a chat's inspector has its own search field."
+            disambiguation: "The field at the top of the Workflows sidebar: narrows Pinned, All Workflows and Drafts by name, and workflows by their tags too. The Workflows lens in a chat's inspector has its own search field."
         ),
         .init(
             id: "workflows.pin",
@@ -4271,7 +4233,7 @@ public enum SettingsSearchIndex {
             title: "Pinned",
             keywords: ["pin", "unpin", "pin workflow", "favorite workflows", "keep at the top", "one click to run", "pinned tiles"],
             subTab: "workflows",
-            disambiguation: "Right-click a workflow in the Workflows sidebar and choose Pin, or choose Pin in the ⋯ menu at the top of its page: it moves to Pinned at the top, oldest pin first, with a filled Run button, and shows as a tile with Run on Workflows Home. Unpin moves it back to All Workflows. Pins stay on this Mac, survive relaunch and updates, and are never exported or shared. A teammate's workflow can be pinned too."
+            disambiguation: "Right-click a workflow in the Workflows sidebar and choose Pin, or choose Pin in the ⋯ menu at the top of its page: it moves to Pinned at the top, oldest pin first, with a filled Run button, and shows as a tile with Run on Workflows Home. Unpin moves it back to All Workflows. Pins stay on this Mac, survive relaunch and updates, and are never exported or shared."
         ),
         .init(
             id: "workflows.importExport",
@@ -4286,7 +4248,7 @@ public enum SettingsSearchIndex {
                 "import a workflow",
             ],
             subTab: "workflows",
-            disambiguation: "Import a Workflow File… is in the ⋯ menu beside New Workflow on Workflows Home (and Import a workflow on the New Workflow page); a workflow file dropped anywhere on Workflows imports too. Saving a workflow as a file is Save as File… in a workflow's … menu, or Share… ▸ Save as a file in that menu. Agent templates live in Agents ▸ Templates. Template files also open from Finder. osaurus://templates-import links are accepted only from the store registry (store.osaurus.ai Install button)."
+            disambiguation: "Import a Workflow File… is in the ⋯ menu beside New Workflow on Workflows Home (and Import a workflow on the New Workflow page); a workflow file dropped anywhere on Workflows imports too. Saving a workflow as a file is Save as File… in a workflow's … menu. Agent templates live in Agents ▸ Templates. Template files also open from Finder."
         ),
         .init(
             id: "workflows.architect",
@@ -4331,7 +4293,7 @@ public enum SettingsSearchIndex {
                 "agent step", "ask an agent", "hand off to agent", "workflow agent", "choose an agent",
                 "shared agent in workflow", "teammate agent step", "not reachable",
             ],
-            disambiguation: "A step in a workflow's setup when it has agent steps. Each row is an agent the workflow asks, Reachable or Not reachable from this Mac; Choose… runs it as the workflow names it, as one of your agents, or as an agent shared in your workspaces. A teammate's shared agent runs on their Mac and gets only the task text. The Architect adds agent steps; Edit Step on one changes its Agent and Task."
+            disambiguation: "A step in a workflow's setup when it has agent steps. Each row is an agent the workflow asks, Reachable or Not reachable from this Mac; Choose… runs it as the workflow names it, or as one of your agents. The Architect adds agent steps; Edit Step on one changes its Agent and Task."
         ),
         .init(
             id: "workflows.setup.agentsUnattended",
@@ -4342,7 +4304,7 @@ public enum SettingsSearchIndex {
                 "agent step approval", "unattended agent step", "scheduled workflow agent", "skip agent approval",
                 "always allow agent step",
             ],
-            disambiguation: "In a workflow's Agents setup step. On lets this workflow's agent steps run without an approval card, including scheduled and event runs nobody watches. It is saved on the workflow and covers only its steps: it does not change Agents → Delegation → Permission or the Orchestrator's own hand-offs. An agent's Deny still applies, runs a teammate starts still need your approval, and an update that asks a new agent turns it off again."
+            disambiguation: "In a workflow's Agents setup step. On lets this workflow's agent steps run without an approval card, including scheduled and event runs nobody watches. It is saved on the workflow and covers only its steps: it does not change Agents → Delegation → Permission or the Orchestrator's own hand-offs. An agent's Deny still applies, and an update that asks a new agent turns it off again."
         ),
         .init(
             id: "workflows.stepBadges",
@@ -4367,7 +4329,7 @@ public enum SettingsSearchIndex {
                 "replaces files", "folder access", "your mac", "sandbox", "access summary", "least access",
                 "write scope", "read only folder",
             ],
-            disambiguation: "A row at the foot of the Architect's preview card (click it to open): what the draft reads, writes, deletes, and replaces on your Mac, read from its steps, and whether it works in the sandbox. Runs enforce it: file steps save only where it says, read-only folders stay read-only, and replacing an existing file asks first. The same rows show in the import review, and as one line under What It Does on a saved workflow's page, in the save card, starter previews, and the publish review. Not a setting. Folders always allowed for a saved workflow are on its page under More Options → Before It Runs."
+            disambiguation: "A row at the foot of the Architect's preview card (click it to open): what the draft reads, writes, deletes, and replaces on your Mac, read from its steps, and whether it works in the sandbox. Runs enforce it: file steps save only where it says, read-only folders stay read-only, and replacing an existing file asks first. The same rows show in the import review, and as one line under What It Does on a saved workflow's page, in the save card, and starter previews. Not a setting. Folders always allowed for a saved workflow are on its page under More Options → Before It Runs."
         ),
         .init(
             id: "workflows.draftChanges",
@@ -4405,36 +4367,24 @@ public enum SettingsSearchIndex {
         .init(
             id: "workflows.share",
             tab: .workflows,
-            title: "Share",
+            title: "Save as File…",
             keywords: [
-                "share workflow", "share online", "export", "export workflow", "save as a file", "save as file",
-                "share sheet", "share button", "two ways to share", "share a workflow", "share the recipe",
+                "share workflow", "export", "export workflow", "save as a file", "save as file",
+                "share a workflow", "share the recipe",
                 "never your data",
             ],
-            disambiguation: "Share… is in the ⋯ menu at the top of a workflow's page (Manage Published… once live) and in its right-click menu in the Workflows sidebar (with Save as File… and Publish…, or Manage Published… once live). Share offers two ways: Save as a file (.osaurustemplate) or Publish to store.osaurus.ai; the sheet says You share the recipe, never your data. Once published, the row's Live badge shows who can see it and installs, and opens the published dashboard. Theme sharing lives in Themes."
-        ),
-        .init(
-            id: "workflows.shareSummary",
-            tab: .workflows,
-            section: "Share",
-            title: "What gets shared",
-            keywords: [
-                "what stays on your mac", "what gets shared", "what is shared", "privacy when sharing",
-                "results and run history", "accounts and sign-ins", "what it needs access to", "steps it follows",
-            ],
-            disambiguation: "In Share, both Save as a file and Publish to store.osaurus.ai show What gets shared (the steps it follows and what it needs access to) beside What stays on your Mac (your accounts and sign-ins, and your results and run history unless you add Example Runs). Folder paths under your home folder are kept as ~/… in the recipe, so files and folders are not listed as staying behind."
+            disambiguation: "Save as File… is in the ⋯ menu at the top of a workflow's page and in its right-click menu in the Workflows sidebar: it saves the workflow as a .osaurustemplate file to keep or send. The file has the recipe, never your results, run history, accounts or sign-ins. Theme sharing lives in Themes."
         ),
         .init(
             id: "workflows.shareAfterSave",
             tab: .workflows,
             section: "Architect Draft",
-            title: "Share…",
+            title: "Save as File…",
             keywords: [
-                "share after save", "saved card share", "share from architect", "publish after save", "saved workflow share",
-                "resubmit for review", "resubmit after changes requested", "add to my workflows", "share it",
-                "publish from the architect", "copy link", "live",
-            ],
-            disambiguation: "Once a draft is in My Workflows (Add to My Workflows on the Architect's preview, or Add on its card in the chat), Share… opens Share right there in the Architect chat, beside Run… in the preview's footer. After it is published the preview's chip reads Live, Its page shows the link and installs, and the footer has Manage… and Copy Link. The saved card in the chat has the same Share…. When the ORBITA team asked for changes on its published listing, the button reads Resubmit for Review… and opens Share on the publish step for the new version."
+                "share after save", "saved card share", "share from architect", "saved workflow share",
+                "add to my workflows", "share it",
+                            ],
+            disambiguation: "Once a draft is in My Workflows (Add to My Workflows on the Architect's preview, or Add on its card in the chat), Save as File… sits beside Run… in the preview's footer and on the saved card in the chat."
         ),
         .init(
             id: "workflows.architectSteps",
@@ -4458,7 +4408,7 @@ public enum SettingsSearchIndex {
                 "visible to the orchestrator", "run_workflow", "orchestrator workflows", "who can start it", "more options", "hide workflow",
                 "let osaurus run",
             ],
-            disambiguation: "Per workflow, on its page under More Options (closed until you open it; a search result opens it): when you ask in chat, ORBITA may start it. Which agents get a workflow as a tool is set on each agent. For a workflow added from a workspace that runs on a teammate's Mac, it's in that row's right-click menu in the Workflows sidebar."
+            disambiguation: "Per workflow, on its page under More Options (closed until you open it; a search result opens it): when you ask in chat, ORBITA may start it. Which agents get a workflow as a tool is set on each agent."
         ),
         .init(
             id: "workflows.selfHeal",
@@ -4659,7 +4609,7 @@ public enum SettingsSearchIndex {
             section: "Settings",
             title: "Workspace",
             keywords: ["sandbox files", "sandbox folder", "open workspace", "shared folder", "/workspace", "open sandbox in finder"],
-            disambiguation: "Developer Tools → Sandbox → Settings → Open in Finder: every agent's sandbox home folder and the shared folder (~/.osaurus/container/workspace/). Not an agent's Working Folder on the Mac."
+            disambiguation: "Developer Tools → Sandbox → Settings → Open in Finder: every agent's sandbox home folder and the shared folder (~/.orbita/container/workspace/). Not an agent's Working Folder on the Mac."
         ),
         .init(
             id: "sandbox.environments",
@@ -4731,7 +4681,7 @@ public enum SettingsSearchIndex {
                 "request history", "review activity",
             ],
             disambiguation:
-                "Main window ▸ Insights (the chart button in the window's left rail, just above Settings) is the activity log / audit dashboard; it is not in Settings. It shows every model request (local or cloud), web search, URL fetch, MCP tool call, channel delivery, Router call and inbound API request, with Local/Cloud badges, filters, Verify and Export. Retention and content policy live under Privacy & Security → Activity Log."
+                "Main window ▸ Insights (the chart button in the window's left rail, just above Settings) is the activity log / audit dashboard; it is not in Settings. It shows every model request (local or cloud), web search, URL fetch, MCP tool call, channel delivery and inbound API request, with Local/Cloud badges, filters, Verify and Export. Retention and content policy live under Privacy & Security → Activity Log."
         ),
         .init(
             id: "home.overview",
@@ -4739,11 +4689,11 @@ public enum SettingsSearchIndex {
             title: "Home",
             keywords: [
                 "home page", "start page", "dashboard", "overview", "needs you", "what needs me",
-                "from the osaurus team", "announcements",
-                "welcome", "osaurus://home", "spaces", "default space", "start here", "lessons",
+                "announcements",
+                "welcome", "orbita://home", "spaces", "default space", "start here", "lessons",
             ],
             disambiguation:
-                "Main window ▸ Spaces (the grid at the top of the window's left rail) ▸ Home is not in Settings. Home is the default Space, first in the Spaces sidebar, and can't be renamed or deleted. Under a greeting and one status line it shows Needs you (pending decisions and workflows that could not run), Start here (Get a Learning Plan and Set Up an Agent, a Workflow and a Space, or Go to Your Agents, Workflows and Spaces once you have them), Lessons (how many you've finished and the next lessons to take), Widgets (the workflow widgets you pick, each with its latest result) and From the ORBITA team. Customize in its header picks the sections. ORBITA always opens to Home at launch. Setup ends on Home with a welcome in place of the status line; while you work through the lessons, a line under the status says how many you've finished; a notice above Needs you says when no model is ready or setup moved you to Osaurus Cloud."
+                "Main window ▸ Spaces (the grid at the top of the window's left rail) ▸ Home is not in Settings. Home is the default Space, first in the Spaces sidebar, and can't be renamed or deleted. Under a greeting and one status line it shows Needs you (pending decisions and workflows that could not run), Start here (Get a Learning Plan and Set Up an Agent, a Workflow and a Space, or Go to Your Agents, Workflows and Spaces once you have them), Lessons (how many you've finished and the next lessons to take), Widgets (the workflow widgets you pick, each with its latest result). Customize in its header picks the sections. ORBITA always opens to Home at launch. Setup ends on Home with a welcome in place of the status line; while you work through the lessons, a line under the status says how many you've finished; a notice above Needs you says when no model is ready."
         ),
         .init(
             id: "home.customize",
@@ -4754,7 +4704,7 @@ public enum SettingsSearchIndex {
                 "home layout", "reset home",
             ],
             disambiguation:
-                "Main window ▸ Spaces ▸ Home ▸ Customize opens Customize Home: a switch for each of Start here, Lessons, Widgets and From the ORBITA team (Needs you is always on). Changes apply at once; Reset to default turns every section on. ORBITA always opens to Home at launch; that is not a choice."
+                "Main window ▸ Spaces ▸ Home ▸ Customize opens Customize Home: a switch for each of Start here, Lessons and Widgets (Needs you is always on). Changes apply at once; Reset to default turns every section on. ORBITA always opens to Home at launch; that is not a choice."
         ),
         .init(
             id: "home.section.board",
@@ -4830,7 +4780,7 @@ public enum SettingsSearchIndex {
             keywords: [
                 "create space", "add space", "make a space", "new board", "widget board", "group widgets",
                 "another board", "multiple boards", "spaces", "delete space", "reorder spaces", "move space",
-                "osaurus://spaces",
+                "orbita://spaces",
             ],
             disambiguation:
                 "Main window ▸ Spaces sidebar ▸ the + beside Spaces (or New Space while there are none) is not in Settings. A Space is a board of widgets from your workflows with a name of its own: New Space makes an Untitled Space and opens it with the cursor in its name; an empty Space offers Add widget. Each Space's row shows how many widgets it holds; its ⋯ (on hover, or right-click) has Rename Space, Change Icon… and Delete Space (Undo in the toast brings it back), and dragging a row reorders the Spaces. The same widget can be on Home and on several Spaces. Home is the default Space and keeps its other sections. Spaces are saved on this Mac. Not to be confused with Instances, the separate ORBITA environments in the Dock menu, which used to be called Spaces."

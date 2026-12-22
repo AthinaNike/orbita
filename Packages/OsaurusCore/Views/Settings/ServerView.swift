@@ -303,13 +303,13 @@ private struct AccessKeysSection: View {
 
     private var accessKeySummaryKey: String {
         server.configuration.exposeToNetwork
-            ? "Network and relay callers must present an access key. Local loopback bypass is disabled while network exposure is on; the osaurus command asks you to allow it instead."
-            : "Localhost clients can call the API without a real key. Create access keys for LAN, relay, or clients that require a Bearer value."
+            ? "Callers on your network must present an access key. Local loopback bypass is disabled while network exposure is on; the orbita command asks you to allow it instead."
+            : "Localhost clients can call the API without a real key. Create access keys for your network, or for clients that require a Bearer value."
     }
 
     private var emptyAccessKeyMessageKey: String {
         server.configuration.exposeToNetwork
-            ? "Network and relay callers are restricted until you create an access key."
+            ? "Callers on your network are restricted until you create an access key."
             : "No keys are stored. Localhost still works without a real token while network exposure is off."
     }
 

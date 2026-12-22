@@ -5981,7 +5981,7 @@ private struct ContextBreakdownPopover: View {
 
     private var contextWindowCapLink: some View {
         PickerCardTextLink(title: L("Open Context Window Cap"), icon: "arrow.up.right") {
-            ManagementStateManager.shared.serverSectionRequest = "cache"
+            ManagementStateManager.shared.serverSectionRequest = "context"
             SettingsHighlightCoordinator.shared.request("settings.chat.contextLength")
             AppDelegate.shared?.showManagementWindow(initialTab: .server)
         }
