@@ -352,6 +352,28 @@ public struct ContextBudgetManager: Sendable {
     public static let trimmedHistoryNote =
         "[Note: Earlier messages were trimmed to fit the context window. The original task and recent actions are preserved.]"
 
+    static let readingNotesHeader = "Your notes on the file parts already read:"
+    static let readingNoteMaxChars = 1_200
+
+    /// What the model wrote while reading a file in parts (`part_note` in the
+    /// `file_read` result), so dropping an old part does not lose it.
+    static func readingNote(at index: Int, in messages: [ChatMessage]) -> String? {
+        let message = messages[index]
+        guard message.role.lowercased() == "assistant", let calls = message.tool_calls,
+            let text = [message.content, message.reasoning_content].compactMap({
+                $0?.trimmingCharacters(in: .whitespacesAndNewlines)
+            }).first(where: { !$0.isEmpty })
+        else { return nil }
+        let readIds = Set(calls.filter { $0.function.name == "file_read" }.map(\.id))
+        guard !readIds.isEmpty,
+            messages[(index + 1)...].prefix(calls.count + 2).contains(where: {
+                $0.role.lowercased() == "tool" && readIds.contains($0.tool_call_id ?? "")
+                    && $0.content?.contains("\"part_note\"") == true
+            })
+        else { return nil }
+        return "- " + String(text.prefix(readingNoteMaxChars))
+    }
+
     /// The counted context note the stateless trim path inserts after a drop.
     static func statelessTrimNote(droppedCount: Int) -> ChatMessage {
         ChatMessage(
@@ -403,7 +425,16 @@ public struct ContextBudgetManager: Sendable {
             var result = visible.map { $0.message }
             if watermark.droppedCount > 0, !result.isEmpty {
                 // Count-free so the note's bytes never change once emitted.
-                result.insert(ChatMessage(role: "user", content: Self.trimmedHistoryNote), at: 1)
+                // Reading notes only grow when a drop breaks the prefix anyway.
+                let notes = messages.indices.compactMap { index -> String? in
+                    guard case .dropped = watermark.decision(at: index) else { return nil }
+                    return Self.readingNote(at: index, in: messages)
+                }
+                let content =
+                    notes.isEmpty
+                    ? Self.trimmedHistoryNote
+                    : ([Self.trimmedHistoryNote, Self.readingNotesHeader] + notes).joined(separator: "\n")
+                result.insert(ChatMessage(role: "user", content: content), at: 1)
             }
             return result
         }
@@ -506,6 +537,9 @@ public struct ContextBudgetManager: Sendable {
                 visible.remove(at: 1)
                 tailStart -= 1
                 runningTokens -= Self.estimateTokens(forMessage: dropped.message)
+                if let note = Self.readingNote(at: dropped.origIndex, in: messages) {
+                    runningTokens += Self.estimateTokens(for: note)
+                }
             }
             if !noteAccounted {
                 runningTokens += Self.estimateTokens(

@@ -222,6 +222,10 @@ public final class AgentTaskState {
     /// state explicitly that it only saw part of the file.
     private static let partialReadSteerLimit = 2
 
+    /// Same bound for a file a local model reads in parts (`part_note` in the
+    /// result): there each part is small on purpose, so reading on is the task.
+    static let localPartReadLimit = 8
+
     /// Repeated-call detector threshold for NON-read tools (write/exec/...):
     /// on the Nth identical (tool + canonical args) execution the bias notice
     /// fires. Reads are covered by the dedupe replay instead — they never
@@ -369,6 +373,8 @@ public final class AgentTaskState {
     /// still gets its own continuations rather than inheriting the first
     /// file's exhausted budget.
     private var partialReadSteers: [String: Int] = [:]
+    /// Files being read in parts, by canonical path.
+    private var pathsReadInParts: Set<String> = []
     /// Execution counts per signature for NON-read tools (reads go through
     /// the dedupe replay instead). Drives the repeated-call nudge.
     private var nonReadCallCounts: [CallSignature: Int] = [:]
@@ -476,6 +482,7 @@ public final class AgentTaskState {
         lastReplayNotice = nil
         consecutiveListingsWithoutRead = 0
         partialReadSteers.removeAll(keepingCapacity: true)
+        pathsReadInParts.removeAll(keepingCapacity: true)
         nonReadCallCounts.removeAll(keepingCapacity: true)
         repeatedCallName = nil
         planningRunName = nil
@@ -1013,6 +1020,9 @@ public final class AgentTaskState {
             consecutiveListingsWithoutRead = 0
             let key = Self.canonicalPath(path)
             partialReadSteers[key] = (partialReadSteers[key] ?? 0) + 1
+            if (ToolEnvelope.successPayload(result) as? [String: Any])?["part_note"] != nil {
+                pathsReadInParts.insert(key)
+            }
         case .notFound, .error, .nativeImageGeneration, .other:
             break
         }
@@ -1192,9 +1202,15 @@ public final class AgentTaskState {
             // the limit the instruction CHANGES rather than disappearing —
             // the model proceeds, but is required to say what it did not see.
             let continuations = partialReadSteers[Self.canonicalPath(path)] ?? 0
-            guard continuations <= Self.partialReadSteerLimit else {
+            let inParts = pathsReadInParts.contains(Self.canonicalPath(path))
+            let limit = inParts ? Self.localPartReadLimit : Self.partialReadSteerLimit
+            guard continuations <= limit else {
                 return
-                    "The `file_read` of `\(path)` is still truncated after \(Self.partialReadSteerLimit) continuation reads, and each further read costs a step you need for the task. Stop re-reading this file. Continue with what you have, and state explicitly in your answer that you only read part of `\(path)` — do not describe or summarise it as though you had seen all of it."
+                    "The `file_read` of `\(path)` is still truncated after \(limit) continuation reads, and each further read costs a step you need for the task. Stop re-reading this file. Continue with what you have, and state explicitly in your answer that you only read part of `\(path)` — do not describe or summarise it as though you had seen all of it."
+            }
+            if inParts {
+                return
+                    "You have read only part of `\(path)`. If the request needs the rest, write the key points of this part as text in your reply, then call `file_read` again with {\"path\": \"\(path)\", \"start_line\": \(nextStart), \"end_line\": \(nextEnd)}."
             }
             return
                 "The `file_read` of `\(path)` was truncated by the output cap — you have only seen part of the requested range. Before drawing conclusions about the whole file, call `file_read` again with {\"path\": \"\(path)\", \"start_line\": \(nextStart), \"end_line\": \(nextEnd)} to read the rest."

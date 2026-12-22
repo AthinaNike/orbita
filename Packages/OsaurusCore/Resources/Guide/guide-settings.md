@@ -240,6 +240,8 @@ The **Documenti ed email** group also reads and changes existing documents anywh
 
 Unknown-Model Metadata Fallback on the same Cache panel does **not** constrain local models. Use Context Window Cap to lower the window.
 
+A model running in Ollama on this Mac uses the context set in Ollama, which ORBITA reads once the model has loaded. On a Mac with 16 GB or less and no Context Window Cap, ORBITA keeps the chat within 24,000 tokens, because Ollama runs out of memory not far above that even when its own context is set higher; the Context Budget popover then says **Limit for this Mac's memory**. Setting Context Window Cap, or an agent's `context_length_cap`, replaces that limit, higher or lower.
+
 ## Delegation memory checks
 
 **Swap Local Models for Subagents**, under Settings → Agents → Delegation →
