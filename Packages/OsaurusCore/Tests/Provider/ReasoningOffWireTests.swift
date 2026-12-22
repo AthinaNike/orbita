@@ -158,19 +158,12 @@ struct ReasoningOffWireTests {
 
 @Suite("Compaction request contract (#3036)")
 struct CompactionRequestContractTests {
-    @Test func remoteSummaryRequestsReasoningOffAndCompleteOutput() {
+    @Test func summaryRequestsReasoningOffAndCompleteOutput() {
         let params = ContextCompactionService.summaryParameters(
-            sessionId: UUID(), requestSource: .chatUI, remote: true)
+            sessionId: UUID(), requestSource: .chatUI)
         #expect(params.modelOptions["disableThinking"]?.boolValue == true)
         #expect(params.requireCompleteOutput)
         #expect(RemoteReasoningPolicy.requestsReasoningOff(params.modelOptions))
-    }
-
-    @Test func localSummaryWithoutThinkingSwitchKeepsModelOptionsUntouched() {
-        let params = ContextCompactionService.summaryParameters(
-            sessionId: UUID(), requestSource: .chatUI, remote: false)
-        #expect(params.modelOptions.isEmpty)
-        #expect(params.requireCompleteOutput)
     }
 
     @Test func truncationIsALoudCompactionError() {

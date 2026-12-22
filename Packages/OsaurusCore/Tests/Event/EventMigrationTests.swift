@@ -96,14 +96,14 @@ struct EventMigrationTests {
         let inbound = AgentChannelInboundDispatchConfiguration(
             enabled: true, targetAgentId: fallback, routes: [supportRoute, opsRoute], requireMention: true,
             continueThreads: false, autoReplyEnabled: true)
-        let events = EventMigration.events(fromInbound: inbound, kind: .slack, connectionId: "slack", label: "Slack")
+        let events = EventMigration.events(fromInbound: inbound, kind: .customHTTP, connectionId: "slack", label: "Slack")
         #expect(events.count == 3)
         #expect(events.map(\.target) == [.local(fallback), .local(support), .local(ops)])
 
         let any = try #require(events[0].source.channelMessage)
         #expect(any.roomIds.isEmpty)
         #expect(any.aliases.isEmpty)
-        #expect(any.requireMention)
+        #expect(!any.requireMention, "no remaining channel reports mentions")
         #expect(!any.continueThreads)
         #expect(events[0].reply.autoReply)
         #expect(events[0].isEnabled)
@@ -114,23 +114,21 @@ struct EventMigrationTests {
         #expect(events[2].source.channelMessage?.aliases == ["ops", "oncall"])
         #expect(events[2].name.contains("ops"))
 
-        let again = EventMigration.events(fromInbound: inbound, kind: .slack, connectionId: "slack", label: "Slack")
+        let again = EventMigration.events(fromInbound: inbound, kind: .customHTTP, connectionId: "slack", label: "Slack")
         #expect(again.map(\.id) == events.map(\.id))
-        let elsewhere = EventMigration.events(fromInbound: inbound, kind: .slack, connectionId: "other", label: "Slack")
+        let elsewhere = EventMigration.events(fromInbound: inbound, kind: .customHTTP, connectionId: "other", label: "Slack")
         #expect(Set(elsewhere.map(\.id)).isDisjoint(with: events.map(\.id)))
     }
 
-    @Test func disabledInboundMigratesDisabledAndMentionsOnlyWhereSupported() {
+    @Test func disabledInboundMigratesDisabledWithoutMentions() {
         let inbound = AgentChannelInboundDispatchConfiguration(
             enabled: false, targetAgentId: UUID(), requireMention: true)
-        let imessage = EventMigration.events(fromInbound: inbound, kind: .imessage, connectionId: "imessage", label: "iMessage")
-        #expect(imessage.count == 1)
-        #expect(!imessage[0].isEnabled)
-        #expect(imessage[0].source.channelMessage?.requireMention == false)
-        #expect(!imessage[0].reply.autoReply)
-        let discord = EventMigration.events(fromInbound: inbound, kind: .discord, connectionId: "discord", label: "Discord")
-        #expect(discord[0].source.channelMessage?.requireMention == true)
-        #expect(EventMigration.events(fromInbound: AgentChannelInboundDispatchConfiguration(), kind: .slack, connectionId: "s", label: "S").isEmpty)
+        let http = EventMigration.events(fromInbound: inbound, kind: .customHTTP, connectionId: "ops", label: "Ops")
+        #expect(http.count == 1)
+        #expect(!http[0].isEnabled)
+        #expect(http[0].source.channelMessage?.requireMention == false)
+        #expect(!http[0].reply.autoReply)
+        #expect(EventMigration.events(fromInbound: AgentChannelInboundDispatchConfiguration(), kind: .customHTTP, connectionId: "s", label: "S").isEmpty)
     }
 
     @Test func statusMapping() {

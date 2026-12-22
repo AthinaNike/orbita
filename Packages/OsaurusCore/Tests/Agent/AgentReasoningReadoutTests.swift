@@ -1,10 +1,9 @@
 import Foundation
 import Testing
-@preconcurrency import MLXLMCommon
 
 @testable import OsaurusCore
 
-struct AgentSpeculationSettingsTests {
+struct AgentReasoningReadoutTests {
 
     @Test("chat readout projects the same explicit reasoning as the frozen request")
     func reasoningReadout() {
@@ -30,11 +29,4 @@ struct AgentSpeculationSettingsTests {
             request.generation, to: request.context.modelOptions ?? [:], modelID: model))
         #expect(inherited["reasoningEffort"] == .string("xhigh"))
     }
-
-}
-
-@MainActor
-@Suite(.serialized)
-struct AgentSpeculationPersistenceTests {
-
 }

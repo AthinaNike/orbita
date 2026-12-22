@@ -61,7 +61,6 @@ struct WorkflowsGetStartedModelTests {
         #expect(Self.make(hasAutomation: true).done == [.automate])
         #expect(Self.make(hasDraft: true).done == [.create])
         #expect(Self.make(workflows: Self.defaults + [Self.workflow("Mine")]).done == [.create])
-        #expect(Self.make(workflows: Self.defaults + [Self.workflow("Listing", fromStore: true)]).done == [.store])
     }
 
     @Test func theWorkflowToAutomateCanRunWithoutAnInput() {
@@ -93,8 +92,8 @@ struct WorkflowsGetStartedModelTests {
     }
 
     @Test func aRememberedStepStaysDone() {
-        let model = Self.make(remembered: [.tryOne, .store])
-        #expect(model.done == [.tryOne, .store])
+        let model = Self.make(remembered: [.tryOne, .create])
+        #expect(model.done == [.tryOne, .create])
         #expect(model.newlyDone.isEmpty)
         #expect(model.next == .automate)
         #expect(model.doneCount == 2)

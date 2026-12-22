@@ -263,9 +263,8 @@ public final class ManagementBadgeStore: ObservableObject {
     /// The synchronous, main-actor part of the badge computation as a pure
     /// function of the inputs so the "what does each badge count" contract
     /// is unit-testable without seeding a dozen singletons. Every count
-    /// mirrors the matching page header: Agents = custom + paired remote,
-    /// Workspaces = workspaces the user belongs to. Only pages that list the
-    /// user's own items get a badge; status pages (Voice, Images & Video,
+    /// mirrors the matching page header: Agents = custom
+    /// agents. Only pages that list the user's own items get a badge; status pages (Voice, Images & Video,
     /// Sandbox) do not.
     nonisolated static func mainActorCounts(
         providers: Int,

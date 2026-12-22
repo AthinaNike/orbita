@@ -41,9 +41,8 @@ struct LessonEffortTests {
         #expect(LessonModelReading.effortKinds(levels: ["none", "high"], hasThinking: false, effort: "high") == [.thinkingOnly])
     }
 
-    @Test func noControl_isClaimedOnlyOnceTheBundleIsRead() {
+    @Test func aModelWithNoControl_isClassedAsSuch() {
         #expect(LessonModelReading.effortKinds(levels: nil, hasThinking: false, effort: nil) == [.noEffort])
-        #expect(LessonModelReading.effortKinds(levels: [], hasThinking: false, effort: nil, resolved: false).isEmpty)
     }
 
     // MARK: Notes

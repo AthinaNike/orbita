@@ -20,7 +20,7 @@ import Testing
 struct DelegatedParityTests {
 
     private func localItem(_ id: String) -> ModelPickerItem {
-        ModelPickerItem(id: id, displayName: id, source: .local)
+        ModelPickerItem(id: id, displayName: id, source: .ollamaFixture)
     }
 
     private func makeAgent(defaultModel: String) -> (agent: Agent, cleanup: () async -> Void) {

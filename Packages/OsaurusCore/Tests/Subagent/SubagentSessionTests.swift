@@ -29,7 +29,7 @@ private final class ScriptedKind: SubagentKind, @unchecked Sendable {
     init(
         id: String = "scripted",
         resolve: @escaping @Sendable (SubagentScope) async throws -> ResolvedModel = { _ in
-            ResolvedModel(name: "scripted-model", id: "scripted-model", isLocal: true)
+            ResolvedModel(name: "scripted-model")
         },
         decide: @escaping @Sendable (SubagentScope, ResolvedModel) async -> SubagentDecision = {
             _,

@@ -183,9 +183,6 @@ struct WorkflowsWindowPresentationTests {
             window.showWorkflowsHome(tab: .drafts)
             #expect(window.workflowsPath.isEmpty)
             #expect(window.workflowsSidebarScrollTarget == WorkflowsSidebarSection.drafts)
-            window.workflowsSidebarScrollTarget = nil
-            window.showWorkflowsHome(tab: .workspaces)
-            #expect(window.workflowsPath.isEmpty, "with no workspace, Workspaces lands on the home")
         }
     }
 
@@ -198,7 +195,6 @@ struct WorkflowsWindowPresentationTests {
         #expect(
             State.workflowsSidebarSelection([.workflow(id), .run(workflowID: id, runID: nil, agentId: UUID())])
                 == .workflow(id))
-        #expect(State.workflowsSidebarSelection([.workspace("w")]) == .workspace("w"))
         #expect(State.workflowsSidebarSelection([.create]) == .create)
     }
 
@@ -334,7 +330,6 @@ struct WorkflowsWindowPresentationTests {
             #expect(WorkflowsView.backTitle(to: .workflow(workflow.id)) == "Client Intake")
             #expect(WorkflowsView.backTitle(to: .workflow(UUID())) == "Workflow")
             #expect(WorkflowsView.backTitle(to: .run(workflowID: workflow.id, runID: nil, agentId: Agent.defaultId)) == "Run")
-            #expect(WorkflowsView.backTitle(to: .workspace("not-joined")) == "Workspace")
         }
     }
 

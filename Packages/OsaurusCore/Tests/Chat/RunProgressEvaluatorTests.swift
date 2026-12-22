@@ -37,10 +37,9 @@ struct RunProgressEvaluatorTests {
         #expect(evaluate(idle: 30, previous: .active) == .slow)
     }
 
-    @Test func idleOneTwentyIsStalledEvenDuringPrefillOrSandbox() {
+    @Test func idleOneTwentyIsStalledEvenDuringSandbox() {
         #expect(evaluate(idle: 120, previous: .active) == .stalled)
         #expect(evaluate(idle: 120, previous: .slow) == .stalled)
-        #expect(evaluate(idle: 180, previous: .active, loading: .prefill) == .stalled)
         #expect(evaluate(idle: 180, previous: .slow, loading: .sandbox) == .stalled)
     }
 
@@ -75,15 +74,8 @@ struct RunProgressEvaluatorTests {
     }
 
     @Test func loadingPhaseSuppressesSlowOnly() {
-        #expect(evaluate(idle: 45, previous: .active, loading: .prefill) == .active)
-        #expect(evaluate(idle: 180, previous: .active, loading: .prefill) == .stalled)
-    }
-
-    @Test func opaqueModelLoadUsesLongerStallCeiling() {
-        #expect(evaluate(idle: 180, previous: .active, loading: .modelLoad) == .active)
-        #expect(evaluate(idle: 599, previous: .active, loading: .modelLoad) == .active)
-        #expect(evaluate(idle: 600, previous: .active, loading: .modelLoad) == .stalled)
-        #expect(evaluate(idle: 180, previous: .active, loading: .prefill) == .stalled)
+        #expect(evaluate(idle: 45, previous: .active, loading: .sandbox) == .active)
+        #expect(evaluate(idle: 180, previous: .active, loading: .sandbox) == .stalled)
     }
 
     @Test func workflowRunWaitsOutItsRunningStepsTimeout() {

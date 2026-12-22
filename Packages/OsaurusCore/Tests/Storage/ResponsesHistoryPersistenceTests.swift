@@ -279,12 +279,12 @@ struct ResponsesHistoryPersistenceTests {
             ]
             let db = ConversationStores.current
             try db.saveSession(ChatSessionData(
-                selectedModel: "fixture-native", turns: ChatHistoryWriter.turns(from: messages), source: .workspace,
+                selectedModel: "fixture-native", turns: ChatHistoryWriter.turns(from: messages), source: .http,
                 sourcePluginId: ChatHistoryWriter.workspacePseudoPluginId, externalSessionKey: externalKey
             ))
             let metadata = try #require(db.loadAllMetadata().first { $0.externalSessionKey == externalKey })
             let loaded = try #require(db.loadSession(id: metadata.id))
-            #expect(loaded.source == .workspace)
+            #expect(loaded.source == .http)
             #expect(loaded.turns.map(\.role) == [.user, .assistant, .tool, .tool, .assistant])
             let actual = loaded.turns[1]
             #expect(actual.thinking == "actual reasoning")

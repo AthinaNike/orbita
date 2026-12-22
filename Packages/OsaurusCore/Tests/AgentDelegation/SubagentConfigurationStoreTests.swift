@@ -77,7 +77,6 @@ struct SubagentConfigurationStoreTests {
         }
         let after = SubagentConfigurationStore.snapshotWithSpawnAuthorityRevisions()
 
-        #expect(after.spawnSharedRevision == before.spawnSharedRevision &+ 1)
         #expect(after.spawnDefaultRevision == before.spawnDefaultRevision &+ 1)
     }
 

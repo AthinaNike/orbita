@@ -229,7 +229,7 @@ struct EventAdmissionTests {
             name: "N", source: .channelMessage(ChannelMessageSourceConfig(kind: .n8n, connectionId: "gone")),
             action: EventPipelineFixtures.agentAction())
         let nativeEvent = OsaurusEvent(
-            name: "T", source: .channelMessage(ChannelMessageSourceConfig(kind: .telegram)),
+            name: "T", source: .channelMessage(ChannelMessageSourceConfig(kind: .customHTTP)),
             action: EventPipelineFixtures.agentAction())
 
         #expect(EventInspection.targetProblem(agentEvent, lookup: nothingExists) == .agentDeleted)

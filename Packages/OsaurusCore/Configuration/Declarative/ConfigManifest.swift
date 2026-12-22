@@ -585,7 +585,7 @@ public enum ConfigManifest {
 
         ConfigSectionSpec(
             .channels,
-            comment: "channels: what each receives (allowlists), who answers (routing), what it sends (write_*, posting)",
+            comment: "channels: what each receives (allowlists), who answers (routing), what it sends (write_enabled)",
             value: .mapping([
                 ConfigKeySpec(
                     "write_enabled", .scalar(.boolean, example: "true"),

@@ -44,14 +44,6 @@ struct ConfigModelReferenceTests {
     }
 
     @Test
-    func pendingLocalId_fromSameDocumentModelsList_isAccepted() {
-        let result = ConfigModelReference.resolve(
-            "mlx-community/New-Download", catalog: catalog,
-            pendingLocalIds: ["mlx-community/New-Download"])
-        #expect(result == .resolved("mlx-community/New-Download"))
-    }
-
-    @Test
     func prefixedCloudId_resolvesToCanonicalForm() {
         #expect(
             ConfigModelReference.resolve("Anthropic/Claude-Opus-5", catalog: catalog)

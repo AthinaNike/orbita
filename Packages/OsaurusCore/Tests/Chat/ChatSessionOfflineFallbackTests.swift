@@ -22,7 +22,7 @@ struct ChatSessionOfflineFallbackTests {
         ModelPickerItem(
             id: "mlx-test/local-chat",
             displayName: "Local Chat",
-            source: .local
+            source: .ollamaFixture
         )
     }
 

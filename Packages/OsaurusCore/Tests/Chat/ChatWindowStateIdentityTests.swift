@@ -29,9 +29,9 @@ struct ChatWindowStateIdentityTests {
         )
     }
 
-    // MARK: - Local (Mode 0)
+    // MARK: - Identity
 
-    @Test("local agent → identity uses local name + avatar, isRemote false")
+    @Test("local agent → identity uses local name + avatar")
     func localIdentity_usesActiveAgent() async throws {
         try await ChatHistoryTestStorage.run {
             let custom = makeCustomAgent(name: "LocalCoder", avatar: "blue")
@@ -40,7 +40,6 @@ struct ChatWindowStateIdentityTests {
             let window = ChatWindowState(windowId: UUID(), agentId: custom.id)
             let identity = window.effectiveChatIdentity
 
-            #expect(identity.isRemote == false)
             #expect(identity.name == custom.name)
             #expect(identity.mascotId == "blue")
 

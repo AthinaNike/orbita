@@ -161,13 +161,4 @@ struct LessonCatalogTests {
         snapshot.model = nil
         #expect(try decode(#"{"model":"none"}"#).holds(in: snapshot))
     }
-
-    @Test func modelSizesAreReadFromTheirLabels() {
-        #expect(LessonModelReading.billions("7B") == 7)
-        #expect(LessonModelReading.billions("1.7B") == 1.7)
-        #expect(LessonModelReading.billions("30B-A3B") == 30)
-        #expect(LessonModelReading.billions("270M") == 0.27)
-        #expect(LessonModelReading.billions("Q4") == nil)
-        #expect(LessonModelReading.billions(nil) == nil)
-    }
 }

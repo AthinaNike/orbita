@@ -51,7 +51,6 @@ struct WebhookProviderProfileTests {
         #expect(hmac.verifier == .hmacSHA256(header: WebhookSourceConfig.defaultSignatureHeader, prefix: nil))
         #expect(hmac.handshakes.isEmpty)
         #expect(hmac.fetcher == nil)
-        #expect(hmac.registration == nil)
         #expect(!hmac.secretIssuedByProvider)
         #expect(EventWebhookIngress.dedupeHeaders == ["Idempotency-Key", "X-Idempotency-Key", "X-GitHub-Delivery", "X-Request-Id"])
         #expect(profile(.generic, verification: .none).verifier == .none)

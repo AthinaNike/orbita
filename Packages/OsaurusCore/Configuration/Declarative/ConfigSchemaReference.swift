@@ -50,19 +50,16 @@ enum ConfigSchemaReference {
             receiving (`read_allowlist`, `sender_allowlist`), routing
             (`routing`: one rule per agent or workflow that answers, scoped
             to `rooms` or any room; `replies: automatic` is HIGH RISK) and
-            sending (`write_enabled`, `write_allowlist`, `posting`: agents
-            that post on their own, `without_asking` is HIGH RISK). n8n and
-            custom HTTP connections take `routing` under `channels.connections`.
-            `channels.<platform>` edits the platform's first account; every
-            other bot, Slack workspace or email account is an entry in
-            `channels.<platform>.accounts` with its connection `id` and the
-            same keys. Bots and workspaces are added in Settings (no token
-            refs in `accounts`); an Email entry `email-<mail account id>`
+            sending (`write_enabled`). n8n and custom HTTP connections take
+            `routing` under `channels.connections`.
+            `channels.email` edits the first email account; every other one
+            is an entry in `channels.email.accounts` with its connection
+            `id` and the same keys. An entry `email-<mail account id>`
             adds an account for a mail account no other entry watches.
             `channels.email` reads mail accounts added in Settings: rooms are
             `<mail account id>/<mailbox>`, senders are addresses or
             `@domain`, and with `write_enabled` agents reply in the thread
-            of mail they received (no `write_allowlist`, no `posting`).
+            of mail they received.
           * `automations` = triggers that run a CUSTOM agent or an installed
             workflow: `source` (schedule | folder | webhook) + optional
             `filter` + `agent` OR `workflow` (+ `input`) + `delivery`.
@@ -70,12 +67,11 @@ enum ConfigSchemaReference {
             trigger value (`{{schedule.scheduled_for}}`, `{{folder.changed_paths}}`,
             `{{webhook.body.<field>}}`, `{{text}}`) or fixed text.
             A webhook's `sample_body` lists the fields its sender posts.
-            Webhook URL tokens and secrets are created by Osaurus and never
+            Webhook URL tokens and secrets are created by ORBITA and never
             appear here.
         - Routing rules and automations share one name space (names are
           unique across both). With `prune: true`, a declared
-          `channels.<platform>.routing` / `posting` list only prunes that
-          platform; `automations` never prunes channel rules.
+          `channels.<platform>.routing` list only prunes that platform; `automations` never prunes channel rules.
         - Legacy input, accepted and translated (never exported): top-level
           `events:`, `schedules:` and `watchers:` lists become `automations`;
           `automations` entries with `source.kind: channel_message` and

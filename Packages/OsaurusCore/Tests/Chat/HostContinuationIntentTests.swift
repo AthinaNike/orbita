@@ -35,7 +35,7 @@ struct HostContinuationIntentTests {
                 continuation.yield(.outputTextDelta("The helper finished: BG_TOKEN_9."))
                 continuation.yield(.responseCompleted(.init(responseID: "resp_report_" + UUID().uuidString,
                     status: .completed, functionCalls: calls, tokenCount: 9, tokensPerSecond: 20,
-                    unclosedReasoning: false, stopReason: calls.isEmpty ? "stop" : "tool_calls", promptTokensPerSecond: nil, mtp: nil)))
+                    unclosedReasoning: false, stopReason: calls.isEmpty ? "stop" : "tool_calls", promptTokensPerSecond: nil)))
                 continuation.yield(.drained)
                 continuation.finish()
             }

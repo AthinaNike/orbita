@@ -48,7 +48,7 @@ struct AttentionCenterTests {
         #expect(center.pending.map(\.id) == [id])
 
         #expect(center.resolve(id: id, with: AttentionResolution(outcome: .approved, surface: .desktop)))
-        #expect(!center.resolve(id: id, with: AttentionResolution(outcome: .denied, surface: .phone)))
+        #expect(!center.resolve(id: id, with: AttentionResolution(outcome: .denied, surface: .inline)))
         #expect(answers == [.approved])
         #expect(center.pending.isEmpty)
         #expect(center.item(id: id)?.resolution?.surface == .desktop)
@@ -56,30 +56,28 @@ struct AttentionCenterTests {
 
     @Test func settlingRetractsEveryChannelThatGotTheItem() {
         let desktop = RecordingChannel(.desktop)
-        let phone = RecordingChannel(.phone)
-        let center = makeCenter([desktop, phone])
+        let inApp = RecordingChannel(.inApp)
+        let center = makeCenter([desktop, inApp])
         let id = center.raise(AttentionItem(kind: .ownerApproval, title: "x"))
         #expect(desktop.delivered == [id])
-        #expect(phone.delivered == [id])
+        #expect(inApp.delivered == [id])
 
-        center.resolve(id: id, with: AttentionResolution(outcome: .denied, surface: .phone))
+        center.resolve(id: id, with: AttentionResolution(outcome: .denied, surface: .inline))
         #expect(desktop.retracted == [id])
-        #expect(phone.retracted == [id])
+        #expect(inApp.retracted == [id])
     }
 
-    /// A form a Mac window already shows goes to the iPhone alone: no toast, no notification here.
+    /// An item meant for one channel is never shown on the others.
     @Test func onlyChannelsLimitsDelivery() {
         let inApp = RecordingChannel(.inApp)
         let desktop = RecordingChannel(.desktop)
-        let phone = RecordingChannel(.phone)
-        let center = makeCenter([inApp, desktop, phone])
+        let center = makeCenter([inApp, desktop])
         var item = AttentionItem(kind: .workflowDialog, title: "Push Test needs your input")
-        item.onlyChannels = [.phone]
+        item.onlyChannels = [.inApp]
         let id = center.raise(item)
-        #expect(phone.delivered == [id])
-        #expect(inApp.delivered.isEmpty)
+        #expect(inApp.delivered == [id])
         #expect(desktop.delivered.isEmpty)
-        #expect(center.item(id: id)?.deliveredTo == ["phone"])
+        #expect(center.item(id: id)?.deliveredTo == ["in_app"])
     }
 
     @Test func retractSettlesWithoutCallingTheResolver() {
@@ -129,12 +127,12 @@ struct NotificationRoutingTests {
 
     @Test func switchingACategoryOffStopsDelivery() {
         var prefs = NotificationPreferences.default
-        prefs.set(.approvals, .phone, false)
-        let phone = RecordingChannel(.phone)
-        let center = makeCenter([phone], preferences: prefs)
+        prefs.set(.approvals, .inApp, false)
+        let inApp = RecordingChannel(.inApp)
+        let center = makeCenter([inApp], preferences: prefs)
         center.raise(AttentionItem(kind: .toolApproval, title: "x"))
         center.raise(AttentionItem(kind: .clarification, title: "y"))
-        #expect(phone.delivered.count == 1)
+        #expect(inApp.delivered.count == 1)
     }
 
     @Test func channelGateIsHonoured() {

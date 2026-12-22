@@ -364,42 +364,36 @@ struct SubagentCapabilityRegistryTests {
             maxElapsedSeconds: 60,
             maxParallelSpawns: 2
         )
-        let sharedParallelLimit = 7
 
         // Default / main chat → global budgets.
         let def = SubagentToolVisibility.effectiveBudgets(
             isDefault: true,
             config: config,
-            settings: custom,
-            sharedParallelLimit: sharedParallelLimit
+            settings: custom
         )
         #expect(def.maxDelegateTokens == 4096)
         #expect(def.maxDelegateTurns == 3)
         #expect(def.maxElapsedSeconds == 240)
-        #expect(def.maxParallelSpawns == 7)
 
-        // Custom agent → its own non-concurrency budgets plus shared fan-out.
+        // Custom agent → its own budgets.
         let cus = SubagentToolVisibility.effectiveBudgets(
             isDefault: false,
             config: config,
-            settings: custom,
-            sharedParallelLimit: sharedParallelLimit
+            settings: custom
         )
         #expect(cus.maxDelegateTokens == 1024)
         #expect(cus.maxDelegateTurns == 2)
         #expect(cus.maxElapsedSeconds == 60)
-        #expect(cus.maxParallelSpawns == 7)
+        #expect(cus.maxParallelSpawns == 2)
 
-        // Missing custom settings still inherit the shared fan-out while the
-        // other fields retain their normalized defaults.
+        // Missing custom settings keep the defaults.
         let missing = SubagentToolVisibility.effectiveBudgets(
             isDefault: false,
             config: config,
-            settings: nil,
-            sharedParallelLimit: sharedParallelLimit
+            settings: nil
         )
         #expect(missing.maxDelegateTokens == SubagentBudgets().maxDelegateTokens)
-        #expect(missing.maxParallelSpawns == 7)
+        #expect(missing.maxParallelSpawns == SubagentBudgets().maxParallelSpawns)
     }
 
     // MARK: - BUG E parity guard

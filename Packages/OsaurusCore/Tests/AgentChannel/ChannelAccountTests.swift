@@ -3,8 +3,8 @@
 //  osaurusTests
 //
 //  One channel connection per account: ids, the derived registry, each
-//  account's own settings and service, removal, the one-shot migration of
-//  Slack workspaces and Email accounts, and `channels.<p>.accounts[]`.
+//  account's own settings and service, removal, the move of stored
+//  rows between Email accounts, and `channels.<p>.accounts[]`.
 //
 
 import Foundation
@@ -18,30 +18,21 @@ struct ChannelAccountTests {
     // MARK: - Ids
 
     @Test func thePrimaryKeepsTheChannelIdAndExtrasArePrefixed() {
-        let primary = SignInSession(service: .channel(.discord), name: "Main", isPrimary: true)
-        let extra = SignInSession(service: .channel(.telegram), name: "Support bot")
-        #expect(ChannelAccounts.connectionId(botSession: primary) == "discord")
-        #expect(ChannelAccounts.connectionId(botSession: extra) == "telegram-\(extra.id.uuidString.lowercased())")
-        #expect(ChannelAccounts.connectionId(botSession: SignInSession(service: .channel(.slack), name: "x")) == nil)
-        #expect(ChannelAccounts.connectionId(slackTeamId: "T0ACME") == "slack-t0acme")
         #expect(ChannelAccounts.connectionId(emailAccount: " Work-1 ") == "email-work-1")
-
-        #expect(ChannelAccounts.isPrimary("Discord"))
-        #expect(!ChannelAccounts.isPrimary("discord-abc"))
-        #expect(ChannelAccounts.isReserved("slack-t0acme"))
+        #expect(ChannelAccounts.isPrimary("Email"))
+        #expect(!ChannelAccounts.isPrimary("email-abc"))
         #expect(ChannelAccounts.isReserved("email"))
-        #expect(!ChannelAccounts.isReserved("imessage-2"), "single-account kinds reserve only their id")
+        #expect(ChannelAccounts.isReserved("email-work-1"))
         #expect(!ChannelAccounts.isReserved("ops-webhook"))
     }
 
     @Test func accountNamesShowTheChannelThenTheAccount() {
         let extra = ChannelAccount(
-            kind: .discord, connectionId: "discord-x", name: "Support bot", isPrimary: false, sessionId: nil,
-            reference: nil)
-        #expect(extra.displayName == "Discord · Support bot")
+            kind: .email, connectionId: "email-home", name: "Home", isPrimary: false, reference: nil)
+        #expect(extra.displayName == "Email · Home")
         let primary = ChannelAccount(
-            kind: .slack, connectionId: "slack", name: "Slack", isPrimary: true, sessionId: nil, reference: nil)
-        #expect(primary.displayName == "Slack")
+            kind: .email, connectionId: "email", name: "Email", isPrimary: true, reference: nil)
+        #expect(primary.displayName == "Email")
     }
 
     // MARK: - Email accounts
@@ -88,17 +79,6 @@ struct ChannelAccountTests {
 
     // MARK: - Migration plan
 
-    private static let twoMailAccounts = EmailChannelConfiguration(accounts: [
-        EmailChannelAccount(connectionId: "c1"), EmailChannelAccount(connectionId: "c2", name: "Home"),
-    ])
-
-    private static func trigger(_ name: String, kind: AgentChannelKind, rooms: [String]) -> OsaurusEvent {
-        OsaurusEvent(
-            name: name,
-            source: .channelMessage(ChannelMessageSourceConfig(kind: kind, connectionId: kind.rawValue, roomIds: rooms)),
-            action: .agent(AgentEventAction(target: .local(UUID()), instructions: "")))
-    }
-
     @Test func storedRowsOfAMovedAccountFollowIt() throws {
         let store = AgentChannelMessageStore()
         try store.openInMemory()
@@ -124,19 +104,19 @@ struct ChannelAccountTests {
 
     @Test func accountsEntriesAreTargetsWithTheirOwnPath() {
         var extra = ChannelPlatformSection()
-        extra.id = "Slack-T0ACME"
+        extra.id = "Email-Work"
         extra.writeEnabled = true
         var primaryAgain = ChannelPlatformSection()
-        primaryAgain.id = "slack"
-        var slack = ChannelPlatformSection()
-        slack.accounts = [extra, primaryAgain, ChannelPlatformSection()]
+        primaryAgain.id = "email"
+        var email = ChannelPlatformSection()
+        email.accounts = [extra, primaryAgain, ChannelPlatformSection()]
         var channels = ChannelsSection()
-        channels.slack = slack
+        channels.email = email
 
-        let targets = ConfigChannelPlatform.slack.targets(in: channels)
-        #expect(targets.map(\.connectionId) == ["slack", "slack-t0acme"])
-        #expect(targets.map(\.path) == ["channels.slack", "channels.slack.accounts[Slack-T0ACME]"])
-        #expect(targets.map(\.label) == ["slack", "slack slack-t0acme"])
+        let targets = ConfigChannelPlatform.email.targets(in: channels)
+        #expect(targets.map(\.connectionId) == ["email", "email-work"])
+        #expect(targets.map(\.path) == ["channels.email", "channels.email.accounts[Email-Work]"])
+        #expect(targets.map(\.label) == ["email", "email email-work"])
         #expect(targets[1].section.writeEnabled == true)
         #expect(ConfigChannelPlatform.targets(in: nil).isEmpty)
     }
@@ -145,41 +125,37 @@ struct ChannelAccountTests {
         var noId = ChannelPlatformSection()
         noId.writeEnabled = true
         var primary = ChannelPlatformSection()
-        primary.id = "discord"
+        primary.id = "email"
         var twice = ChannelPlatformSection()
-        twice.id = "discord-abc"
-        var withToken = ChannelPlatformSection()
-        withToken.id = "discord-abc"
-        withToken.accounts = [ChannelPlatformSection()]
-        var discord = ChannelPlatformSection()
-        discord.accounts = [noId, primary, twice, withToken]
-        var imessage = ChannelPlatformSection()
-        imessage.accounts = [twice]
+        twice.id = "email-abc"
+        var nested = ChannelPlatformSection()
+        nested.id = "email-abc"
+        nested.accounts = [ChannelPlatformSection()]
+        var email = ChannelPlatformSection()
+        email.accounts = [noId, primary, twice, nested]
         var channels = ChannelsSection()
-        channels.discord = discord
-        channels.imessage = imessage
+        channels.email = email
 
         var issues: [String] = []
         ConfigChannelAccounts.validate(channels, into: &issues)
-        #expect(issues.contains { $0.hasPrefix("channels.discord.accounts[0].id") })
+        #expect(issues.contains { $0.hasPrefix("channels.email.accounts[0].id") })
         #expect(issues.contains { $0.contains("is the primary account") })
         #expect(issues.contains { $0.contains("listed twice") })
         #expect(issues.contains { $0.contains("accounts don't nest") })
-        #expect(issues.contains { $0.hasPrefix("channels.imessage.accounts") })
 
-        let unknown = ConfigChannelPlatform.discord.targets(in: channels).first { !$0.isPrimary }
+        let unknown = ConfigChannelPlatform.email.targets(in: channels).first { !$0.isPrimary }
         #expect(unknown.map(ConfigChannelAccounts.isKnown) == false)
-        #expect(unknown.map(ConfigChannelAccounts.unknownAccountIssue)?.contains("Settings → Channels") == true)
+        #expect(unknown.map(ConfigChannelAccounts.unknownAccountIssue)?.contains("no Email account") == true)
     }
 
     @Test @MainActor func aPlanNamingAMissingAccountIsRefused() {
         var account = ChannelPlatformSection()
-        account.id = "telegram-\(UUID().uuidString.lowercased())"
+        account.id = "email-\(UUID().uuidString.lowercased())"
         account.writeEnabled = true
-        var telegram = ChannelPlatformSection()
-        telegram.accounts = [account]
+        var email = ChannelPlatformSection()
+        email.accounts = [account]
         var channels = ChannelsSection()
-        channels.telegram = telegram
+        channels.email = email
         var document = OsaurusConfigDocument()
         document.channels = channels
         #expect(throws: ConfigPlanIssues.self) {

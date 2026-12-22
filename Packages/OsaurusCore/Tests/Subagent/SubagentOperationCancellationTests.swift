@@ -317,7 +317,7 @@ private final class BlockingResolutionKind: SubagentKind, @unchecked Sendable {
 
     func resolveModel(_ scope: SubagentScope) async throws -> ResolvedModel {
         _ = try await probe.run()
-        return ResolvedModel(name: "never", id: "never", isLocal: true)
+        return ResolvedModel(name: "never")
     }
 
     func permission(_ scope: SubagentScope, _ resolved: ResolvedModel) async -> SubagentDecision {

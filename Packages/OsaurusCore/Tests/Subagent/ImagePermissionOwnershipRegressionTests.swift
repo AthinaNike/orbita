@@ -65,7 +65,7 @@ struct ImagePermissionOwnershipRegressionTests {
         let before = try json(SubagentConfigurationStore.snapshot())
         let probe = ImagePermissionPresenter()
         let operation = kind(edit: edit)
-        let resolved = ResolvedModel(name: "fixture/no-load", isLocal: true)
+        let resolved = ResolvedModel(name: "fixture/no-load")
         let first = SubagentScope(sessionId: "image-owner-default", toolCallId: "first", agentId: Agent.defaultId)
         let second = SubagentScope(sessionId: "image-owner-default", toolCallId: "second", agentId: Agent.defaultId)
         let decisions = await ToolPermissionPromptService.$presentationOverrideForTests.withValue(probe.presenter) {
@@ -90,7 +90,6 @@ struct ImagePermissionOwnershipRegressionTests {
         configuration.permissionDefaults.setPolicy(.alwaysAllow, for: SubagentCapabilityRegistry.image.id)
         #expect(SubagentConfigurationStore.snapshot() == configuration)
         let authorityAfter = SubagentConfigurationStore.snapshotWithSpawnAuthorityRevisions()
-        #expect(authorityAfter.spawnSharedRevision == authorityBefore.spawnSharedRevision)
         #expect(authorityAfter.spawnDefaultRevision == authorityBefore.spawnDefaultRevision)
     }
 
@@ -125,7 +124,7 @@ struct ImagePermissionOwnershipRegressionTests {
         let globalBefore = try json(SubagentConfigurationStore.snapshot())
         let probe = ImagePermissionPresenter()
         let operation = kind(edit: edit)
-        let resolved = ResolvedModel(name: "fixture/no-load", isLocal: true)
+        let resolved = ResolvedModel(name: "fixture/no-load")
         let first = SubagentScope(sessionId: "image-owner-custom", toolCallId: "first", agentId: a.id)
         let second = SubagentScope(sessionId: "image-owner-custom", toolCallId: "second", agentId: a.id)
         let decisions = await ToolPermissionPromptService.$presentationOverrideForTests.withValue(probe.presenter) {
@@ -184,7 +183,7 @@ struct ImagePermissionOwnershipRegressionTests {
         runScope.allow("image")
         let decision = await ToolPermissionPromptService.$presentationOverrideForTests.withValue(probe.presenter) {
             await ChatExecutionContext.$toolPermissionRunScope.withValue(runScope) {
-                await operation.permission(scope, ResolvedModel(name: "fixture/no-load", isLocal: true))
+                await operation.permission(scope, ResolvedModel(name: "fixture/no-load"))
             }
         }
         try retainImagePermissionObservation(
@@ -210,7 +209,7 @@ struct ImagePermissionOwnershipRegressionTests {
         let probe = ImagePermissionPresenter()
         let operation = kind(edit: edit)
         let scope = SubagentScope(sessionId: "once", toolCallId: "once", agentId: Agent.defaultId)
-        let resolved = ResolvedModel(name: "fixture/no-load", isLocal: true)
+        let resolved = ResolvedModel(name: "fixture/no-load")
         probe.outcome = .allowOnce
         let first = await ToolPermissionPromptService.$presentationOverrideForTests.withValue(probe.presenter) {
             await operation.permission(scope, resolved)
@@ -247,7 +246,7 @@ struct ImagePermissionOwnershipRegressionTests {
         let scope = SubagentScope(sessionId: "cancel", toolCallId: "cancel", agentId: Agent.defaultId)
         let task = Task {
             await ToolPermissionPromptService.$presentationOverrideForTests.withValue(probe.presenter) {
-                await operation.permission(scope, ResolvedModel(name: "fixture/no-load", isLocal: true))
+                await operation.permission(scope, ResolvedModel(name: "fixture/no-load"))
             }
         }
         defer { task.cancel() }
@@ -282,7 +281,7 @@ struct ImagePermissionOwnershipRegressionTests {
         let scope = SubagentScope(sessionId: "queued", toolCallId: "queued", agentId: Agent.defaultId)
         let task = Task {
             await ToolPermissionPromptService.$presentationOverrideForTests.withValue(probe.presenter) {
-                await operation.permission(scope, ResolvedModel(name: "fixture/no-load", isLocal: true))
+                await operation.permission(scope, ResolvedModel(name: "fixture/no-load"))
             }
         }
         defer { task.cancel() }
@@ -312,7 +311,7 @@ struct ImagePermissionOwnershipRegressionTests {
         let operation = kind(edit: false)
         let scope = SubagentScope(sessionId: "missing", toolCallId: "missing", agentId: UUID())
         let decision = await ToolPermissionPromptService.$presentationOverrideForTests.withValue(probe.presenter) {
-            await operation.permission(scope, ResolvedModel(name: "fixture/no-load", isLocal: true))
+            await operation.permission(scope, ResolvedModel(name: "fixture/no-load"))
         }
         #expect(decision == .allow)
         #expect(probe.count == 1)
@@ -378,7 +377,7 @@ struct ImagePermissionOwnershipRegressionTests {
                                 )
                                 return await operation.permission(
                                     scope,
-                                    ResolvedModel(name: "fixture/no-load", isLocal: true)
+                                    ResolvedModel(name: "fixture/no-load")
                                 )
                             }
                         }

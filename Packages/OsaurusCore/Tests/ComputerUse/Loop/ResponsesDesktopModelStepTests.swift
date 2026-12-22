@@ -51,7 +51,7 @@ struct ResponsesDesktopModelStepTests: Sendable {
         events.append(.responseCompleted(.init(
             responseID: "resp_original", status: status, functionCalls: calls,
             tokenCount: measured ? 13 : nil, tokensPerSecond: measured ? 31.123456789 : nil,
-            unclosedReasoning: unclosed, stopReason: stop, promptTokensPerSecond: nil, mtp: nil
+            unclosedReasoning: unclosed, stopReason: stop, promptTokensPerSecond: nil
         )))
         return Script(events: events)
     }

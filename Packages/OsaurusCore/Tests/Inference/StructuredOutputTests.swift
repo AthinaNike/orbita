@@ -227,10 +227,10 @@ struct StructuredOutputCapabilityTests {
         for type in [RemoteProviderType.openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex, .gemini] {
             #expect(
                 StructuredOutputCapability.support(
-                    for: "p/model", providerType: type, isLocalMLX: false, foundationAvailable: false) == .supported)
+                    for: "p/model", providerType: type, foundationAvailable: false) == .supported)
         }
         if case .supported = StructuredOutputCapability.support(
-            for: "claude-code/sonnet", providerType: nil, isLocalMLX: false, foundationAvailable: false)
+            for: "claude-code/sonnet", providerType: nil, foundationAvailable: false)
         {
             Issue.record("Claude Code cannot enforce a schema")
         }
@@ -245,28 +245,24 @@ struct StructuredOutputCapabilityTests {
         ])
         for type in [RemoteProviderType.openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex] {
             if case .supported = StructuredOutputCapability.support(
-                for: "p/model", providerType: type, isLocalMLX: false, foundationAvailable: false, schemas: [map])
+                for: "p/model", providerType: type, foundationAvailable: false, schemas: [map])
             {
                 Issue.record("\(type) strict mode cannot express an open map")
             }
         }
         if case .supported = StructuredOutputCapability.support(
-            for: "foundation", providerType: nil, isLocalMLX: false, foundationAvailable: true, schemas: [map])
+            for: "foundation", providerType: nil, foundationAvailable: true, schemas: [map])
         {
             Issue.record("GenerationSchema has no map")
         }
         #expect(
             StructuredOutputCapability.support(
-                for: "p/model", providerType: .gemini, isLocalMLX: false, foundationAvailable: false, schemas: [map])
+                for: "p/model", providerType: .gemini, foundationAvailable: false, schemas: [map])
                 == .supported)
-        #expect(
-            StructuredOutputCapability.support(
-                for: "mlx-community/Qwen3-8B-4bit", providerType: nil, isLocalMLX: true, localTokenizerSupported: true,
-                foundationAvailable: false, schemas: [map]) == .supported)
         // Closed schemas are unaffected.
         #expect(
             StructuredOutputCapability.support(
-                for: "p/model", providerType: .openaiLegacy, isLocalMLX: false, foundationAvailable: false,
+                for: "p/model", providerType: .openaiLegacy, foundationAvailable: false,
                 schemas: [StructuredOutputSchemaTests.node]) == .supported)
     }
 
@@ -309,10 +305,10 @@ struct StructuredOutputCapabilityTests {
     func foundation_dependsOnAvailability() {
         #expect(
             StructuredOutputCapability.support(
-                for: "foundation", providerType: nil, isLocalMLX: false, foundationAvailable: true) == .supported)
+                for: "foundation", providerType: nil, foundationAvailable: true) == .supported)
         #expect(
             StructuredOutputCapability.support(
-                for: "foundation", providerType: nil, isLocalMLX: false, foundationAvailable: false) != .supported)
+                for: "foundation", providerType: nil, foundationAvailable: false) != .supported)
     }
 }
 

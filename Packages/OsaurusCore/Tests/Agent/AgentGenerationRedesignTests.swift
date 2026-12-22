@@ -1,45 +1,19 @@
 import Foundation
 import Testing
-@preconcurrency import MLXLMCommon
 @testable import OsaurusCore
 
 struct AgentGenerationRedesignTests {
 
-    @Test("runtime fallback and unknown remote defaults are not fabricated UI examples")
-    func unknownAndRuntimeDefaults() {
-        let preview = AgentGenerationInheritedValues.resolve(
-            modelID: "fixture",
-            isLocal: true,
-            modelDefaults: .empty,
-            runtime: .init(),
-            appTopP: nil,
-            modelOptions: [:],
-            draft: .init()
-        )
-        #expect(preview[.topK].text == String(GenerateParameters().topK))
-        #expect(preview[.topK].source == "Runtime")
-        #expect(preview[.maxTokens].customText == nil)
-        #expect(preview[.maxTokens].text != "Unlimited")
-        #expect(preview[.repetitionPenalty].customText == nil)
-        for id in [nil, "remote/provider"] as [String?] {
-            let remote = AgentGenerationInheritedValues.resolve(
-                modelID: id,
-                isLocal: false,
-                modelDefaults: .empty,
-                runtime: .init(),
-                appTopP: nil,
-                modelOptions: [:],
-                draft: .init()
-            )
-            #expect(remote[.topK].customText == nil)
-            #expect(remote[.topK].source == "")
-            #expect(remote[.stop].customText == "[]")
-            #expect(remote[.templateKwargs].customText == "{}")
-            let explicitApp = AgentGenerationInheritedValues.resolve(modelID: id, isLocal: false,
-                modelDefaults: .empty, runtime: .init(), appTopP: 0.72, modelOptions: [:], draft: .init())
-            #expect(explicitApp[.topP] == .init(text: "0.72", source: "App", customText: "0.72"))
-            #expect(explicitApp[.temperature].customText == nil)
-        }
+    @Test("provider defaults stay unknown; only the app's own Top P is shown")
+    func unknownDefaults() {
+        let inherited = AgentGenerationInheritedValues.resolve(appTopP: nil)
+        #expect(inherited[.topK] == .init(text: "Default", source: "", customText: nil))
+        #expect(inherited[.temperature].customText == nil)
+        #expect(inherited[.stop].customText == "[]")
+        #expect(inherited[.templateKwargs].customText == "{}")
+        let explicitApp = AgentGenerationInheritedValues.resolve(appTopP: 0.72)
+        #expect(explicitApp[.topP] == .init(text: "0.72", source: "App", customText: "0.72"))
+        #expect(explicitApp[.temperature].customText == nil)
     }
 
     @Test("chip entry preserves exact strings, duplicates, removal and pending Save input")

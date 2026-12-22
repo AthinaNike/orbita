@@ -201,7 +201,7 @@ enum ConfigManifestEventKeys {
             comment: "channel_message: leading tokens that select this event"),
         ConfigKeySpec(
             "require_mention", .scalar(.boolean, example: "true"),
-            comment: "channel_message: only when the bot is @mentioned"),
+            comment: "kept for older documents; no effect today"),
         ConfigKeySpec(
             "continue_threads", .scalar(.boolean, example: "true"),
             comment: "channel_message: follow-ups in a replied thread"),
@@ -281,7 +281,7 @@ enum ConfigManifestChannelExtras {
             comment: "messages starting with one of these (\"ops:\")"),
         ConfigKeySpec(
             "require_mention", .scalar(.boolean, example: "true"),
-            comment: "slack / discord: only when the bot is @mentioned"),
+            comment: "kept for older documents; no effect today"),
         ConfigKeySpec(
             "continue_threads", .scalar(.boolean, example: "true"),
             comment: "follow-ups in a thread it replied in"),
@@ -301,27 +301,10 @@ enum ConfigManifestChannelExtras {
         ConfigKeySpec("delivery", .mapping(ConfigManifestEventKeys.deliveryKeys), comment: "optional queueing"),
     ]
 
-    /// One `posting` row: may this agent post here on its own?
-    static let postingKeys: [ConfigKeySpec] = [
-        ConfigKeySpec(
-            "agent", .scalar(.string, example: "Triage"),
-            comment: "custom agent name, or default"),
-        ConfigKeySpec(
-            "mode", .scalar(.string, example: "ask_first", allowed: ["off", "ask_first", "without_asking"]),
-            comment: "off | ask_first | without_asking (HIGH RISK)"),
-        ConfigKeySpec(
-            "rooms", .scalarList(.string, example: []),
-            comment: "writable room ids; omitted = every write_allowlist room"),
-    ]
-
     static let routingKey = ConfigKeySpec(
         "routing", .entityList(routingRuleKeys, requiredKey: "name"),
         comment: "who answers messages (the Routing table); alias rules",
         moreComments: ["win, then room rules, then any-room rules"])
-    static let postingKey = ConfigKeySpec(
-        "posting", .entityList(postingKeys, requiredKey: "agent"),
-        comment: "agents that post on their own (needs write_enabled",
-        moreComments: ["and the rooms in write_allowlist)"])
 
     /// `accounts`: the platform's other accounts, each edited by its
     /// connection id with the same keys as the platform section.
@@ -337,7 +320,7 @@ enum ConfigManifestChannelExtras {
                 ] + keys,
                 requiredKey: "id"),
             comment: "other accounts, same keys as above;",
-            moreComments: ["bots and workspaces are added in Settings"])
+            moreComments: ["mail accounts are added in Settings"])
     }
 
     /// Email: mailboxes are rooms, replies go to any watched mailbox once

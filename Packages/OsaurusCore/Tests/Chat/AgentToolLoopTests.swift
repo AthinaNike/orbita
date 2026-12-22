@@ -606,20 +606,12 @@ struct AgentToolLoopTests {
     @Test func visibleResponsePolicyDoesNotConfuseAvailableSchemasWithToolWork() {
         #expect(
             !AgentLoopVisibleResponsePolicy.requiresVisibleFinalResponse(
-                hasStructuredToolWork: false,
-                isRemoteAgentTarget: false
+                hasStructuredToolWork: false
             )
         )
         #expect(
             AgentLoopVisibleResponsePolicy.requiresVisibleFinalResponse(
-                hasStructuredToolWork: true,
-                isRemoteAgentTarget: false
-            )
-        )
-        #expect(
-            AgentLoopVisibleResponsePolicy.requiresVisibleFinalResponse(
-                hasStructuredToolWork: false,
-                isRemoteAgentTarget: true
+                hasStructuredToolWork: true
             )
         )
     }

@@ -17,7 +17,7 @@ import Testing
 struct ModelPickerTabTests {
 
     private func localModel(id: String, name: String) -> ModelPickerItem {
-        ModelPickerItem(id: id, displayName: name, source: .local)
+        ModelPickerItem(id: id, displayName: name, source: .ollamaFixture)
     }
 
     // MARK: - Local tab composition
@@ -114,8 +114,6 @@ struct ModelPickerTabTests {
                     sourceKey: model.source.uniqueKey,
                     displayName: model.displayName,
                     description: model.description,
-                    parameterCount: model.parameterCount,
-                    quantization: model.quantization,
                     isVLM: model.isVLM,
                     providerLabel: tab.title
                 ).id

@@ -39,7 +39,7 @@ struct ReasoningOnlyTurnClassificationTests {
             // First turn: tools are advertised, none has run yet.
             requiresVisibleFinalResponse: AgentLoopVisibleResponsePolicy
                 .requiresVisibleFinalResponse(
-                    hasStructuredToolWork: false, isRemoteAgentTarget: false),
+                    hasStructuredToolWork: false),
             toolsWereOffered: true
         )
         #expect(!isFinal(terminal),
@@ -74,7 +74,7 @@ struct ReasoningOnlyTurnClassificationTests {
             unclosedReasoning: false,
             requiresVisibleFinalResponse: AgentLoopVisibleResponsePolicy
                 .requiresVisibleFinalResponse(
-                    hasStructuredToolWork: true, isRemoteAgentTarget: false),
+                    hasStructuredToolWork: true),
             toolsWereOffered: true
         )
         #expect(isIncompleteReasoning(terminal))

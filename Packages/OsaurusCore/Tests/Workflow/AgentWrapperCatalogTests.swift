@@ -323,16 +323,13 @@ struct AgentWrapperCatalogTests {
         let runtime = AgentNodeExecutor.Runtime(
             directory: {
                 AgentNodeExecutor.Directory(
-                    localAgents: [.init(id: coder.id, name: coder.name, address: nil)],
-                    sharedAgents: [],
-                    memberWorkspaceIDs: []
+                    localAgents: [.init(id: coder.id, name: coder.name)]
                 )
             },
             allowed: { _, _ in true },
             policy: { _, _ in .alwaysAllow },
             ask: { _, _ in .allowOnce },
             persistAlwaysAllow: { _, _ in },
-            askOwner: { _, _ in nil },
             dispatch: { _, _, _, _ in
                 AgentNodeExecutor.Delegated(
                     sessionID: UUID(), text: "fallback", needsInput: false, completionTokens: 1, artifacts: [])
@@ -435,7 +432,7 @@ struct AgentWrapperCatalogTests {
 
     static func runtime(_ calls: Calls) -> AgentNodeExecutor.Runtime {
         AgentNodeExecutor.Runtime(
-            directory: { AgentNodeExecutor.Directory(localAgents: [], sharedAgents: [], memberWorkspaceIDs: []) },
+            directory: { AgentNodeExecutor.Directory(localAgents: []) },
             allowed: { _, _ in
                 calls.gate()
                 return false
@@ -446,7 +443,6 @@ struct AgentWrapperCatalogTests {
             },
             ask: { _, _ in .denied },
             persistAlwaysAllow: { _, _ in },
-            askOwner: { _, _ in nil },
             dispatch: { _, _, _, _ in throw WorkflowNodeError.unsupported("not a worker") },
             insideDelegation: { false },
             runWorker: { worker, task, _ in
@@ -561,10 +557,10 @@ struct AgentWrapperCatalogTests {
         let session = UUID()
         let step = TextSubagentKind.WorkflowStep(launcherWorkingFolder: nil, maxElapsedSeconds: 60)
         let resumed = AgentNodeExecutor.delegationKind(
-            for: .local(UUID(), name: "Planner"), task: "Go on",
+            for: .init(id: UUID(), name: "Planner"), task: "Go on",
             options: .init(continueSessionID: session), step: step)
         #expect(resumed.continueSessionId == session)
-        let fresh = AgentNodeExecutor.delegationKind(for: .local(UUID(), name: "Planner"), task: "Go", step: step)
+        let fresh = AgentNodeExecutor.delegationKind(for: .init(id: UUID(), name: "Planner"), task: "Go", step: step)
         #expect(fresh.continueSessionId == nil)
     }
 

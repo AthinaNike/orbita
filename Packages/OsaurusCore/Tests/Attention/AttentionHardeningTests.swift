@@ -147,14 +147,14 @@ struct AttentionInsightsTests {
             "raised_at_ms": String(Int(raised)),
             "delivered_at_ms": String(Int(raised + 200)),
             "settled_at_ms": String(Int(raised + 42_000)),
-            "delivered_to": "in_app,phone",
+            "delivered_to": "in_app,desktop",
         ]
         let steps = InteractionTimeline.steps(details: details, method: "approved", timeZone: utc)
         #expect(steps.map(\.id) == ["raised", "delivered", "settled"])
         #expect(!steps[1].value.contains("+"))
         #expect(steps[2].value.contains("+42.0s"))
         #expect(steps[1].label == "Notified")
-        #expect(steps[1].value.contains(NotificationChannelID.phone.displayName))
+        #expect(steps[1].value.contains(NotificationChannelID.desktop.displayName))
 
         #expect(InteractionTimeline.steps(details: [:], method: "approved").isEmpty)
         let unsettled = InteractionTimeline.steps(details: ["raised_at_ms": String(Int(raised))], method: "approved")

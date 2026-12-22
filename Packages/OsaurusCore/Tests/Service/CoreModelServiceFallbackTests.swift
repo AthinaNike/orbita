@@ -306,25 +306,12 @@ struct CoreModelServiceFallbackTests {
         }
     }
 
-    // MARK: - Path 3: residency-refusal fallback (follow-ups)
-
-    // `.backgroundWouldEvictUserModel` is thrown when a `.background` primary
-    // would evict a resident model. Follow-up generation opts into falling back
-    // to the chat model on that refusal (so it works for users chatting on a
-    // remote provider while a local model is resident); strict background
-    // callers (titles, memory) do not, keeping their "never touch the resident"
-    // guarantee. The decision is a pure function so it's pinned here without a
-    // live runtime to actually evict.
+    // MARK: - Path 3: which errors hand over to the chat model
 
     @Test
-    func modelUnavailable_alwaysFallsBackRegardlessOfResidencyFlag() {
+    func modelUnavailable_fallsBack() {
         let unavailable = CoreModelError.modelUnavailable("some/model")
-        #expect(
-            CoreModelService.shouldFallBackToChatModel(for: unavailable, allowResidencyRefusal: false)
-        )
-        #expect(
-            CoreModelService.shouldFallBackToChatModel(for: unavailable, allowResidencyRefusal: true)
-        )
+        #expect(CoreModelService.shouldFallBackToChatModel(for: unavailable))
     }
 
     @Test
@@ -333,16 +320,16 @@ struct CoreModelServiceFallbackTests {
         // counted against the primary's breaker); an open breaker is handled
         // structurally in `generate` and never reaches this decision.
         #expect(
-            CoreModelService.shouldFallBackToChatModel(for: .timedOut, allowResidencyRefusal: false)
+            CoreModelService.shouldFallBackToChatModel(for: .timedOut)
         )
         #expect(
             CoreModelService.shouldFallBackToChatModel(
-                for: .unresponsive("foundation"), allowResidencyRefusal: false
+                for: .unresponsive("foundation")
             )
         )
         #expect(
             !CoreModelService.shouldFallBackToChatModel(
-                for: .circuitBreakerOpen, allowResidencyRefusal: true
+                for: .circuitBreakerOpen
             )
         )
     }

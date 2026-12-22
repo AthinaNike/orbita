@@ -19,7 +19,7 @@ struct AgentChannelPendingContactTests {
         selfMessage: Bool = false
     ) -> AgentChannelInboundMessageAuthorizationRequest {
         AgentChannelInboundMessageAuthorizationRequest(
-            connectionId: "telegram",
+            connectionId: "email",
             providerEventId: "e1",
             roomId: "-100",
             senderId: sender,
@@ -29,41 +29,36 @@ struct AgentChannelPendingContactTests {
         )
     }
 
-    @Test func unknownRoomsWaitOnlyWhereRoomsAreNotPickedFirst() {
-        for kind in [AgentChannelKind.telegram, .slack] {
-            #expect(AgentChannelConnectionService.shouldRecordPendingContact(Self.request(), kind: kind, roomAllowed: false))
-        }
-        for kind in [AgentChannelKind.discord, .imessage, .whatsapp, .email, .n8n, .customHTTP] {
+    @Test func unknownRoomsNeverWaitBecauseRoomsArePickedFirst() {
+        for kind in AgentChannelKind.allCases {
             #expect(!AgentChannelConnectionService.shouldRecordPendingContact(Self.request(), kind: kind, roomAllowed: false))
         }
     }
 
-    @Test func unknownPeopleInAllowedRoomsWaitOnEveryNativeChannel() {
-        for kind in [AgentChannelKind.telegram, .slack, .discord, .imessage, .whatsapp, .email] {
-            #expect(AgentChannelConnectionService.shouldRecordPendingContact(Self.request(), kind: kind, roomAllowed: true))
-        }
+    @Test func unknownPeopleInAllowedRoomsWaitOnEmail() {
+        #expect(AgentChannelConnectionService.shouldRecordPendingContact(Self.request(), kind: .email, roomAllowed: true))
         #expect(!AgentChannelConnectionService.shouldRecordPendingContact(Self.request(), kind: .customHTTP, roomAllowed: true))
     }
 
     @Test func botsSelfAndAnonymousMessagesNeverWait() {
         let cases = [Self.request(bot: true), Self.request(selfMessage: true), Self.request(sender: nil), Self.request(sender: "")]
         for request in cases {
-            #expect(!AgentChannelConnectionService.shouldRecordPendingContact(request, kind: .telegram, roomAllowed: true))
+            #expect(!AgentChannelConnectionService.shouldRecordPendingContact(request, kind: .email, roomAllowed: true))
         }
     }
 
     @Test func refusedRoomIsRecordedWithNameButNoMessageText() async {
         let center = AgentChannelPendingContactCenter(notify: {}, announce: { _ in })
         await center.record(
-            connectionId: "telegram", conversationId: "-100", senderId: "42",
-            senderDisplay: "Mike", eventId: "e1", kind: .telegram)
+            connectionId: "email", conversationId: "-100", senderId: "42",
+            senderDisplay: "Mike", eventId: "e1", kind: .email)
         await center.record(
-            connectionId: "telegram", conversationId: "-100", senderId: "42",
-            senderDisplay: nil, eventId: "e2", kind: .telegram)
+            connectionId: "email", conversationId: "-100", senderId: "42",
+            senderDisplay: nil, eventId: "e2", kind: .email)
 
-        let rows = await center.pending(connectionId: "telegram")
+        let rows = await center.pending(connectionId: "email")
         #expect(rows.count == 1)
-        #expect(rows.first?.kind == .telegram)
+        #expect(rows.first?.kind == .email)
         #expect(rows.first?.senderDisplay == "Mike")
         #expect(rows.first?.eventCount == 2)
         #expect(rows.first?.roomAllowed == false)
@@ -83,7 +78,7 @@ struct AgentChannelPendingContactTests {
 
     @MainActor @Test func approvalRowAndToastUsePlainWords() {
         let room = AgentChannelPendingContact(
-            kind: .telegram, connectionId: "telegram", conversationId: "-100", senderId: "42",
+            kind: .email, connectionId: "email", conversationId: "-100", senderId: "42",
             senderDisplay: "Mike", roomAllowed: false, firstSeenAt: Date(), lastSeenAt: Date(),
             eventCount: 1, lastEventId: "e1")
         #expect(AgentChannelPendingApprovalList.title(for: room) == "Mike sent a message")

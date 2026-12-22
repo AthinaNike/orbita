@@ -45,7 +45,7 @@ struct WorkflowToolPermissionTests {
 
     @Test
     func browserUse_onTheDefaultAgent_needsTheWorkflowGrant() async throws {
-        let model = ResolvedModel(name: "test-model", isLocal: false)
+        let model = ResolvedModel(name: "test-model")
         let kind = BrowserUseKind(goal: "Open the invoice page")
         let plain = SubagentScope(sessionId: "s", toolCallId: "t", agentId: Agent.defaultId)
         await #expect(throws: SubagentError.self) {
@@ -59,7 +59,7 @@ struct WorkflowToolPermissionTests {
 
     @Test
     func computerUse_onTheDefaultAgent_needsTheWorkflowGrant() async throws {
-        let model = ResolvedModel(name: "test-model", isLocal: false)
+        let model = ResolvedModel(name: "test-model")
         let kind = ComputerUseKind(goal: "Open Numbers", limits: RunLimits(wallClockSeconds: 30))
         let plain = SubagentScope(sessionId: "s", toolCallId: "t", agentId: Agent.defaultId)
         await #expect(throws: SubagentError.self) {

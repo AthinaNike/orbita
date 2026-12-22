@@ -324,7 +324,7 @@ private actor TurnParameterRecordingEngine: ChatEngineProtocol {
         continuation.yield(.outputTextDelta("Hello."))
         continuation.yield(.responseCompleted(.init(responseID: UUID().uuidString, status: .completed,
             functionCalls: [], tokenCount: 2, tokensPerSecond: 10, unclosedReasoning: false,
-            stopReason: "stop", promptTokensPerSecond: nil, mtp: nil)))
+            stopReason: "stop", promptTokensPerSecond: nil)))
         continuation.yield(.drained)
         continuation.finish()
     }

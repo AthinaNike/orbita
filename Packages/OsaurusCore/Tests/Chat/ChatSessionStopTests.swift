@@ -435,7 +435,7 @@ private actor InputMetadataChatEngine: ChatEngineProtocol {
         typedContinuation?.yield(.outputTextDelta("The image contains a red square."))
         typedContinuation?.yield(.responseCompleted(.init(responseID: "resp_input_metadata", status: .completed,
             functionCalls: [], tokenCount: 9, tokensPerSecond: 18, unclosedReasoning: false,
-            stopReason: "stop", promptTokensPerSecond: nil, mtp: nil)))
+            stopReason: "stop", promptTokensPerSecond: nil)))
         typedContinuation?.finish()
         typedContinuation = nil
     }

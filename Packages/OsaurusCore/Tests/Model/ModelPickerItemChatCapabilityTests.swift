@@ -137,7 +137,7 @@ struct ModelPickerItemChatCapabilityTests {
         let localLooksLikeEmbedding = ModelPickerItem(
             id: "mlx-community/some-embedded-model-name",
             displayName: "Some Embedded",
-            source: .local
+            source: .ollamaFixture
         )
         #expect(localLooksLikeEmbedding.isLikelyChatCapable)
     }
@@ -211,12 +211,12 @@ struct ModelPickerItemChatCapabilityTests {
             ModelPickerItem(
                 id: "google--gemma-4-26b-a4b-it-qat-q4_0-unquantized",
                 displayName: "google Gemma 4 26B A4B it qat q4_0 unquantized",
-                source: .local
+                source: .ollamaFixture
             ),
             ModelPickerItem(
                 id: "osaurusai--gemma-4-12b-it-qat-jang_4m",
                 displayName: "OsaurusAI Gemma 4 12B it qat JANG_4M",
-                source: .local
+                source: .ollamaFixture
             ),
         ]
 

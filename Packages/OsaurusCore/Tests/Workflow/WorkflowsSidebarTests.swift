@@ -167,7 +167,7 @@ struct WorkflowsSidebarModelTests {
         #expect(model.pinned.map(\.name) == ["Morning Brief", "Mail Triage"])
         #expect(model.all.map(\.name) == ["end of Day", "Repo Digest"])
         #expect(model.pinned.allSatisfy { $0.isPinned })
-        #expect(model.drafts.isEmpty && model.workspaces.isEmpty)
+        #expect(model.drafts.isEmpty)
     }
 
     @Test

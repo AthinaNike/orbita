@@ -102,7 +102,7 @@ struct AgentChannelSetupFlowTests {
     @Test func addCatalogListsGuidedProvidersFirstAndCustomLastAsAdvanced() {
         #expect(
             AgentChannelAddCatalog.choices == [
-                .discord, .slack, .telegram, .imessage, .whatsapp, .email, .n8n, .customHTTP,
+                .email, .n8n, .customHTTP,
             ]
         )
         #expect(AgentChannelAddCatalog.choices.last == .customHTTP)

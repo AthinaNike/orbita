@@ -51,7 +51,6 @@ struct SubagentRunOptionsTests {
                         unclosedReasoning: false,
                         stopReason: calls.isEmpty ? "stop" : "tool_calls",
                         promptTokensPerSecond: 100,
-                        mtp: nil,
                         inputTokenCount: 50
                     )
                 )

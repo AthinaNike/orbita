@@ -116,8 +116,6 @@ struct SubagentModelResolutionTests {
                 capabilityId: SubagentCapabilityRegistry.computerUse.id,
                 agentId: nil,
                 evalModel: nil,
-                idleWaitSeconds: 30,
-                deniedMessage: "denied",
                 unavailableMessage: "no model here",
                 defaultModel: { nil }
             )
@@ -159,8 +157,6 @@ struct SubagentModelResolutionTests {
                 capabilityId: SubagentCapabilityRegistry.spawn.id,
                 agentId: Agent.defaultId,
                 evalModel: nil,
-                idleWaitSeconds: 30,
-                deniedMessage: "denied",
                 unavailableMessage: "configured override unavailable",
                 defaultModel: { "local/should-not-run" }
             )
@@ -197,8 +193,6 @@ struct SubagentModelResolutionTests {
                 capabilityId: SubagentCapabilityRegistry.computerUse.id,
                 agentId: nil,
                 evalModel: nil,
-                idleWaitSeconds: 30,
-                deniedMessage: "denied",
                 unavailableMessage: "generic",
                 assignedUnavailableMessage: { "missing \($0)" },
                 defaultModel: { "remote/chat-model-should-not-run" }
@@ -235,8 +229,6 @@ struct SubagentModelResolutionTests {
             capabilityId: SubagentCapabilityRegistry.spawn.id,
             agentId: Agent.defaultId,
             evalModel: nil,
-            idleWaitSeconds: 30,
-            deniedMessage: "denied",
             unavailableMessage: "unavailable",
             honorConfiguredOverride: false,
             defaultModel: { "remote/locked-model" }

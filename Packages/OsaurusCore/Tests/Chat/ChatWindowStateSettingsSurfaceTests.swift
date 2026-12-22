@@ -32,13 +32,13 @@ struct ChatWindowStateSettingsSurfaceTests {
                 defer { window.cleanup() }
                 let chatTab = window.activeTabId
 
-                window.showSettings(tab: .models)
+                window.showSettings(tab: .modelDefaults)
                 #expect(window.mainSurface == .settings)
-                #expect(ManagementStateManager.shared.selectedTab == .models)
+                #expect(ManagementStateManager.shared.selectedTab == .modelDefaults)
                 #expect(window.activeTabId == chatTab)
 
                 window.showSettings()
-                #expect(ManagementStateManager.shared.selectedTab == .models, "no tab keeps the page on screen")
+                #expect(ManagementStateManager.shared.selectedTab == .modelDefaults, "no tab keeps the page on screen")
 
                 #expect(window.goBack() == false, "back never leaves Settings")
                 #expect(window.mainSurface == .settings)
@@ -70,54 +70,6 @@ struct ChatWindowStateSettingsSurfaceTests {
                 #expect(window.showsPageSurface == false)
                 #expect(window.activeTabId == chatTab)
             }
-        }
-    }
-
-    @Test("Help is a page of the window, opened from the rail, and keeps the chat tab")
-    func helpIsItsOwnSurface() async throws {
-        try await ChatHistoryTestStorage.run {
-            let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
-            defer { window.cleanup() }
-            let chatTab = window.activeTabId
-
-            window.showMainSurfaceFromRail(.help)
-            #expect(window.mainSurface == .help)
-            #expect(window.showsPageSurface, "Cmd+F and Esc belong to Help, not the hidden chat")
-            #expect(window.surfaceBack == nil, "the rail is top level")
-            #expect(window.goBack() == false, "back never leaves Help")
-            #expect(window.activeTabId == chatTab)
-
-            window.showMainSurface(.insights)
-            #expect(window.surfaceBack?.title == "Help")
-            #expect(window.returnToPreviousSurface())
-            #expect(window.mainSurface == .help)
-
-            window.showMainSurfaceFromRail(.chat)
-            #expect(window.showsPageSurface == false)
-            #expect(window.activeTabId == chatTab)
-        }
-    }
-
-    @Test("the toolbar's Help offers the way back, and clicked again goes back")
-    func toolbarHelpOffersBack() async throws {
-        try await ChatHistoryTestStorage.run {
-            let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
-            defer { window.cleanup() }
-            let chatTab = window.activeTabId
-
-            window.toggleHelp()
-            #expect(window.mainSurface == .help)
-            #expect(window.surfaceBack?.surface == .chat)
-            #expect(window.surfaceBack?.title == "Chat")
-
-            window.toggleHelp()
-            #expect(window.mainSurface == .chat)
-            #expect(window.activeTabId == chatTab)
-            #expect(window.surfaceBack == nil)
-
-            window.showMainSurfaceFromRail(.help)
-            window.toggleHelp()
-            #expect(window.mainSurface == .chat, "Help opened elsewhere closes to Chat")
         }
     }
 

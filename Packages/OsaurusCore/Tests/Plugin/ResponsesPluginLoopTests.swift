@@ -77,7 +77,7 @@ struct ResponsesPluginLoopTests {
                 responseID: "resp_plugin", status: status, functionCalls: calls,
                 tokenCount: measured ? 20 : nil, tokensPerSecond: measured ? 33.123456789 : nil,
                 unclosedReasoning: false, stopReason: status == .incomplete ? "length" : "stop",
-                promptTokensPerSecond: nil, mtp: nil
+                promptTokensPerSecond: nil
             )),
         ]
     }

@@ -86,8 +86,8 @@ struct ConfigManifestDerivationTests {
     func schemaReferenceText_supportsSectionFilter() {
         // Small-window models fetch the schema one section at a time; the
         // filtered render must contain the asked section and none other.
-        let filtered = ConfigSchemaReference.text(sections: [.models])
-        #expect(filtered.contains("models:"))
+        let filtered = ConfigSchemaReference.text(sections: [.plugins])
+        #expect(filtered.contains("plugins:"))
         #expect(!filtered.contains("mcp_servers:"))
         #expect(!filtered.contains("agents:"))
         // Preamble semantics and footer survive the filter.
@@ -206,7 +206,7 @@ struct ConfigJSONFormatTests {
         defaultAgent.maxTokens = .value(2048)
         defaultAgent.temperature = .null
         document.defaultAgent = defaultAgent
-        document.models = ["mlx-community/Some-Model-4bit"]
+        document.plugins = ["osaurus.weather"]
 
         let json = try ConfigJSON.encode(document)
         // Explicit null survives; absent keys are omitted.
@@ -216,7 +216,7 @@ struct ConfigJSONFormatTests {
         let decoded = try ConfigYAML.decode(json)
         #expect(decoded.defaultAgent?.maxTokens == .value(2048))
         #expect(decoded.defaultAgent?.temperature == .null)
-        #expect(decoded.models == ["mlx-community/Some-Model-4bit"])
+        #expect(decoded.plugins == ["osaurus.weather"])
     }
 
     @Test

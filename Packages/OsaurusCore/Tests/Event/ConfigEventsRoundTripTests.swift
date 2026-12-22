@@ -100,7 +100,7 @@ struct ConfigEventsRoundTripTests {
                 name: "Support room",
                 source: .channelMessage(
                     ChannelMessageSourceConfig(
-                        kind: .slack, roomIds: ["C123"], aliases: ["support"], requireMention: false,
+                        kind: .email, roomIds: ["probe/INBOX"], aliases: ["support"], requireMention: false,
                         continueThreads: false)),
                 filter: EventFilter(senderAllowlist: ["U1"], keywordsAny: ["help"], keywordsAll: ["urgent"]),
                 action: agent("Triage"),
@@ -322,14 +322,14 @@ struct ConfigEventsRoundTripTests {
         var rule = ChannelRoutingRuleEntry(name: "R")
         rule.agent = Self.agentName
         rule.replies = "automatic"
-        let auto = try Self.build(rule.eventEntry(kind: .telegram, connection: nil)).get().event
+        let auto = try Self.build(rule.eventEntry(kind: .email, connection: nil)).get().event
         #expect(auto.reply.autoReply)
         rule.replies = "approval"
-        #expect(try !Self.build(rule.eventEntry(kind: .telegram, connection: nil)).get().event.reply.autoReply)
+        #expect(try !Self.build(rule.eventEntry(kind: .email, connection: nil)).get().event.reply.autoReply)
         rule.replies = nil
-        #expect(try !Self.build(rule.eventEntry(kind: .telegram, connection: nil)).get().event.reply.autoReply)
+        #expect(try !Self.build(rule.eventEntry(kind: .email, connection: nil)).get().event.reply.autoReply)
         rule.replies = "none"
-        guard case .failure(let error) = Self.build(rule.eventEntry(kind: .telegram, connection: nil)) else {
+        guard case .failure(let error) = Self.build(rule.eventEntry(kind: .email, connection: nil)) else {
             Issue.record("an agent rule cannot use replies: none")
             return
         }
@@ -689,20 +689,20 @@ struct ConfigEventsRoundTripTests {
         section.autoReplyEnabled = true
         section.writeEnabled = true
         var channels = ChannelsSection()
-        channels.whatsapp = section
+        channels.email = section
         var doc = OsaurusConfigDocument()
         doc.channels = channels
 
         let (translated, notes) = doc.translatingLegacyEvents()
-        let rule = translated.channels?.whatsapp?.routing?.first
-        let entry = rule?.eventEntry(kind: .whatsapp, connection: nil)
+        let rule = translated.channels?.email?.routing?.first
+        let entry = rule?.eventEntry(kind: .email, connection: nil)
         #expect(translated.automations == nil)
         #expect(entry?.source?.kind == "channel_message")
-        #expect(entry?.source?.platform == "whatsapp")
+        #expect(entry?.source?.platform == "email")
         #expect(entry?.agent == Self.agentName)
         #expect(entry?.source?.requireMention == false)
         #expect(entry?.reply?.autoReply == true)
-        let cleared = translated.channels?.whatsapp
+        let cleared = translated.channels?.email
         #expect(cleared?.hasLegacyInbound == false)
         #expect(cleared?.writeEnabled == true)
         #expect(notes.contains { $0.contains("channels.<platform>.inbound_*") })

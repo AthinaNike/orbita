@@ -61,7 +61,6 @@ struct ResponsesSubagentRunnerTests {
                             unclosedReasoning: false,
                             stopReason: incomplete ? "length" : "tool_calls",
                             promptTokensPerSecond: 512,
-                            mtp: nil,
                             inputTokenCount: 100
                         )
                     )
@@ -87,7 +86,6 @@ struct ResponsesSubagentRunnerTests {
                             unclosedReasoning: false,
                             stopReason: "stop",
                             promptTokensPerSecond: 1024,
-                            mtp: nil,
                             inputTokenCount: 180
                         )
                     )
@@ -154,7 +152,7 @@ struct ResponsesSubagentRunnerTests {
                         responseID: "resp_reasoning_length", status: .incomplete,
                         functionCalls: [], tokenCount: 16, tokensPerSecond: 40,
                         unclosedReasoning: true, stopReason: "length",
-                        promptTokensPerSecond: nil, mtp: nil
+                        promptTokensPerSecond: nil
                     )))
                     producer.yield(.drained)
                     producer.finish()
@@ -187,8 +185,7 @@ struct ResponsesSubagentRunnerTests {
                                 tokensPerSecond: nil,
                                 unclosedReasoning: false,
                                 stopReason: "cancelled",
-                                promptTokensPerSecond: nil,
-                                mtp: nil
+                                promptTokensPerSecond: nil
                             )
                         )
                     )

@@ -4,7 +4,6 @@
 //
 
 import Foundation
-@preconcurrency import MLXLMCommon
 import Testing
 
 @testable import OsaurusCore

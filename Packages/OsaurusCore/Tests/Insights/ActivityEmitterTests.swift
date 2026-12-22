@@ -133,7 +133,7 @@ struct ActivityEmitterTests {
     // MARK: - Channels
 
     @Test func channelDeliveryIsMetadataOnly() {
-        let connection = AgentChannelConnection(id: "slack", name: "Team Slack", kind: .slack)
+        let connection = AgentChannelConnection(id: "slack", name: "Team Slack", kind: .customHTTP)
         let binding = AgentChannelBinding(
             id: "ops", agentId: UUID(), connectionId: "slack", roomId: "C123", threadId: "171.1", label: "Ops")
         let egress = AgentChannelPublishService.channelDeliveryEgress(
@@ -298,11 +298,10 @@ struct ActivityEmitterTests {
 
     @Test func httpMediaDetailsMirrorInProcessKeys() {
         let image = HTTPHandler.mediaActivityDetails(
-            kind: "image", operation: "generate", backend: .local,
+            kind: "image", operation: "generate", backend: .remoteProvider(UUID()),
             count: 2, width: 1024, height: 768, aspect: nil, resolution: nil)
         #expect(image["media_kind"] == "image")
         #expect(image["operation"] == "generate")
-        #expect(image["backend"] == "local")
         #expect(image["count"] == "2")
         #expect(image["size"] == "1024x768")
 
@@ -455,7 +454,7 @@ struct ActivityEmitterTests {
     // MARK: - Channel auto-reply
 
     @Test func channelAutoReplyIsReplyMethodWithAttachmentsClass() async throws {
-        let connection = AgentChannelConnection(id: "tg", name: "Family Telegram", kind: .telegram)
+        let connection = AgentChannelConnection(id: "tg", name: "Family Telegram", kind: .customHTTP)
         let egress = ChannelActivityLogger.egress(
             connection: connection, connectionId: "tg", roomId: "-100", threadId: nil, contentLength: 12,
             outcome: "replied", trigger: .autoReply, extraDetails: ["artifacts_sent": "2"])

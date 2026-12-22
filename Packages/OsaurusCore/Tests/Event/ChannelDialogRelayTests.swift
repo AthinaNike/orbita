@@ -17,7 +17,7 @@ import Testing
 struct ChannelDialogRelayTests {
 
     static let target = WorkflowChannelReplyTarget(
-        connectionId: "tg", kind: .telegram, conversationId: "chat-1", senderId: "u-1", senderName: "Dana")
+        connectionId: "tg", kind: .customHTTP, conversationId: "chat-1", senderId: "u-1", senderName: "Dana")
 
     static func dialog(
         _ fields: [DialogField], kind: WorkflowCaller.Kind = .event, prefill: [String: JSONValue] = [:]
@@ -31,8 +31,8 @@ struct ChannelDialogRelayTests {
     static func message(_ text: String, sender: String = "u-1") -> ChannelInboundMessage {
         ChannelInboundMessage(
             identity: ChannelIdentity(
-                kind: .telegram, installationId: "tg", groupId: "chat-1", sender: ChannelSenderMetadata(senderId: sender)),
-            kind: .telegram, connectionId: "tg", providerEventId: UUID().uuidString,
+                kind: .jsonAgent, installationId: "tg", groupId: "chat-1", sender: ChannelSenderMetadata(senderId: sender)),
+            kind: .customHTTP, connectionId: "tg", providerEventId: UUID().uuidString,
             providerRoute: AgentChannelProviderRoute(conversationId: "chat-1"), content: text, sourceLabel: "Telegram")
     }
 
@@ -301,42 +301,5 @@ struct ChannelDialogRelayTests {
             caller: secret.caller, createdAt: Date())
         await after.relay.offer(resumed)
         #expect(await after.texts().isEmpty, "told once, before the relaunch")
-    }
-
-    @Test func anAnswerInAGroupFollowsTheRulesMentionGate() async throws {
-        let ledger = EventRunDatabase()
-        try ledger.openInMemory()
-        let manager = EventManager(ledger: ledger, persistsToDisk: false)
-        let event = manager.create(
-            OsaurusEvent(
-                name: "Intake",
-                source: .channelMessage(
-                    ChannelMessageSourceConfig(
-                        kind: .slack, connectionId: "slack", requireMention: true, continueThreads: false)),
-                action: .workflow(WorkflowEventAction(workflowID: UUID()))))
-        let target = WorkflowChannelReplyTarget(
-            connectionId: "slack", kind: .slack, conversationId: "C-1", senderId: "U1")
-        let harness = Harness()
-        let dialog = PendingDialog(
-            id: UUID(), runID: UUID(), workflowID: UUID(), workflowName: "Intake", nodeID: "ask",
-            title: "New ticket", message: "", fields: [DialogField(key: "summary", label: "Summary")], prefill: [:],
-            caller: WorkflowCaller(kind: .event, eventID: event.id, channelReply: target), createdAt: Date())
-        await harness.relay.offer(dialog)
-
-        let message = ChannelInboundMessage(
-            identity: ChannelIdentity(
-                kind: .slack, installationId: "slack", groupId: "C-1", sender: ChannelSenderMetadata(senderId: "U1")),
-            kind: .slack, connectionId: "slack", providerEventId: "Ev-1",
-            providerRoute: AgentChannelProviderRoute(conversationId: "C-1"), content: "Printer", sourceLabel: "Slack")
-        func facts(mentioned: Bool?) -> EventMatcher.ChannelFacts {
-            EventMatcher.ChannelFacts(
-                kind: .slack, connectionId: "slack", roomId: "C-1", content: "Printer", mentionsBot: mentioned,
-                hasPriorOutbound: true)
-        }
-        #expect(harness.relay.askingEventID(for: message) == event.id)
-        #expect(!manager.answerPassesMentionGate(message, facts: facts(mentioned: false), relay: harness.relay))
-        #expect(manager.answerPassesMentionGate(message, facts: facts(mentioned: true), relay: harness.relay))
-        #expect(manager.answerPassesMentionGate(message, facts: facts(mentioned: nil), relay: harness.relay))
-        #expect(manager.answerPassesMentionGate(message, facts: facts(mentioned: false), relay: Harness().relay))
     }
 }

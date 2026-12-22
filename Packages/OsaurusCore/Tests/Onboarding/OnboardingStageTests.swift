@@ -76,18 +76,12 @@ struct OnboardingStageTests {
 
     // MARK: Dino help
 
-    private static let pick = OnboardingHelp.Pick(
-        name: "Raptor 0.7 4B", downloadSize: "3.68 GB", isDownloaded: false,
-        reason: "It runs smoothly with your Mac's 32 GB of memory and leaves room for your other apps.")
-
     /// The model step explains what a model is before anything else, and
-    /// ends on the pick and why.
-    @Test func theModelHelpStartsWithWhatAModelIs_andEndsWithWhy() {
-        let pages = OnboardingHelp.pages(.paths, pick: Self.pick)
+    /// says where the ones on this Mac come from.
+    @Test func theModelHelpStartsWithWhatAModelIs() {
+        let pages = OnboardingHelp.pages(.paths)
         #expect(pages.first?.contains("model") == true)
-        #expect(pages.contains { $0.contains("3.68 GB") })
-        #expect(pages.last?.contains("Raptor 0.7 4B") == true)
-        #expect(pages.last?.contains("32 GB") == true)
+        #expect(pages.contains { $0.contains("Ollama") })
     }
 
     @Test func clickingTheDinoTalksThroughThePages_andClickingAgainStops() {

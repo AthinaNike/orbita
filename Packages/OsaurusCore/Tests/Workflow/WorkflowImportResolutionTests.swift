@@ -164,11 +164,10 @@ struct WorkflowModelResolutionTests {
         typealias P = WorkflowModelResolution.Plan
         #expect(WorkflowModelResolution.plan(for: nil, catalog: catalog) == P.none)
         #expect(WorkflowModelResolution.plan(for: "  ", catalog: catalog) == P.none)
-        #expect(WorkflowModelResolution.plan(for: "mlx-community/Qwen3-4bit", catalog: catalog) == .ready("mlx-community/Qwen3-4bit"))
         #expect(WorkflowModelResolution.plan(for: "openai/gpt-5", catalog: catalog) == .ready("openai/gpt-5"))
         #expect(
             WorkflowModelResolution.plan(for: "mlx-community/Gemma-3-4b", catalog: catalog)
-                == .download(repoId: "mlx-community/Gemma-3-4b"))
+                == .unavailable("mlx-community/Gemma-3-4b"))
         #expect(
             WorkflowModelResolution.plan(for: "anthropic/claude-sonnet-5", catalog: catalog)
                 == .connectProvider(.anthropic, model: "claude-sonnet-5"))
@@ -176,20 +175,6 @@ struct WorkflowModelResolutionTests {
             WorkflowModelResolution.plan(for: "openai/gpt-9", catalog: catalog) == .ready("openai/gpt-9"),
             "a provider set up here is trusted for ids it doesn't list yet")
         #expect(WorkflowModelResolution.plan(for: "mystery-model", catalog: catalog) == .unavailable("mystery-model"))
-    }
-
-    @Test
-    func knownReposPlaceBareIds_andWinOverProviderPrefixes() {
-        let repos = ["mlx-community/Qwen3-Coder-30B-4bit", "google/gemma-3-4b-it"]
-        #expect(
-            WorkflowModelResolution.plan(for: "qwen3-coder-30b-4bit", catalog: catalog, knownRepos: repos)
-                == .download(repoId: "mlx-community/Qwen3-Coder-30B-4bit"))
-        #expect(
-            WorkflowModelResolution.plan(for: "google/gemma-3-4b-it", catalog: catalog, knownRepos: repos)
-                == .download(repoId: "google/gemma-3-4b-it"))
-        #expect(
-            WorkflowModelResolution.plan(for: "google/gemini-3-pro", catalog: catalog, knownRepos: repos)
-                == .connectProvider(.google, model: "gemini-3-pro"))
     }
 }
 

@@ -34,7 +34,7 @@ struct HTTPResponsesNativeTests {
         .responseCompleted(.init(responseID: "resp_engine", status: status, functionCalls: calls,
             tokenCount: measured ? 17 : nil, tokensPerSecond: measured ? 40.123456789 : nil,
             unclosedReasoning: false, stopReason: status == .incomplete ? "length" : "stop",
-            promptTokensPerSecond: nil, mtp: nil, inputTokenCount: measured ? 113 : nil))
+            promptTokensPerSecond: nil, inputTokenCount: measured ? 113 : nil))
     }
 
     @Test func inputProjectionKeepsOneAssistantBatchReasoningOpaqueItemsAndMedia() throws {
@@ -245,7 +245,7 @@ extension HTTPResponsesNativeTests {
     func chatNonstreamKeepsSparseMeasuredMetrics(_ reportsInput: Bool) async throws {
         let completion = ResponsesGenerationCompletion(responseID: "resp_sparse", status: .completed,
             functionCalls: [], tokenCount: 77, tokensPerSecond: 12.5, unclosedReasoning: false,
-            stopReason: "stop", promptTokensPerSecond: nil, mtp: nil,
+            stopReason: "stop", promptTokensPerSecond: nil,
             inputTokenCount: reportsInput ? 257 : nil)
         let engine = Engine([[.outputTextDelta("actual answer"), .responseCompleted(completion)]])
         let server = try await startChatStreamingTestServer(with: engine)

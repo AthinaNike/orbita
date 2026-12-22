@@ -3,9 +3,7 @@
 //  osaurusTests
 //
 //  `AgentDispatchTarget`: the durable identity a
-//  trigger stores for "who runs this", its legacy-UUID decode path, and the
-//  resolver that turns caller identifiers (uuid, address, name, key) into a
-//  target — including the `localOnly` scope the HTTP API relies on.
+//  trigger stores for "who runs this", and its legacy-UUID decode path.
 //
 
 import Foundation
@@ -16,7 +14,6 @@ import Testing
 @Suite(.serialized)
 @MainActor
 struct AgentDispatchTargetTests {
-
 
     // MARK: - Codable
 
@@ -33,7 +30,7 @@ struct AgentDispatchTargetTests {
         #expect(decoded == target)
     }
 
-    @Test func watcher_decodesLegacyAgentIdAndRoundTripsWorkspaceTarget() throws {
+    @Test func watcher_decodesLegacyAgentId() throws {
         let id = UUID()
         let legacy = """
             {"id":"\(UUID().uuidString)","name":"n","instructions":"i","agentId":"\(id.uuidString)",
@@ -42,14 +39,11 @@ struct AgentDispatchTargetTests {
         let watcher = try JSONDecoder().decode(Watcher.self, from: Data(legacy.utf8))
         #expect(watcher.target == .local(id))
 
-        var shared = watcher
-        shared.target = .workspace(Self.ref)
-        let decoded = try JSONDecoder().decode(Watcher.self, from: JSONEncoder().encode(shared))
-        #expect(decoded.target == .workspace(Self.ref))
-        #expect(decoded.agentId == nil)
+        let decoded = try JSONDecoder().decode(Watcher.self, from: JSONEncoder().encode(watcher))
+        #expect(decoded.target == .local(id))
     }
 
-    @Test func channelRoute_decodesLegacyAgentIdAndRoundTripsWorkspaceTarget() throws {
+    @Test func channelRoute_decodesLegacyAgentId() throws {
         let id = UUID()
         let legacy = """
             {"id":"\(UUID().uuidString)","roomId":"C1","agentId":"\(id.uuidString)","nameAliases":["sales"]}
@@ -58,29 +52,18 @@ struct AgentDispatchTargetTests {
         #expect(route.target == .local(id))
         #expect(route.agentId == id)
 
-        var shared = route
-        shared.target = .workspace(Self.ref)
-        let decoded = try JSONDecoder().decode(AgentChannelDispatchRoute.self, from: JSONEncoder().encode(shared))
-        #expect(decoded.target == .workspace(Self.ref))
-        #expect(decoded.agentId == nil)
+        let decoded = try JSONDecoder().decode(AgentChannelDispatchRoute.self, from: JSONEncoder().encode(route))
+        #expect(decoded.target == .local(id))
 
+        let fallback = UUID()
         let config = AgentChannelInboundDispatchConfiguration(
-            enabled: true, target: .workspace(Self.ref), routes: [shared]
+            enabled: true, target: .local(fallback), routes: [route]
         )
         let decodedConfig = try JSONDecoder().decode(
             AgentChannelInboundDispatchConfiguration.self, from: JSONEncoder().encode(config)
         )
-        #expect(decodedConfig.target == .workspace(Self.ref))
-        #expect(decodedConfig.targetAgentId == nil)
-        #expect(decodedConfig.referencedTargets.contains(.workspace(Self.ref)))
+        #expect(decodedConfig.target == .local(fallback))
+        #expect(decodedConfig.targetAgentId == fallback)
+        #expect(decodedConfig.referencedTargets.contains(.local(id)))
     }
-
-    // MARK: - Resolver
-
-    private static func localAgent(name: String, address: String? = nil) -> Agent {
-        var agent = Agent(name: name, description: "", systemPrompt: "")
-        agent.agentAddress = address
-        return agent
-    }
-
 }

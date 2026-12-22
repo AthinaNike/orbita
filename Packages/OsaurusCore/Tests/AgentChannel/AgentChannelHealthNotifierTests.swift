@@ -27,7 +27,7 @@ struct AgentChannelHealthNotifierTests {
         AgentChannelTransportHealthState(
             connectionId: connectionId,
             transportId: "telegram_long_poll",
-            provider: .telegram,
+            provider: .customHTTP,
             status: status,
             severity: status == .healthy ? .info : .error,
             summary: "raw summary",

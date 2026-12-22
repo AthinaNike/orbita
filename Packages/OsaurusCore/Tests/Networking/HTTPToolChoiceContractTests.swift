@@ -65,7 +65,7 @@ struct HTTPToolChoiceContractTests {
                         .init(id: "fc_target", callID: "call_target", name: "target", arguments: #"{"count":"7"}"#),
                         .init(id: "fc_other", callID: "call_other", name: "other", arguments: "{}"),
                     ], tokenCount: 7, tokensPerSecond: 41, unclosedReasoning: false, stopReason: "tool_calls",
-                    promptTokensPerSecond: nil, mtp: nil, inputTokenCount: 19)))
+                    promptTokensPerSecond: nil, inputTokenCount: 19)))
                 c.finish()
             }
         }

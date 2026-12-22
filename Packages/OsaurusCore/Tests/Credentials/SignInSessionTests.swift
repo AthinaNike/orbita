@@ -51,7 +51,7 @@ struct SignInSessionTests {
 
     @Test func serviceKeys_roundTrip() throws {
         let services: [SignInService] = [
-            .connection("api.github.com"), .mcp(UUID()), .modelProvider(UUID()), .channel(.discord),
+            .connection("api.github.com"), .mcp(UUID()), .modelProvider(UUID()),
         ]
         for service in services { #expect(SignInService(key: service.key) == service) }
         #expect(SignInService(key: "nonsense") == nil)

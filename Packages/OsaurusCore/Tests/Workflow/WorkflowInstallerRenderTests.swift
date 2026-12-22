@@ -182,7 +182,7 @@ struct WorkflowInstallerRenderTests {
         for _ in 0 ..< 10 { await Task.yield() }
         coordinator.tick()
         let job = try #require(coordinator.job(id: id))
-        let card = WorkflowInstallProgressView(job: job, coordinator: coordinator, showsDetails: .constant(true))
+        let card = WorkflowInstallProgressView(job: job, showsDetails: .constant(true))
             .padding()
         let colours = try await render("progress-card", dark: false, settle: 0.6, card)
         #expect(colours > 8)

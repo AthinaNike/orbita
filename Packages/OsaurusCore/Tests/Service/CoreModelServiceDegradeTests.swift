@@ -319,13 +319,13 @@ struct CoreModelServiceDegradeTests {
 
     @Test
     func fallbackDecision_hangsFallBack_breakerOpenDoesNot() {
-        #expect(CoreModelService.shouldFallBackToChatModel(for: .timedOut, allowResidencyRefusal: false))
+        #expect(CoreModelService.shouldFallBackToChatModel(for: .timedOut))
         #expect(
             CoreModelService.shouldFallBackToChatModel(
-                for: .unresponsive("foundation"), allowResidencyRefusal: false))
+                for: .unresponsive("foundation")))
         #expect(
             !CoreModelService.shouldFallBackToChatModel(
-                for: .circuitBreakerOpen, allowResidencyRefusal: true))
+                for: .circuitBreakerOpen))
     }
 
     @Test

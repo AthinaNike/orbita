@@ -60,7 +60,7 @@ struct ResponsesVisualLifecycleTests {
     private func completion() -> ResponsesGenerationEvent {
         .responseCompleted(.init(responseID: "resp_ui_fixture", status: .completed,
             functionCalls: [], tokenCount: 7, tokensPerSecond: 40.123,
-            unclosedReasoning: false, stopReason: "stop", promptTokensPerSecond: nil, mtp: nil))
+            unclosedReasoning: false, stopReason: "stop", promptTokensPerSecond: nil))
     }
 
     @Test(arguments: ["id", "encrypted", "items", "signed"])

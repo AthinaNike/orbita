@@ -136,7 +136,7 @@ struct ConfiguratorHandoffTests {
     func theSpawnPoolPermissionIsTheOnlyCheckSkipped() async throws {
         let kind = try #require(await Self.makeKind(#"{"brief":"a"}"#, turnText: "hi"))
         let scope = SubagentScope(sessionId: "s", toolCallId: "call", agentId: Agent.defaultId)
-        let decision = await kind.permission(scope, ResolvedModel(name: "m", isLocal: false))
+        let decision = await kind.permission(scope, ResolvedModel(name: "m"))
         #expect(decision == .allow)
         #expect(!ChatExecutionContext.autoApproveToolPrompts)
     }

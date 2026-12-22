@@ -28,11 +28,11 @@ struct WorkflowInstallPlanTests {
     }
 
     private func plan(
-        _ t: Template, _ items: [SetupItem], bindings: InstallBindings = InstallBindings(),
+        _ t: Template, _ items: [SetupItem],
         inputs: WorkflowInstallPlan.Inputs = .init()
     ) -> WorkflowInstallPlan {
         WorkflowInstallPlan.make(
-            template: t, bindings: bindings, report: SetupReport(subjectId: t.id, items: items), inputs: inputs)
+            template: t, report: SetupReport(subjectId: t.id, items: items), inputs: inputs)
     }
 
     // MARK: - Sandbox and packages

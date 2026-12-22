@@ -17,7 +17,7 @@ import Testing
 struct WorkflowReplyStepTests {
 
     static let target = WorkflowChannelReplyTarget(
-        connectionId: "tg-main", kind: .telegram, conversationId: "chat-42", threadId: nil,
+        connectionId: "tg-main", kind: .customHTTP, conversationId: "chat-42", threadId: nil,
         senderId: "u-7", senderName: "Dana", displayName: "Support")
 
     static func replyNode(_ spec: ReplySpec) -> WorkflowNode {

@@ -69,7 +69,6 @@ final class FrameScrubFailureTests: XCTestCase {
             image,
             mode: mode,
             honorUserRules: false,
-            useModelDetection: false,
             processing: processing
         )
     }
@@ -132,8 +131,7 @@ final class FrameScrubFailureTests: XCTestCase {
                     image,
                     mode: mode,
                     honorUserRules: false,
-                    useModelDetection: false,
-                    processing: Processing()
+                            processing: Processing()
                 )
             }
         )
@@ -360,8 +358,7 @@ final class FrameScrubFailureTests: XCTestCase {
                     image,
                     mode: mode,
                     honorUserRules: false,
-                    useModelDetection: false,
-                    processing: processing
+                            processing: processing
                 )
             },
             nextAction: { _ in

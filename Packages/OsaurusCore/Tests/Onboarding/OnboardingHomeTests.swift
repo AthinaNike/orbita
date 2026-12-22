@@ -22,7 +22,7 @@ extension OnboardingAgentTurnTests {
                 "onboarding-home-\(UUID().uuidString).json"))
         let defaults = UserDefaults(suiteName: "onboarding-home-\(UUID().uuidString)")!
         run.resetForTesting(store: store, defaults: defaults)
-        run.brainOverride = .local(comfortable: true)
+        run.brainOverride = .local
         return (run, store, defaults)
     }
 

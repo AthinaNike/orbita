@@ -102,7 +102,6 @@ struct InferenceTextOutputTests {
         #expect(text == "Today: one event.\nTomorrow: dentist.")
         let params = try #require(await backend.lastParameters)
         #expect(params.responseSchema == nil)
-        #expect(params.jsonSchema == nil)
         #expect(params.requireCompleteOutput)
         #expect(await backend.streamed, "text streams even where a schema would not")
         #expect(streamed.joined == text, "stats are not forwarded as text")

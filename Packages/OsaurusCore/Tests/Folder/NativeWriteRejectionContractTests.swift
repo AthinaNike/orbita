@@ -39,7 +39,7 @@ struct NativeWriteRejectionContractTests {
             return AsyncThrowingStream { continuation in
                 continuation.yield(.responseCompleted(.init(responseID: "resp_real_rejection", status: .completed,
                     functionCalls: calls, tokenCount: 7, tokensPerSecond: 20,
-                    unclosedReasoning: false, stopReason: "tool_calls", promptTokensPerSecond: nil, mtp: nil)))
+                    unclosedReasoning: false, stopReason: "tool_calls", promptTokensPerSecond: nil)))
                 continuation.finish()
             }
         }

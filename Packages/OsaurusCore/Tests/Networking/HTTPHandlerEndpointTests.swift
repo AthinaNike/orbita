@@ -12,7 +12,6 @@
 //
 
 import Foundation
-@preconcurrency import MLXLMCommon
 import NIOCore
 import NIOHTTP1
 import NIOPosix

@@ -23,7 +23,7 @@ struct HostBridgeResponsesTests {
         .responseCompleted(.init(
             responseID: "resp_bridge", status: status, functionCalls: [],
             tokenCount: nil, tokensPerSecond: nil, unclosedReasoning: false,
-            stopReason: status == .incomplete ? "length" : "stop", promptTokensPerSecond: nil, mtp: nil
+            stopReason: status == .incomplete ? "length" : "stop", promptTokensPerSecond: nil
         ))
     }
 

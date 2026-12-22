@@ -156,13 +156,13 @@ struct ConfigAppCoveragePlannerTests {
         let saved = try #require(TemplateStore.shared.allTemplates.first { $0.kind == .agent })
         var entry = AgentEntry(name: "Template Probe")
         entry.template = saved.name
-        let message = ConfigApplier.normalizeAgentEntry(&entry, existingModel: nil, pendingModelIds: [])
+        let message = ConfigApplier.normalizeAgentEntry(&entry, existingModel: nil)
         #expect(message?.contains("is not a starter template") == true)
         #expect(message?.contains("`\(saved.name)` is an agent template") == true)
 
         var unknown = AgentEntry(name: "Template Probe")
         unknown.template = "No Such Template \(UUID().uuidString.prefix(6))"
-        let other = ConfigApplier.normalizeAgentEntry(&unknown, existingModel: nil, pendingModelIds: [])
+        let other = ConfigApplier.normalizeAgentEntry(&unknown, existingModel: nil)
         #expect(other?.contains("is not a starter template") == true)
         #expect(other?.contains("agent template") == false)
     }

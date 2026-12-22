@@ -110,7 +110,7 @@ struct ImageSubagentKindTests {
         )
 
         let scope = SubagentScope(sessionId: "s", toolCallId: "t", agentId: Agent.defaultId)
-        let resolved = ResolvedModel(name: "test-model", isLocal: true)
+        let resolved = ResolvedModel(name: "test-model")
 
         let gen = ImageSubagentKind(
             params: ImageTool.buildParams(args: ["prompt": "a cat"], prompt: "a cat"),
@@ -146,7 +146,7 @@ struct ImageSubagentKindTests {
         )
 
         let scope = SubagentScope(sessionId: "s", toolCallId: "t", agentId: Agent.defaultId)
-        let resolved = ResolvedModel(name: "test-model", isLocal: true)
+        let resolved = ResolvedModel(name: "test-model")
         let gen = ImageSubagentKind(
             params: ImageTool.buildParams(args: ["prompt": "a cat"], prompt: "a cat"),
             argumentsJSON: "{}"
@@ -167,7 +167,7 @@ struct ImageSubagentKindTests {
 
         let scope = SubagentScope(
             sessionId: "s", toolCallId: "t", agentId: Agent.defaultId, workflowGrantedToolNames: ["image"])
-        let resolved = ResolvedModel(name: "test-model", isLocal: true)
+        let resolved = ResolvedModel(name: "test-model")
         let gen = ImageSubagentKind(
             params: ImageTool.buildParams(args: ["prompt": "a cat"], prompt: "a cat"), argumentsJSON: "{}")
         #expect(await gen.permission(scope, resolved) == .allow)

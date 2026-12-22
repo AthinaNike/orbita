@@ -27,11 +27,6 @@ final class GroundingProfileTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    private func write(_ name: String, _ json: [String: Any]) throws {
-        let data = try JSONSerialization.data(withJSONObject: json)
-        try data.write(to: directory.appendingPathComponent(name))
-    }
-
     private func store() -> GroundingCalibrationStore {
         GroundingCalibrationStore(fileURL: directory.appendingPathComponent("cache/grounding.json"))
     }
@@ -41,7 +36,7 @@ final class GroundingProfileTests: XCTestCase {
     func testPixelPointPerFrame() throws {
         let pixels = GroundingProfile(frame: .pixels, source: .provider)
         let thousand = GroundingProfile(frame: .normalized1000, source: .calibrated)
-        let unit = GroundingProfile(frame: .normalizedUnit, source: .declared)
+        let unit = GroundingProfile(frame: .normalizedUnit, source: .calibrated)
 
         let p = try XCTUnwrap(pixels.pixelPoint(x: 100, y: 50, width: 800, height: 400))
         XCTAssertEqual(p.x, 100)
@@ -64,34 +59,15 @@ final class GroundingProfileTests: XCTestCase {
         XCTAssertNil(unit.pixelPoint(x: -0.1, y: 0.5, width: 800, height: 400))
     }
 
-    func testDeclaredSpellings() {
-        XCTAssertEqual(GroundingProfile.CoordinateFrame(declared: "normalized_1000"), .normalized1000)
-        XCTAssertEqual(GroundingProfile.CoordinateFrame(declared: "relative-1000"), .normalized1000)
-        XCTAssertEqual(GroundingProfile.CoordinateFrame(declared: "absolute"), .pixels)
-        XCTAssertEqual(GroundingProfile.CoordinateFrame(declared: "normalized"), .normalizedUnit)
-        XCTAssertNil(GroundingProfile.CoordinateFrame(declared: "xy"))
-    }
-
     // MARK: Resolution order
 
-    func testDeclaredMetadataWinsOverStatedConfig() throws {
-        try write("jang_config.json", ["grounding": ["coordinate_frame": "normalized_1000"]])
-        try write("preprocessor_config.json", ["grounding": ["coordinate_frame": "pixels"]])
-        XCTAssertEqual(
-            GroundingProfileResolver.resolve(modelId: "m", directory: directory, budget: .standard, store: store()),
-            .resolved(GroundingProfile(frame: .normalized1000, source: .declared))
-        )
-    }
-
-    func testUnstatedBundleNeedsCalibrationThenUsesTheCache() throws {
-        try write("config.json", ["model_type": "qwen3_vl"])
-        try write("preprocessor_config.json", ["patch_size": 16, "merge_size": 2])
+    func testLocalModelNeedsCalibrationThenUsesTheCache() throws {
         let cache = store()
-        let budget = FrameBudget.resolve(modelDirectory: directory)
+        let budget = FrameBudget.standard
 
         guard
             case .needsCalibration(let key) = GroundingProfileResolver.resolve(
-                modelId: "m", directory: directory, budget: budget, store: cache
+                modelId: "m", budget: budget, store: cache
             )
         else { return XCTFail("expected needsCalibration") }
         XCTAssertEqual(key.budget, budget)
@@ -101,35 +77,34 @@ final class GroundingProfileTests: XCTestCase {
             for: key
         )
         XCTAssertEqual(
-            GroundingProfileResolver.resolve(modelId: "m", directory: directory, budget: budget, store: cache),
+            GroundingProfileResolver.resolve(modelId: "m", budget: budget, store: cache),
             .resolved(GroundingProfile(frame: .normalized1000, source: .calibrated))
         )
 
         // A fresh store reads the persisted entry.
         XCTAssertEqual(
-            GroundingProfileResolver.resolve(modelId: "m", directory: directory, budget: budget, store: store()),
+            GroundingProfileResolver.resolve(modelId: "m", budget: budget, store: store()),
             .resolved(GroundingProfile(frame: .normalized1000, source: .calibrated))
         )
 
-        // Changing the bundle's config invalidates the calibration.
-        try write("config.json", ["model_type": "qwen3_vl", "revision": 2])
+        // Another frame budget is another calibration.
         guard
             case .needsCalibration = GroundingProfileResolver.resolve(
-                modelId: "m", directory: directory, budget: budget, store: cache
+                modelId: "m", budget: FrameBudget(maxLongEdge: 1024, maxPixels: 700_000), store: cache
             )
-        else { return XCTFail("a changed bundle must calibrate again") }
+        else { return XCTFail("a changed budget must calibrate again") }
     }
 
     func testFailedCalibrationResolvesToMarksOnly() throws {
         let cache = store()
         guard
             case .needsCalibration(let key) = GroundingProfileResolver.resolve(
-                modelId: "m", directory: directory, budget: .standard, store: cache
+                modelId: "m", budget: .standard, store: cache
             )
         else { return XCTFail("expected needsCalibration") }
         cache.record(GroundingCalibration.Result(outcome: .marksOnly, hits: [:], trials: 5), for: key)
         XCTAssertEqual(
-            GroundingProfileResolver.resolve(modelId: "m", directory: directory, budget: .standard, store: cache),
+            GroundingProfileResolver.resolve(modelId: "m", budget: .standard, store: cache),
             .marksOnly
         )
     }

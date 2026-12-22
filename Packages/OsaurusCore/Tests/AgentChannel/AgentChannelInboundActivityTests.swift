@@ -150,7 +150,7 @@ struct AgentChannelInboundActivityTests {
             AgentChannelTransportHealthState(
                 connectionId: "slack",
                 transportId: "slack_socket_mode",
-                provider: .slack,
+                provider: .customHTTP,
                 status: status,
                 severity: .info,
                 summary: "test",
@@ -210,7 +210,7 @@ struct AgentChannelInboundActivityTests {
         var names: [UUID: String] = [:]
         func summary(_ events: [OsaurusEvent]) -> String? {
             AgentChannelConnectionCenterView.routingSummary(
-                EventTestFixtures.listeners(events, kind: .slack, connectionId: "slack"),
+                EventTestFixtures.listeners(events, kind: .customHTTP, connectionId: "slack"),
                 nameFor: { listener in
                     if listener.workflowId != nil { return "Triage" }
                     return listener.target?.localId.flatMap { names[$0] } ?? "?"
@@ -219,10 +219,10 @@ struct AgentChannelInboundActivityTests {
         func event(_ agent: String, enabled: Bool = true) -> OsaurusEvent {
             let id = UUID()
             names[id] = agent
-            return EventTestFixtures.channelAgentEvent(name: "\(agent) rule", kind: .slack, agentId: id, isEnabled: enabled)
+            return EventTestFixtures.channelAgentEvent(name: "\(agent) rule", kind: .customHTTP, agentId: id, isEnabled: enabled)
         }
         let workflow = OsaurusEvent(
-            name: "Triage rule", source: .channelMessage(ChannelMessageSourceConfig(kind: .slack, connectionId: "slack")),
+            name: "Triage rule", source: .channelMessage(ChannelMessageSourceConfig(kind: .customHTTP, connectionId: "slack")),
             action: .workflow(WorkflowEventAction(workflowID: UUID())))
 
         // Nobody answering is stated explicitly on a configured channel
@@ -234,8 +234,8 @@ struct AgentChannelInboundActivityTests {
         // Two rules for the same agent name it once.
         let ops = UUID()
         names[ops] = "Ops"
-        let general = EventTestFixtures.channelAgentEvent(name: "General", kind: .slack, agentId: ops)
-        let incidents = EventTestFixtures.channelAgentEvent(name: "Incidents", kind: .slack, agentId: ops, rooms: ["C1"])
+        let general = EventTestFixtures.channelAgentEvent(name: "General", kind: .customHTTP, agentId: ops)
+        let incidents = EventTestFixtures.channelAgentEvent(name: "Incidents", kind: .customHTTP, agentId: ops, rooms: ["C1"])
         #expect(summary([general, incidents]) == "Answered by Ops")
         #expect(
             summary([event("A"), event("B"), event("C"), event("D")]) == "Answered by A, B and 2 more")

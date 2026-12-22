@@ -21,7 +21,7 @@ import Testing
 struct ChatSessionDispatchModelTests {
 
     private func localItem(_ id: String) -> ModelPickerItem {
-        ModelPickerItem(id: id, displayName: id, source: .local)
+        ModelPickerItem(id: id, displayName: id, source: .ollamaFixture)
     }
 
     /// Agent with a configured default model. Callers must run `cleanup`.

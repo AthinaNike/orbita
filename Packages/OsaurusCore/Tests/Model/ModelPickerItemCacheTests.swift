@@ -28,7 +28,7 @@ struct ModelPickerItemCacheTests {
     /// These ordering tests need a fixed catalog, not an in-progress scan of
     /// this Mac's model folders or fixtures being changed by another suite.
     private var stableItems: [ModelPickerItem] {
-        [ModelPickerItem(id: "fixture/stable-chat-model", displayName: "Stable Chat", source: .local)]
+        [ModelPickerItem(id: "fixture/stable-chat-model", displayName: "Stable Chat", source: .ollamaFixture)]
     }
 
     // MARK: - Provider-scoped reasoning enrichment

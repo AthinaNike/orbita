@@ -54,7 +54,7 @@ struct AgentReasoningDefaultsGuardTests {
                 return remote
             },
             agentModelOptionsProvider: { _ in [:] },
-            agentReasoningChoicesProvider: { model, _ in
+            agentReasoningChoicesProvider: { model in
                 await capture.resolved(model)
                 return AgentGenerationReasoningChoices(modelID: model,
                     efforts: efforts, supportsThinking: supportsThinking)

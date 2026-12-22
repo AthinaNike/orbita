@@ -47,7 +47,7 @@ struct HostContinuationMemoryProvenanceTests {
                 continuation.yield(.outputTextDelta("The helper finished: BG_TOKEN_9."))
                 continuation.yield(.responseCompleted(.init(responseID: "resp_report_memory_" + UUID().uuidString,
                     status: .completed, functionCalls: [], tokenCount: 9, tokensPerSecond: 20,
-                    unclosedReasoning: false, stopReason: "stop", promptTokensPerSecond: nil, mtp: nil)))
+                    unclosedReasoning: false, stopReason: "stop", promptTokensPerSecond: nil)))
                 continuation.yield(.drained)
                 continuation.finish()
             }

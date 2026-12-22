@@ -1962,7 +1962,7 @@ private func httpFixtureResponseEvents(_ response: ChatCompletionResponse) -> As
         continuation.yield(.responseCompleted(.init(responseID: response.id, status: .completed,
             functionCalls: calls, tokenCount: response.usage.completion_tokens,
             tokensPerSecond: response.usage.tokens_per_second, unclosedReasoning: false,
-            stopReason: response.choices.first?.finish_reason, promptTokensPerSecond: nil, mtp: nil,
+            stopReason: response.choices.first?.finish_reason, promptTokensPerSecond: nil,
             inputTokenCount: response.usage.prompt_tokens)))
         continuation.finish()
     }

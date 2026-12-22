@@ -509,9 +509,9 @@ struct AgentChannelWebhookIngressTests {
     }
 
     @Test func approveAndRevokeRefuseUnknownConnectionsForeignKindsAndEmptyIdentities() async throws {
-        var slack = AgentChannelConnection(id: "slack-ops", name: "Ops", kind: .slack)
-        slack.inboundAuthorization.roomAllowlist = ["C1"]
-        try await withHarness(connections: [Self.connection(), slack]) { _ in
+        var other = AgentChannelConnection(id: "http-ops", name: "Ops", kind: .customHTTP)
+        other.inboundAuthorization.roomAllowlist = ["C1"]
+        try await withHarness(connections: [Self.connection(), other]) { _ in
             let manager = AgentChannelConnectionManager.shared
 
             #expect(throws: AgentChannelConnectionManagerError.connectionNotFound("nope")) {
@@ -520,14 +520,14 @@ struct AgentChannelWebhookIngressTests {
             #expect(throws: AgentChannelConnectionManagerError.connectionNotFound("nope")) {
                 try manager.revokeN8nAllowlistEntry(connectionId: "nope", senderId: "s")
             }
-            #expect(throws: AgentChannelConnectionManagerError.unsupportedKind(.slack)) {
-                try manager.approveN8nContact(connectionId: "slack-ops", conversationId: "C1", senderId: "U1")
+            #expect(throws: AgentChannelConnectionManagerError.unsupportedKind(.customHTTP)) {
+                try manager.approveN8nContact(connectionId: "http-ops", conversationId: "C1", senderId: "U1")
             }
-            #expect(throws: AgentChannelConnectionManagerError.unsupportedKind(.slack)) {
-                try manager.revokeN8nAllowlistEntry(connectionId: "slack-ops", conversationId: "C1")
+            #expect(throws: AgentChannelConnectionManagerError.unsupportedKind(.customHTTP)) {
+                try manager.revokeN8nAllowlistEntry(connectionId: "http-ops", conversationId: "C1")
             }
-            // Slack's allowlists were not touched by the refused calls.
-            #expect(manager.connection(id: "slack-ops")?.inboundAuthorization.roomAllowlist == ["C1"])
+            // Its allowlists were not touched by the refused calls.
+            #expect(manager.connection(id: "http-ops")?.inboundAuthorization.roomAllowlist == ["C1"])
 
             #expect(throws: AgentChannelConnectionManagerError.emptyContactIdentity) {
                 try manager.approveN8nContact(connectionId: Self.connectionId, conversationId: "  ", senderId: "wf")
@@ -765,7 +765,7 @@ struct AgentChannelWebhookIngressTests {
 
     // MARK: - Remote transport policy
 
-    @Test func remoteCallersNeedSecureChannelUnlessPlaintextIsExplicitlyAllowed() async throws {
+    @Test func remoteCallersAreRefusedUnlessPlaintextIsExplicitlyAllowed() async throws {
         try await withHarness(connections: [Self.connection()]) { harness in
             let remote = await harness.ingress.handleInbound(
                 Self.request(body: Self.envelope(), isLoopback: false, source: "172.17.0.2")
@@ -773,11 +773,6 @@ struct AgentChannelWebhookIngressTests {
             #expect(remote.status == 426)
             #expect(Self.errorCode(remote) == "secure_channel_required")
             #expect(harness.relay.all.isEmpty)
-
-            let secure = await harness.ingress.handleInbound(
-                Self.request(body: Self.envelope(eventId: "evt-secure"), isLoopback: false, isSecureChannel: true)
-            )
-            #expect(secure.status == 202)
         }
         try await withHarness(connections: [Self.connection(policy: .plaintextAllowed)]) { harness in
             let remote = await harness.ingress.handleInbound(
@@ -950,24 +945,15 @@ struct AgentChannelWebhookIngressTests {
             #expect(body["connection_id"] as? String == Self.connectionId)
             #expect(body["verification"] as? String == "hmac_sha256")
             #expect(body["header"] as? String == "X-Osaurus-Channel-Signature")
-            #expect(body["secure_channel"] as? Bool == false)
             #expect(body["transport"] as? String == "loopback")
             #expect(!loopback.penalizeSource)
 
-            // Remote plaintext is refused under the default policy...
+            // Remote plaintext is refused under the default policy.
             let remote = await harness.ingress.handlePing(
                 Self.request(body: Data(), headers: headers, isLoopback: false, source: "172.17.0.2")
             )
             #expect(remote.status == 426)
             #expect(Self.errorCode(remote) == "secure_channel_required")
-
-            // ...and accepted through Secure Channel, even when relay-origin.
-            let secure = await harness.ingress.handlePing(
-                Self.request(body: Data(), headers: headers, isLoopback: false, isSecureChannel: true)
-            )
-            #expect(secure.status == 200)
-            #expect(Self.json(secure)["secure_channel"] as? Bool == true)
-            #expect(Self.json(secure)["transport"] as? String == "secure_channel")
 
             // A bad secret is 401 and penalized, exactly like inbound/poll.
             let bad = await harness.ingress.handlePing(

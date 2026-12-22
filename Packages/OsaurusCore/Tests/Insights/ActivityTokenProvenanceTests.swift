@@ -216,7 +216,7 @@ struct ActivityTokenProvenanceTests {
                 continuation.yield(.responseCompleted(.init(
                     responseID: "resp_rejected_usage", status: .completed, functionCalls: [],
                     tokenCount: outputTokens, tokensPerSecond: nil, unclosedReasoning: false,
-                    stopReason: "stop", promptTokensPerSecond: nil, mtp: nil, inputTokenCount: 277)))
+                    stopReason: "stop", promptTokensPerSecond: nil, inputTokenCount: 277)))
                 continuation.finish()
             }
         }
