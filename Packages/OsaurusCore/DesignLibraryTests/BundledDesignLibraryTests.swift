@@ -54,9 +54,7 @@ struct BundledDesignLibraryTests {
     }
 
     @Test func editorIsOptionalInNormalApp() {
-        #if !OSAURUS_DESIGN_INSPECTOR
         #expect(!DevelopmentDesignInspector.isAvailable)
-        #endif
         #expect(DesignThemeOverlay.shared.current() != nil)
     }
 }

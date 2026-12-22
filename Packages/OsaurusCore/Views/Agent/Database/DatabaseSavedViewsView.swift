@@ -325,25 +325,3 @@ struct DatabaseSavedViewsView: View {
         }
     }
 }
-
-#if OSAURUS_DESIGN_INSPECTOR
-extension DatabaseSavedViewsView {
-    static func inspectionPopulatedRows() -> some View { InspectorDatabaseSavedDisplay() }
-    fileprivate static func renderInspection(_ theme: any ThemeProtocol) -> some View {
-        var view = DatabaseSavedViewsView(agentId: UUID(uuidString: "ABC00000-0000-4000-8000-000000000053")!)
-        view.inspectionTheme = theme
-        let item = AgentSavedView(name: "local_notes_with_a_long_saved_view_name", sql: "SELECT id, title FROM local_notes WHERE archived = 0;", renderHint: "table", refresh: "manual", description: "Original saved-view header and SQL display. No query is run.", pinned: true, createdAt: Date(), updatedAt: Date())
-        return VStack(alignment: .leading, spacing: theme.space.s12) {
-            view.sidebarRow(item)
-            view.detailHeader(item)
-        }.allowsHitTesting(false)
-    }
-}
-#endif
-
-#if OSAURUS_DESIGN_INSPECTOR
-private struct InspectorDatabaseSavedDisplay: View {
-    @ObservedObject private var manager = ThemeManager.shared
-    var body: some View { DatabaseSavedViewsView.renderInspection(manager.currentTheme) }
-}
-#endif

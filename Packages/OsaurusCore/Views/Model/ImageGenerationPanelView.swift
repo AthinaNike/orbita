@@ -226,9 +226,6 @@ enum ImageGenerationDurationStore {
 
 struct ImageGenerationPanelView: View {
     @Environment(\.theme) private var inheritedTheme
-    #if OSAURUS_DESIGN_INSPECTOR
-    @Environment(\.inspectorVerificationWidth) private var inspectorWidth
-    #endif
     private var theme: any ThemeProtocol { inheritedTheme }
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model = ImageGenerationPanelModel()
@@ -252,9 +249,6 @@ struct ImageGenerationPanelView: View {
     var inspectionDisplay: InspectionDisplay? = nil
     private var isUpscale: Bool { modelInfo.capabilities.upscale }
     private var sheetWidth: CGFloat {
-        #if OSAURUS_DESIGN_INSPECTOR
-        if inspectionDisplay != nil { return min(620, inspectorWidth) }
-        #endif
         return 620
     }
     private var requestPolicy: ImageModelRequestPolicy {

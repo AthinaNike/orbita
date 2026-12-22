@@ -51,14 +51,6 @@ struct ChatSessionSidebar: View {
     /// Projects folded to their headers (comma-separated ids), remembered
     /// the same way.
     @AppStorage("chatSidebar.collapsedProjects") private var collapsedProjectsStorage = ""
-    /// Workspaces folded to their headers (comma-separated ids).
-    @AppStorage("chatSidebar.collapsedWorkspaces") private var collapsedWorkspacesStorage = ""
-    /// "On <Mac>", "Shared with you" and the Workspaces explainer folded
-    /// to their headers (comma-separated keys).
-    @AppStorage("chatSidebar.collapsedSharedGroups") private var collapsedSharedGroupsStorage = ""
-    /// Workspace agent rows folded open or closed, by `workspaceRowKey`.
-    @State private var workspaceAgentExpansion: [String: Bool] = [:]
-    @State private var visibleWorkspaceChatCounts: [String: Int] = [:]
     /// Open the All chats page. Archived chats are listed there only.
     var onShowAllChats: ((AllChatsRequest) -> Void)? = nil
     /// The All chats page is on screen: its row is the highlighted one.
@@ -76,23 +68,6 @@ struct ChatSessionSidebar: View {
     /// Start a fresh chat with a local agent: its row's click (when
     /// closed), its `New chat` row and its menu's New Chat.
     var onNewChatWithAgent: ((UUID) -> Void)? = nil
-    /// Lowercased address of the workspace teammate's agent the window's
-    /// active tab is chatting with, or nil for a local chat. While set, the
-    /// matching team-agent row is the selected one (no local row is).
-    var workspaceAgentAddress: String? = nil
-    /// Workspace id stamped on the active team-agent tab, so that when the
-    /// same agent is shared into two workspaces only the row under the tab's
-    /// workspace highlights. Empty/nil = no workspace (direct share) or
-    /// stamped before the roster loaded (then any matching row highlights).
-    var workspaceAgentWorkspaceId: String?
-    /// Select a workspace teammate's shared agent (by address) for this
-    /// window — same effect as picking a local agent.
-    var onSelectWorkspaceAgent: ((String, String) -> Void)? = nil
-    /// The other Mac and agent the active tab's chat runs on, or nil. While
-    /// set, that row is the selected one (no local row is).
-    var activeHostedAgent: (device: String, agentId: UUID)? = nil
-    /// Chat with one of the user's agents on another of their Macs.
-    var onSelectHostedAgent: ((String, UUID) -> Void)? = nil
     /// Bumped by Edit ▸ Find ▸ Search Chats: focuses the search field.
     var searchFocusRequest: Int = 0
     /// Export formats offered by chat rows; the type lives here because the
@@ -115,21 +90,6 @@ struct ChatSessionSidebar: View {
     /// Observed for the agent rows' live step text (registry `currentStep`
     /// changes ride the manager's `objectWillChange`).
     @ObservedObject private var taskManager = BackgroundTaskManager.shared
-    /// Workspace rosters + presence for the team-agent sections. The store
-    /// polls while any chat window is open (`ChatWindowState` holds the
-    /// observer lease), so presence keeps flowing with the sidebar hidden.
-    @ObservedObject private var rosterStore = WorkspaceRosterStore.shared
-    /// Paired `RemoteAgent` records supply avatar / model for team rows.
-    @ObservedObject private var remoteAgentManager = RemoteAgentManager.shared
-    /// Auto-connect progress / failure per team agent.
-    @ObservedObject private var connectService = WorkspaceAgentConnectService.shared
-    /// Router on/off (the workspace sections explain themselves while off).
-    @ObservedObject private var remoteProviderManager = RemoteProviderManager.shared
-    /// Workspace list Settings knows (names for orphaned sections, and the
-    /// "Router off but you have workspaces" explainer) + share/unshare.
-    @ObservedObject private var workspacesService = WorkspacesService.shared
-    /// Relay tunnel state for the user's own shared agents' rows.
-    @ObservedObject private var relayManager = RelayTunnelManager.shared
     /// Agents that appeared during this app run and haven't been opened
     /// yet; their rows carry an accent ring and a "New" pill until tapped.
     @ObservedObject private var newAgentHighlight = NewAgentHighlightStore.shared
@@ -177,8 +137,6 @@ struct ChatSessionSidebar: View {
                     ForEach(filteredProjects) { project in
                         VStack(spacing: theme.space.s2) { projectSection(project) }
                     }
-                    workspaceSections
-                    if !directlySharedAgents.isEmpty { sharedAgentsSection(directlySharedAgents) }
                     if isFilteringNavigator, let onShowAllChats {
                         NavigatorLinkRow(
                             icon: "text.magnifyingglass",
@@ -217,22 +175,9 @@ struct ChatSessionSidebar: View {
         .onChange(of: agentId) { _, newAgentId in
             // Opening an agent by any route (row tap, tab switch, deep link)
             // is "seen": the new-agent ring comes off.
-            if workspaceAgentAddress == nil {
-                newAgentHighlight.markSeen(localAgentId: newAgentId)
-            }
+            newAgentHighlight.markSeen(localAgentId: newAgentId)
         }
-        .onChange(of: workspaceAgentAddress) { _, address in
-            if let address {
-                newAgentHighlight.markSeen(sharedAgentAddress: address)
-            }
-        }
-        .onAppear {
-            if let workspaceAgentAddress {
-                newAgentHighlight.markSeen(sharedAgentAddress: workspaceAgentAddress)
-            } else {
-                newAgentHighlight.markSeen(localAgentId: agentId)
-            }
-        }
+        .onAppear { newAgentHighlight.markSeen(localAgentId: agentId) }
     }
 
     /// Trimmed query; empty means the lens shows everything.
@@ -258,16 +203,6 @@ struct ChatSessionSidebar: View {
                         isExpanded: isAgentExpanded(agent),
                         activityStatus: activity,
                         activityStep: activity == nil ? nil : activityStep(for: agent),
-                        sharedWorkspaceNames: sharedWorkspaceNames(for: agent),
-                        shareableWorkspaces: shareableWorkspaces(for: agent),
-                        sharedWorkspaces: sharedWorkspaces(for: agent),
-                        onShareToWorkspace: { workspace in
-                            RemoteAgentWorkspaceAttribution.shareAgent(agent.id, toWorkspace: workspace.id)
-                        },
-                        onUnshareFromWorkspace: { workspace in
-                            guard let address = agent.agentAddress else { return }
-                            unshare(SharedAgentIdentity.resolve(address: address, workspaceId: workspace.id), from: workspace)
-                        },
                         isNew: newAgentHighlight.isNew(localAgentId: agent.id),
                         onSelect: {
                             newAgentHighlight.markSeen(localAgentId: agent.id)
@@ -435,27 +370,21 @@ struct ChatSessionSidebar: View {
 
     /// Use the original conversation row's menu, rename and confirmation flows.
     /// Drafts stay in memory until the user explicitly performs a saved action.
-    /// `agent` is nil for a chat with a teammate's agent; `sharedAvatar`
-    /// is that agent, for rows that show an avatar. Workspace chats can't
-    /// move into a project: they belong to their workspace's row.
     private func navigatorConversationRow(
-        _ chat: HistoryItem, agent: Agent?, showsAgentAvatar: Bool = false,
-        sharedAvatar: SharedAgentIdentity? = nil, workspaceRowKey: String? = nil
+        _ chat: HistoryItem, agent: Agent, showsAgentAvatar: Bool = false
     ) -> some View {
         let live = openChats.first { $0.id == chat.openTabId }?.session
         let metadata = chat.saved ?? ChatSessionData(id: chat.id, title: chat.title,
-            updatedAt: chat.updatedAt, agentId: agent?.id ?? chat.agentId, archived: live?.archived ?? false,
+            updatedAt: chat.updatedAt, agentId: agent.id, archived: live?.archived ?? false,
             pinned: live?.pinned ?? false, projectId: live?.projectId)
-        let isWorkspaceChat = metadata.workspace != nil || live?.workspaceContext != nil
         let selection = rowSelection(for: chat)
         return SessionRow(session: metadata, agent: agent, isSelected: chat.isSelected,
             selection: selection,
-            navigatorStyle: true, showsAgentAvatar: showsAgentAvatar, sharedAvatar: sharedAvatar,
+            navigatorStyle: true, showsAgentAvatar: showsAgentAvatar,
             activityStatus: activityMonitor.statuses[chat.id],
             isEditing: navigatorRenameId == chat.id,
             onSelect: {
-                keepAgentExpansion(for: [agentId] + (agent.map { [$0.id] } ?? []))
-                if let workspaceRowKey { workspaceAgentExpansion[workspaceRowKey] = true }
+                keepAgentExpansion(for: [agentId, agent.id])
                 if let tabId = chat.openTabId { onSelectOpenChat?(tabId) }
                 else if let saved = chat.saved { onSelect(saved) }
             },
@@ -485,7 +414,7 @@ struct ChatSessionSidebar: View {
                 live?.pinned = !metadata.pinned
                 conversations.setPinned(id: chat.id, pinned: !metadata.pinned)
             },
-            projects: isWorkspaceChat ? [] : projectManager.projects,
+            projects: projectManager.projects,
             onSetProject: { projectId in
                 _ = savedConversation(chat)
                 live?.projectId = projectId
@@ -497,7 +426,7 @@ struct ChatSessionSidebar: View {
             prepareExport: { _ = savedConversation(chat) },
             onStop: onStop.map { stop in { stop(chat.id) } },
             onOpenInNewWindow: {
-                let windowAgentId = agent?.id ?? chat.agentId
+                let windowAgentId = agent.id
                 let tab = openChats.first { $0.id == chat.openTabId }
                 if let tab, !tab.isHibernated, tab.session.turns.isEmpty, !tab.session.isStreaming {
                     ChatWindowManager.shared.createWindow(agentId: windowAgentId)
@@ -614,15 +543,12 @@ struct ChatSessionSidebar: View {
     /// group and project chats under their project, not under the agent.
     private func historyItems(for agentId: UUID) -> [HistoryItem] {
         let projectIds = existingProjectIds
-        let served = servedWorkspaceIds(for: agentId)
         let saved = Self.agentHistorySessions(
             conversations.sessions, agentId: agentId,
-            keepingArchived: Set(activityMonitor.statuses.keys), excludingProjects: projectIds,
-            excludingServedIn: served)
+            keepingArchived: Set(activityMonitor.statuses.keys), excludingProjects: projectIds)
         let live = openChats.filter {
             $0.kind == .chat && !$0.session.pinned && ChatTabScope.of($0.session) == .local(agentId)
                 && !($0.session.projectId.map(projectIds.contains) ?? false)
-                && !($0.session.workspaceContext.map { $0.isServedForTeammate && served.contains($0.workspaceId) } ?? false)
         }
         return mergedHistory(saved: saved, live: live, underAgent: true)
     }
@@ -647,7 +573,7 @@ struct ChatSessionSidebar: View {
 
     /// Pure rule (testable): whether a live tab gets its own row. An
     /// untouched chat under an agent is that agent's `New chat` row; in a
-    /// project or workspace list, which has no such row, it is listed only
+    /// project list, which has no such row, it is listed only
     /// while it is the chat on screen. Any chat with a message is listed.
     nonisolated static func listsLiveChat(isUntouched: Bool, isOnScreen: Bool, underAgent: Bool) -> Bool {
         guard isUntouched else { return true }
@@ -687,9 +613,8 @@ struct ChatSessionSidebar: View {
 
     // MARK: - Pinned
 
-    /// Pinned chats across local agents and workspaces, newest first, each
-    /// with the agent its row shows: a local agent, or a teammate's.
-    private var pinnedItems: [(item: HistoryItem, agent: Agent?, shared: SharedAgentIdentity?)] {
+    /// Pinned chats across agents, newest first, each with its agent.
+    private var pinnedItems: [(item: HistoryItem, agent: Agent)] {
         let highlight = navigatorHighlight
         return Self.pinnedSessions(
             conversations.sessions, keepingArchived: Set(activityMonitor.statuses.keys))
@@ -699,38 +624,29 @@ struct ChatSessionSidebar: View {
                     id: data.id, title: data.title, updatedAt: data.updatedAt,
                     saved: data, openTabId: tab?.id, isSelected: highlight == .chat(data.id),
                     agentId: data.agentId ?? Agent.defaultId)
-                if data.isWorkspaceAgentChat, let context = data.workspace {
-                    let shared = SharedAgentIdentity.resolve(
-                        address: context.agentAddress.lowercased(), workspaceId: context.workspaceId)
-                    return (item, nil, shared)
-                }
                 guard let agent = agentManager.agent(for: data.agentId ?? Agent.defaultId) else { return nil }
-                return (item, agent, nil)
+                return (item, agent)
             }
     }
 
     /// Saved chats listed under a local agent: its own, minus pinned (the
-    /// Pinned group shows those), team-agent chats, chats in one of
-    /// `excludingProjects` (their project lists them), chats it served for
-    /// teammates in one of `excludingServedIn` (its row in that workspace
-    /// lists them) and archived ones (All chats lists those). Archived
+    /// Pinned group shows those), chats in one of
+    /// `excludingProjects` (their project lists them) and archived ones (All chats lists those). Archived
     /// chats in `keepingArchived` (live runs) stay listed regardless.
     nonisolated static func agentHistorySessions(
         _ sessions: [ChatSessionData], agentId: UUID,
-        keepingArchived: Set<UUID> = [], excludingProjects: Set<UUID> = [],
-        excludingServedIn servedWorkspaceIds: Set<String> = []
+        keepingArchived: Set<UUID> = [], excludingProjects: Set<UUID> = []
     ) -> [ChatSessionData] {
         sessions.filter {
             (!$0.archived || keepingArchived.contains($0.id))
-                && !$0.pinned && !$0.isWorkspaceAgentChat
+                && !$0.pinned
                 && ($0.agentId ?? Agent.defaultId) == agentId
                 && !($0.projectId.map(excludingProjects.contains) ?? false)
-                && !($0.workspace.map { $0.isServedForTeammate && servedWorkspaceIds.contains($0.workspaceId) } ?? false)
         }
     }
 
     /// Saved chats listed under a project: its members from any local
-    /// agent, with the same pinned, team-agent and archived rules as
+    /// agent, with the same pinned and archived rules as
     /// `agentHistorySessions`.
     nonisolated static func projectHistorySessions(
         _ sessions: [ChatSessionData], projectId: UUID,
@@ -738,13 +654,12 @@ struct ChatSessionSidebar: View {
     ) -> [ChatSessionData] {
         sessions.filter {
             (!$0.archived || keepingArchived.contains($0.id))
-                && !$0.pinned && !$0.isWorkspaceAgentChat
+                && !$0.pinned
                 && $0.projectId == projectId
         }
     }
 
-    /// The Pinned group's chats: pinned chats of any agent, local or a
-    /// teammate's, newest first; archived ones only when listed in
+    /// The Pinned group's chats: pinned chats of any agent, newest first; archived ones only when listed in
     /// `keepingArchived` (live runs).
     nonisolated static func pinnedSessions(
         _ sessions: [ChatSessionData], keepingArchived: Set<UUID> = []
@@ -755,7 +670,7 @@ struct ChatSessionSidebar: View {
     }
 
     /// Pinned chats after the search, by title.
-    private var filteredPinnedItems: [(item: HistoryItem, agent: Agent?, shared: SharedAgentIdentity?)] {
+    private var filteredPinnedItems: [(item: HistoryItem, agent: Agent)] {
         Self.filterByName(pinnedItems, query: navigatorQuery, name: \.item.title)
     }
 
@@ -781,7 +696,7 @@ struct ChatSessionSidebar: View {
             if !collapsed {
                 ForEach(pinned, id: \.item.id) { entry in
                     navigatorConversationRow(
-                        entry.item, agent: entry.agent, showsAgentAvatar: true, sharedAvatar: entry.shared)
+                        entry.item, agent: entry.agent, showsAgentAvatar: true)
                 }
             }
         }
@@ -992,18 +907,8 @@ struct ChatSessionSidebar: View {
         }
     }
 
-    /// Everyone the Agents lens lists: local agents, teammates' shared
-    /// agents on loaded rosters (the user's own mirrors are already counted
-    /// as local), orphaned workspace pairings, direct shares and network
-    /// peers.
-    private var agentRowCount: Int {
-        let local = agentManager.agents.count
-        let teammates = rosterStore.rosters.reduce(0) { total, roster in
-            total + roster.agents.filter { localAgent(sharedAs: $0.agentAddress.lowercased()) == nil }.count
-        }
-        let orphaned = orphanedWorkspacePairings.values.reduce(0) { $0 + $1.count }
-        return local + teammates + orphaned + directlySharedAgents.count
-    }
+    /// Everyone the Agents lens lists.
+    private var agentRowCount: Int { agentManager.agents.count }
 
     /// Row 3: search, same field and insets as the History pane's.
     private var navigatorSearchRow: some View {
@@ -1031,807 +936,14 @@ struct ChatSessionSidebar: View {
 
     /// Whether any row in any section survives the current query.
     private var hasAgentMatches: Bool {
-        if !filteredLocalAgents.isEmpty || !directlySharedAgents.isEmpty
-            || !filteredProjects.isEmpty
-        {
-            return true
-        }
-        if let orchestrator = agentManager.agent(for: Agent.defaultId), navigatorShows(orchestrator) { return true }
-        if rosterStore.rosters.contains(where: { !shownWorkspaceMembers($0).isEmpty }) { return true }
-        return orphanedWorkspacePairings.values.contains { !$0.isEmpty }
+        if !filteredLocalAgents.isEmpty || !filteredProjects.isEmpty { return true }
+        guard let orchestrator = agentManager.agent(for: Agent.defaultId) else { return false }
+        return navigatorShows(orchestrator)
     }
 
     /// Local agents after the query (drag order is only live unfiltered).
     private var filteredLocalAgents: [Agent] {
         displayedAgents.filter { $0.id != Agent.defaultId && $0.id != Agent.architectId && navigatorShows($0) }
-    }
-
-    // MARK: Directly shared agents
-
-    /// Paired remote agents shared through an invite link: no workspace
-    /// attribution on the pairing (`workspaceId` nil), and not one of the
-    /// user's own agents. Partitioned by the PERSISTED attribution, not by
-    /// live roster membership, so a workspace agent never flashes under
-    /// "Shared with you" before the roster loads or while Router is off.
-    private var directlySharedAgents: [RemoteAgent] {
-        let shared = remoteAgentManager.remoteAgents
-            .filter { remote in
-                let address = remote.agentAddress.lowercased()
-                return Self.isDirectlyShared(
-                    remote,
-                    onRoster: rosterStore.agent(forAddress: address) != nil,
-                    isOwn: localAgent(sharedAs: address) != nil
-                )
-            }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        return Self.filterByName(shared, query: navigatorQuery, name: \.name)
-    }
-
-    /// Pure partition rule (testable): a pairing is "shared with you"
-    /// directly when it isn't attributed to a workspace, isn't currently on
-    /// any roster (a roster-listed agent renders under its workspace even if
-    /// its attribution is still being backfilled), and isn't the user's own.
-    nonisolated static func isDirectlyShared(_ remote: RemoteAgent, onRoster: Bool, isOwn: Bool) -> Bool {
-        !remote.isWorkspaceManaged && !onRoster && !isOwn
-    }
-
-    @ViewBuilder
-    private func sharedAgentsSection(_ agents: [RemoteAgent]) -> some View {
-        let collapsed = isSharedGroupCollapsed("shared")
-        VStack(alignment: .leading, spacing: theme.space.s2) {
-            NavigatorGroupHeader(
-                title: L("Shared with you"),
-                isCollapsed: collapsed,
-                isToggleEnabled: !isFilteringNavigator,
-                help: L("Agents shared with you directly, outside any workspace"),
-                activityStatus: collapsed
-                    ? SessionActivityMonitor.rollUp(agents.compactMap {
-                        activityStatus(forRemoteAgentAddress: $0.agentAddress.lowercased(), workspaceId: "")
-                    })
-                    : nil,
-                onToggle: { withAnimation(theme.motion.quick) { toggleSharedGroupCollapsed("shared") } }
-            )
-            .padding(.top, theme.space.s14)
-
-            if !collapsed { ForEach(agents) { remote in
-                let address = remote.agentAddress.lowercased()
-                RemoteAgentSidebarRow(
-                    agent: remote,
-                    status: directShareStatus(remote),
-                    isSelected: isWorkspaceRowSelected(address: address, workspaceId: ""),
-                    activityStatus: activityStatus(forRemoteAgentAddress: address, workspaceId: ""),
-                    isNew: newAgentHighlight.isNew(sharedAgentAddress: address),
-                    // Same tab / history / connect flow as a team agent; the
-                    // session context simply carries no workspace id.
-                    onSelect: {
-                        newAgentHighlight.markSeen(sharedAgentAddress: address)
-                        onSelectWorkspaceAgent?(address, "")
-                    },
-                    onRemove: { removeDirectShare(remote) }
-                )
-            } }
-        }
-    }
-
-    private func directShareStatus(_ remote: RemoteAgent) -> SharedAgentStatus {
-        _ = remoteProviderManager.providerStates
-        return SharedAgentStatus.forDirectShareRow(remote)
-    }
-
-    private func removeDirectShare(_ remote: RemoteAgent) {
-        ThemedAlertCenter.shared.confirmDestructive(
-            scope: alertScope,
-            title: L("Remove shared agent?"),
-            message: String(
-                format: L("%@ will disappear from this Mac. The owner can share it with you again with a new link."),
-                remote.name
-            ),
-            destructiveTitle: L("Remove")
-        ) {
-            _ = RemoteAgentManager.shared.remove(id: remote.id)
-        }
-    }
-
-    // MARK: Workspace sections
-
-    /// Workspace-managed pairings whose workspace isn't on a loaded roster
-    /// yet (roster loading, router unreachable, Router off). Grouped under a
-    /// section for their workspace so they stay reachable — never demoted to
-    /// "Shared with you".
-    private var orphanedWorkspacePairings: [String: [RemoteAgent]] {
-        let grouped = Self.orphanedWorkspacePairings(
-            remoteAgentManager.remoteAgents,
-            loadedRosterIds: Set(rosterStore.rosters.map(\.id))
-        )
-        guard isFilteringNavigator else { return grouped }
-        return grouped.compactMapValues { pairings in
-            let kept = Self.filterByName(pairings, query: navigatorQuery, name: \.name)
-            return kept.isEmpty ? nil : kept
-        }
-    }
-
-    /// Pure partition rule (testable): workspace-attributed pairings grouped
-    /// by workspace id, keeping only workspaces without a loaded roster.
-    nonisolated static func orphanedWorkspacePairings(
-        _ remotes: [RemoteAgent],
-        loadedRosterIds: Set<String>
-    ) -> [String: [RemoteAgent]] {
-        var out: [String: [RemoteAgent]] = [:]
-        for remote in remotes {
-            guard let workspaceId = remote.workspaceId, !workspaceId.isEmpty,
-                !loadedRosterIds.contains(workspaceId)
-            else { continue }
-            out[workspaceId, default: []].append(remote)
-        }
-        return out
-    }
-
-    @ViewBuilder
-    private var workspaceSections: some View {
-        let routerOn = remoteProviderManager.isOsaurusRouterEnabled
-        // Snapshot once per body pass: the getter regroups every remote
-        // agent, so re-reading it per workspace stalls the main thread.
-        let orphaned = orphanedWorkspacePairings
-        let workspaceNames = Dictionary(
-            workspacesService.workspaces.map { ($0.id, $0.name) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        ForEach(rosterStore.rosters) { roster in
-            // While searching, a workspace with no matching member has no
-            // reason to show its header.
-            if !isFilteringNavigator || !shownWorkspaceMembers(roster).isEmpty {
-                workspaceSection(roster)
-            }
-        }
-        // Orphaned workspace pairings (no loaded roster): one section each,
-        // named after the workspace when Settings knows it.
-        ForEach(orphaned.keys.sorted(), id: \.self) { workspaceId in
-            let pairings = orphaned[workspaceId] ?? []
-            let name = workspaceNames[workspaceId]
-            let collapsed = isWorkspaceCollapsed(workspaceId)
-            VStack(alignment: .leading, spacing: theme.space.s2) {
-                workspaceGroupHeader(
-                    workspaceId: workspaceId,
-                    name: name ?? L("Workspace"),
-                    collapsed: collapsed,
-                    activity: collapsed
-                        ? SessionActivityMonitor.rollUp(pairings.compactMap {
-                            activityStatus(forRemoteAgentAddress: $0.agentAddress.lowercased(), workspaceId: workspaceId)
-                        })
-                        : nil,
-                    roster: nil
-                )
-                if !collapsed, !routerOn, !isFilteringNavigator {
-                    workspaceStateRow(
-                        icon: "bolt.slash.fill",
-                        text: L("Osaurus Router is off — shared agents can't be reached."),
-                        actionTitle: L("Turn on"),
-                        action: { remoteProviderManager.setOsaurusRouterEnabled(true) }
-                    )
-                }
-                if !collapsed { ForEach(pairings) { remote in
-                    let address = remote.agentAddress.lowercased()
-                    RemoteAgentSidebarRow(
-                        agent: remote,
-                        isSelected: isWorkspaceRowSelected(address: address, workspaceId: workspaceId),
-                        activityStatus: activityStatus(forRemoteAgentAddress: address, workspaceId: workspaceId),
-                        isNew: newAgentHighlight.isNew(sharedAgentAddress: address),
-                        onSelect: {
-                            newAgentHighlight.markSeen(sharedAgentAddress: address)
-                            onSelectWorkspaceAgent?(address, workspaceId)
-                        },
-                        onOpenWorkspace: { openWorkspaceInSettings(id: workspaceId) }
-                    )
-                } }
-            }
-        }
-        // Section-level states when there is no roster to show (explainers
-        // are not search results, so they step aside while filtering).
-        if isFilteringNavigator {
-            EmptyView()
-        } else if rosterStore.rosters.isEmpty {
-            if !routerOn, !workspacesService.workspaces.isEmpty || !orphaned.isEmpty {
-                // Router off but Settings knows workspaces: explain once
-                // (orphan sections above already carry the row).
-                if orphaned.isEmpty {
-                    VStack(alignment: .leading, spacing: theme.space.s2) {
-                        Self.workspacesStateHeader(theme: theme)
-                        workspaceStateRow(
-                            icon: "bolt.slash.fill",
-                            text: L("Osaurus Router is off — shared agents can't be reached."),
-                            actionTitle: L("Turn on"),
-                            action: { remoteProviderManager.setOsaurusRouterEnabled(true) }
-                        )
-                    }
-                }
-            } else if routerOn, rosterStore.isLoading {
-                VStack(alignment: .leading, spacing: theme.space.s2) {
-                    Self.workspacesStateHeader(theme: theme)
-                    HStack(spacing: theme.space.s8) {
-                        SettingsSpinner(size: .mini)
-                        Text("Loading workspaces…", bundle: .module)
-                            .textStyle(.footnote)
-                            .foregroundColor(theme.text.tertiary)
-                    }
-                    .padding(.horizontal, theme.space.s10)
-                    .padding(.vertical, theme.space.s8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            } else if routerOn, let error = rosterStore.lastError {
-                VStack(alignment: .leading, spacing: theme.space.s2) {
-                    Self.workspacesStateHeader(theme: theme)
-                    workspaceStateRow(
-                        icon: "exclamationmark.triangle.fill",
-                        text: error,
-                        tint: theme.status.warning.foreground,
-                        actionTitle: L("Retry"),
-                        action: { Task { await rosterStore.refresh(reason: .manual) } }
-                    )
-                }
-            }
-        } else if let error = rosterStore.lastError {
-            // Rosters shown are stale: say so under them, with Retry.
-            workspaceStateRow(
-                icon: "exclamationmark.triangle.fill",
-                text: error,
-                tint: theme.status.warning.foreground,
-                actionTitle: L("Retry"),
-                action: { Task { await rosterStore.refresh(reason: .manual) } }
-            )
-            .padding(.top, theme.space.s6)
-        }
-    }
-
-    /// "Workspaces", over the loading / error / Router-off explainers that
-    /// stand in for the groups. It keeps the group anatomy but has nothing
-    /// to fold.
-    private static func workspacesStateHeader(theme: any ThemeProtocol) -> some View {
-        NavigatorGroupHeader(
-            title: L("Workspaces"),
-            isCollapsed: false,
-            isToggleEnabled: false,
-            help: L("Workspaces"),
-            onToggle: {}
-        )
-        .padding(.top, theme.space.s14)
-    }
-
-    /// Compact explanatory row inside a workspace section (loading / error /
-    /// Router off / empty) with one inline action.
-    private func workspaceStateRow(
-        icon: String,
-        text: String,
-        tint: Color? = nil,
-        actionTitle: String? = nil,
-        action: (() -> Void)? = nil
-    ) -> some View {
-        Self.renderWorkspaceState(icon: icon, text: text, tint: tint, actionTitle: actionTitle, action: action,
-            theme: theme.catalogFamily(42))
-    }
-
-    private static func renderWorkspaceState(icon: String, text: String, tint: Color? = nil,
-        actionTitle: String? = nil, action: (() -> Void)? = nil, theme: any ThemeProtocol) -> some View {
-        HStack(alignment: .top, spacing: theme.catalogLayoutMetric("component.library.42.elements.layout.chatSessionSidebar.content.horizontalGap", inheriting: NativeComponentInspectionStyle.metric(42, "gap", theme.space.s8, theme))) {
-            Image(systemName: icon)
-                .glyphSize(.micro, weight: .semibold)
-                .foregroundColor(tint ?? theme.text.tertiary)
-                .frame(width: 14)
-                .padding(.top, theme.space.s2)
-            VStack(alignment: .leading, spacing: theme.catalogLayoutMetric("component.library.42.elements.layout.chatSessionSidebar.content.verticalGap", inheriting: NativeComponentInspectionStyle.metric(42, "gap", theme.space.s2, theme))) {
-                Text(text)
-                    .componentInspectionText(42, role: .bodySmall, fallback: .footnote, theme: theme)
-                    .foregroundColor(tint == nil ? theme.text.tertiary : theme.text.secondary)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let actionTitle, let action {
-                    Button(action: action) {
-                        Text(actionTitle)
-                            .componentInspectionText(42, role: .label, fallback: .footnote, weight: 600, theme: theme)
-                            .foregroundColor(theme.text.link)
-                    }
-                    .buttonStyle(.plain)
-                    .pointingHandCursor()
-                }
-            }.catalogLayoutTarget("component.library.42.elements.layout.chatSessionSidebar.content.verticalGap")
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }.catalogLayoutTarget("component.library.42.elements.layout.chatSessionSidebar.content.horizontalGap")
-        .padding(.horizontal, theme.catalogLayoutMetric("component.library.42.elements.layout.chatSessionSidebar.content.paddingX", inheriting: NativeComponentInspectionStyle.metric(42, "padding", theme.space.s10, theme))).catalogLayoutTarget("component.library.42.elements.layout.chatSessionSidebar.content.paddingX")
-        .padding(.vertical, theme.catalogLayoutMetric("component.library.42.elements.layout.chatSessionSidebar.content.paddingY", inheriting: NativeComponentInspectionStyle.metric(42, "padding", theme.space.s8, theme))).catalogLayoutTarget("component.library.42.elements.layout.chatSessionSidebar.content.paddingY")
-    }
-
-    @ViewBuilder
-    private func workspaceSection(_ roster: WorkspaceRosterStore.WorkspaceRoster) -> some View {
-        let workspace = roster.workspace
-        let members = shownWorkspaceMembers(roster)
-        let collapsed = isWorkspaceCollapsed(workspace.id)
-        workspaceGroupHeader(
-            workspaceId: workspace.id,
-            name: workspace.name,
-            collapsed: collapsed,
-            activity: collapsed ? workspaceActivityStatus(roster) : nil,
-            roster: roster
-        )
-        if !collapsed {
-            if members.isEmpty {
-                let canShare = workspace.typedRole?.canShareAgents ?? false
-                workspaceStateRow(
-                    icon: "person.2.fill",
-                    text: L("No shared agents yet"),
-                    actionTitle: canShare ? L("Share an agent…") : nil,
-                    action: canShare ? { openWorkspaceInSettings(id: workspace.id) } : nil
-                )
-            } else {
-                ForEach(members) { agent in
-                    workspaceMemberSection(agent, in: workspace)
-                }
-            }
-        }
-    }
-
-    /// One shared agent and, folded open, the chats this user has in the
-    /// workspace with it: their own chats with a teammate's agent, or the
-    /// chats teammates started with one of the user's agents.
-    @ViewBuilder
-    private func workspaceMemberSection(
-        _ agent: OsaurusRouterWorkspaceAgent, in workspace: OsaurusRouterWorkspaceSummary
-    ) -> some View {
-        let address = agent.agentAddress.lowercased()
-        let identity = SharedAgentIdentity.resolve(address: address, workspaceId: workspace.id)
-        let key = Self.workspaceRowKey(workspaceId: workspace.id, address: address)
-        let chats = workspaceMemberChats(identity, workspaceId: workspace.id)
-        let expanded = isWorkspaceMemberExpanded(key, identity: identity, workspaceId: workspace.id, chats: chats)
-        let activity = SessionActivityMonitor.rollUp(chats.compactMap { activityMonitor.statuses[$0.id] })
-        let toggle = {
-            newAgentHighlight.markSeen(sharedAgentAddress: address)
-            let wasExpanded = expanded
-            workspaceAgentExpansion[key] = !wasExpanded
-            if wasExpanded { visibleWorkspaceChatCounts.removeValue(forKey: key) }
-        }
-        if let mine = identity.localAgent {
-            WorkspaceAgentSidebarRow(
-                identity: identity,
-                workspaceId: workspace.id,
-                status: ownAgentStatus(mine),
-                isSelected: false,
-                isExpanded: expanded,
-                activityStatus: activity,
-                onSelect: toggle,
-                onOpenSettings: {
-                    AppDelegate.shared?.showManagementWindow(initialTab: .agents, deeplinkAgentId: mine.id)
-                },
-                onOpenWorkspace: { openWorkspaceInSettings(id: workspace.id) },
-                onUnshare: { unshare(identity, from: workspace) },
-                onTurnOnRelay: { RemoteAccessConsent.request(for: mine, scope: alertScope) }
-            )
-        } else {
-            WorkspaceAgentSidebarRow(
-                identity: identity,
-                workspaceId: workspace.id,
-                status: teammateAgentStatus(address: address, workspaceId: workspace.id),
-                // Folded, the row stands in for its open chat.
-                isSelected: !expanded && isWorkspaceRowSelected(address: address, workspaceId: workspace.id),
-                isExpanded: expanded,
-                activityStatus: activity,
-                isNew: newAgentHighlight.isNew(sharedAgentAddress: address),
-                onSelect: toggle,
-                onNewChat: { startWorkspaceChat(address: address, workspaceId: workspace.id) },
-                onOpenInNewWindow: {
-                    ChatWindowManager.shared.openNewChatWindow(withWorkspaceAgentAddress: address,
-                        workspaceId: workspace.id
-                    )
-                },
-                onOpenWorkspace: { openWorkspaceInSettings(id: workspace.id) },
-                // Unshare is an ownership right: an agent this
-                // identity shared from another device can be
-                // unshared from here too.
-                onUnshare: identity.isOwnedByMe ? { unshare(identity, from: workspace) } : nil
-            )
-        }
-        if expanded {
-            let listed = isFilteringNavigator && !workspaceNameMatches(workspace.name)
-                ? Self.filterByName(chats, query: navigatorQuery, name: \.title)
-                : chats
-            let count = visibleWorkspaceChatCounts[key] ?? 5
-            let visible = Self.navigatorVisibleChats(listed, cap: count, activeIds: Set(activityMonitor.statuses.keys))
-            if listed.isEmpty {
-                Text(identity.localAgent == nil ? L("No chats yet") : L("No teammate chats yet"))
-                    .textStyle(.label)
-                    .foregroundStyle(theme.text.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, NavigatorRowMetrics.textLeading)
-                    .frame(height: NavigatorRowMetrics.rowHeight)
-            }
-            ForEach(visible) { chat in
-                navigatorConversationRow(chat, agent: identity.localAgent, workspaceRowKey: key)
-            }
-            if listed.count > visible.count {
-                Button { visibleWorkspaceChatCounts[key] = count + 5 } label: {
-                    Text("Show more", bundle: .module)
-                        .textStyle(.label)
-                        .foregroundStyle(theme.text.tertiary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, NavigatorRowMetrics.textLeading)
-                        .frame(height: NavigatorRowMetrics.rowHeight)
-                        .contentShape(Rectangle())
-                }.buttonStyle(.plain)
-            }
-        }
-    }
-
-    /// The workspace's group header, in the Projects header's anatomy: the
-    /// name folds the group, the hover gear opens it in Settings, + starts
-    /// a chat with one of its teammates' agents.
-    private func workspaceGroupHeader(
-        workspaceId: String,
-        name: String,
-        collapsed: Bool,
-        activity: SessionActivityMonitor.Status?,
-        roster: WorkspaceRosterStore.WorkspaceRoster?
-    ) -> some View {
-        let teammates = roster.map(chattableTeammates) ?? []
-        let canShare = roster?.workspace.typedRole?.canShareAgents ?? false
-        return NavigatorGroupHeader(
-            title: name,
-            isCollapsed: collapsed,
-            isToggleEnabled: !isFilteringNavigator,
-            help: collapsed ? L("Show workspace") : L("Hide workspace"),
-            activityStatus: activity,
-            onToggle: { withAnimation(theme.motion.quick) { toggleWorkspaceCollapsed(workspaceId) } }
-        ) { isHovered in
-            SettingsIconButton("gearshape", help: "Workspace settings", size: .extraSmall, role: .tertiary) {
-                workspacesService.openInSettings(workspaceId: workspaceId)
-            }
-            .opacity(isHovered ? 1 : 0)
-            .allowsHitTesting(isHovered)
-            if !teammates.isEmpty || canShare {
-                workspaceNewChatMenu(workspaceId: workspaceId, teammates: teammates, canShare: canShare)
-            }
-        }
-        .assignedContextMenu {
-            if !teammates.isEmpty {
-                Menu {
-                    ForEach(teammates, id: \.address) { identity in
-                        Button(identity.name) { startWorkspaceChat(address: identity.address, workspaceId: workspaceId) }
-                    }
-                } label: {
-                    Label(L("New Chat with"), systemImage: "plus.bubble")
-                }
-            }
-            Button { workspacesService.openInSettings(workspaceId: workspaceId) } label: {
-                Label(L("Open Workspace"), systemImage: "rectangle.3.group")
-            }
-            Button { workspacesService.openInSettings(workspaceId: workspaceId, tab: .members) } label: {
-                Label(L("Members"), systemImage: "person.2")
-            }
-            Button { workspacesService.openInSettings(workspaceId: workspaceId, tab: .sharedAgents) } label: {
-                Label(L("Shared Agents"), systemImage: "person.crop.square")
-            }
-            Button { openWorkspaceWorkflows(workspaceId: workspaceId) } label: {
-                Label(L("Workflows"), systemImage: "point.3.connected.trianglepath.dotted")
-            }
-        }
-        .padding(.top, theme.space.s14)
-    }
-
-    /// The header's +: the same hover-free trigger and plain-text menu as
-    /// the Agents header's ⋯.
-    @ViewBuilder
-    private func workspaceNewChatMenu(
-        workspaceId: String, teammates: [SharedAgentIdentity], canShare: Bool
-    ) -> some View {
-        let size = theme.assignedMetric(SettingsButtonSize.extraSmall.assignment("height"), fallback: theme.space.s24)
-        AssignedActionMenu(accessibilityLabel: L("New Chat"), appearance: .chatContext) {
-            workspaceNewChatItems(workspaceId: workspaceId, teammates: teammates, canShare: canShare)
-        } label: {
-            Image(systemName: "plus")
-        }
-        .buttonStyle(ConversationEllipsisStyle())
-        .frame(width: size, height: size)
-        .help(Text("New Chat", bundle: .module))
-    }
-
-    @ViewBuilder
-    private func workspaceNewChatItems(
-        workspaceId: String, teammates: [SharedAgentIdentity], canShare: Bool
-    ) -> some View {
-        ForEach(teammates, id: \.address) { identity in
-            Button { startWorkspaceChat(address: identity.address, workspaceId: workspaceId) } label: {
-                Label(String(format: L("New Chat with %@"), identity.name), systemImage: "plus.bubble")
-            }
-        }
-        if canShare {
-            if !teammates.isEmpty { Divider() }
-            Button { openWorkspaceInSettings(id: workspaceId) } label: {
-                Label(L("Share an Agent…"), systemImage: "person.2.fill")
-            }
-        }
-    }
-
-    /// Teammates' agents the user can start a chat with right now.
-    private func chattableTeammates(_ roster: WorkspaceRosterStore.WorkspaceRoster) -> [SharedAgentIdentity] {
-        roster.agents.compactMap { member in
-            let address = member.agentAddress.lowercased()
-            let identity = SharedAgentIdentity.resolve(address: address, workspaceId: roster.workspace.id)
-            guard identity.localAgent == nil else { return nil }
-            switch teammateAgentStatus(address: address, workspaceId: roster.workspace.id) {
-            case .offline, .unavailable, .accessRevoked, .readOnlyTeammate: return nil
-            case .ready, .checking, .connecting, .notConnected: return identity
-            }
-        }
-    }
-
-    private func startWorkspaceChat(address: String, workspaceId: String) {
-        newAgentHighlight.markSeen(sharedAgentAddress: address)
-        workspaceAgentExpansion[Self.workspaceRowKey(workspaceId: workspaceId, address: address)] = true
-        onSelectWorkspaceAgent?(address, workspaceId)
-    }
-
-    private func openWorkspaceWorkflows(workspaceId: String) {
-        ChatWindowManager.shared.showWorkflowsSurface(destination: .workspace(workspaceId))
-    }
-
-    /// A folded workspace's header rolls up every chat it hides.
-    private func workspaceActivityStatus(_ roster: WorkspaceRosterStore.WorkspaceRoster) -> SessionActivityMonitor.Status? {
-        let statuses = activityMonitor.statuses
-        guard !statuses.isEmpty else { return nil }
-        return SessionActivityMonitor.rollUp(
-            roster.agents.flatMap { member in
-                workspaceMemberChats(
-                    SharedAgentIdentity.resolve(address: member.agentAddress.lowercased(), workspaceId: roster.workspace.id),
-                    workspaceId: roster.workspace.id
-                )
-            }
-            .compactMap { statuses[$0.id] }
-        )
-    }
-
-    /// The chats listed under a workspace's agent row.
-    private func workspaceMemberChats(_ identity: SharedAgentIdentity, workspaceId: String) -> [HistoryItem] {
-        if let mine = identity.localAgent {
-            return servedHistoryItems(agentId: mine.id, workspaceId: workspaceId)
-        }
-        return workspaceHistoryItems(address: identity.address, workspaceId: workspaceId)
-    }
-
-    /// The user's chats with a teammate's agent in one workspace.
-    private func workspaceHistoryItems(address: String, workspaceId: String) -> [HistoryItem] {
-        let saved = Self.workspaceAgentSessions(
-            conversations.sessions, address: address, workspaceId: workspaceId,
-            keepingArchived: Set(activityMonitor.statuses.keys))
-        let live = openChats.filter {
-            $0.kind == .chat && !$0.session.pinned
-                && ChatTabScope.of($0.session) == .workspace(address, workspaceId: workspaceId)
-        }
-        return mergedHistory(saved: saved, live: live)
-    }
-
-    /// Chats teammates started with one of the user's agents in one
-    /// workspace, as this Mac served them.
-    private func servedHistoryItems(agentId: UUID, workspaceId: String) -> [HistoryItem] {
-        let saved = Self.servedSessions(
-            conversations.sessions, agentId: agentId, workspaceId: workspaceId,
-            keepingArchived: Set(activityMonitor.statuses.keys))
-        let live = openChats.filter { tab in
-            guard tab.kind == .chat, !tab.session.pinned, let context = tab.session.workspaceContext else { return false }
-            return context.isServedForTeammate && context.workspaceId == workspaceId
-                && (tab.session.agentId ?? Agent.defaultId) == agentId
-        }
-        return mergedHistory(saved: saved, live: live)
-    }
-
-    /// Saved chats under a teammate's agent row: the user's own chats with
-    /// it in that workspace, minus pinned (the Pinned group shows those)
-    /// and archived ones. Archived chats in `keepingArchived` (live runs)
-    /// stay listed regardless.
-    nonisolated static func workspaceAgentSessions(
-        _ sessions: [ChatSessionData], address: String, workspaceId: String,
-        keepingArchived: Set<UUID> = []
-    ) -> [ChatSessionData] {
-        let address = address.lowercased()
-        return sessions.filter { session in
-            guard session.isWorkspaceAgentChat, let context = session.workspace,
-                context.agentAddress.lowercased() == address, context.workspaceId == workspaceId
-            else { return false }
-            return !session.pinned
-                && (!session.archived || keepingArchived.contains(session.id))
-        }
-    }
-
-    /// Saved chats under the user's own agent's row in a workspace: the
-    /// ones it served for teammates there, with the same pinned and
-    /// archived rules.
-    nonisolated static func servedSessions(
-        _ sessions: [ChatSessionData], agentId: UUID, workspaceId: String,
-        keepingArchived: Set<UUID> = []
-    ) -> [ChatSessionData] {
-        sessions.filter { session in
-            guard let context = session.workspace, context.isServedForTeammate,
-                !workspaceId.isEmpty, context.workspaceId == workspaceId,
-                (session.agentId ?? Agent.defaultId) == agentId
-            else { return false }
-            return !session.pinned
-                && (!session.archived || keepingArchived.contains(session.id))
-        }
-    }
-
-    /// Workspaces where one of the user's agents has a row, so the chats
-    /// teammates started there list under that row instead of under Agents.
-    private func servedWorkspaceIds(for agentId: UUID) -> Set<String> {
-        guard let address = agentManager.agent(for: agentId)?.agentAddress?.lowercased() else { return [] }
-        return Set(rosterStore.rosters.filter { roster in
-            roster.agents.contains { $0.agentAddress.lowercased() == address }
-        }.map(\.id))
-    }
-
-    /// A search matching the workspace's name lists every agent; otherwise
-    /// the agents whose names or chats match.
-    private func shownWorkspaceMembers(_ roster: WorkspaceRosterStore.WorkspaceRoster) -> [OsaurusRouterWorkspaceAgent] {
-        guard isFilteringNavigator else { return roster.agents }
-        return roster.agents.filter { member in
-            let identity = SharedAgentIdentity.resolve(
-                address: member.agentAddress.lowercased(), workspaceId: roster.workspace.id)
-            return Self.workspaceListsMember(
-                workspaceName: roster.workspace.name,
-                agentName: identity.name,
-                chatTitles: workspaceMemberChats(identity, workspaceId: roster.workspace.id).map(\.title),
-                query: navigatorQuery
-            )
-        }
-    }
-
-    /// Pure rule (testable): under a query, a workspace agent stays listed
-    /// when the workspace's name, its own name or one of its chats' titles
-    /// matches.
-    nonisolated static func workspaceListsMember(
-        workspaceName: String, agentName: String, chatTitles: [String], query: String
-    ) -> Bool {
-        navigatorShowsAgent(name: workspaceName, chatTitles: [], query: query)
-            || navigatorShowsAgent(name: agentName, chatTitles: chatTitles, query: query)
-    }
-
-    private func workspaceNameMatches(_ name: String) -> Bool {
-        !Self.filterByName([name], query: navigatorQuery, name: { $0 }).isEmpty
-    }
-
-    /// While searching, a row opens on its matching chats; otherwise the
-    /// user's choice holds (default: open on the active tab's agent).
-    private func isWorkspaceMemberExpanded(
-        _ key: String, identity: SharedAgentIdentity, workspaceId: String, chats: [HistoryItem]
-    ) -> Bool {
-        if isFilteringNavigator {
-            return !Self.filterByName(chats, query: navigatorQuery, name: \.title).isEmpty
-        }
-        if let choice = workspaceAgentExpansion[key] { return choice }
-        return identity.localAgent == nil && isWorkspaceRowSelected(address: identity.address, workspaceId: workspaceId)
-    }
-
-    nonisolated static func workspaceRowKey(workspaceId: String, address: String) -> String {
-        "\(workspaceId)|\(address.lowercased())"
-    }
-
-    /// Workspaces start open, like projects; a search opens every match.
-    private func isWorkspaceCollapsed(_ workspaceId: String) -> Bool {
-        !isFilteringNavigator && Self.groupKeys(collapsedWorkspacesStorage).contains(workspaceId)
-    }
-
-    private func toggleWorkspaceCollapsed(_ workspaceId: String) {
-        let known = Set(rosterStore.rosters.map(\.id))
-            .union(workspacesService.workspaces.map(\.id))
-            .union(remoteAgentManager.remoteAgents.compactMap(\.workspaceId))
-        collapsedWorkspacesStorage = Self.toggling(workspaceId, in: collapsedWorkspacesStorage, keeping: known)
-    }
-
-    /// "On <Mac>", "Shared with you" and the Workspaces explainer fold the
-    /// same way, each under its own key.
-    private func isSharedGroupCollapsed(_ key: String) -> Bool {
-        !isFilteringNavigator && Self.groupKeys(collapsedSharedGroupsStorage).contains(key)
-    }
-
-    private func toggleSharedGroupCollapsed(_ key: String) {
-        collapsedSharedGroupsStorage = Self.toggling(key, in: collapsedSharedGroupsStorage)
-    }
-
-    nonisolated static func groupKeys(_ storage: String) -> Set<String> {
-        Set(storage.split(separator: ",").map(String.init))
-    }
-
-    /// Pure rule (testable): `storage` with `key` folded or unfolded, and
-    /// keys outside `keeping` (groups that no longer exist) dropped.
-    nonisolated static func toggling(_ key: String, in storage: String, keeping: Set<String>? = nil) -> String {
-        var keys = groupKeys(storage)
-        if let keeping { keys.formIntersection(keeping.union([key])) }
-        if keys.remove(key) == nil { keys.insert(key) }
-        return keys.sorted().joined(separator: ",")
-    }
-
-    /// Only the row whose workspace matches the active tab's stamped
-    /// workspace highlights when an agent is shared into several.
-    private func isWorkspaceRowSelected(address: String, workspaceId: String) -> Bool {
-        guard !isShowingAllChats, workspaceAgentAddress == address else { return false }
-        return (workspaceAgentWorkspaceId ?? "") == workspaceId
-    }
-
-    /// Status for a teammate's roster agent as the sidebar row shows it
-    /// (shared with the Workspaces panel via `SharedAgentStatus`).
-    private func teammateAgentStatus(address: String, workspaceId: String) -> SharedAgentStatus {
-        // Read the observed stores so SwiftUI re-renders on pairing/presence
-        // changes; the derivation itself lives on the status type.
-        _ = remoteAgentManager.remoteAgents
-        _ = rosterStore.rosters
-        _ = connectService.connectingAddresses
-        _ = remoteProviderManager.isOsaurusRouterEnabled
-        return SharedAgentStatus.forTeammateRow(address: address, workspaceId: workspaceId)
-    }
-
-    /// The user's own shared agent is "ready" for teammates only while its
-    /// relay tunnel is up; otherwise the row says so instead of a hard-coded
-    /// online dot.
-    private func ownAgentStatus(_ agent: Agent) -> SharedAgentStatus {
-        SharedAgentStatus.forOwnAgent(relayStatus: relayManager.agentStatuses[agent.id])
-    }
-
-    /// Every workspace affordance in the sidebar is about its agents (open
-    /// a teammate's agent row, share one of ours), so land on that
-    /// workspace's Shared Agents tab, not the workspace list.
-    private func openWorkspaceInSettings(id: String) {
-        workspacesService.openInSettings(workspaceId: id, tab: .sharedAgents)
-    }
-
-    private func unshare(_ identity: SharedAgentIdentity, from workspace: OsaurusRouterWorkspaceSummary) {
-        ThemedAlertCenter.shared.confirmDestructive(
-            scope: alertScope,
-            title: String(format: L("Unshare %@?"), identity.name),
-            message: String(
-                format: L("Teammates in %@ will lose access immediately; their conversations stay readable."),
-                workspace.name
-            ),
-            destructiveTitle: L("Unshare")
-        ) {
-            Task {
-                _ = await workspacesService.unshareAgent(
-                    workspaceId: workspace.id, agentAddress: identity.address
-                )
-            }
-        }
-    }
-
-    /// The local agent behind a roster entry when it is one of the user's
-    /// own shared agents; nil for teammates' agents.
-    private func localAgent(sharedAs address: String) -> Agent? {
-        agentManager.agents.first { $0.agentAddress?.lowercased() == address }
-    }
-
-    /// Workspaces one of the user's own agents is shared into (for the
-    /// "shared" glyph on its local row). Empty for unshared agents.
-    private func sharedWorkspaceNames(for agent: Agent) -> [String] {
-        sharedWorkspaces(for: agent).map(\.name)
-    }
-
-    private func sharedWorkspaces(for agent: Agent) -> [OsaurusRouterWorkspaceSummary] {
-        guard let address = agent.agentAddress, rosterStore.hasWorkspaces else { return [] }
-        return rosterStore.workspacesSharing(agentAddress: address)
-    }
-
-    /// Workspaces the agent could still be shared into (user's role allows
-    /// it; not already shared there). Built-ins have no address to share.
-    private func shareableWorkspaces(for agent: Agent) -> [OsaurusRouterWorkspaceSummary] {
-        guard agent.agentAddress != nil, !agent.isBuiltIn else { return [] }
-        let shared = Set(sharedWorkspaces(for: agent).map(\.id))
-        return rosterStore.rosters.map(\.workspace).filter {
-            !shared.contains($0.id) && ($0.typedRole?.canShareAgents ?? false) && $0.isActive
-        }
-    }
-
-    /// Roll live activity up to a team agent: sessions this user has with
-    /// that agent (by address) that are streaming / waiting.
-    private func activityStatus(forRemoteAgentAddress address: String, workspaceId: String) -> SessionActivityMonitor.Status? {
-        let statuses = activityMonitor.statuses
-        guard !statuses.isEmpty else { return nil }
-        return SessionActivityMonitor.rollUp(
-            ChatSessionsManager.shared.sessions(forRemoteAgentAddress: address).lazy
-                .filter { $0.workspace?.workspaceId == workspaceId }
-                .compactMap { statuses[$0.id] }
-        )
     }
 
     // MARK: Agent drag-to-reorder
@@ -1910,26 +1022,21 @@ struct ChatSessionSidebar: View {
     /// Roll the per-session activity up to the agent: `.working` wins over
     /// `.waitingForInput`; nil when none of the agent's sessions are live.
     private func activityStatus(for agent: Agent) -> SessionActivityMonitor.Status? {
-        // Inbound shared-agent runs are ordinary session-backed tasks and
-        // roll up through the per-session map below like any other run.
         let statuses = activityMonitor.statuses
         guard !statuses.isEmpty else { return nil }
-        // Chats with a teammate's shared agent roll up to that agent's row,
-        // not to the local agent whose tab hosted them.
         let sessions = ChatSessionsManager.shared.sessions.lazy
-            .filter { !$0.isWorkspaceAgentChat && ($0.agentId ?? Agent.defaultId) == agent.id }
+            .filter { ($0.agentId ?? Agent.defaultId) == agent.id }
             .compactMap { statuses[$0.id] }
         return SessionActivityMonitor.rollUp(sessions)
     }
 
-    /// Session ids of this agent's live (non-workspace-chat) sessions, in
+    /// Session ids of this agent's live sessions, in
     /// sidebar recency order.
     private func liveSessionIds(for agent: Agent) -> [UUID] {
         let statuses = activityMonitor.statuses
         guard !statuses.isEmpty else { return [] }
         return ChatSessionsManager.shared.sessions.compactMap { session in
-            guard !session.isWorkspaceAgentChat,
-                (session.agentId ?? Agent.defaultId) == agent.id,
+            guard (session.agentId ?? Agent.defaultId) == agent.id,
                 statuses[session.id] != nil
             else { return nil }
             return session.id
@@ -1937,25 +1044,19 @@ struct ChatSessionSidebar: View {
     }
 
     /// One-line current step for the agent row's live status line. Detached
-    /// registry runs (including runs hosted for a remote caller, prefixed
-    /// with the caller's name) expose their step; a windowed run in another
+    /// registry runs expose their step; a windowed run in another
     /// window reports no step and falls back to "Working…".
     private func activityStep(for agent: Agent) -> String? {
         for sessionId in liveSessionIds(for: agent) {
             guard let task = BackgroundTaskManager.shared.liveTask(forSessionId: sessionId) else { continue }
             let step = task.currentStep?.isEmpty == false ? task.currentStep : nil
-            if task.isInboundRun {
-                let caller = task.externalSessionKey ?? L("a teammate")
-                return step.map { "\(caller) · \($0)" } ?? caller
-            }
             if let step { return step }
         }
         return nil
     }
 
     /// Stop everything live on this agent: its windowed/detached sessions
-    /// (via the monitor, which prefers the registry task — for a run hosted
-    /// for a remote caller that ends the SSE run).
+    /// (via the monitor, which prefers the registry task).
     private func stopActivity(for agent: Agent) {
         for sessionId in liveSessionIds(for: agent) {
             onStop?(sessionId)
@@ -2138,19 +1239,6 @@ private struct AgentSidebarRow: View {
     /// One-line current step for the live status subtitle ("Reading
     /// files…"); nil falls back to a generic "Working…".
     var activityStep: String? = nil
-    /// Workspaces this agent is shared into. Non-empty draws a small
-    /// "shared" glyph after the name (tooltip names the workspaces) so the
-    /// user's own shared agents are recognisable without a duplicate row
-    /// in the workspace section.
-    var sharedWorkspaceNames: [String] = []
-    /// Workspaces the user can share this agent into (role allows sharing,
-    /// not yet shared there). Drives the "Share to Workspace" submenu.
-    var shareableWorkspaces: [OsaurusRouterWorkspaceSummary] = []
-    /// Workspaces this agent is currently shared into, for "Unshare from…".
-    var sharedWorkspaces: [OsaurusRouterWorkspaceSummary] = []
-    var onShareToWorkspace: ((OsaurusRouterWorkspaceSummary) -> Void)?
-    var onUnshareFromWorkspace: ((OsaurusRouterWorkspaceSummary) -> Void)?
-    /// Appeared during this app run and not opened yet: accent ring + pill.
     var isNew: Bool = false
     let onSelect: () -> Void
     /// Start a fresh chat with this agent. Shown as a hover "+" so the user
@@ -2272,22 +1360,8 @@ private struct AgentSidebarRow: View {
                             .foregroundColor(theme.text.secondary)
                             .accessibilityHidden(true)
                     }
-                    if !sharedWorkspaceNames.isEmpty {
-                        Image(systemName: "person.2.fill")
-                            .glyphSize(.tiny, weight: .semibold)
-                            .foregroundColor(theme.text.secondary)
-                            .help(
-                                String(
-                                    format: L("Shared with %@"),
-                                    sharedWorkspaceNames.joined(separator: ", ")
-                                )
-                            )
-                            .accessibilityLabel(Text("Shared with workspace", bundle: .module))
-                    }
-
                 }.catalogLayoutTarget("component.library.41.elements.layout.agentSidebarRow.body.horizontalGap")
                 .frame(maxWidth: .infinity, alignment: .leading)
-
 
             }.catalogLayoutTarget("component.library.41.elements.layout.agentSidebarRow.body.verticalGap")
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -2390,25 +1464,6 @@ private struct AgentSidebarRow: View {
                 Label(LCached("Select chats"), systemImage: "checkmark.circle")
             }
         }
-        if !shareableWorkspaces.isEmpty, let onShareToWorkspace {
-            Menu {
-                ForEach(shareableWorkspaces) { workspace in
-                    Button(workspace.name) { onShareToWorkspace(workspace) }
-                }
-            } label: {
-                Label(LCached("Share to Workspace…"), systemImage: "person.2.fill")
-            }
-        }
-        if !sharedWorkspaces.isEmpty, let onUnshareFromWorkspace {
-            Divider()
-            ForEach(sharedWorkspaces) { workspace in
-                Button(role: .destructive) {
-                    onUnshareFromWorkspace(workspace)
-                } label: {
-                    Label(String(format: LCached("Unshare from %@"), workspace.name), systemImage: "person.2.slash")
-                }
-            }
-        }
         if let onDelete {
             Divider()
             Button(role: .destructive, action: onDelete) {
@@ -2476,499 +1531,6 @@ private struct NewAgentPill: View {
             .padding(.vertical, theme.space.s2)
             .background(Capsule().fill(theme.status.info.background))
             .accessibilityLabel(Text("New Agent", bundle: .module))
-    }
-}
-
-// MARK: - Workspace Agent Row
-
-/// Row for a shared agent on a workspace roster — a teammate's (chat over the
-/// relay) or the user's own (routes to the local agent). Same shape as
-/// `AgentSidebarRow` (avatar, name, subtitle, hover gear) plus a status dot on
-/// the avatar driven by `SharedAgentStatus`, the same vocabulary the composer
-/// lock and Workspaces roster use. Offline rows dim their text but stay
-/// clickable so the user can read the history.
-private struct WorkspaceAgentSidebarRow: View {
-    let identity: SharedAgentIdentity
-    let workspaceId: String
-    let status: SharedAgentStatus
-    let isSelected: Bool
-    /// Its chats in this workspace are listed under it.
-    var isExpanded: Bool = false
-    var activityStatus: SessionActivityMonitor.Status? = nil
-    /// Appeared on the roster during this app run and not opened yet.
-    var isNew: Bool = false
-    /// Folds the row's chats open or closed; browsing never starts a chat.
-    let onSelect: () -> Void
-    /// Teammate agent: start a chat with it (hover + and Chat in the menu).
-    var onNewChat: (() -> Void)?
-    /// Own agent: open its Settings ▸ Agents detail (the gear).
-    var onOpenSettings: (() -> Void)?
-    /// Teammate agent: a second chat window on it.
-    var onOpenInNewWindow: (() -> Void)?
-    /// Settings ▸ Workspaces on this row's workspace (the gear for teammate
-    /// rows; a menu item for own rows).
-    var onOpenWorkspace: (() -> Void)?
-    /// Own agent only: revoke the share.
-    var onUnshare: (() -> Void)?
-    /// Own agent whose relay is off: turn it on so teammates can reach it.
-    var onTurnOnRelay: (() -> Void)?
-
-    @Environment(\.theme) private var environmentTheme
-    @Environment(\.isEnabled) private var componentEnabled
-    private var theme: any ThemeProtocol { environmentTheme.catalogFamily(41, enabled: componentEnabled) }
-    @State private var isHovered = false
-
-    /// Hosted on this Mac — the row reads relay reachability and opens the
-    /// agent's Settings. Own agents on another device are remote from here
-    /// and take the teammate affordances (Chat, pairing status).
-    private var isMine: Bool { identity.isHostedHere }
-    private var isOffline: Bool {
-        if case .offline = status { return true }
-        return false
-    }
-
-    var body: some View {
-        HStack(spacing: NavigatorRowMetrics.iconGap) {
-            AgentAvatarView(
-                mascotId: identity.avatar,
-                name: identity.name,
-                tint: theme.dataInk(seed: identity.localAgent?.name ?? identity.name),
-                diameter: NavigatorRowMetrics.iconColumn,
-                customImageURL: identity.customAvatarURL,
-                monogramFontSize: 12,
-                borderWidth: 0
-            )
-            .overlay(
-                Group {
-                    if let activityStatus {
-                        SessionActivityRing(status: activityStatus)
-                    }
-                }
-                .allowsHitTesting(false)
-            )
-            // One presence dot for own and teammate rows alike — own rows
-            // read relay reachability, teammate rows the connect verdict —
-            // so the section scans as one list instead of two glyph systems.
-            .overlay(alignment: .bottomTrailing) {
-                SharedAgentStatusDot(status: status)
-                    .padding(theme.space.s2)
-                    .background(Circle().fill(theme.surface.sidebar))
-                    .offset(x: 2, y: 2)
-                    .help(isMine ? ownPresenceHelp : status.shortLabel)
-            }
-            .opacity(isOffline ? 0.7 : 1)
-            .animation(theme.motion.springAnimation(responseMultiplier: 0.8), value: activityStatus)
-
-            VStack(alignment: .leading, spacing: theme.catalogLayoutMetric("component.library.41.elements.layout.workspaceAgentSidebarRow.body.verticalGap", inheriting: NativeComponentInspectionStyle.metric(41, "gap", theme.space.s2, theme))) {
-                HStack(spacing: theme.catalogLayoutMetric("component.library.41.elements.layout.workspaceAgentSidebarRow.body.horizontalGap2", inheriting: NativeComponentInspectionStyle.metric(41, "gap", theme.space.s4, theme))) {
-                    Text(identity.name)
-                        .componentInspectionText(41, role: .label, fallback: .caption, weight: 500, theme: theme)
-                        .foregroundColor(theme.text.primary)
-                        .lineLimit(1)
-                    if isNew {
-                        NewAgentPill()
-                            .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                    }
-                }.catalogLayoutTarget("component.library.41.elements.layout.workspaceAgentSidebarRow.body.horizontalGap2")
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                subtitle
-                    .componentInspectionText(41, role: .caption, fallback: .micro, theme: theme)
-                    .lineLimit(1)
-            }.catalogLayoutTarget("component.library.41.elements.layout.workspaceAgentSidebarRow.body.verticalGap")
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(isOffline ? 0.6 : 1)
-
-            // Hover-only gear: own agent → its Agents detail; teammate agent →
-            // Settings ▸ Workspaces on this workspace (the roster owns
-            // connect / unshare; the chat only consumes).
-            if isHovered {
-                HStack(spacing: theme.space.s4) {
-                    if let onNewChat {
-                        SettingsIconButton(
-                            "square.and.pencil", help: "New Chat", size: .extraSmall, role: .tertiary,
-                            glyphNudge: CGSize(width: 0, height: -0.75), action: onNewChat)
-                    }
-                    if let open = isMine ? onOpenSettings : onOpenWorkspace {
-                        SettingsIconButton(
-                            "gearshape", help: isMine ? "Agent Settings" : "Open Workspace", size: .extraSmall,
-                            role: .tertiary, action: open)
-                    }
-                }
-                .transition(.opacity)
-            }
-        }
-        .padding(.leading, NavigatorRowMetrics.leadingInset)
-        .padding(.trailing, NavigatorRowMetrics.trailingInset)
-        .padding(.vertical, theme.space.s4)
-        .frame(minHeight: NavigatorRowMetrics.rowHeight)
-        .sidebarRowChrome(isSelected: isSelected, isHovered: isHovered)
-        .newAgentHighlight(isNew)
-        .contentShape(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
-        .onTapGesture(perform: onSelect)
-        .accessibilityAction(
-            named: Text(verbatim: isExpanded ? L("Hide workspace chats") : L("Show workspace chats")), onSelect)
-        .assignedContextMenu { contextMenuItems }
-        .onHover { hovering in
-            withAnimation(theme.motion.springAnimation(responseMultiplier: 0.8)) {
-                isHovered = hovering
-            }
-        }
-        .animation(theme.motion.springAnimation(responseMultiplier: 0.8), value: isSelected)
-        .help(helpText)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: "\(identity.name), \(accessibilityStatus)"))
-    }
-
-    @ViewBuilder
-    private var contextMenuItems: some View {
-        if let onNewChat {
-            Button(action: onNewChat) {
-                Label(L("Chat"), systemImage: "bubble.left")
-            }
-        }
-        if isMine, let onOpenSettings {
-            Button(action: onOpenSettings) {
-                Label(L("Open Settings"), systemImage: "gearshape")
-            }
-        }
-        if let onOpenInNewWindow {
-            Button(action: onOpenInNewWindow) {
-                Label(L("Open in New Window"), systemImage: "macwindow.badge.plus")
-            }
-        }
-        Button {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(identity.address, forType: .string)
-        } label: {
-            Label(L("Copy Address"), systemImage: "doc.on.doc")
-        }
-        if let onOpenWorkspace {
-            Button(action: onOpenWorkspace) {
-                Label(L("Open Workspace"), systemImage: "rectangle.3.group")
-            }
-        }
-        if isMine, onTurnOnRelay != nil, status != .ready, status != .connecting, let onTurnOnRelay {
-            Button(action: onTurnOnRelay) {
-                Label(L("Turn On Remote Access"), systemImage: "antenna.radiowaves.left.and.right")
-            }
-        }
-        if let onUnshare {
-            Divider()
-            Button(role: .destructive, action: onUnshare) {
-                Label(
-                    identity.workspaceName.map { String(format: L("Unshare from %@"), $0) } ?? L("Unshare"),
-                    systemImage: "person.2.slash"
-                )
-            }
-        }
-    }
-
-    /// Subtitle priority is status-first: offline → connecting → failed
-    /// (short label; the full reason is in the tooltip) → the open chat's
-    /// title → "owner · model" (teammate) / "Your agent · model" (own).
-    @ViewBuilder
-    private var subtitle: some View {
-        switch status {
-        case .offline:
-            Text(verbatim: status.shortLabel)
-                .foregroundColor(theme.text.secondary)
-        case .checking, .connecting:
-            Text(verbatim: isMine ? L("Remote access connecting…") : status.shortLabel)
-                .foregroundColor(theme.text.secondary)
-        case .notConnected(let reason, _):
-            if isMine {
-                Text("Remote access off — teammates can't reach it", bundle: .module)
-                    .foregroundColor(theme.status.warning.foreground)
-            } else if reason != nil {
-                Text("Couldn't connect", bundle: .module)
-                    .foregroundColor(theme.status.warning.foreground)
-            } else {
-                Text(verbatim: status.shortLabel)
-                    .foregroundColor(theme.text.secondary)
-            }
-        case .unavailable:
-            Text(verbatim: status.shortLabel)
-                .foregroundColor(theme.text.secondary)
-        case .accessRevoked:
-            Text(verbatim: status.shortLabel)
-                .foregroundColor(theme.status.error.foreground)
-        case .ready, .readOnlyTeammate:
-            Text(verbatim: isMine ? localLabel : ownerAndModelLabel)
-                .foregroundColor(theme.text.secondary)
-        }
-    }
-
-    private var ownerAndModelLabel: String {
-        var parts: [String] = []
-        if identity.isOwnedElsewhere {
-            parts.append(L("Your agent · other device"))
-        } else if let owner = identity.ownerName, !owner.isEmpty {
-            parts.append(owner)
-        }
-        if let model = identity.modelLabel { parts.append(model) }
-        if parts.isEmpty { parts.append(L("Shared agent")) }
-        return parts.joined(separator: " · ")
-    }
-
-    /// "Your agent · model" for the user's own shared agent.
-    private var localLabel: String {
-        var parts: [String] = [L("Your agent")]
-        if let model = identity.modelLabel { parts.append(model) }
-        return parts.joined(separator: " · ")
-    }
-
-    private var accessibilityStatus: String {
-        if isMine {
-            return status == .ready
-                ? L("your agent, runs on this Mac")
-                : L("your agent, remote access off")
-        }
-        return status.shortLabel
-    }
-
-    private var ownPresenceHelp: String {
-        switch status {
-        case .ready: return L("Your agent — runs on this Mac, reachable by teammates")
-        case .connecting: return L("Your agent — relay connecting")
-        default: return L("Your agent — relay off, teammates can't reach it")
-        }
-    }
-
-    private var helpText: String {
-        var lines: [String] = [identity.name]
-        if isMine {
-            lines.append(
-                identity.workspaceName.map {
-                    String(format: L("Your agent — shared with %@, runs on this Mac"), $0)
-                } ?? L("Your agent — shared with this workspace, runs on this Mac")
-            )
-            if let sharedAs = identity.sharedAsName {
-                lines.append(String(format: L("shared as “%@”"), sharedAs))
-            }
-        } else if identity.isOwnedElsewhere {
-            lines.append(
-                identity.workspaceName.map {
-                    String(format: L("Your agent — shared with %@ from another of your devices"), $0)
-                } ?? L("Your agent — shared from another of your devices")
-            )
-        } else if let owner = identity.ownerName, !owner.isEmpty {
-            lines.append(String(format: L("Shared by %@"), owner))
-        }
-        if let description = identity.description, !description.isEmpty {
-            lines.append(description)
-        }
-        if case .notConnected(let reason?, _) = status, !isMine {
-            lines.append(reason)
-        }
-        lines.append(identity.shortAddress)
-        return lines.joined(separator: "\n")
-    }
-
-    nonisolated static func offlineLabel(lastSeen: Date?, now: Date = Date()) -> String {
-        guard let lastSeen else { return L("Offline") }
-        return String(format: L("Offline · last seen %@"), SharedAgentStatus.relative(lastSeen, now: now))
-    }
-
-    nonisolated static func shortAddress(_ address: String) -> String {
-        SharedAgentIdentity.shortAddress(address)
-    }
-}
-
-/// Avatar corner dot for a teammate's shared agent: green when ready, accent
-/// while connecting, warning when a connect failed, muted when offline /
-/// unavailable, and an outline for unknown ("not connected yet, no
-/// verdict"). One mapping with `SharedAgentStatus.tint`.
-private struct SharedAgentStatusDot: View {
-    @Environment(\.theme) private var environmentTheme
-    @Environment(\.isEnabled) private var componentEnabled
-    private var theme: any ThemeProtocol { environmentTheme.catalogFamily(41, enabled: componentEnabled) }
-    let status: SharedAgentStatus
-
-    var body: some View {
-        Group {
-            switch status {
-            case .ready:
-                Circle().fill(theme.status.success.foreground)
-            case .checking, .connecting:
-                Circle().fill(theme.status.info.foreground)
-            case .notConnected(let reason, _):
-                if reason == nil {
-                    // The sidebar's family scope sets `stroke.default` to zero.
-                    Circle().strokeBorder(theme.border.default, lineWidth: theme.unscopedTheme.stroke.default)
-                } else {
-                    Circle().fill(theme.status.warning.foreground)
-                }
-            case .accessRevoked:
-                Circle().fill(theme.status.error.foreground)
-            case .offline, .unavailable, .readOnlyTeammate:
-                Circle().fill(theme.text.tertiary)
-            }
-        }
-        .frame(width: 8, height: 8)
-        .help(status.shortLabel)
-    }
-}
-
-// MARK: - Directly Shared Agent Row
-
-/// Row for an agent someone shared with the user through an invite link
-/// (paired, but on no workspace roster), and for a workspace pairing whose
-/// roster isn't loaded. Same shape as the workspace rows; there is no router
-/// presence for these, so the dot reads the pairing's own connection
-/// (`SharedAgentStatus.forDirectShareRow`), including a revoked guest link.
-private struct RemoteAgentSidebarRow: View {
-    let agent: RemoteAgent
-    var status: SharedAgentStatus? = nil
-    let isSelected: Bool
-    var activityStatus: SessionActivityMonitor.Status? = nil
-    /// Paired during this app run and not opened yet.
-    var isNew: Bool = false
-    let onSelect: () -> Void
-    /// Direct share: forget the pairing.
-    var onRemove: (() -> Void)?
-    /// Workspace pairing: open its workspace in Settings.
-    var onOpenWorkspace: (() -> Void)?
-
-    @Environment(\.theme) private var environmentTheme
-    @Environment(\.isEnabled) private var componentEnabled
-    private var theme: any ThemeProtocol { environmentTheme.catalogFamily(41, enabled: componentEnabled) }
-    @State private var isHovered = false
-
-    var body: some View {
-        HStack(spacing: theme.catalogLayoutMetric("component.library.41.elements.layout.remoteAgentSidebarRow.body.horizontalGap", inheriting: NativeComponentInspectionStyle.metric(41, "gap", theme.space.s10, theme))) {
-            AgentAvatarView(
-                mascotId: agent.avatar,
-                name: agent.name,
-                tint: theme.dataInk(seed: agent.name),
-                diameter: 26,
-                customImageURL: nil,
-                monogramFontSize: 12,
-                borderWidth: 0
-            )
-            .overlay(
-                Group {
-                    if let activityStatus {
-                        SessionActivityRing(status: activityStatus)
-                    }
-                }
-                .allowsHitTesting(false)
-            )
-            .overlay(alignment: .bottomTrailing) {
-                if let status {
-                    SharedAgentStatusDot(status: status)
-                        .padding(theme.space.s2)
-                        .background(Circle().fill(theme.surface.sidebar))
-                        .offset(x: 2, y: 2)
-                }
-            }
-            .animation(theme.motion.springAnimation(responseMultiplier: 0.8), value: activityStatus)
-
-            VStack(alignment: .leading, spacing: theme.catalogLayoutMetric("component.library.41.elements.layout.remoteAgentSidebarRow.body.verticalGap", inheriting: NativeComponentInspectionStyle.metric(41, "gap", theme.space.s2, theme))) {
-                HStack(spacing: theme.catalogLayoutMetric("component.library.41.elements.layout.remoteAgentSidebarRow.body.horizontalGap2", inheriting: NativeComponentInspectionStyle.metric(41, "gap", theme.space.s4, theme))) {
-                    Text(agent.name)
-                        .componentInspectionText(41, role: .label, fallback: .caption, weight: 500, theme: theme)
-                        .foregroundColor(theme.text.primary)
-                        .lineLimit(1)
-                    if isNew {
-                        NewAgentPill()
-                            .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                    }
-                }.catalogLayoutTarget("component.library.41.elements.layout.remoteAgentSidebarRow.body.horizontalGap2")
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                // The section header already says "Shared with you"; a row
-                // with no note or model shows no subtitle, like a local
-                // custom agent without a role caption.
-                if let subtitleLabel {
-                    Text(verbatim: subtitleLabel)
-                        .componentInspectionText(41, role: .caption, fallback: .micro, theme: theme)
-                        .foregroundColor(theme.text.secondary)
-                        .lineLimit(1)
-                }
-            }.catalogLayoutTarget("component.library.41.elements.layout.remoteAgentSidebarRow.body.verticalGap")
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            // Hover-only gear → where the pairing is managed: Settings ▸
-            // Agents (direct share) or Settings ▸ Workspaces (workspace).
-            if isHovered {
-                Button(action: openSettings) {
-                    Image(systemName: "gearshape")
-                        .glyphSize(.footnote, weight: .semibold)
-                        .foregroundColor(theme.text.secondary)
-                        .frame(width: NativeComponentInspectionStyle.metric(41, "height", SidebarStyle.actionButtonSize, theme), height: NativeComponentInspectionStyle.metric(41, "height", SidebarStyle.actionButtonSize, theme))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .pointingHandCursor()
-                .help(onOpenWorkspace == nil ? L("Agent Settings") : L("Open Workspace"))
-                .transition(.opacity)
-            }
-        }.catalogLayoutTarget("component.library.41.elements.layout.remoteAgentSidebarRow.body.horizontalGap")
-        .padding(.horizontal, theme.catalogLayoutMetric("component.library.41.elements.layout.remoteAgentSidebarRow.body.paddingX", inheriting: NativeComponentInspectionStyle.metric(41, "padding", theme.space.s10, theme))).catalogLayoutTarget("component.library.41.elements.layout.remoteAgentSidebarRow.body.paddingX")
-        .padding(.vertical, theme.catalogLayoutMetric("component.library.41.elements.layout.remoteAgentSidebarRow.body.paddingY", inheriting: NativeComponentInspectionStyle.metric(41, "padding", theme.space.s8, theme))).catalogLayoutTarget("component.library.41.elements.layout.remoteAgentSidebarRow.body.paddingY")
-        .frame(minHeight: NativeComponentInspectionStyle.metric(41, "height", 0, theme))
-            .sidebarRowChrome(isSelected: isSelected, isHovered: isHovered)
-        .newAgentHighlight(isNew)
-        .contentShape(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
-        .onTapGesture(perform: onSelect)
-        .assignedContextMenu {
-            Button(action: onSelect) { Label(L("Chat"), systemImage: "bubble.left") }
-            Button {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(agent.agentAddress, forType: .string)
-            } label: {
-                Label(L("Copy Address"), systemImage: "doc.on.doc")
-            }
-            if let onOpenWorkspace {
-                Button(action: onOpenWorkspace) {
-                    Label(L("Open Workspace"), systemImage: "rectangle.3.group")
-                }
-            }
-            if let onRemove {
-                Divider()
-                Button(role: .destructive, action: onRemove) {
-                    Label(L("Remove"), systemImage: "trash")
-                }
-            }
-        }
-        .onHover { hovering in
-            withAnimation(theme.motion.springAnimation(responseMultiplier: 0.8)) {
-                isHovered = hovering
-            }
-        }
-        .animation(theme.motion.springAnimation(responseMultiplier: 0.8), value: isSelected)
-        .help(helpText)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: "\(agent.name), \(L("shared with you"))"))
-    }
-
-    private func openSettings() {
-        if let onOpenWorkspace {
-            onOpenWorkspace()
-        } else {
-            AppDelegate.shared?.showManagementWindow(initialTab: .agents, deeplinkRemoteAgentId: agent.id)
-        }
-    }
-
-    /// "note · model", either alone, or nil when neither is known.
-    private var subtitleLabel: String? {
-        var parts: [String] = []
-        if let note = agent.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
-            parts.append(note)
-        }
-        if let model = agent.model, !model.isEmpty {
-            parts.append(RemoteAgent.shortModelLabel(model))
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    private var helpText: String {
-        var lines: [String] = [agent.name]
-        let description = agent.description.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !description.isEmpty { lines.append(description) }
-        lines.append(agent.shortAddress)
-        return lines.joined(separator: "\n")
     }
 }
 
@@ -3093,8 +1655,6 @@ private struct SessionRow: View {
     /// Navigator rows outside their agent's group (Pinned) show the agent's
     /// avatar in the icon column.
     var showsAgentAvatar: Bool = false
-    /// A teammate's agent, for a pinned workspace chat's avatar.
-    var sharedAvatar: SharedAgentIdentity? = nil
     /// True while this session is in the freshly-imported flash window;
     /// renders a short accent glow so the row is findable in the list.
     var isImportHighlighted: Bool = false
@@ -3214,7 +1774,7 @@ private struct SessionRow: View {
                             .help(Text("Pinned", bundle: .module))
                             .accessibilityLabel(Text("Pinned", bundle: .module))
                     }
-                    if session.source != .chat || isFromPairedPhone { sourceBadge }
+                    if session.source != .chat { sourceBadge }
                     if let summary = fileChanges.summary(for: session.id), summary.setCount > 0 {
                         fileChangesBadge(summary)
                     }
@@ -3356,23 +1916,6 @@ private struct SessionRow: View {
                     ZStack {
                         if showsCheckbox, let selection {
                             selectionCheckbox(selection)
-                        } else if showsAgentAvatar, let sharedAvatar {
-                            AgentAvatarView(
-                                mascotId: sharedAvatar.avatar,
-                                name: sharedAvatar.name,
-                                tint: theme.dataInk(seed: sharedAvatar.localAgent?.name ?? sharedAvatar.name),
-                                diameter: 18,
-                                customImageURL: sharedAvatar.customAvatarURL,
-                                monogramFontSize: 9,
-                                borderWidth: 0
-                            )
-                            .overlay {
-                                if let activityStatus {
-                                    NavigatorActivityIndicator(status: activityStatus, ringsAvatar: true)
-                                        .transition(navigatorActivityTransition)
-                                }
-                            }
-                            .help(Text(verbatim: sharedAvatar.workspaceName.map { "\(sharedAvatar.name) · \($0)" } ?? sharedAvatar.name))
                         } else if showsAgentAvatar, let agent {
                             AgentAvatarView(
                                 mascotId: agent.avatar,
@@ -3529,7 +2072,6 @@ private struct SessionRow: View {
                 Button(role: .destructive, action: requestDelete) { Text("Delete", bundle: .module) }
     }
 
-
     // MARK: - Move to Project
 
     /// Menu rows for moving this session: one per project (checkmark on the
@@ -3662,15 +2204,8 @@ private struct SessionRow: View {
 
     /// Compact icon-only badge that surfaces the session's `SessionSource`
     /// (plugin / http / schedule / watcher). Chat-source rows hide it.
-    /// A chat from the paired iPhone: an ordinary chat the phone started, or
-    /// an older `.workspace` row (from the shared-agent path), which is the
-    /// owner's own chat, not a teammate's. Either is shown as the iPhone's.
-    private var isFromPairedPhone: Bool {
-        RemoteSessionContinuation.isFromPairedPhone(session)
-    }
-
     private var sourceBadge: some View {
-        Image(systemName: isFromPairedPhone ? "iphone" : session.runtimeSource.iconName)
+        Image(systemName: session.runtimeSource.iconName)
             .glyphSize(.tiny, weight: .semibold)
             .foregroundColor(sourceBadgeColor)
             .frame(width: 14, height: 14)
@@ -3685,12 +2220,6 @@ private struct SessionRow: View {
     /// dimension is glanceable without expanding the row.
     private var metadataLine: String {
         var parts: [String] = [formatRelativeDate(session.updatedAt)]
-        // A phone chat's key is the pairing key's nonce plus the phone's own
-        // id: noise to a reader, so it names the device kind and stops there.
-        if isFromPairedPhone {
-            parts.append("via Mobile")
-            return parts.joined(separator: " · ")
-        }
         let pluginName = session.sourcePluginId.map(PluginDisplayNameResolver.displayName(for:))
         if let origin = session.runtimeSource.originLabel(pluginDisplayName: pluginName) {
             parts.append(origin)
@@ -3718,16 +2247,12 @@ private struct SessionRow: View {
         case .selfSchedule: return theme.status.warning.foreground
         case .imported: return theme.text.link
         case .delegation: return theme.status.info.foreground
-        case .workspace: return theme.status.info.foreground
         }
     }
 
     private var sourceBadgeHelp: Text {
         switch session.runtimeSource {
         case .chat:
-            if isFromPairedPhone {
-                return Text("Mobile", bundle: .module)
-            }
             return Text("Chat", bundle: .module)
         case .plugin:
             if let pid = session.sourcePluginId {
@@ -3754,14 +2279,6 @@ private struct SessionRow: View {
             return Text("Imported", bundle: .module)
         case .delegation:
             return Text("Orchestrator", bundle: .module)
-        case .workspace:
-            if isFromPairedPhone {
-                return Text("Mobile", bundle: .module)
-            }
-            if let caller = session.workspace?.callerLabel {
-                return Text(verbatim: "Workspace · \(caller)")
-            }
-            return Text("Workspace", bundle: .module)
         }
     }
 
@@ -4269,7 +2786,7 @@ struct AllChatsList: View {
             },
             onToggleArchive: { actions.setArchived(session.id, !session.archived) },
             onTogglePin: { actions.setPinned(session.id, !session.pinned) },
-            projects: session.workspace == nil ? projectManager.projects : [],
+            projects: projectManager.projects,
             onSetProject: { actions.setProject(session.id, $0) },
             onExport: { actions.export(session, $0) },
             onStop: { actions.stop(session.id) },
@@ -4345,75 +2862,6 @@ private struct VisibleChatOrderKey: PreferenceKey {
         value.append(contentsOf: nextValue())
     }
 }
-
-#if OSAURUS_DESIGN_INSPECTOR
-/// Original conditional sidebar rows, with local display values and callbacks only.
-@MainActor func inspectorSidebarSharingRow(action: @escaping (String) -> Void) -> some View {
-    AgentSidebarRow(agent: Agent(name: "Local shared agent"), isSelected: false,
-        sharedWorkspaceNames: ["Local existing workspace"],
-        shareableWorkspaces: [.init(id: "local-new", name: "Local new workspace", role: "admin")],
-        sharedWorkspaces: [.init(id: "local-existing", name: "Local existing workspace", role: "admin")],
-        onShareToWorkspace: { action("Share local callback: \($0.name)") },
-        onUnshareFromWorkspace: { action("Unshare local callback: \($0.name)") }, onSelect: { action("Local agent selected") })
-}
-struct InspectorSidebarRemainingVerification: View {
-    @Environment(\.theme) private var theme
-    @State private var state = "Working"
-    @State private var callbacks = 0
-    @Environment(\.inspectorVerificationWidth) private var width
-    private var status: SessionActivityMonitor.Status? { state == "Working" ? .working : state == "Waiting" ? .waitingForInput : nil }
-    var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.s12) {
-            Picker("Sidebar sample state", selection: $state) { ForEach(["Working", "Waiting", "Pinned", "Archived", "Multi-selected"], id: \.self) { Text($0) } }
-            AgentSidebarRow(agent: Agent(name: "Local agent with a deliberately long descriptive name"), isSelected: state == "Multi-selected",
-                activityStatus: status, activityStep: "Reading a local display sample", sharedWorkspaceNames: ["Local sample workspace"], isNew: true,
-                onSelect: { callbacks += 1 })
-            SessionRow(session: ChatSessionData(title: "Local history with a deliberately long descriptive title", archived: state == "Archived", pinned: state == "Pinned"),
-                agent: nil, isSelected: false, isMultiSelected: state == "Multi-selected", activityStatus: status,
-                isEditing: false, onSelect: { callbacks += 1 }, onStartRename: { callbacks += 1 }, onConfirmRename: { _ in callbacks += 1 },
-                onCancelRename: {}, onDelete: { callbacks += 1 }, onToggleArchive: { callbacks += 1 }, onTogglePin: { callbacks += 1 }, onExport: { _ in callbacks += 1 })
-        }.frame(width: min(width, 400))
-    }
-}
-@MainActor @ViewBuilder func inspectorSidebarContextRow(_ kind: Int, hostedHere: Bool, action: @escaping (String) -> Void) -> some View {
-    switch kind {
-    case 1:
-        WorkspaceAgentSidebarRow(identity: SharedAgentIdentity(address: "0x1111111111111111111111111111111111111111", name: "Local workspace menu", avatar: nil, customAvatarURL: nil, model: nil, ownerName: "Local sample", workspaceId: "local-menu", workspaceName: "Local sample", description: nil, isOwnedByMe: hostedHere, isHostedHere: hostedHere, localAgent: nil, paired: nil, rosterAgent: nil), workspaceId: "local-menu", status: hostedHere ? .notConnected(reason: nil, hasAttempted: true) : .ready, isSelected: false, onSelect: { action("Workspace select") }, onOpenSettings: { action("Workspace settings") }, onOpenInNewWindow: { action("Workspace window") }, onOpenWorkspace: { action("Workspace open") }, onUnshare: { action("Workspace unshare callback only") }, onTurnOnRelay: { action("Relay callback only") })
-    case 2:
-        RemoteAgentSidebarRow(agent: RemoteAgent(agentAddress: "0x2222222222222222222222222222222222222222", name: "Local paired menu", description: "Display only", relayBaseURL: "https://example.invalid", providerId: UUID()), isSelected: false, onSelect: { action("Paired select") }, onRemove: { action("Paired remove callback only") })
-    default:
-        NavigatorGroupHeader(title: "Local project menu", isCollapsed: false, help: "Collapse chats", onToggle: { action("Project toggle") }) { _ in
-            SettingsIconButton("plus", help: "New Chat", size: .extraSmall, role: .tertiary) { action("Project new chat callback only") }
-        }
-        .assignedContextMenu {
-            Button { action("Project new chat callback only") } label: { Label(LCached("New Chat"), systemImage: "plus.bubble") }
-        }
-    }
-}
-#endif
-
-#if OSAURUS_DESIGN_INSPECTOR
-extension ChatSessionSidebar {
-    static func inspectionWorkspaceChrome(theme: any ThemeProtocol, action: @escaping () -> Void) -> some View {
-        let theme = theme.catalogFamily(42)
-        return VStack(alignment: .leading, spacing: theme.space.s8) {
-            workspacesStateHeader(theme: theme)
-            renderWorkspaceState(icon: "person.2.fill", text: "No shared agents yet", actionTitle: "Local action", action: action, theme: theme)
-            renderWorkspaceState(icon: "exclamationmark.triangle.fill", text: "Local connection error display", tint: theme.status.error.foreground, theme: theme)
-        }.environment(\.theme, theme)
-    }
-}
-struct InspectorSidebarChromeVerification: View {
-    @Environment(\.theme) private var theme
-    @State private var count = 0
-    var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.s12) {
-            Text("Chat sidebar · workspace section with sample data")
-            ChatSessionSidebar.inspectionWorkspaceChrome(theme: theme) { count += 1 }
-        }
-    }
-}
-#endif
 
 /// The sidebar's ⋯ triggers: the same extra-small tertiary icon button as
 /// the + and gear beside them, so every hover action shares one hover

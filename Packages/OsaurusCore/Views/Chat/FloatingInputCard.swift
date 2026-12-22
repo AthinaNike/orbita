@@ -367,15 +367,6 @@ struct FloatingInputCard: View {
     // scope re-renders. Everything else here calls them imperatively.
     private let sandboxState = SandboxManager.State.shared
     private var clipboardService = ClipboardService.shared
-    #if OSAURUS_DESIGN_INSPECTOR
-    private var inspectorContextMenuPart: Int?
-    func inspectorContextMenuOnly(_ part: Int, clipboard: ClipboardService.ClipboardContent = .text("Local menu verification text")) -> Self {
-        var copy = self
-        copy.inspectorContextMenuPart = part
-        copy.clipboardService = .inspectorMenuSample(content: clipboard)
-        return copy
-    }
-    #endif
     @ObservedObject private var appConfig = AppConfiguration.shared
     /// Drives the composer credits chip (balance + low-balance tinting) and the
     /// wallet panel's recent-activity list.
@@ -1009,21 +1000,7 @@ struct FloatingInputCard: View {
     }
 
     @ViewBuilder var body: some View {
-        #if OSAURUS_DESIGN_INSPECTOR
-        if let part = inspectorContextMenuPart {
-            if part == 7 {
-                VStack(alignment: .leading) {
-                    clipboardToggleChip(compact: false)
-                    ComposerTextObservationScope(model: composerText) {
-                        Text("Local chip draft: " + (composerText.text.isEmpty ? "empty" : composerText.text))
-                    }
-                }
-            }
-            else { folderContextChip(compact: false) }
-        } else { normalBody }
-        #else
         normalBody
-        #endif
     }
     @ViewBuilder private var normalBody: some View {
         let _ = ChatPerfTrace.shared.count("body.FloatingInputCard")
@@ -6405,7 +6382,6 @@ extension FloatingInputCard {
         .pickerCardSurface()
     }
 
-
     /// A selectable output resolution with a one-line explanation of its
     /// speed / detail trade-off (bare pixel numbers don't tell the user what
     /// they're choosing).
@@ -9972,74 +9948,6 @@ private extension View {
     }
 }
 
-#if OSAURUS_DESIGN_INSPECTOR
-/// The production mic button's enabled/loading/streaming appearance with local
-/// callbacks. Does not alter the service's permission or configured-model gates.
-struct InspectorComposerVoiceActionVerification: View {
-    @Environment(\.theme) private var theme
-    @State private var callbacks = 0
-    var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.s8) {
-            HStack {
-                InputActionButton(icon: "mic.fill", help: "Local voice action") { callbacks += 1 }
-                InputActionButton(icon: "mic.fill", help: "Voice disabled during streaming") { callbacks += 1 }
-                    .disabled(true)
-                InputActionButton(icon: "mic.fill", help: "Loading voice model…") { callbacks += 1 }
-                    .overlay(SettingsSpinner().allowsHitTesting(false))
-                    .disabled(true)
-            }
-        }
-    }
-}
-#endif
-
-#if OSAURUS_DESIGN_INSPECTOR
-/// Existing production chip views with local values. No purchase, permission,
-/// provisioning or model actions are used to check their styling.
-struct InspectorComposerChipVerification: View {
-    @Environment(\.theme) private var theme
-    @State private var selected = false
-    @State private var callbackCount = 0
-    @State private var credits = "Healthy"
-    @State private var context = "Normal"
-    @State private var compact = "Full"
-    @State private var unavailable = false
-    private var micro: Int { credits == "Healthy" ? 5_000_000 : credits == "Low" ? 500_000 : 0 }
-    private var ratio: Double { context == "Normal" ? 0.42 : context == "Near limit" ? 0.90 : 1.20 }
-    var body: some View {
-        SettingsSection(title: "Native selector and context variants", layout: .plain, verbatimTitle: true) {
-            Picker("Chip density", selection: $compact) {
-                ForEach(["Full", "Compact", "Icon only"], id: \.self) { Text(verbatim: $0).tag($0) }
-            }
-            Toggle("Unavailable selector", isOn: $unavailable)
-            SelectorChip(isActive: selected) { selected.toggle(); callbackCount += 1 } content: {
-                HStack(spacing: theme.catalogLayoutMetric("component.library.23.elements.layout.inspectorComposerChipVerification.body.horizontalGap", inheriting: theme.assignedMetric("component.library.23.gap", fallback: theme.space.s6))) {
-                    Image(systemName: "slider.horizontal.3").composerChipInk("accent", fallback: theme.border.focus)
-                    Text(verbatim: "Local selector").composerChipTextStyle(.caption)
-                        .composerChipInk("foreground", fallback: theme.text.primary)
-                    Text(verbatim: "· Medium").composerChipTextStyle(.caption, property: "caption")
-                        .composerChipInk("secondary", fallback: theme.text.secondary)
-                }.catalogLayoutTarget("component.library.23.elements.layout.inspectorComposerChipVerification.body.horizontalGap")
-            }.disabled(unavailable).accessibilityLabel("Local selector")
-            Picker("Local credits state", selection: $credits) {
-                ForEach(["Healthy", "Low", "Empty"], id: \.self) { Text(verbatim: $0).tag($0) }
-            }
-            FloatingCreditsChip(isRouterBilledSession: true, sessionSpendMicro: 125_000,
-                sessionCachedInputLabel: nil, metaCompact: compact != "Full", metaUltraCompact: compact == "Icon only",
-                onAddCredits: { callbackCount += 1 }, inspectionBalance: micro)
-            FloatingWorkspacePoolChip(workspaceName: "Local verification workspace with a long name", workspaceId: nil,
-                spendMicro: 125_000, metaCompact: compact != "Full", metaUltraCompact: compact == "Icon only")
-            Picker("Local context state", selection: $context) {
-                ForEach(["Normal", "Near limit", "Overflow"], id: \.self) { Text(verbatim: $0).tag($0) }
-            }
-            FloatingContextChip(displayTokens: Int(ratio * 10_000), usableTokens: 10_000, modelMaxTokens: 10_000,
-                windowResolution: nil, isStreaming: false, isNearLimit: context == "Near limit", isHardOverflow: context == "Overflow",
-                usageRatio: ratio, formatTokenCount: { String($0) }, breakdown: { .zero })
-        }
-    }
-}
-#endif
-
 /// Account usage opens on click from either main destination.
 /// Outside-click, Escape, the trigger or an action closes the panel.
 struct NavigationUsageButton: View {
@@ -10049,12 +9957,7 @@ struct NavigationUsageButton: View {
     @Environment(\.theme) private var environmentTheme
     private var theme: any ThemeProtocol { environmentTheme }
     @State private var interaction = ClickMenuInteraction()
-    #if OSAURUS_DESIGN_INSPECTOR
-    @AppStorage("designInspector.previewCreditsData") private var previewCreditsData = false
-    private var usesPreviewData: Bool { previewCreditsData }
-    #else
     private var usesPreviewData: Bool { false }
-    #endif
     private var walletAvailable: Bool {
         remoteProviders.isOsaurusRouterEnabled && !remoteProviders.isOffline && OsaurusIdentity.existsCached()
     }

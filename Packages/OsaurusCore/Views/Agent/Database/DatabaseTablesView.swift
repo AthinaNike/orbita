@@ -1109,19 +1109,3 @@ struct DatabaseTablesView: View {
         }
     }
 }
-
-#if OSAURUS_DESIGN_INSPECTOR
-struct InspectorDatabaseTableNames: View {
-    @Environment(\.theme) private var inheritedTheme
-    @State private var selected = "local_notes"
-    private var theme: any ThemeProtocol { inheritedTheme }
-    var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.s8) {
-            Text("Table list · sample data")
-            ForEach(["local_notes", "local_history"], id: \.self) { name in
-                DatabaseTablesView.renderTableListRow(.init(name: name, purpose: "Local display", columns: [], indexes: [], rowCount: 3, lastWriteAt: nil), isSystem: false, isSelected: selected == name, theme: theme) { selected = name }
-            }
-        }.environment(\.theme, theme)
-    }
-}
-#endif
