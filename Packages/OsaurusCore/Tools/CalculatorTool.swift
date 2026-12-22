@@ -19,7 +19,8 @@ public final class CalculatorTool: OsaurusTool, @unchecked Sendable {
         + "Pass one `expression` in ordinary math notation, e.g. \"(1250 * 1.08) / 12\", "
         + "\"sqrt(2) * 3^4\", \"15% of 80\", \"sin(30°)\", \"log(1000)\", \"10!\". "
         + "Separate steps with `;` to use variables (\"r = 3; pi * r^2\"); "
-        + "an equation with one unknown is solved (\"2x + 3 = 11\")."
+        + "an equation with one unknown is solved (\"2x + 3 = 11\"). "
+        + "Write decimals with a point and no thousands separators: € 1.282,32 is 1282.32."
 
     public let parameters: JSONValue? = .object([
         "type": .string("object"),

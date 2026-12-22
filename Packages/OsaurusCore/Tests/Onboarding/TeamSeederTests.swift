@@ -90,7 +90,8 @@ struct BundledTeamTests {
             #expect(caps.searchMemoryEnabled == false)
             #expect(caps.redactionToolsEnabled == false, "Keeper's redaction starts off")
             #expect(caps.computerUseEnabled == false && caps.browserUseEnabled == false)
-            #expect(caps.applescriptEnabled == nil && caps.calculatorEnabled == false)
+            #expect(caps.applescriptEnabled == nil)
+            #expect(caps.calculatorEnabled == (teammate == .keeper), "Keeper adds up the amounts it reads")
             #expect(try entry(teammate).subagents?.enabled == false)
         }
         let keeper = try entry(.keeper)

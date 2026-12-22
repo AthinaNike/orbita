@@ -4431,11 +4431,11 @@ public enum SettingsSearchIndex {
             keywords: [
                 "calculator", "calculate", "math", "arithmetic", "numbers", "sum", "totals",
                 "percentages", "finance", "budget", "invoices", "accounting", "unit conversion",
-                "calculator_enabled",
+                "calculator_enabled", "calcolatrice", "calcoli", "somme", "totali", "percentuali",
             ],
             subTab: "abilities",
             disambiguation:
-                "Per-custom-agent card, off by default. On: the agent gets the `calculate` tool for exact arithmetic. Turn it on for finance, budgeting, invoicing, or data-analysis agents. Declarative: capabilities.calculator_enabled.",
+                "Per-custom-agent card, off by default except on Keeper and Ufficio. On: the agent gets the `calculate` tool for exact arithmetic. Turn it on for finance, budgeting, invoicing, or data-analysis agents. Declarative: capabilities.calculator_enabled.",
             declarativeSection: "agents"
         ),
         .init(

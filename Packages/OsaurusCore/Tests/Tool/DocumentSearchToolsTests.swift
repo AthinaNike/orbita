@@ -28,6 +28,7 @@ struct DocumentSearchToolsTests {
         private let previousSpotlight = DocumentSearch.spotlight
         private let previousOpener = DocumentSearch.opener
         private let previousCache = DocumentSearch.extractionCache
+        private let previousScans = DocumentSearch.scanStore
 
         init() throws {
             let base = FileManager.default.temporaryDirectory
@@ -37,7 +38,7 @@ struct DocumentSearchToolsTests {
             previousHome = ProcessInfo.processInfo.environment["ORBITA_SEARCH_HOME"]
             setenv("ORBITA_SEARCH_HOME", home.path, 1)
             // Own cache: `FileSearchDocumentsTests` counts the shared one.
-            DocumentSearch.extractionCache = DocumentTextExtractionCache()
+            useScans(ScannedPDFTextStore(file: nil, recognize: { _ in nil }))
             DocumentSearch.opener = { [weak self] url in
                 self?.opened.append(url)
                 return true
@@ -49,7 +50,20 @@ struct DocumentSearchToolsTests {
             DocumentSearch.spotlight = previousSpotlight
             DocumentSearch.opener = previousOpener
             DocumentSearch.extractionCache = previousCache
+            DocumentSearch.scanStore = previousScans
             try? FileManager.default.removeItem(at: home)
+        }
+
+        func useScans(_ store: ScannedPDFTextStore) {
+            DocumentSearch.scanStore = store
+            DocumentSearch.extractionCache = DocumentTextExtractionCache(scans: store)
+        }
+
+        /// A PDF with one blank page: no text layer, like a scan.
+        func scan(_ relative: String) throws -> URL {
+            let url = try file(relative)
+            try ScanFixture.writeBlankPDF(to: url)
+            return url
         }
 
         @discardableResult
@@ -213,6 +227,52 @@ struct DocumentSearchToolsTests {
         #expect(italian["ok"] as? Bool == true)
     }
 
+    // MARK: Scanned PDFs
+
+    @Test func scanIsFoundByItsRecognisedTextInANamedFolder() async throws {
+        let fixture = try Fixture()
+        _ = try fixture.scan("Documents/Studio/Spese mediche/scansione_1.pdf")
+        _ = try fixture.scan("Documents/Studio/Spese mediche/scansione_2.pdf")
+        let reads = ScanFixture.Counter()
+        fixture.useScans(
+            ScannedPDFTextStore(file: nil) { url in
+                await reads.add()
+                let name = url.lastPathComponent == "scansione_1.pdf" ? "Caterina Lomuscino" : "Nevio Corbascio"
+                return ScannedPDFText(pages: [["Ricevuta sanitaria", name, "Totale € 282,32"]], totalPages: 1)
+            })
+        fixture.stubSpotlight([])
+
+        let dict = try await find(["query": "ricevuta lomuscino", "folder": "Documenti"])
+        let result = try #require(dict["result"] as? [String: Any])
+        let results = try #require(result["results"] as? [[String: Any]])
+        #expect(results.compactMap { $0["name"] as? String } == ["scansione_1.pdf"], "the other receipt matches one word only")
+        #expect((results.first?["snippet"] as? String)?.hasPrefix("[page 1, OCR]") == true)
+        #expect(await reads.count == 2)
+
+        // Read once: the next search, even in the whole home, reuses the text.
+        let again = try await find(["query": "corbascio"])
+        let names = try #require((again["result"] as? [String: Any])?["results"] as? [[String: Any]])
+        #expect(names.compactMap { $0["name"] as? String } == ["scansione_2.pdf"])
+        #expect(await reads.count == 2)
+    }
+
+    @Test func wholeHomeSearchDoesNotReadNewScans() async throws {
+        let fixture = try Fixture()
+        _ = try fixture.scan("Documents/scansione.pdf")
+        let reads = ScanFixture.Counter()
+        fixture.useScans(
+            ScannedPDFTextStore(file: nil) { _ in
+                await reads.add()
+                return ScannedPDFText(pages: [["Lomuscino"]], totalPages: 1)
+            })
+        fixture.stubSpotlight([])
+        let dict = try await find(["query": "lomuscino"])
+        let result = try #require(dict["result"] as? [String: Any])
+        #expect((result["results"] as? [[String: Any]])?.isEmpty == true)
+        #expect((result["next"] as? String)?.contains("scanned PDFs") == true)
+        #expect(await reads.count == 0)
+    }
+
     // MARK: Nested folders
 
     @Test func folderNameIsFoundAtAnyDepth() throws {
@@ -302,6 +362,9 @@ struct KeeperPromptUpgradeTests {
         #expect(prompt.contains("find_documents"))
         #expect(prompt.contains("sottocartelle"))
         #expect(prompt != KeeperPromptUpgrade.originalSystemPrompt)
+        #expect(prompt != KeeperPromptUpgrade.wholeFolderSystemPrompt)
+        #expect(prompt.contains("calculate"))
+        #expect(entry.capabilities?.calculatorEnabled == true)
     }
 
     @Test func uneditedKeeperIsUpgradedEditedOneIsLeftAlone() throws {
@@ -312,8 +375,20 @@ struct KeeperPromptUpgradeTests {
         #expect(next.systemPrompt == entry.systemPrompt)
         #expect(next.description == entry.description)
 
+        #expect(next.settings.calculatorEnabled)
+
+        let second = keeper(prompt: KeeperPromptUpgrade.wholeFolderSystemPrompt, description: "Descrizione mia")
+        let updated = try #require(KeeperPromptUpgrade.upgraded(second, bundled: entry))
+        #expect(updated.systemPrompt == entry.systemPrompt)
+        #expect(updated.description == "Descrizione mia")
+
+        // An edited Keeper keeps its text and gets the Calculator.
         let edited = keeper(prompt: "Le mie istruzioni", description: KeeperPromptUpgrade.originalDescription)
-        #expect(KeeperPromptUpgrade.upgraded(edited, bundled: entry) == nil)
+        let withCalculator = try #require(KeeperPromptUpgrade.upgraded(edited, bundled: entry))
+        #expect(withCalculator.systemPrompt == "Le mie istruzioni")
+        #expect(withCalculator.description == KeeperPromptUpgrade.originalDescription)
+        #expect(withCalculator.settings.calculatorEnabled)
+        #expect(KeeperPromptUpgrade.upgraded(withCalculator, bundled: entry) == nil)
 
         var other = original
         other.sourceTemplateID = nil

@@ -111,6 +111,44 @@ struct CalculatorEngineTests {
         #expect(try value(input) == expected)
     }
 
+    /// Amounts as an Italian document writes them.
+    @Test(arguments: [
+        ("282,32 + 327,68", "610"),
+        ("€ 282,32 + € 327,68", "610"),
+        ("(282,32 + 327,68) * 2", "1220"),
+        ("1.234,56 + 0,44", "1235"),
+        ("1.250 + 282,32", "1532.32"),
+        ("1.250.000 / 2", "625000"),
+        ("0,125 * 8", "1"),
+        ("22% of 1.000,50", "220.11"),
+        ("a = 282,32; b = 327,68; a + b", "610"),
+        ("sum(282.32, 327.68)", "610"),
+        ("sum(282.32,327.68)", "610"),
+        ("sum(1,2,3)", "6"),
+        ("(1,250 + 250) * 2", "3000"),
+        ("1.250 * 2", "2.5"),
+    ])
+    func italianAmounts(_ input: String, _ expected: String) throws {
+        #expect(try value(input) == expected)
+    }
+
+    /// A comma that can be a decimal mark or a separator is never guessed:
+    /// `sum(282,32, 327,68)` used to answer 709.
+    @Test(arguments: [
+        "sum(282,32, 327,68)", "sum(282,32,327,68)", "sum(12,5, 7,5)", "sum(1.250,50, 3)",
+        "sum(1,250, 300)", "1,250 + 282,32", "€ 1.250 + € 300",
+    ])
+    func ambiguousAmountsAreRefused(_ input: String) {
+        do {
+            let outcome = try CalculatorEngine().evaluate(input)
+            Issue.record("\(input) was read as \(outcome.steps.map(\.value))")
+        } catch let error as CalculatorError {
+            #expect(error.message.contains("with a point"), "\(input): \(error.message)")
+        } catch {
+            Issue.record("unexpected error \(error)")
+        }
+    }
+
     @Test func degreeMode() throws {
         #expect(try value("sin(30)", angle: .degrees) == "0.5")
         #expect(try value("asin(1)", angle: .degrees) == "90")

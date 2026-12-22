@@ -4801,6 +4801,7 @@ struct FileSearchTool: OsaurusTool {
         + "lines with file paths and line numbers. "
         + "Content search also looks inside PDF, Word, PowerPoint, and Excel files (extracted text; matches "
         + "carry a `[page N]` / `[slide N]` / `[Sheet row N]` locator instead of a line number). "
+        + "Scanned PDFs are searched too; `[page N, OCR]` marks text recognised in a scan. "
         + "With `target=\"files\"` it finds files by name (case-insensitive substring, e.g. `q4` matches "
         + "`q4_sales_report.xlsx`; use `*`/`?` for a glob like `*.swift`). "
         + "Example: {\"pattern\": \"TODO\", \"path\": \"src\", \"file_pattern\": \"*.py\"}"
@@ -4983,10 +4984,12 @@ struct FileSearchTool: OsaurusTool {
             return FolderToolHelpers.secretRefusalEnvelope(relativePath: searchPath, tool: name)
         }
 
+        let documentBudget = DocumentSearchBudget()
         func scan(_ contentPattern: ContentSearchPattern, maxResults: Int, offset: Int) async throws -> ContentScan {
             try await scanContent(
                 searchURL, isDirectory: isDirectory.boolValue, pattern: contentPattern,
-                filePattern: filePattern, maxResults: maxResults, offset: offset)
+                filePattern: filePattern, maxResults: maxResults, offset: offset,
+                documentBudget: documentBudget)
         }
         var content = try await scan(.literal(pattern), maxResults: maxResults, offset: offset)
         // Models write grep syntax (`a|b`, `class Foo\(`). A literal search
@@ -5027,13 +5030,16 @@ struct FileSearchTool: OsaurusTool {
             let fallback = try searchFilesByName(
                 root: searchURL, query: pattern, maxResults: maxResults, offset: offset)
             if !fallback.entries.isEmpty || (offset > 0 && fallback.total > 0) {
+                let named = "(no content matches for '\(pattern)'; showing files named like '\(fallback.matchedQuery)')"
+                // The text may still be in a document this search did not reach.
+                let unread = skippedFiles.notReadYet > 0 ? Self.skippedFilesNote(skippedFiles) : nil
                 let corrected = FileSearchOutcome(
                     entries: fallback.entries,
                     matchedQuery: fallback.matchedQuery,
                     truncated: fallback.truncated,
                     note: fallback.entries.isEmpty
                         ? fallback.note
-                        : "(no content matches for '\(pattern)'; showing files named like '\(fallback.matchedQuery)')",
+                        : [named, unread].compactMap { $0 }.joined(separator: " "),
                     total: fallback.total,
                     offset: fallback.offset
                 )
@@ -5117,7 +5123,12 @@ struct FileSearchTool: OsaurusTool {
     /// Names the kinds skipped so the model knows whether the file it
     /// cares about was one of them. Returns nil when nothing was skipped.
     static func skippedFilesNote(_ tally: ContentSearchSkipTally) -> String? {
-        guard tally.total > 0 else { return nil }
+        let partial =
+            tally.partialScans > 0
+            ? "\(tally.partialScans) long scan(s) were searched only in the first "
+                + "\(FileReadImageSupport.maxOCRPDFPages) pages."
+            : nil
+        guard tally.total > 0 else { return partial }
         let mb = FolderToolHelpers.maxContentSearchFileBytes / (1024 * 1024)
         var parts: [String] = []
         if tally.binary > 0 {
@@ -5134,11 +5145,20 @@ struct FileSearchTool: OsaurusTool {
             parts.append(
                 "\(tally.documents) document(s) (\(exts)) that could not be extracted here "
                     + "(over \(DocumentTextExtractionCache.maxDocumentBytes / (1024 * 1024))MB, unparseable, "
-                    + "or past the \(maxDocumentsExtractedPerSearch)-document search budget) — open them with `file_read`"
+                    + "or not supported) — open them with `file_read`"
             )
         }
-        return "\(tally.total) file(s) skipped: " + parts.joined(separator: "; ")
+        if tally.notReadYet > 0 {
+            parts.append(
+                "\(tally.notReadYet) document(s) not read yet, because one search opens at most "
+                    + "\(maxDocumentsExtractedPerSearch) new documents and reads scans for "
+                    + "\(Int(maxScanReadingSeconds)) seconds — search again with `path` set to a subfolder"
+            )
+        }
+        let skipped =
+            "\(tally.total) file(s) skipped: " + parts.joined(separator: "; ")
             + ". Their contents were not searched."
+        return [skipped, partial].compactMap { $0 }.joined(separator: " ")
     }
 
     /// Appended when a search stops at `maxEntriesVisited` rather than from
@@ -5373,7 +5393,8 @@ struct FileSearchTool: OsaurusTool {
         pattern contentPattern: ContentSearchPattern,
         filePattern: String?,
         maxResults: Int,
-        offset: Int
+        offset: Int,
+        documentBudget: DocumentSearchBudget
     ) async throws -> ContentScan {
         var scan = ContentScan()
         // Content paging: skip the first `offset` matches, collect up to
@@ -5382,7 +5403,6 @@ struct FileSearchTool: OsaurusTool {
         // remaining file (a full total would cost the whole scan).
         var skipRemaining = offset
         let collectCap = maxResults + 1
-        let documentBudget = DocumentSearchBudget()
 
         if isDirectory {
             // Search directory recursively
@@ -5472,6 +5492,7 @@ struct FileSearchTool: OsaurusTool {
                 scan.skippedFiles.record(reason)
             }
         }
+        scan.skippedFiles.partialScans = documentBudget.partialScans
         // The (maxResults + 1)th match is the "more exists" probe, never
         // returned.
         scan.moreMatches = scan.results.count > maxResults
@@ -5539,9 +5560,11 @@ struct FileSearchTool: OsaurusTool {
         /// Not decodable as UTF-8 (or unreadable).
         case undecodable
         /// A document (PDF/Word/PowerPoint/Excel) that could not be
-        /// extracted: over the document cap, no adapter, parse failure, or
-        /// the per-search document budget was spent.
+        /// extracted: over the document cap, no adapter, or parse failure.
         case document(extension: String)
+        /// A document left for the next search: the per-search budget of new
+        /// documents, or of time for recognising scans, was spent.
+        case notReadYet
     }
 
     /// Tally of skipped files for the search note.
@@ -5551,8 +5574,11 @@ struct FileSearchTool: OsaurusTool {
         var undecodable = 0
         var documents = 0
         var documentExtensions: Set<String> = []
+        var notReadYet = 0
+        /// Searched, but only in the pages that were recognised.
+        var partialScans = 0
 
-        var total: Int { binary + tooLarge + undecodable + documents }
+        var total: Int { binary + tooLarge + undecodable + documents + notReadYet }
 
         mutating func record(_ reason: ContentSearchSkipReason) {
             switch reason {
@@ -5562,19 +5588,41 @@ struct FileSearchTool: OsaurusTool {
             case .document(let ext):
                 documents += 1
                 documentExtensions.insert(ext)
+            case .notReadYet: notReadYet += 1
             }
         }
     }
 
-    /// Documents extracted per search before further documents are
-    /// reported as skipped — keeps one search from extracting a whole
-    /// archive of PDFs cold (the cache makes the next search cheap).
+    /// New documents opened per search before the others are reported as
+    /// not read yet — keeps one search from extracting a whole archive cold.
+    /// Cached documents are free, so later searches reach further.
     static let maxDocumentsExtractedPerSearch = 200
+    /// No scan is started after this long. Recognition takes about a second
+    /// a page and a tool call has two minutes in all.
+    static let maxScanReadingSeconds: TimeInterval = 45
 
-    /// Per-search counter of document extractions (cold or cached).
+    /// Per-search counter of cold document extractions. One budget covers
+    /// the literal pass and the regex retry.
     private final class DocumentSearchBudget: @unchecked Sendable {
         private let lock = NSLock()
         private var extracted = 0
+        private var partialScanPaths: Set<String> = []
+        private let scanDeadline = Date().addingTimeInterval(FileSearchTool.maxScanReadingSeconds)
+
+        var allowsScanReading: Bool { Date() < scanDeadline }
+
+        var partialScans: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return partialScanPaths.count
+        }
+
+        func recordPartialScan(_ path: String) {
+            lock.lock()
+            defer { lock.unlock() }
+            partialScanPaths.insert(path)
+        }
+
         func take() -> Bool {
             lock.lock()
             defer { lock.unlock() }
@@ -5656,17 +5704,23 @@ struct FileSearchTool: OsaurusTool {
         maxResults: Int,
         documentBudget: DocumentSearchBudget
     ) async throws -> ContentSearchFileOutcome {
-        guard documentBudget.take() else { return .skipped(.document(extension: ext)) }
+        let cache = DocumentTextExtractionCache.shared
+        if !(await cache.isCached(url)) {
+            guard documentBudget.take() else { return .skipped(.notReadYet) }
+        }
         let extracted: ExtractedDocumentText
         do {
-            extracted = try await DocumentTextExtractionCache.shared.units(for: url)
+            extracted = try await cache.units(for: url, recognizeScans: documentBudget.allowsScanReading)
         } catch is CancellationError {
             throw CancellationError()
+        } catch DocumentTextExtractionCache.ExtractionError.scanNotRead {
+            return .skipped(.notReadYet)
         } catch {
             return .skipped(.document(extension: ext))
         }
         guard let rootPath else { return .skipped(.document(extension: ext)) }
         let relativePath = FolderToolHelpers.resultPath(for: url, under: rootPath)
+        if extracted.isPartialScan { documentBudget.recordPartialScan(relativePath) }
         var matches: [String] = []
         for unit in extracted.units {
             try Task.checkCancellation()
