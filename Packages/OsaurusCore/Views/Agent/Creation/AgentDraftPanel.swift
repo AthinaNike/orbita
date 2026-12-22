@@ -482,6 +482,7 @@ struct AgentDraftPanel: View {
 
     private func avatarChip(_ mascotId: String?, draft: AgentDraft) -> some View {
         let isSelected = draft.agent.avatar == mascotId
+        let label = mascotId.flatMap(AgentMascot.init(storedID:))?.displayName ?? L("Initial")
         return Button {
             store.applyUserEdit(draft.id, .avatar) { $0.avatar = mascotId }
         } label: {
@@ -498,7 +499,8 @@ struct AgentDraftPanel: View {
                 )
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: mascotId ?? L("Initial")))
+        .help(Text(verbatim: label))
+        .accessibilityLabel(Text(verbatim: label))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
