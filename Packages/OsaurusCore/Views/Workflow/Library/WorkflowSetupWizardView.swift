@@ -194,11 +194,8 @@ struct WorkflowSetupWizardView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refresh(rebuildSteps: false)
         }
-        // A download finishing, a provider connecting, or an MCP server
+        // A provider connecting, or an MCP server
         // registering its tools can clear a step without leaving the sheet.
-        .onReceive(NotificationCenter.default.publisher(for: .localModelsChanged)) { _ in
-            refresh(rebuildSteps: false)
-        }
         .onReceive(NotificationCenter.default.publisher(for: .toolsListChanged)) { _ in
             refresh(rebuildSteps: false)
         }
@@ -485,7 +482,7 @@ struct WorkflowModelsStep: View {
     /// Update mode: the slots to show. Nil shows every slot.
     let onlySlots: Set<String>?
     let setModel: (String, String?) -> Void
-    /// Nil hides the provider and download actions (the bundle wizard
+    /// Nil hides the provider actions (the bundle wizard
     /// shows them once below every workflow).
     let onLeave: ((ManagementTab) -> Void)?
 
@@ -526,7 +523,7 @@ struct WorkflowModelsStep: View {
                 issue: items.first { $0.kind == .mediaModel && $0.needsMediaModel && $0.value == req.id })
         }
         for item in items where item.kind == .tool && item.needsMediaModel {
-            if let req = MediaModelSourceResolver.requirement(forTool: item.value) {
+            if let req = MediaModelResolver.requirement(forTool: item.value) {
                 out.append(MediaNeed(requirement: req, tool: item.value, issue: item))
             }
         }

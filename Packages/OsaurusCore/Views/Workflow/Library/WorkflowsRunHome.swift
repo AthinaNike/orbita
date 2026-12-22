@@ -70,7 +70,7 @@ extension WorkflowsView {
 
 // MARK: - Installing
 
-/// Workflows being added in the background: their downloads and setup,
+/// Workflows being added in the background: their setup,
 /// what needs the person, and what stopped. Show reopens the installer.
 /// Hidden when nothing is being added; a finished one leaves for Your
 /// Workflows.
@@ -101,7 +101,7 @@ struct WorkflowsInstalling: View {
         .themedAlert(
             L("Cancel Install?"),
             isPresented: Binding(get: { cancelling != nil }, set: { if !$0 { cancelling = nil } }),
-            message: cancelling.map { L("Downloads ORBITA started for \($0.name) stop, and the workflow is not added.") },
+            message: cancelling.map { L("\($0.name) is not added.") },
             primaryButton: .destructive(L("Cancel Install")) {
                 if let job = cancelling { coordinator.cancel(job.id) }
                 cancelling = nil
@@ -140,13 +140,12 @@ struct WorkflowsInstalling: View {
         }
     }
 
-    /// "42% · Downloading the image model · About 5 minutes left".
+    /// "42% · Installing the tools its steps use".
     static func line(_ job: WorkflowInstallCoordinator.Job) -> String {
         switch job.phase {
         case .running:
-            return ["\(Int((job.progress * 100).rounded(.down)))%", job.activity,
-                job.remaining.map(WorkflowInstallCoordinator.remainingText)]
-                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+            return ["\(Int((job.progress * 100).rounded(.down)))%", job.activity]
+                .filter { !$0.isEmpty }.joined(separator: " · ")
         case .needsYou: return L("Needs one more answer from you")
         case .failed(let message): return message
         case .done: return L("Ready")

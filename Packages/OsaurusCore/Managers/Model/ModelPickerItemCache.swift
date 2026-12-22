@@ -21,20 +21,10 @@ final class ModelPickerItemCache: ObservableObject {
     @Published private(set) var items: [ModelPickerItem] = [] {
         didSet { chatModelCandidates = items.chatModelCandidates }
     }
-    /// Chat/cloud discovery has completed. Optional local media may still be
-    /// scanning and joins `items` through a later publication.
+    /// The first rebuild has completed.
     @Published private(set) var isLoaded = false
 
-    // Optional local media discovery may wait on an unavailable volume or a
-    // filesystem permission prompt. It must not hold usable chat models behind
-    // that I/O. Each catalog retains its last completed snapshot and publishes
-    // through the same items stream when refreshed.
-    private var chatAndCloudItems: [ModelPickerItem] = []
-    private var localMediaItems: [ModelPickerItem] = []
-    private let loadChatAndCloudItems: @MainActor () async -> [ModelPickerItem]
-    private let loadLocalMediaItems: @MainActor () async -> [ModelPickerItem]
-    private var localMediaRebuildTask: Task<Void, Never>?
-    private var pendingLocalMediaRebuild = false
+    private let loadItems: @MainActor () async -> [ModelPickerItem]
 
     /// Stored projection of `items.chatModelCandidates`, recomputed once per
     /// rebuild. The filter runs `isLikelyChatCapable` string matching over
@@ -43,7 +33,7 @@ final class ModelPickerItemCache: ObservableObject {
     /// scan by every graph update while the picker is on screen.
     private(set) var chatModelCandidates: [ModelPickerItem] = []
 
-    /// Whether at least one ready text-to-image model is installed. A synchronous
+    /// Whether a connected provider offers a text-to-image model. A synchronous
     /// read off the already-warmed picker cache, used by the subagent gate to
     /// decide whether the `image` tool is injected at all (no image model ->
     /// no tool, so the model is never told it can make images it can't).
@@ -51,15 +41,15 @@ final class ModelPickerItemCache: ObservableObject {
         items.contains(where: \.isImageGenerationDelegateCandidate)
     }
 
-    /// Whether at least one ready image-EDIT model is installed. Gates the edit
-    /// affordance specifically (the tool's `source_paths`/`strength` schema, the
+    /// Whether a connected provider offers an image-EDIT model. Gates the edit
+    /// affordance specifically (the tool's `source_paths` schema, the
     /// edit guidance, and the post-generation edit nudge); generation stays
     /// available via `hasReadyImageGenerationModel` even when this is false.
     var hasReadyImageEditModel: Bool {
         items.contains(where: \.isImageEditDelegateCandidate)
     }
 
-    /// Whether any ready image model (generation or edit) is installed — the
+    /// Whether any ready image model (generation or edit) is available — the
     /// coarse gate for whether the `image` tool is injected at all. Both
     /// `image`-surfacing paths read this instead of re-OR'ing the two flags.
     var hasReadyImageModel: Bool {
@@ -79,25 +69,19 @@ final class ModelPickerItemCache: ObservableObject {
 
     /// Set to `true` while a rebuild is in flight to indicate that another
     /// rebuild should run as soon as the current one completes. This coalesces
-    /// bursts of `.remoteProviderModelsChanged` / `.localModelsChanged`
+    /// bursts of `.remoteProviderModelsChanged`
     /// notifications into at most one extra rebuild.
     private var pendingRebuild: Bool = false
 
     private convenience init() {
-        self.init(
-            observeChanges: true,
-            loadChatAndCloudItems: Self.computeItems,
-            loadLocalMediaItems: Self.computeLocalMediaItems
-        )
+        self.init(observeChanges: true, loadItems: Self.computeItems)
     }
 
     private init(
         observeChanges: Bool,
-        loadChatAndCloudItems: @escaping @MainActor () async -> [ModelPickerItem],
-        loadLocalMediaItems: @escaping @MainActor () async -> [ModelPickerItem]
+        loadItems: @escaping @MainActor () async -> [ModelPickerItem]
     ) {
-        self.loadChatAndCloudItems = loadChatAndCloudItems
-        self.loadLocalMediaItems = loadLocalMediaItems
+        self.loadItems = loadItems
         if observeChanges { registerObservers() }
     }
 
@@ -105,7 +89,6 @@ final class ModelPickerItemCache: ObservableObject {
         guard !observersRegistered else { return }
         observersRegistered = true
         for name: Notification.Name in [
-            .localModelsChanged,
             .remoteProviderModelsChanged,
             .remoteProviderStatusChanged,
             // The `foundation` entry is gated on live Apple Intelligence
@@ -133,7 +116,6 @@ final class ModelPickerItemCache: ObservableObject {
     /// latest items computed by the rebuild that this call awaited.
     @discardableResult
     func buildModelPickerItems() async -> [ModelPickerItem] {
-        requestLocalMediaRebuild()
         if let existing = rebuildTask {
             // A rebuild is already running — request another pass after it
             // finishes (so we pick up state that changed since it started),
@@ -148,8 +130,7 @@ final class ModelPickerItemCache: ObservableObject {
             var latest: [ModelPickerItem] = []
             repeat {
                 self.pendingRebuild = false
-                self.chatAndCloudItems = await self.loadChatAndCloudItems()
-                self.publishItems()
+                self.items = await self.loadItems()
                 self.isLoaded = true
                 latest = self.items
             } while self.pendingRebuild
@@ -158,47 +139,6 @@ final class ModelPickerItemCache: ObservableObject {
         }
         rebuildTask = task
         return await task.value
-    }
-
-    /// Media download/delete callers can explicitly wait for their refreshed
-    /// media catalog. Ordinary chat/picker callers do not wait for disk I/O
-    /// belonging to a different runtime.
-    func refreshLocalMediaModelItems() async {
-        requestLocalMediaRebuild()
-        await localMediaRebuildTask?.value
-    }
-
-    private func requestLocalMediaRebuild() {
-        if localMediaRebuildTask != nil {
-            pendingLocalMediaRebuild = true
-            return
-        }
-        localMediaRebuildTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            repeat {
-                self.pendingLocalMediaRebuild = false
-                let options = await self.loadLocalMediaItems()
-                // If model state changed during discovery, keep the previous
-                // snapshot until the requested fresh pass completes.
-                if !self.pendingLocalMediaRebuild {
-                    self.localMediaItems = options
-                    if self.isLoaded { self.publishItems() }
-                }
-            } while self.pendingLocalMediaRebuild
-            self.localMediaRebuildTask = nil
-        }
-    }
-
-    private func publishItems() {
-        var options = chatAndCloudItems
-        // Preserve foundation/local/media/remote ordering as media arrives.
-        let index =
-            options.firstIndex {
-                if case .remote = $0.source { return true }
-                return false
-            } ?? options.endIndex
-        options.insert(contentsOf: localMediaItems, at: index)
-        items = options
     }
 
     /// The items as they stand, for a reader that doesn't need a rebuild of
@@ -214,7 +154,7 @@ final class ModelPickerItemCache: ObservableObject {
 
     /// Kick off a rebuild without awaiting it. Safe to call at app launch for a
     /// fast first paint — when no remote providers are connected yet this
-    /// naturally produces `[foundation + local + 0 remote]`, and a subsequent
+    /// naturally produces only Foundation, and a subsequent
     /// notification-driven rebuild adds remote models when they arrive.
     func prewarm() {
         Task { await buildModelPickerItems() }
@@ -232,22 +172,18 @@ final class ModelPickerItemCache: ObservableObject {
     /// caller will immediately trigger a rebuild.
     func invalidateCache() {
         isLoaded = false
-        chatAndCloudItems = []
-        localMediaItems = []
         items = []
     }
 
     #if DEBUG
         /// Test seam: inject picker items directly so unit tests can exercise the
-        /// image-availability gates (and other readers) without staging real
-        /// on-device bundles. Returns the previous items so the caller can
+        /// image-availability gates (and other readers) without a
+        /// connected provider. Returns the previous items so the caller can
         /// restore them and avoid leaking seeded state across the shared
         /// singleton into other suites.
         @discardableResult
         func _setItemsForTesting(_ newItems: [ModelPickerItem]) -> [ModelPickerItem] {
             let previous = items
-            chatAndCloudItems = newItems.filter { !$0.source.isImageGeneration }
-            localMediaItems = newItems.filter { $0.source.isImageGeneration }
             items = newItems
             isLoaded = true
             return previous
@@ -255,64 +191,22 @@ final class ModelPickerItemCache: ObservableObject {
 
         static func _makeForTesting(
             observeChanges: Bool = false,
-            loadChatAndCloudItems: @escaping @MainActor () async -> [ModelPickerItem],
-            loadLocalMediaItems: @escaping @MainActor () async -> [ModelPickerItem]
+            loadItems: @escaping @MainActor () async -> [ModelPickerItem]
         ) -> ModelPickerItemCache {
-            ModelPickerItemCache(
-                observeChanges: observeChanges,
-                loadChatAndCloudItems: loadChatAndCloudItems,
-                loadLocalMediaItems: loadLocalMediaItems
-            )
+            ModelPickerItemCache(observeChanges: observeChanges, loadItems: loadItems)
         }
     #endif
 
     // MARK: - Private
 
     /// Computes a fresh list of picker items by combining the foundation model
-    /// (if available), discovered local MLX models, and currently connected
-    /// remote provider models. Always reads remote provider state lazily, so
-    /// the result reflects whatever providers are connected at the time the
-    /// detached local-discovery task resumes on the MainActor.
+    /// (if available) with the currently connected providers' models.
     @MainActor
     private static func computeItems() async -> [ModelPickerItem] {
         var options: [ModelPickerItem] = []
 
         if AppConfiguration.shared.foundationModelAvailable {
             options.append(.foundation())
-        }
-
-        let localResult = await Task.detached(priority: .userInitiated) {
-            // Exclude embedding/encoder-only bundles (e.g. potion-base-4M
-            // pulled into the HF cache by the memory feature): they can't
-            // generate chat completions. They remain visible in the Models
-            // management UI and usable via /v1/embeddings. Reading
-            // `isEmbedding` here also warms its memoized verdict off the
-            // main actor, like the `isVLM` warm-up below.
-            let models = ModelManager.discoverLocalModels()
-                .filter { !$0.isEmbedding && !$0.isDecision }
-            // Warm the memoized VLM, MLX-format, thinking, and declared
-            // reasoning-effort verdicts while still off the main actor:
-            // Model Selector and Agent Creation/Edit read these immediately
-            // on the MainActor, and a cold cache would otherwise return nil
-            // on the first paint (especially for externally registered bundles).
-            var localCapabilities: [String: ModelReasoningCapabilities] = [:]
-            for model in models {
-                _ = model.isVLM
-                _ = model.isMLXFormat
-                _ = LocalReasoningCapability.capability(forModelId: model.id)
-                if let caps = DeclaredReasoningEffort.capabilities(forModelId: model.id),
-                    !caps.isEmpty
-                {
-                    localCapabilities[model.id] = caps
-                }
-            }
-            return (models, localCapabilities)
-        }.value
-
-        for model in localResult.0 {
-            options.append(
-                .fromMLXModel(model, reasoningCapabilities: localResult.1[model.id])
-            )
         }
 
         let manager = RemoteProviderManager.shared
@@ -339,31 +233,6 @@ final class ModelPickerItemCache: ObservableObject {
         // providers.
         RemoteReasoningCapabilityCatalog.replaceAll(remote.reasoningCapabilities)
 
-        return options
-    }
-
-    /// Keep the existing ready-bundle and video eligibility rules. Only the
-    /// dependency on chat readiness changes; media still publishes after its
-    /// actual scan, without guessing availability or abandoning an I/O task.
-    private static func computeLocalMediaItems() async -> [ModelPickerItem] {
-        var options: [ModelPickerItem] = []
-        let imageModels = (try? await ImageGenerationService.shared.availableModels()) ?? []
-        for model in imageModels where model.ready && model.kind != "videoGen" {
-            options.append(.fromImageModel(model))
-        }
-        let videoModels = (try? await ImageGenerationService.shared.availableVideoModels()) ?? []
-        options.append(
-            contentsOf: videoModels.map { model in
-                ModelPickerItem(
-                    id: model.id,
-                    displayName: model.displayName,
-                    source: .imageGeneration,
-                    imageKind: "videoGen",
-                    imageReady: true,
-                    mediaModel: model
-                )
-            }
-        )
         return options
     }
 

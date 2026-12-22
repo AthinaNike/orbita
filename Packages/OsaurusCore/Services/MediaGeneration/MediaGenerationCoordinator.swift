@@ -22,36 +22,6 @@ actor MediaGenerationCoordinator {
     func generateImage(_ request: MediaImageGenerationRequest) async throws -> [GeneratedMedia] {
         try await validateImageRequest(request)
         switch request.target.backend {
-        case .local:
-            let stream = await NativeImageJobCoordinator.shared.generate(
-                NativeImageGenerateJobRequest(
-                    prompt: request.prompt,
-                    model: request.target.modelID,
-                    negativePrompt: request.negativePrompt,
-                    width: request.width,
-                    height: request.height,
-                    steps: request.steps,
-                    guidance: request.guidance.map(Float.init),
-                    seed: request.seed.flatMap { $0 >= 0 ? UInt64($0) : nil },
-                    numImages: request.count, seeds: request.seeds, batchSize: request.batchSize,
-                    outputFormat: request.format,
-                    sampler: request.sampler, scheduler: request.scheduler, shift: request.shift,
-                    previewInterval: request.previewInterval, previewMaxPixel: request.previewMaxPixel,
-                    adapters: request.adapters,
-                    context: .current()
-                )
-            )
-            for try await result in stream {
-                return result.images.map {
-                    GeneratedMedia(
-                        url: $0.url,
-                        mimeType: "image/\(request.format.rawValue)",
-                        modelID: result.model,
-                        kind: .image
-                    )
-                }
-            }
-            throw MediaGenerationError.invalidResponse
         case .remoteProvider(let providerID):
             let provider = await MainActor.run {
                 RemoteProviderManager.shared.configuredProvider(id: providerID)
@@ -126,9 +96,6 @@ actor MediaGenerationCoordinator {
     func quoteVideo(_ request: MediaVideoGenerationRequest) async throws -> MediaVideoQuote {
         try await validateVideoRequest(request)
         switch request.target.backend {
-        case .local:
-            _ = try await ImageGenerationService.shared.validateVideo(request)
-            return MediaVideoQuote(usd: 0)
         case .remoteProvider(let providerID):
             let provider = await MainActor.run {
                 RemoteProviderManager.shared.configuredProvider(id: providerID)
@@ -162,11 +129,6 @@ actor MediaGenerationCoordinator {
         try await validateVideoRequest(request)
         try Task.checkCancellation()
 
-        if request.target.backend == .local {
-            return try await NativeImageJobCoordinator.shared.generateVideo(request,
-                context: .current(), interrupt: interrupt, progress: progress)
-        }
-
         var durableID: UUID?
         do {
             let job = try await submitVideo(request, approvedQuote: approvedQuote)
@@ -184,8 +146,6 @@ actor MediaGenerationCoordinator {
                     client: VeniceMediaClient(provider: provider),
                     progress: progress
                 )
-            case .local:
-                throw MediaGenerationError.unsupported("Local video generation is not available.")
             }
         } catch is CancellationError {
             if let durableID, let job = await jobs.job(id: durableID) {
@@ -213,30 +173,6 @@ actor MediaGenerationCoordinator {
         _ request: MediaVideoGenerationRequest,
         approvedQuote: MediaVideoQuote
     ) async throws -> DurableMediaJob {
-        if request.target.backend == .local {
-            try await validateVideoRequest(request)
-            _ = try await ImageGenerationService.shared.validateVideo(request)
-            let id = UUID()
-            let job = DurableMediaJob(id: id, backend: .local, providerID: nil,
-                modelID: request.target.modelID, kind: request.sourceImage == nil ? .textToVideo : .imageToVideo,
-                queueID: id.uuidString, downloadURL: nil, quoteUSD: 0, state: .queued, outputURL: nil,
-                errorMessage: nil, cleanupPending: false, createdAt: Date(), updatedAt: Date())
-            try await jobs.upsert(job)
-            let context = NativeImageJobContext.current()
-            recoveryTasks[id] = Task {
-                do {
-                    let media = try await NativeImageJobCoordinator.shared.generateVideo(request,
-                        context: context, interrupt: nil, progress: { _ in })
-                    try await self.jobs.update(id: id, state: .completed, outputURL: media.url,
-                        effectiveVideo: media.effectiveVideo)
-                } catch {
-                    try? await self.jobs.update(id: id, state: .failed, errorMessage: error.localizedDescription)
-                }
-                await self.recoveryFinished(id)
-            }
-            await notifyJobChanged()
-            return job
-        }
         let job = try await submitVideo(request, approvedQuote: approvedQuote)
         await notifyJobChanged()
         scheduleRecovery(job)
@@ -267,8 +203,6 @@ actor MediaGenerationCoordinator {
         try await validateVideoRequest(request)
         try Task.checkCancellation()
         switch request.target.backend {
-        case .local:
-            throw MediaGenerationError.unsupported("Local video generation is not available.")
         case .remoteProvider(let providerID):
             let provider = await MainActor.run {
                 RemoteProviderManager.shared.configuredProvider(id: providerID)
@@ -336,8 +270,6 @@ actor MediaGenerationCoordinator {
                     } else {
                         cleaned = false
                     }
-                case .local:
-                    cleaned = true
                 }
                 if cleaned {
                     try? await self.jobs.update(
@@ -358,8 +290,6 @@ actor MediaGenerationCoordinator {
                     guard let provider else { throw MediaGenerationError.providerUnavailable }
                     let client = try VeniceMediaClient(provider: provider)
                     _ = try await self.retrieveVenice(job: job, client: client, progress: { _ in })
-                case .local:
-                    throw MediaGenerationError.unsupported("Local video generation was interrupted by an app restart. Submit the job again.")
                 }
             } catch {
                 try? await self.jobs.update(
@@ -456,15 +386,9 @@ actor MediaGenerationCoordinator {
                 throw MediaGenerationError.invalidRequest("A prompt is required.")
             }
         }
-        let maximumCount = request.target.backend == .local ? 8 : 4
+        let maximumCount = 4
         guard (1 ... maximumCount).contains(request.count) else {
             throw MediaGenerationError.invalidRequest("Image count must be between 1 and \(maximumCount).")
-        }
-        guard request.target.backend != .local else { return }
-        guard request.sampler == nil, request.scheduler == nil, request.shift == nil,
-            request.seeds == nil, request.batchSize == 1,
-            request.previewInterval == nil, request.previewMaxPixel == 256, request.adapters.isEmpty else {
-            throw MediaGenerationError.invalidRequest("Sampling, batching, adapters and previews require a local image model.")
         }
         let model = try await requiredMediaModel(for: request.target)
         guard model.kind == .image else {
@@ -564,14 +488,6 @@ actor MediaGenerationCoordinator {
                 "The source image must be PNG, JPEG, or WebP."
             )
         }
-        if request.target.backend == .local {
-            _ = try LocalVideoRequestPolicy(request)
-            return
-        }
-        guard request.width == nil, request.height == nil, request.frameCount == nil,
-            request.fps == nil, request.steps == nil, request.guidance == nil, request.seed == nil else {
-            throw MediaGenerationError.invalidRequest("Explicit dimensions, frames, fps, steps, guidance and seed require a local video model.")
-        }
         let model = try await requiredMediaModel(for: request.target)
         let expectedKind: MediaGenerationKind =
             request.sourceImage == nil ? .textToVideo : .imageToVideo
@@ -606,14 +522,8 @@ actor MediaGenerationCoordinator {
     }
 
     private func requiredMediaModel(for target: MediaModelTarget) async throws -> MediaModelInfo {
-        let model: MediaModelInfo?
-        switch target.backend {
-        case .local:
-            model = nil
-        case .remoteProvider:
-            model = await MainActor.run {
-                RemoteProviderManager.shared.mediaModel(for: target)
-            }
+        let model = await MainActor.run {
+            RemoteProviderManager.shared.mediaModel(for: target)
         }
         guard let model, model.isAvailable else {
             throw MediaGenerationError.modelUnavailable(target.modelID)

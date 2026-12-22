@@ -2,18 +2,15 @@
 //  WorkflowModelSourceRow.swift
 //  osaurus
 //
-//  In a model slot's card, when its suggested model is not on this Mac: one
-//  way to get it without leaving setup. A Hugging Face repo downloads in place
-//  with progress, a cloud model's provider connects in a sheet, and
-//  anything else points at the Models tab.
+//  In a model slot's card, when no connected provider has its suggested
+//  model: one way to get it without leaving setup. A cloud model's provider
+//  connects in a sheet; anything else is added in Ollama or LM Studio.
 //
 
 import SwiftUI
 
 struct WorkflowModelSourceRow: View {
     @Environment(\.theme) private var theme
-    @ObservedObject private var downloads = ModelDownloadService.shared
-    @ObservedObject private var mediaDownloads = ImageModelDownloadService.shared
 
     let plan: WorkflowModelResolution.Plan
     /// The slot falls back to the default model until this one is here;
@@ -25,18 +22,11 @@ struct WorkflowModelSourceRow: View {
     let onLeave: ((ManagementTab) -> Void)?
 
     @State private var connecting: ProviderPreset?
-    @State private var isResolving = false
-    @State private var failure: String?
-    @State private var sizeBytes: Int64?
-    /// Set when the repo turned out to be an image bundle.
-    @State private var imageBundle: String?
 
     var body: some View {
         switch plan {
         case .none, .ready:
             EmptyView()
-        case .download(let repo):
-            downloadRow(repo)
         case .connectProvider(let preset, let model):
             row(
                 icon: "cloud",
@@ -66,11 +56,11 @@ struct WorkflowModelSourceRow: View {
             row(
                 icon: "questionmark.circle",
                 text: fallsBack
-                    ? L("Suggests \(id), which isn't on this Mac. Pick a model above or find one in Models.") + fallbackNote
-                    : L("Requires \(id), which isn't on this Mac. Find it in Models.")
+                    ? L("Suggests \(id), which isn't on this Mac. Pick a model above, or add it in Ollama or LM Studio.") + fallbackNote
+                    : L("Requires \(id), which isn't on this Mac. Add it in Ollama or LM Studio.")
             ) {
                 if let onLeave {
-                    button(L("Browse Models"), icon: "arrow.up.right", primary: false) { onLeave(.models) }
+                    button(L("Open Providers"), icon: "arrow.up.right", primary: false) { onLeave(.providers) }
                 }
             }
         }
@@ -82,66 +72,6 @@ struct WorkflowModelSourceRow: View {
             + (hasDefault
                 ? L("Until then it uses your default model.")
                 : L("No default model is set either, so choose one above until then."))
-    }
-
-    // MARK: - Download
-
-    @ViewBuilder
-    private func downloadRow(_ repo: String) -> some View {
-        let name = WorkflowModelChoices.displayName(repo)
-        let progress = imageBundle.map { ModelDownloadProgressRow.Source.media(bundleId: $0) } ?? .chat(repoId: repo)
-        if ModelDownloadProgressRow.state(of: progress) != .notStarted {
-            ModelDownloadProgressRow(source: progress, name: name) { download(repo) }
-        } else {
-            row(
-                icon: "arrow.down.circle",
-                text: (failure
-                    ?? (fallsBack ? L("Suggests \(name), which isn't downloaded.") : L("Requires \(name), which isn't downloaded."))
-                    + sizeNote) + fallbackNote
-            ) {
-                if isResolving {
-                    SettingsSpinner()
-                } else {
-                    button(L("Download"), icon: "arrow.down", primary: true) { download(repo) }
-                }
-            }
-            .task(id: repo) { await loadSize(repo) }
-        }
-    }
-
-    private var sizeNote: String {
-        guard let sizeBytes, sizeBytes > 0 else { return "" }
-        return " " + L("About \(ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file)).")
-    }
-
-    private func loadSize(_ repo: String) async {
-        let manager = ModelManager.shared
-        guard sizeBytes == nil,
-            let model = (manager.availableModels + manager.suggestedModels).first(where: {
-                $0.id.caseInsensitiveCompare(repo) == .orderedSame
-            })
-        else { return }
-        sizeBytes = await manager.estimateDownloadSize(for: model)
-    }
-
-    private func download(_ repo: String) {
-        failure = nil
-        isResolving = true
-        Task { @MainActor in
-            defer { isResolving = false }
-            switch await ModelManager.shared.resolveModelForDeepLink(byRepoId: repo) {
-            case .model(let model):
-                ModelManager.shared.downloadModel(model)
-            case .image(let repoId):
-                let bundle = ImageModelDownload.directoryName(forRepoId: repoId)
-                imageBundle = bundle
-                ImageModelDownloadService.shared.download(repoId: repoId, displayName: bundle)
-            case .unsupported:
-                failure = L("Hugging Face has no MLX model ORBITA can run at \(repo).")
-            case .registryGated:
-                failure = L("\(repo) isn't in the ORBITA model catalog.")
-            }
-        }
     }
 
     // MARK: - Parts
@@ -206,10 +136,8 @@ struct WorkflowModelSourcesLine: View {
             .fixedSize()
     }
 
-    @ViewBuilder private var buttons: some View {
+    private var buttons: some View {
         SettingsButton(.secondary, "Add a Provider", icon: "cloud", size: .compact) { onLeave(.providers) }
-            .fixedSize()
-        SettingsButton(.secondary, "Download a Model", icon: "arrow.down.circle", size: .compact) { onLeave(.models) }
             .fixedSize()
     }
 }

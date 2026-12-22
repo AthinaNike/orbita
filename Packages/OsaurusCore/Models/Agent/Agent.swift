@@ -1385,8 +1385,7 @@ public struct AgentSettings: Codable, Sendable, Equatable {
     /// Per-agent opt-in for the `spawn` tool. Default off; gated
     /// authoritatively in `resolveTools` (stripped unless enabled AND the agent
     /// has at least one spawnable agent or model). Custom agents resolve their
-    /// own pool, notes, permissions, worker-tool access, and budgets; global
-    /// engine and RAM-safety ceilings still apply to every local launch.
+    /// own pool, notes, permissions, worker-tool access, and budgets.
     public var spawnDelegationEnabled: Bool
     /// Per-agent opt-in for the `image` tool (generate + edit). Default off;
     /// split from `spawnDelegationEnabled` so an agent can spawn without image.
@@ -1403,19 +1402,9 @@ public struct AgentSettings: Codable, Sendable, Equatable {
     /// Decode-only compatibility payload for pre-UUID agent JSON. Runtime
     /// authorization never matches this list directly.
     var legacySpawnableAgentNames: [String]
-    /// Per-agent backend-qualified image-generation model. Bare legacy ids
-    /// migrate to local targets during decode.
+    /// Per-agent backend-qualified image-generation model.
     public var imageGenerationTarget: MediaModelTarget?
-    public var imageGenerationModelId: String? {
-        get { imageGenerationTarget?.modelID }
-        set {
-            let trimmed = newValue?.trimmingCharacters(in: .whitespacesAndNewlines)
-            imageGenerationTarget = trimmed.flatMap { $0.isEmpty ? nil : $0 }.map {
-                MediaModelTarget(backend: .local, modelID: $0)
-            }
-        }
-    }
-    /// Per-agent image-edit model bundle id (`nil` → resolve to the first ready
+    /// Per-agent image-edit model id (`nil` → resolve to the first ready
     /// image-edit model at run time). The Default agent uses the global
     /// `SubagentConfiguration.defaultImageEditModelId` instead.
     public var imageEditModelId: String?
@@ -1511,7 +1500,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         videoEnabled: Bool = false,
         spawnableAgentIDs: [UUID] = [],
         spawnableAgentNames: [String] = [],
-        imageGenerationModelId: String? = nil,
         imageGenerationTarget: MediaModelTarget? = nil,
         imageEditModelId: String? = nil,
         textToVideoTarget: MediaModelTarget? = nil,
@@ -1556,9 +1544,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         self.legacySpawnableAgentNames = spawnableAgentNames
         self.imageGenerationTarget =
             imageGenerationTarget.flatMap { $0.isValid ? $0 : nil }
-            ?? imageGenerationModelId.map {
-                MediaModelTarget(backend: .local, modelID: $0)
-            }
         self.imageEditModelId = imageEditModelId
         self.textToVideoTarget = textToVideoTarget.flatMap { $0.isValid ? $0 : nil }
         self.imageToVideoTarget = imageToVideoTarget.flatMap { $0.isValid ? $0 : nil }
@@ -1625,13 +1610,8 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         // defaults; a malformed value must never discard the whole agent decode,
         // so the struct-typed fields use `try?` (the same lenient approach as
         // `SubagentConfiguration`).
-        let decodedImageTarget =
+        imageGenerationTarget =
             try? c.decodeIfPresent(MediaModelTarget.self, forKey: .imageGenerationTarget)
-        let legacyImageModelID =
-            try c.decodeIfPresent(String.self, forKey: .imageGenerationModelId)
-        imageGenerationTarget = decodedImageTarget ?? legacyImageModelID.map {
-            MediaModelTarget(backend: .local, modelID: $0)
-        }
         imageEditModelId = try c.decodeIfPresent(String.self, forKey: .imageEditModelId)
         textToVideoTarget =
             try? c.decodeIfPresent(MediaModelTarget.self, forKey: .textToVideoTarget)
@@ -1733,7 +1713,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         case spawnableAgentNames
         case imageGenerationTarget
         /// Legacy decode-only key.
-        case imageGenerationModelId
         case imageEditModelId
         case textToVideoTarget
         case imageToVideoTarget

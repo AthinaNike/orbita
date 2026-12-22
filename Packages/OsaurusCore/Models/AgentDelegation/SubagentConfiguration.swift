@@ -21,14 +21,6 @@ public enum SubagentPermissionPolicy: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// The model-bundle kinds the Agent Delegation model pickers resolve. Only the
-/// two image kinds remain — text `spawn` uses the spawnable agent's own model,
-/// so there is no separate text-delegate model to pick.
-enum SubagentModelKind: String, Codable, CaseIterable, Sendable {
-    case imageGeneration = "image_generation"
-    case imageEdit = "image_edit"
-}
-
 /// Per-kind permission gates for the delegation subagents, keyed by each kind's
 /// capability id (`"spawn"`, `"image"`, …). Stored as a generic `[kindId:
 /// policy]` map — NOT one field per kind — so a future permissioned kind needs
@@ -335,17 +327,8 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
     /// has been flipped to the new Always Allow default. An explicit `.deny`
     /// is preserved, and once the sentinel is set a user-chosen Ask sticks.
     var spawnPermissionDefaultMigrated: Bool
-    /// Backend-qualified generation selection. Bare legacy model ids decode as
-    /// local targets so existing on-device selections keep working.
+    /// Backend-qualified generation selection.
     var defaultImageGenerationTarget: MediaModelTarget?
-    var defaultImageGenerationModelId: String? {
-        get { defaultImageGenerationTarget?.modelID }
-        set {
-            defaultImageGenerationTarget = Self.normalizedModelId(newValue).map {
-                MediaModelTarget(backend: .local, modelID: $0)
-            }
-        }
-    }
     var defaultImageEditModelId: String?
     var videoDelegationEnabled: Bool
     var defaultTextToVideoTarget: MediaModelTarget?
@@ -377,7 +360,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         spawnableAgentNames: [String] = [],
         budgetDefaultsMigrated: Bool = true,
         spawnPermissionDefaultMigrated: Bool = true,
-        defaultImageGenerationModelId: String? = nil,
         defaultImageGenerationTarget: MediaModelTarget? = nil,
         defaultImageEditModelId: String? = nil,
         videoDelegationEnabled: Bool = false,
@@ -400,9 +382,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         self.spawnPermissionDefaultMigrated = spawnPermissionDefaultMigrated
         self.defaultImageGenerationTarget =
             Self.normalizedTarget(defaultImageGenerationTarget)
-            ?? Self.normalizedModelId(defaultImageGenerationModelId).map {
-                MediaModelTarget(backend: .local, modelID: $0)
-            }
         self.defaultImageEditModelId = defaultImageEditModelId
         self.videoDelegationEnabled = videoDelegationEnabled
         self.defaultTextToVideoTarget = Self.normalizedTarget(defaultTextToVideoTarget)
@@ -465,7 +444,7 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
             into: &merged
         )
         mergeEditorField(
-            \.defaultImageGenerationModelId,
+            \.defaultImageGenerationTarget,
             editor: editor,
             loadedBaseline: loadedBaseline,
             live: live,
@@ -628,8 +607,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         case budgetDefaultsMigrated
         case spawnPermissionDefaultMigrated
         case defaultImageGenerationTarget
-        /// Legacy decode-only key.
-        case defaultImageGenerationModelId
         case defaultImageEditModelId
         case videoDelegationEnabled
         case defaultTextToVideoTarget
@@ -644,16 +621,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let decodedImageTarget =
-            try? container.decodeIfPresent(
-                MediaModelTarget.self,
-                forKey: .defaultImageGenerationTarget
-            )
-        let legacyImageModelID =
-            try container.decodeIfPresent(
-                String.self,
-                forKey: .defaultImageGenerationModelId
-            )
         self.init(
             spawnableAgentIDs: (try? container.decodeIfPresent(
                 [UUID].self,
@@ -677,12 +644,11 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
                 Bool.self,
                 forKey: .spawnPermissionDefaultMigrated
             )) ?? false,
-            defaultImageGenerationModelId: nil,
             defaultImageGenerationTarget:
-                decodedImageTarget
-                ?? legacyImageModelID.flatMap { Self.normalizedModelId($0) }.map {
-                    MediaModelTarget(backend: .local, modelID: $0)
-                },
+                try? container.decodeIfPresent(
+                    MediaModelTarget.self,
+                    forKey: .defaultImageGenerationTarget
+                ),
             defaultImageEditModelId: try container.decodeIfPresent(String.self, forKey: .defaultImageEditModelId),
             videoDelegationEnabled:
                 try container.decodeIfPresent(Bool.self, forKey: .videoDelegationEnabled) ?? false,

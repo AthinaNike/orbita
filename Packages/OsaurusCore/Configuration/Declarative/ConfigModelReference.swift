@@ -36,11 +36,14 @@ enum ConfigModelReference {
         let name: String
         /// Bare model ids the provider currently advertises.
         let models: [String]
+        /// Runs on this Mac (Ollama, LM Studio, another localhost server).
+        let isOnThisMac: Bool
 
-        init(prefix: String, name: String, models: [String]) {
+        init(prefix: String, name: String, models: [String], isOnThisMac: Bool = false) {
             self.prefix = prefix
             self.name = name
             self.models = models
+            self.isOnThisMac = isOnThisMac
         }
     }
 
@@ -58,7 +61,8 @@ enum ConfigModelReference {
             ProviderModels(
                 prefix: RemoteProviderManager.pickerPrefix(for: provider.name),
                 name: provider.name,
-                models: manager.providerStates[provider.id]?.discoveredModels ?? []
+                models: manager.providerStates[provider.id]?.discoveredModels ?? [],
+                isOnThisMac: provider.isOnThisMac
             )
         }
         return Catalog(providers: providers)

@@ -194,16 +194,10 @@ public enum WorkflowStepRisk {
             add(
                 .media, spec.action == .video ? L("Makes video") : L("Makes images"),
                 detail: L("Runs on \(spec.model.label). Files join the run's files."), tone: .neutral)
-            if spec.model.locality == .remote {
-                add(
-                    .cloudModel, L("Billable provider"),
-                    detail: L("Sends the prompt (and any source image) to a connected provider, which charges per job."),
-                    tone: .caution)
-            } else if spec.model.locality == .any {
-                add(.localModel, L("Local model, else provider"), detail: L("Prefers a model on this Mac; uses a connected provider when none is installed."), tone: .neutral)
-            } else {
-                add(.localModel, L("Local model"), detail: L("Runs on this Mac; nothing leaves it."), tone: .neutral)
-            }
+            add(
+                .cloudModel, L("Billable provider"),
+                detail: L("Sends the prompt (and any source image) to a connected provider, which charges per job."),
+                tone: .caution)
         case .reply(let spec):
             add(
                 .replies, L("Replies in the conversation"),

@@ -246,17 +246,11 @@ public enum MapItemState: String, Sendable, Equatable {
 public struct WorkflowNodeProgress: Codable, Sendable, Equatable {
     public var fraction: Double?
     public var detail: String
-    /// The latest preview a media step drew (PNG). Live only: not saved
-    /// with the run.
-    public var previewPNG: Data? = nil
 
-    public init(fraction: Double?, detail: String, previewPNG: Data? = nil) {
+    public init(fraction: Double?, detail: String) {
         self.fraction = fraction.map { min(1, max(0, $0)) }
         self.detail = detail
-        self.previewPNG = previewPNG
     }
-
-    enum CodingKeys: String, CodingKey { case fraction, detail }
 }
 
 /// Who started a run. Shown on the run and in the workflow's history.

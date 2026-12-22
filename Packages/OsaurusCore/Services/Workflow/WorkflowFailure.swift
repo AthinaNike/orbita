@@ -12,16 +12,6 @@
 
 import Foundation
 
-/// A step stopped by an app setting rather than by anything in the step.
-struct WorkflowSettingBlock: Error, LocalizedError, Equatable {
-    var message: String
-    /// The setting's on-screen title, as in `SettingsSearchIndex`.
-    var setting: String
-    var kind: String
-
-    var errorDescription: String? { message }
-}
-
 /// A failure classified where it happened and carried here intact, e.g. a
 /// delegated agent's model error that came back as a tool envelope.
 struct ClassifiedNodeFailure: Error, LocalizedError, Equatable {
@@ -137,8 +127,6 @@ enum WorkflowFailure {
             case .missing, .noValue:
                 return make("connection_missing", .setup, L("Open Set Up and choose or enter the connection again."))
             }
-        case let block as WorkflowSettingBlock:
-            return make(block.kind, .settings, L("Change \(block.setting), or change the step so it stays within it."))
         case let subagent as SubagentError:
             let type = "SubagentError." + subagent.kindName
             switch subagent {
@@ -195,42 +183,7 @@ enum WorkflowFailure {
         case is MediaModelResolver.Failure:
             return make(
                 "no_media_model", .setup,
-                L("Install or connect a model that can do this, or change the step's model to one that is here."))
-        case is ModelRuntime.MemorySafetyLoadRefusal:
-            return make(
-                "memory_load_refused", .settings,
-                L("The model needs more memory than Memory Safety allows. Use a smaller model, or change Server → Memory Safety."))
-        case let handoff as ChatResidencyHandoff.HandoffError:
-            switch handoff {
-            case .chatBusy:
-                return make("model_busy", .retry, L("Another model was still working. Retry from the failed step."))
-            case .insufficientMemory:
-                return make("insufficient_memory", .settings, L("Not enough memory. Close other models or apps, or change Server → Memory Safety."))
-            default:
-                return make(
-                    "model_residency", .settings,
-                    L("Another loaded model is in the way. Finish that work, or turn on Agents → Delegation → Local Models & Memory → Swap Local Models for Subagents."))
-            }
-        case let image as ImageGenerationError:
-            switch image {
-            case .modelNotFound, .modelIncomplete, .unknownModel, .wrongModelKind:
-                return make("image_model_unavailable", .setup, L("Install the image model again, or pick another one in Model Defaults."))
-            case .invalidRequest:
-                return make("invalid_args", .workflow, L("Change the step's image settings; the message names the one refused."))
-            case .engine:
-                return make("image_engine", .retry, L("Retry from the failed step."))
-            case .memoryAdmission:
-                return make("memory_admission", .settings, L("Make fewer or smaller images, or change Server → Memory Safety."))
-            }
-        case let coordinator as NativeImageJobCoordinatorError:
-            switch coordinator {
-            case .noReadyModel, .selectedModelUnavailable, .selectedModelIncomplete, .selectedModelWrongKind:
-                return make("image_model_unavailable", .setup, L("Install an image model, or pick another one in Model Defaults."))
-            case .requestFailed:
-                return make("image_job_failed", .retry, L("Retry from the failed step."))
-            case .cancelled:
-                return make("cancelled", .person)
-            }
+                L("Connect a provider with a model that can do this, or change the step's model to one that is here."))
         case let media as MediaGenerationError:
             switch media {
             case .authenticationRequired:

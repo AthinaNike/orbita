@@ -40,7 +40,7 @@ enum AgenticNodeExecutor {
             step: { model, messages, tools in
                 // A local model loads under the run's owner, like a generate
                 // step's; never `.httpAPI`, which gates Router spend.
-                let owner = InferenceNodeExecutor.residencyRequestSource(model: model)
+                let owner = RequestSource.httpAPI
                 let engine = ChatEngine(
                     source: owner == .httpAPI ? .agent : owner, activitySource: .agent, privacyReviewMode: .autoScrub)
                 var request = ChatCompletionRequest(
@@ -64,7 +64,7 @@ enum AgenticNodeExecutor {
                 }
             },
             finish: { model, prompt, system, schema, timeout in
-                let owner = InferenceNodeExecutor.residencyRequestSource(model: model)
+                let owner = RequestSource.httpAPI
                 if StructuredOutputSchema.singleTextField(schema) != nil {
                     return try await CoreModelService.shared.generateNodeText(
                         model: model, prompt: prompt, systemPrompt: system, timeout: timeout,

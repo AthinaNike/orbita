@@ -934,10 +934,8 @@ public enum WorkflowValidator {
                 out.append("media `\(action)` needs `sources`: the image(s) to work on, e.g. {{nodes.gen.output.images}}")
             }
             if spec.action == .upscale, spec.sources.count > 1 { out.append("media `upscale` takes one source image") }
-            let sourceLimit =
-                spec.model.locality == .local ? MediaSpec.maximumSources : MediaSpec.maximumRemoteSources
-            if spec.sources.count > sourceLimit {
-                out.append("media `edit` takes at most \(sourceLimit) source images")
+            if spec.sources.count > MediaSpec.maximumSources {
+                out.append("media `edit` takes at most \(MediaSpec.maximumSources) source images")
             }
         } else if spec.action == .generate, !spec.sources.isEmpty {
             out.append("media `generate` makes a new image from the prompt; use `edit` to change source images")
@@ -968,40 +966,17 @@ public enum WorkflowValidator {
         }
         range("width", spec.width?.staticValue, 64...4096)
         range("height", spec.height?.staticValue, 64...4096)
-        if spec.model.selectsQwen21 {
-            for (name, value) in [("width", spec.width?.staticValue), ("height", spec.height?.staticValue)] {
-                if let value, let fix = MediaSpec.qwen21SizeFix(value) {
-                    out.append("media `\(name)` \(value) won't run on Qwen-Image 2.1, which takes steps of 32 up to 2048; use \(fix)")
-                }
-            }
-        }
         range("steps", spec.steps?.staticValue, 1...200)
         range("guidance", spec.guidance?.staticValue, 0...30)
-        range("strength", spec.strength?.staticValue, 0...1)
         range("count", spec.count?.staticValue, 1...MediaSpec.maximumCount)
         range("seed", spec.seed?.staticValue, 0...(1 << 53))
         if let scale = spec.scale?.staticValue, !MediaSpec.upscaleScales.contains(scale) {
             out.append("media `scale` must be \(MediaSpec.upscaleScales.map(String.init).joined(separator: " or "))")
         }
         only("count", spec.count != nil, [.generate])
-        only("strength", spec.strength != nil, [.edit])
         only("scale", spec.scale != nil, [.upscale])
-        range("batch_size", spec.batchSize?.staticValue, 1...MediaSpec.maximumCount)
-        range("shift", spec.shift?.staticValue, 0...100)
-        range("preview_interval", spec.previewInterval?.staticValue, 1...200)
-        range("fps", spec.fps?.staticValue, 1...240)
-        if let frames = spec.frameCount?.staticValue, frames < 1 || frames % 4 != 1 {
-            out.append("media `frame_count` must be 4n+1 (49, 81, ...)")
-        }
         only("width", spec.width != nil, [.generate, .edit, .video])
         only("height", spec.height != nil, [.generate, .edit, .video])
-        only("batch_size", spec.batchSize != nil, [.generate])
-        only("sampler", spec.sampler != nil, [.generate, .edit])
-        only("scheduler", spec.scheduler != nil, [.generate, .edit])
-        only("shift", spec.shift != nil, [.generate, .edit])
-        only("preview_interval", spec.previewInterval != nil, [.generate, .edit])
-        only("frame_count", spec.frameCount != nil, [.video])
-        only("fps", spec.fps != nil, [.video])
         only("negative_prompt", spec.negativePrompt != nil, [.generate, .edit, .video])
         only("duration", spec.duration != nil, [.video])
         only("resolution", spec.resolution != nil, [.video, .generate, .edit, .upscale])
@@ -1010,11 +985,8 @@ public enum WorkflowValidator {
         only("task", spec.task != nil, [.generate, .edit])
         only("thinking_level", spec.thinkingLevel != nil, [.generate, .edit])
         only("audio", spec.audio != nil, [.video])
-        let framesSetLength =
-            (spec.frameCount != nil || overrides.contains("frame_count")) && (spec.fps != nil || overrides.contains("fps"))
-        if spec.action == .video, spec.duration == nil, !overrides.contains("duration"), !framesSetLength {
-            out.append(
-                "media `video` needs a `duration` the model lists, e.g. \"5\", or a local model's `frame_count` and `fps`")
+        if spec.action == .video, spec.duration == nil, !overrides.contains("duration") {
+            out.append("media `video` needs a `duration` the model lists, e.g. \"5\"")
         }
         return out
     }

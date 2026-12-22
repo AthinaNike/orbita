@@ -42,7 +42,7 @@ public struct SetupItem: Identifiable, Equatable, Sendable {
     /// A model slot that runs on nothing: its model is not here and no
     /// default model stands in.
     public var hasNoModel: Bool = false
-    /// An image or video model this Mac does not have: a media step's
+    /// An image or video model no provider here offers: a media step's
     /// model, or the model an `image` or `video` tool step runs on.
     public var needsMediaModel: Bool = false
 
@@ -279,7 +279,7 @@ public enum SetupChecker {
         switch name {
         case "image":
             guard items.imageGenerationDelegateCandidates.isEmpty else { return nil }
-            return L("No image generation model is installed or connected. Download one in Local Models → Image.")
+            return L("No image generation model is connected. Choose one in Model Defaults → Images & Video.")
         case "video":
             guard items.videoGenerationDelegateCandidates.isEmpty else { return nil }
             return L("No video generation model is connected. Choose one in Model Defaults → Images & Video.")
@@ -400,7 +400,10 @@ public enum SetupChecker {
     }
 
     static func isLocalModel(_ id: String, catalog: ConfigModelReference.Catalog) -> Bool {
-        id == "foundation" || catalog.localModelIds.contains { $0.caseInsensitiveCompare(id) == .orderedSame }
+        guard id != "foundation" else { return true }
+        guard let slash = id.firstIndex(of: "/") else { return false }
+        let prefix = id[..<slash].lowercased()
+        return catalog.providers.contains { $0.isOnThisMac && $0.prefix == prefix }
     }
 
     /// Whether the slot's steps may reach a cloud model: false when it is
@@ -579,7 +582,7 @@ public enum SetupChecker {
                         needsMediaModel: true)
                     : SetupItem(
                         kind: .mediaModel, severity: .advisory, title: media.label,
-                        detail: L("Still checking the installed models. The step looks again when it runs."),
+                        detail: L("Still checking the connected models. The step looks again when it runs."),
                         value: media.id))
         }
 
@@ -587,7 +590,7 @@ public enum SetupChecker {
             items.append(
                 SetupItem(
                     kind: .network, severity: .blocking, title: L("Code Runtime"),
-                    detail: L("This workflow has code nodes, but the JavaScript runtime helper is missing from this Osaurus build."),
+                    detail: L("This workflow has code nodes, but the JavaScript runtime helper is missing from this ORBITA build."),
                     value: "osaurus-js-host"))
         }
         // Shell and Python steps run in the workflow's sandbox even without

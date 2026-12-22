@@ -2,8 +2,8 @@
 //  MediaGenerationTypes.swift
 //  osaurus
 //
-//  Provider-neutral catalog, selection, request, and progress types for local
-//  and hosted image/video generation.
+//  Provider-neutral catalog, selection, request, and progress types for
+//  image/video generation on a connected provider.
 //
 
 import Foundation
@@ -41,7 +41,6 @@ enum MediaGenerationKind: String, Codable, Sendable, Hashable {
 }
 
 public enum MediaGenerationBackend: Sendable, Hashable {
-    case local
     case remoteProvider(UUID)
 }
 
@@ -52,15 +51,12 @@ extension MediaGenerationBackend: Codable {
     }
 
     private enum Kind: String, Codable {
-        case local
         case remoteProvider = "remote_provider"
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         switch try container.decode(Kind.self, forKey: .kind) {
-        case .local:
-            self = .local
         case .remoteProvider:
             self = .remoteProvider(try container.decode(UUID.self, forKey: .providerID))
         }
@@ -69,8 +65,6 @@ extension MediaGenerationBackend: Codable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
-        case .local:
-            try container.encode(Kind.local, forKey: .kind)
         case .remoteProvider(let providerID):
             try container.encode(Kind.remoteProvider, forKey: .kind)
             try container.encode(providerID, forKey: .providerID)
@@ -396,8 +390,6 @@ struct MediaModelInfo: Codable, Identifiable, Sendable, Hashable {
 
     var id: String {
         switch target.backend {
-        case .local:
-            return "local:\(target.modelID)"
         case .remoteProvider(let providerID):
             return "provider:\(providerID.uuidString):\(target.modelID)"
         }
@@ -431,14 +423,6 @@ struct MediaImageGenerationRequest: Sendable, Equatable {
     var seed: Int?
     var count: Int
     var format: ImageOutputFormat
-    var sampler: String? = nil
-    var scheduler: String? = nil
-    var shift: Float? = nil
-    var seeds: [UInt64]? = nil
-    var batchSize: Int = 1
-    var previewInterval: Int? = nil
-    var previewMaxPixel: Int = 256
-    var adapters: [ImageAdapterParameters] = []
 }
 
 struct MediaVideoGenerationRequest: Sendable, Equatable {
@@ -451,30 +435,10 @@ struct MediaVideoGenerationRequest: Sendable, Equatable {
     var aspectRatio: String?
     var resolution: String?
     var audio: Bool?
-    var width: Int? = nil
-    var height: Int? = nil
-    var frameCount: Int? = nil
-    var fps: Int? = nil
-    var steps: Int? = nil
-    var guidance: Float? = nil
-    var seed: UInt64? = nil
 }
 
 struct MediaVideoQuote: Codable, Sendable, Equatable {
     var usd: Double
-}
-
-struct VideoEffectiveParameters: Codable, Sendable, Equatable {
-    var width: Int
-    var height: Int
-    var frameCount: Int
-    var fps: Int
-    var steps: Int
-    var guidance: Float
-    var seed: UInt64
-    var sampler: String?
-    var scheduler: String?
-    var shift: Float?
 }
 
 struct GeneratedMedia: Sendable, Equatable {
@@ -483,7 +447,6 @@ struct GeneratedMedia: Sendable, Equatable {
     var modelID: String
     var kind: MediaGenerationKind
     var settledCostUSD: Double? = nil
-    var effectiveVideo: VideoEffectiveParameters? = nil
 }
 
 /// Price-affecting video fields bound to an HTTP quote receipt. Prompts and

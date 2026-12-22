@@ -639,21 +639,15 @@ public enum SubagentToolVisibility {
     // the launching agent's `AgentSettings` (nil-safe) plus the global `config`,
     // so they stay unit-testable without MainActor.
 
-    /// The effective image-model bundle id for an agent + kind. Default / main
-    /// chat uses the global configured default; a custom agent uses its own
-    /// per-agent model. A `nil` result is intentional — it falls through to the
-    /// run-time "first ready model" resolver, so an agent that enabled image
+    /// The configured image-editing model id for an agent. `nil` falls through
+    /// to the run-time "first ready model", so an agent that enabled image
     /// without picking a model still works.
-    static func effectiveImageModel(
-        isEdit: Bool,
+    static func effectiveImageEditModel(
         isDefault: Bool,
         config: SubagentConfiguration,
         settings: AgentSettings?
     ) -> String? {
-        if isDefault {
-            return isEdit ? config.defaultImageEditModelId : config.defaultImageGenerationModelId
-        }
-        return isEdit ? settings?.imageEditModelId : settings?.imageGenerationModelId
+        trimmedModelId(isDefault ? config.defaultImageEditModelId : settings?.imageEditModelId)
     }
 
     static func effectiveVideoTarget(
