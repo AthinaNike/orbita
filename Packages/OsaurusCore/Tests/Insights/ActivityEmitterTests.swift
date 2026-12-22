@@ -460,7 +460,7 @@ struct ActivityEmitterTests {
             outcome: "replied", trigger: .autoReply, extraDetails: ["artifacts_sent": "2"])
         #expect(egress.dataClasses == ["channel_message", "attachments"])
         #expect(egress.details["trigger"] == "auto_reply")
-        #expect(egress.details["channel"] == "telegram")
+        #expect(egress.details["channel"] == "custom_http")
         #expect(egress.details["artifacts_sent"] == "2")
 
         let room = "room-\(UUID().uuidString.prefix(8))"

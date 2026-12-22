@@ -529,7 +529,7 @@ struct ConfigEventsRoundTripTests {
 
         var channel = Self.promptEntry()
         channel.source = EventSourceEntry(kind: "channel_message")
-        channel.source?.platform = "telegram"
+        channel.source?.platform = "custom_http"
         #expect(message(channel)?.contains("a channel rule runs an agent or a workflow") == true)
 
         #expect(message(Self.promptEntry("   ", model: "gemma-4"))?.contains("`instructions` is required") == true)
@@ -576,7 +576,7 @@ struct ConfigEventsRoundTripTests {
         var folderSource = EventSourceEntry(kind: "folder")
         folderSource.path = folder.path
         var channel = EventSourceEntry(kind: "channel_message")
-        channel.platform = "telegram"
+        channel.platform = "custom_http"
         #expect(try fresh(schedule) == true)
         #expect(try fresh(EventSourceEntry(kind: "webhook")) == true)
         #expect(try fresh(folderSource) == false)

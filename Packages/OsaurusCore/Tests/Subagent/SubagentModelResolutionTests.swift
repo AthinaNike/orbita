@@ -233,6 +233,6 @@ struct SubagentModelResolutionTests {
             honorConfiguredOverride: false,
             defaultModel: { "remote/locked-model" }
         )
-        #expect(resolved.model == "remote/locked-model")
+        #expect(resolved == "remote/locked-model")
     }
 }

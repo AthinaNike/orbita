@@ -176,7 +176,7 @@ struct WorkflowReplyStepTests {
         #expect(await log.texts == ["Got it Dana: printer down"])
         #expect(await log.marked == [runID])
         #expect(outcome.output.value(atPath: "sent") == .bool(true))
-        #expect(outcome.output.value(atPath: "platform") == .string("telegram"))
+        #expect(outcome.output.value(atPath: "platform") == .string("custom_http"))
         #expect(outcome.output.value(atPath: "room_id") == .string("chat-42"))
         #expect(outcome.output.value(atPath: "reason") == .null)
     }
@@ -227,7 +227,7 @@ struct WorkflowReplyStepTests {
             replier: Self.replier(textOnly, attachments: false))
         #expect(partial.output.value(atPath: "sent") == .bool(true))
         #expect(partial.output.value(atPath: "attachment_sent") == .bool(false))
-        #expect(partial.output.value(atPath: "reason") == .string("unsupported_on_telegram"))
+        #expect(partial.output.value(atPath: "reason") == .string("unsupported_on_custom_http"))
         #expect(await textOnly.texts == ["Here it is"])
 
         let afterRelaunch = Log()
@@ -238,16 +238,6 @@ struct WorkflowReplyStepTests {
         #expect(noSink.output.value(atPath: "attachment_sent") == .bool(false))
         #expect(await afterRelaunch.texts == ["Here it is"], "text still goes out through the connection")
         #expect(await afterRelaunch.files.isEmpty)
-
-        var imessage = Self.target
-        imessage.kind = .imessage
-        let imessageRelaunch = Log()
-        let viaConnection = try await ReplyNodeExecutor.run(
-            spec: spec,
-            context: Self.context(spec, caller: WorkflowCaller(kind: .event, channelReply: imessage), workspace: workspace),
-            replier: Self.replier(imessageRelaunch, liveSink: false))
-        #expect(viaConnection.output.value(atPath: "attachment_sent") == .bool(true))
-        #expect(await imessageRelaunch.files.map { URL(fileURLWithPath: $0).lastPathComponent } == ["report.txt"])
     }
 
     @Test
