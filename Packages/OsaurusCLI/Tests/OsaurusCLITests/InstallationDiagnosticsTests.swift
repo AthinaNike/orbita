@@ -209,31 +209,6 @@ struct InstallationDiagnosticsTests {
         )
     }
 
-    @Test func modelCountCountsBundlesInsteadOfOrganizationFolders() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let first = root.appendingPathComponent("mlx-community/first", isDirectory: true)
-        let second = root.appendingPathComponent("mlx-community/second", isDirectory: true)
-        try FileManager.default.createDirectory(at: first, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: second, withIntermediateDirectories: true)
-        try Data("{}".utf8).write(to: first.appendingPathComponent("config.json"))
-        try Data().write(to: second.appendingPathComponent("model.safetensors"))
-
-        #expect(InstallationDiagnostics.countModelBundles(in: root) == (2, true))
-        #expect(InstallationDiagnostics.countModelBundles(in: root, maximumEntries: 1).complete == false)
-    }
-
-    @Test func modelDirectoryEnvironmentOverrideIsExplicitlyAttributed() {
-        let resolution = Configuration.resolveModelsDirectoryWithSource(
-            environment: ["OSU_MODELS_DIR": "/Volumes/Models"],
-            appDefaults: nil,
-            sharedDefaults: nil,
-            home: URL(fileURLWithPath: "/Users/test")
-        )
-        #expect(resolution.url.path == "/Volumes/Models")
-        #expect(resolution.source == "environment")
-    }
-
     @Test
     func redactedReportScrubsHomePathsButKeepsUsefulStructure() {
         let home = "/Users/alice"
@@ -246,11 +221,6 @@ struct InstallationDiagnosticsTests {
             configuredPort: 4242,
             serverHealthy: false,
             portOwner: "osaurus pid 42",
-            modelRoot: "\(home)/.osaurus/models",
-            modelRootSource: "cli_default",
-            modelRootReadable: true,
-            modelCount: 2,
-            modelCountComplete: true,
             apps: [Self.app(path: "\(home)/Applications/Osaurus.app", version: "0.22.3")],
             diagnosis: .serverNotRunning,
             recommendation: "Inspect \(home)/Applications/Osaurus.app"
@@ -259,7 +229,6 @@ struct InstallationDiagnosticsTests {
 
         #expect(!serialized.contains(home))
         #expect(report.cliPath == "~/bin/osaurus")
-        #expect(report.modelRoot == "~/.osaurus/models")
         #expect(report.portOwner == "osaurus pid 42")
     }
 
@@ -274,11 +243,6 @@ struct InstallationDiagnosticsTests {
             configuredPort: nil,
             serverHealthy: false,
             portOwner: nil,
-            modelRoot: "/System/Volumes/Data/Users/alice/.osaurus/models",
-            modelRootSource: "cli_default",
-            modelRootReadable: true,
-            modelCount: 0,
-            modelCountComplete: true,
             apps: [],
             diagnosis: .appAbsent,
             recommendation: "Inspect /System/Volumes/Data/Users/alice/Applications"
@@ -318,11 +282,6 @@ struct InstallationDiagnosticsTests {
             configuredPort: nil,
             serverHealthy: false,
             portOwner: nil,
-            modelRoot: "~/.osaurus/models",
-            modelRootSource: "cli_default",
-            modelRootReadable: true,
-            modelCount: 0,
-            modelCountComplete: true,
             apps: [],
             diagnosis: .appAbsent,
             recommendation: "Install Osaurus.app."
@@ -345,11 +304,6 @@ struct InstallationDiagnosticsTests {
             configuredPort: 1337,
             serverHealthy: false,
             portOwner: nil,
-            modelRoot: "~/.osaurus/models",
-            modelRootSource: "cli_default",
-            modelRootReadable: true,
-            modelCount: 1,
-            modelCountComplete: true,
             apps: [Self.app(version: "0.22.3")],
             diagnosis: .serverNotRunning,
             recommendation: "Launch the intended app."
