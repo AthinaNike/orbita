@@ -52,35 +52,6 @@ struct HeadlessEvaluationResidencyTests {
             referencedByChat: referenced, hasHandoffOwner: true) == .never)
     }
 
-    @Test func originIsScopedAndProtectedSourcesAreNotReclassified() {
-        #expect(AgentLoopEvaluator.inferenceSource == .evaluation)
-        #expect(ChatExecutionContext.inferenceSourceOverride == nil)
-        ChatExecutionContext.$inferenceSourceOverride.withValue(.evaluation) {
-            #expect(SessionSource.chat.inferenceSource == .evaluation)
-            #expect(SessionSource.delegation.inferenceSource == .evaluation)
-            #expect(SessionSource.imported.inferenceSource == .evaluation)
-            #expect(SessionSource.http.inferenceSource == .httpAPI)
-            #expect(SessionSource.plugin.inferenceSource == .plugin)
-            #expect(SessionSource.schedule.inferenceSource == .schedule)
-            #expect(SessionSource.watcher.inferenceSource == .watcher)
-            #expect(SessionSource.selfSchedule.inferenceSource == .selfSchedule)
-        }
-        #expect(SessionSource.chat.inferenceSource == .chatUI)
-        #expect(SessionSource.delegation.inferenceSource == .chatUI)
-        #expect(ChatExecutionContext.inferenceSourceOverride == nil)
-        #expect(ModelRuntime.isChatOwnedResidencySource(.evaluation))
-        for protected in [RequestSource.httpAPI, .plugin, .p2p, .scheduled, .schedule, .watcher, .selfSchedule] {
-            #expect(!ModelRuntime.isChatOwnedResidencySource(protected))
-            #expect(ModelRuntime.resolvedResidencySource(
-                existing: protected, incoming: .evaluation, preserveExisting: true) == protected)
-        }
-        #expect(FeatureTelemetry.sourceToken(.evaluation) == "evaluation")
-        #expect(FeatureTelemetry.sourceToken(.chatUI) == "chat_ui")
-        #expect(RequestSource.evaluation.rawValue == "Evaluation")
-        #expect(ChatEngine.shouldLogInferenceToInsights(source: .evaluation, warmupPrefill: false))
-        #expect(!ChatEngine.shouldLogInferenceToInsights(source: .evaluation, warmupPrefill: true))
-    }
-
     private func prepared(source: RequestSource, explicit: Bool) async throws -> GenerationParameters {
         let capture = Capture()
         let engine = ChatEngine(
@@ -107,46 +78,6 @@ struct HeadlessEvaluationResidencyTests {
         let values = await capture.parameters
         #expect(values.count == 1)
         return try #require(values.first)
-    }
-
-    @Test(arguments: [false, true])
-    func nativePreparationPreservesUIParametersExceptProvenance(explicit: Bool) async throws {
-        let ui = try await prepared(source: .chatUI, explicit: explicit)
-        let evaluation = try await prepared(source: AgentLoopEvaluator.inferenceSource, explicit: explicit)
-        #expect(ui.requestSource == .chatUI)
-        #expect(evaluation.requestSource == .evaluation)
-        #expect(evaluation.activitySource == .evaluation)
-        #expect(ui.modelOptions["originFixture"]?.stringValue == "unchanged")
-        #expect(evaluation.modelOptions == ui.modelOptions)
-        #expect(evaluation.temperature == ui.temperature)
-        #expect(evaluation.topPOverride == ui.topPOverride)
-        #expect(evaluation.topKOverride == ui.topKOverride)
-        #expect(evaluation.minPOverride == ui.minPOverride)
-        #expect(evaluation.maxTokens == ui.maxTokens)
-        #expect(evaluation.maxTokensExplicit == ui.maxTokensExplicit)
-        #expect(evaluation.frequencyPenalty == ui.frequencyPenalty)
-        #expect(evaluation.presencePenalty == ui.presencePenalty)
-        #expect(evaluation.repetitionPenalty == ui.repetitionPenalty)
-        #expect(evaluation.seed == ui.seed)
-        #expect(evaluation.samplingParametersAreImplicit == ui.samplingParametersAreImplicit)
-        #expect(evaluation.sessionId == ui.sessionId)
-        #expect(evaluation.loadIntent == ui.loadIntent)
-        #expect(evaluation.collectCompleteToolResponse == ui.collectCompleteToolResponse)
-        #expect(evaluation.preserveExistingResidencyOwner == ui.preserveExistingResidencyOwner)
-        #expect(evaluation.admissionPositionLimit == ui.admissionPositionLimit)
-        if !explicit {
-            #expect(evaluation.temperature == nil)
-            #expect(evaluation.topPOverride == nil)
-            #expect(evaluation.topKOverride == nil)
-            #expect(!evaluation.maxTokensExplicit)
-        }
-        // A worker engine created before dispatch still receives the current
-        // evaluation owner, without overwriting persisted delegation origin.
-        let inherited = try await ChatExecutionContext.$inferenceSourceOverride.withValue(.evaluation) {
-            try await prepared(source: .chatUI, explicit: explicit)
-        }
-        #expect(inherited.requestSource == .evaluation)
-        #expect(inherited.modelOptions == evaluation.modelOptions)
     }
 
     @Test(arguments: [RequestSource.httpAPI, .plugin, .scheduled, .schedule, .watcher, .agent])

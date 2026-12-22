@@ -3,7 +3,7 @@
 //  OsaurusCore — Native Browser Use
 //
 //  The page engine against real WebKit: each fixture in
-//  Packages/OsaurusEvals/Fixtures/BrowserPages is served over loopback HTTP
+//  Tests/Fixtures/BrowserPages is served over loopback HTTP
 //  and driven through `BrowserSession`'s isolated-world engine, then the
 //  page's own state is read back. Same gate as the other WebKit suites:
 //  xcodebuild, or `OSAURUS_BROWSER_TESTS=1 swift test`.
@@ -21,13 +21,11 @@ private var webKitTestsEnabled: Bool {
     return env["XCTestBundlePath"] != nil || env["OSAURUS_BROWSER_TESTS"] == "1"
 }
 
-/// Packages/OsaurusEvals/Fixtures/BrowserPages, found from this file.
+/// Tests/Fixtures/BrowserPages, found from this file.
 let browserFixturePagesDirectory: URL = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent()  // Browser
     .deletingLastPathComponent()  // Tests
-    .deletingLastPathComponent()  // OsaurusCore
-    .deletingLastPathComponent()  // Packages
-    .appendingPathComponent("OsaurusEvals/Fixtures/BrowserPages", isDirectory: true)
+    .appendingPathComponent("Fixtures/BrowserPages", isDirectory: true)
 
 @MainActor
 @Suite(.serialized, .enabled(if: webKitTestsEnabled))

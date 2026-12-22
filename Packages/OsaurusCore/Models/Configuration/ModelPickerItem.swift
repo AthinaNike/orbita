@@ -132,14 +132,9 @@ struct ModelPickerItem: Identifiable, Hashable {
     /// budget for remote models; `nil` when the source has no window.
     let contextLength: Int?
 
-    /// Whether Router metadata explicitly advertises tool calling. Nil for
-    /// non-Router models and older catalogs that do not publish the capability.
-    /// The first-run temporary Cloud selector uses this with price + context to
-    /// choose a lower-cost model that can still run the agent experience.
+    /// Whether the provider's catalog says the model can call tools. Nil when
+    /// the catalog does not say.
     let supportsToolCalling: Bool?
-
-    /// The enclave-side model name of the encrypted route, when it serves this model.
-    let encryptedUpstreamModel: String?
 
     /// Catalog-driven reasoning-effort capabilities for remote models: the
     /// live ChatGPT/Codex catalog contract, or the documented official
@@ -178,9 +173,6 @@ struct ModelPickerItem: Identifiable, Hashable {
         outputPriceMicroPerMTok: Int64? = nil,
         contextLength: Int? = nil,
         supportsToolCalling: Bool? = nil,
-        privacyLevel: OsaurusRouterPrivacyLevel? = nil,
-        supportsEncryptedChat: Bool = false,
-        encryptedUpstreamModel: String? = nil,
         reasoningCapabilities: ModelReasoningCapabilities? = nil,
         imageKind: String? = nil,
         imageCanonicalName: String? = nil,
@@ -208,9 +200,6 @@ struct ModelPickerItem: Identifiable, Hashable {
         self.outputPriceMicroPerMTok = outputPriceMicroPerMTok
         self.contextLength = contextLength
         self.supportsToolCalling = supportsToolCalling
-        self.privacyLevel = privacyLevel
-        self.supportsEncryptedChat = supportsEncryptedChat
-        self.encryptedUpstreamModel = supportsEncryptedChat ? encryptedUpstreamModel : nil
         self.reasoningCapabilities = reasoningCapabilities
         self.imageKind = imageKind
         self.imageCanonicalName = imageCanonicalName
@@ -461,37 +450,6 @@ extension ModelPickerItem {
         return rest.isEmpty || rest.hasPrefix("-") || rest.hasPrefix(".")
     }
 
-    /// Create an Osaurus Router model picker item enriched with the router's
-    /// per-model metadata (underlying provider, pricing, context, capabilities).
-    /// The metadata is rendered in the picker row's existing second line via
-    /// `description`, so no table-layout changes are needed.
-    static func fromOsaurusRouterModel(
-        prefixedId: String,
-        providerName: String,
-        providerId: UUID,
-        metadata: OsaurusRouterModel
-    ) -> ModelPickerItem {
-        ModelPickerItem(
-            id: prefixedId,
-            displayName: displayName(fromModelId: prefixedId),
-            source: .remote(providerName: providerName, providerId: providerId),
-            isVLM: metadata.supportsVision,
-            description: metadata.pickerDescription,
-            inputPriceMicroPerMTok: Int64(
-                metadata.inputMicroPerMTok.trimmingCharacters(in: .whitespacesAndNewlines)
-            ),
-            outputPriceMicroPerMTok: Int64(
-                metadata.outputMicroPerMTok.trimmingCharacters(in: .whitespacesAndNewlines)
-            ),
-            contextLength: metadata.contextLength > 0 ? metadata.contextLength : nil,
-            supportsToolCalling: metadata.supportsToolCalling,
-            privacyLevel: metadata.privacyLevel,
-            supportsEncryptedChat: metadata.privacy?.supportsEncryptedChat ?? false,
-            encryptedUpstreamModel: metadata.privacy?.e2ee?.upstreamModel,
-            reasoningCapabilities: metadata.reasoning?.capabilities
-        )
-    }
-
     /// Short display name from a (possibly provider-prefixed) model id: the
     /// segment after the last "/", e.g. "osaurus/<upstream>/model-b" -> "model-b".
     private static func displayName(fromModelId id: String) -> String {
@@ -499,8 +457,6 @@ extension ModelPickerItem {
         return String(id[id.index(after: slashIndex)...])
     }
 }
-
-// MARK: - Osaurus Router metadata presentation
 
 // MARK: - Default-selection capability heuristic
 

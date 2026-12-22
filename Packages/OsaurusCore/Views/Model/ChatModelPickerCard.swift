@@ -335,7 +335,6 @@ struct ChatModelPickerCard: View {
     /// back to the built-in loop.
     var onSelectHarness: (ChatHarnessPickerOption?) -> Void = { _ in }
     let onExploreLocal: () -> Void
-    let onExploreCloud: () -> Void
     let onSizeChange: (CGSize) -> Void
 
     @Environment(\.theme) private var theme
@@ -344,7 +343,6 @@ struct ChatModelPickerCard: View {
     @Environment(\.anchoredCardMetrics) private var cardMetrics
     @State private var browsedProviderID: String?
     @State private var search = ""
-    @ObservedObject var favorites = FavoriteModelsStore.shared
     @FocusState private var focus: String?
     @State private var keyboardNavigation = false
     @State private var retainedOptions: ChatPickerOptionsSnapshot?
@@ -478,12 +476,11 @@ struct ChatModelPickerCard: View {
     ) -> CGSize {
         let twoColumnWidth = 2 * columnWidth + ChatPickerLayout.columnSpacing + 2 * ChatPickerLayout.padding
         let count = min(8, max(providerCount, provider?.rowCount ?? 0))
-        let modelFooter = provider?.isLocal == true || provider?.isOsaurusCloud == true ? 44 : 0
+        let modelFooter = provider?.isLocal == true ? 44 : 0
         let searchHeight = (provider?.models.count ?? 0) > 10 ? 38 : 0
         let rowsHeight = CGFloat(count) * ChatPickerLayout.rowHeight
             + CGFloat(max(0, count - 1)) * ChatPickerLayout.rowSpacing
-        let groupTitles = CGFloat(provider?.groupTitleCount ?? 0) * PickerCardMetrics.sectionTitleHeight
-        let listHeight = rowsHeight + groupTitles + CGFloat(modelFooter + searchHeight)
+        let listHeight = rowsHeight + CGFloat(modelFooter + searchHeight)
         let optionsHeight = options?.estimatedHeight ?? 0
         let footerHeight = options?.footer == nil ? 0 : ChatPickerLayout.footerHeight
         return CGSize(width: twoColumnWidth + (options == nil ? 0 : optionsColumnWidth + ChatPickerLayout.columnSpacing),
@@ -684,17 +681,7 @@ struct ChatModelPickerCard: View {
                             .id(option.id)
                             .help(locked ? L("Wait for the current reply to finish before switching runtimes.") : option.title)
                         }
-                        let encryptedIDs = provider?.encryptedModelIDs ?? []
-                        let encrypted = models.filter { encryptedIDs.contains($0.id) }
-                        let others = models.filter { !encryptedIDs.contains($0.id) }
-                        if !encrypted.isEmpty {
-                            encryptedGroupTitle
-                            ForEach(encrypted) { modelRow($0, encrypted: true) }
-                            if !others.isEmpty {
-                                PickerCardSectionTitle(title: L("Other models"), assignmentFamily: 26) { EmptyView() }
-                            }
-                        }
-                        ForEach(others) { modelRow($0, encrypted: false) }
+                        ForEach(models) { modelRow($0) }
                         if models.isEmpty && harnessOptions.isEmpty {
                             Text(
                                 search.isEmpty
@@ -706,13 +693,11 @@ struct ChatModelPickerCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.vertical, theme.space.s12)
                         }
-                        if let provider, provider.isLocal || provider.isOsaurusCloud {
-                            footerButton(L("More models"), key: "more", icon: "arrow.forward") {
-                                provider.isLocal ? onExploreLocal() : onExploreCloud()
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityLabel(provider.isLocal ? L("More local models") : L("More Osaurus Cloud models"))
-                            .id("more")
+                        if provider?.isLocal == true {
+                            footerButton(L("More models"), key: "more", icon: "arrow.forward", action: onExploreLocal)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityLabel(L("More local models"))
+                                .id("more")
                         }
                     }
                 }
@@ -737,77 +722,22 @@ struct ChatModelPickerCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
-    /// "Encrypted" heading over the encrypted models, with the explainer on hover.
-    private var encryptedGroupTitle: some View {
-        PickerCardSectionTitle(
-            title: EncryptedChatCopy.badge, assignmentFamily: 26,
-            titleAccessory: AnyView(
-                Image(systemName: "info.circle")
-                    .glyphSize(.footnote)
-                    .foregroundStyle(theme.text.tertiary)
-                    .contentShape(Rectangle())
-                    .pickerHoverCard { EncryptedChatExplainerCard() }
-                    .accessibilityLabel(EncryptedChatCopy.title)
-                    .accessibilityHint(EncryptedChatCopy.body))
-        ) { EmptyView() }
-        .accessibilityIdentifier("chat-model-picker-encrypted-group")
-    }
-
-    private func modelRow(_ model: ModelPickerItem, encrypted: Bool) -> some View {
+    private func modelRow(_ model: ModelPickerItem) -> some View {
         let key = "model:\(model.id)"
         let locked = runtimeSwitchLocked && selectedHarnessID != nil
         return HStack(spacing: theme.space.s0) {
             ChatPickerRow(title: model.displayName, selected: model.id == builtInSelectedModel,
                           muted: locked,
-                          focused: keyboardNavigation && focus == key, icon: {
-                              if encrypted {
-                                  Image(systemName: "lock.fill")
-                                      .glyphSize(.footnote, weight: .semibold)
-                                      .foregroundStyle(theme.status.success.foreground)
-                              }
-                          }) {
+                          focused: keyboardNavigation && focus == key, icon: { EmptyView() }) {
                 guard !locked else { return }
                 if selectedHarnessID != nil { onSelectHarness(nil) }
                 selectedModel = model.id
             }
             .disabled(locked)
             .focused($focus, equals: key)
-            if provider?.isOsaurusCloud == true {
-                let saved = favorites.isFavorite(model.favoriteKey)
-                Button {
-                    favorites.toggle(model.favoriteKey)
-                } label: {
-                    Image(systemName: saved ? "star.fill" : "star")
-                        .glyphSize(.label)
-                        .frame(width: 28, height: ChatPickerLayout.rowHeight)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(ModelFavoriteButtonStyle())
-                .focusable()
-                .focusEffectDisabled()
-                .focused($focus, equals: "favorite:\(model.id)")
-                .overlay {
-                    if keyboardNavigation && focus == "favorite:\(model.id)" {
-                        VStack {
-                            Spacer()
-                            Rectangle().fill(theme.text.secondary).frame(height: 1).padding(
-                                .horizontal,
-                                6
-                            )
-                        }
-                    }
-                }
-                .onKeyPress(.return) {
-                    guard inspectorEnabled else { return .ignored }
-                    favorites.toggle(model.favoriteKey); return .handled
-                }
-                .accessibilityLabel("\(saved ? L("Remove from favorites") : L("Add to favorites")): \(model.displayName)")
-                .help(saved ? L("Remove from favorites") : L("Add to favorites"))
-            }
         }
         .id(key)
-        .help(encrypted ? "\(model.displayName) · \(EncryptedChatCopy.badge)" : model.displayName)
-        .accessibilityValue(encrypted ? EncryptedChatCopy.badge : "")
+        .help(model.displayName)
     }
 
     private func optionsColumn(_ snapshot: ChatPickerOptionsSnapshot) -> some View {
@@ -954,7 +884,7 @@ struct ChatModelPickerCard: View {
 
     private func chooseProvider(_ item: ChatModelPickerProvider) {
         guard item.isActive else {
-            item.isLocal ? onExploreLocal() : onExploreCloud()
+            if item.isLocal { onExploreLocal() }
             return
         }
         browsedProviderID = item.id
@@ -970,8 +900,6 @@ struct ChatModelPickerCard: View {
             }
         } else if provider.isLocal {
             Image(systemName: "desktopcomputer").frame(width: ChatPickerLayout.providerIconSize)
-        } else if provider.isOsaurusCloud {
-            Image("osaurus-logo", bundle: .module).resizable().renderingMode(.template).scaledToFit().frame(width: ChatPickerLayout.providerIconSize, height: ChatPickerLayout.providerIconSize)
         } else {
             let name = provider.title.lowercased()
             if name.contains("openai") || name.contains("chatgpt") {
@@ -985,11 +913,8 @@ struct ChatModelPickerCard: View {
     }
 
     private var focusColumns: [[String]] {
-        var modelKeys = harnessOptions.map(\.id) + models.flatMap { model in
-            provider?.isOsaurusCloud == true
-                ? ["model:\(model.id)", "favorite:\(model.id)"] : ["model:\(model.id)"]
-        }
-        if provider?.isLocal == true || provider?.isOsaurusCloud == true { modelKeys.append("more") }
+        var modelKeys = harnessOptions.map(\.id) + models.map { "model:\($0.id)" }
+        if provider?.isLocal == true { modelKeys.append("more") }
         var columns = [providers.map { "provider:\($0.id)" }, modelKeys]
         if optionsAreRevealed, let currentOptions {
             columns.append(currentOptions.focusKeys)

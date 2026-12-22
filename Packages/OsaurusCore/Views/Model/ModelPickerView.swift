@@ -357,7 +357,7 @@ struct ModelPickerView: View {
             quantization: model.quantization,
             isVLM: model.isVLM,
             mediaKind: media?.kind,
-            mediaPrivacy: media?.privacy.map(Self.mediaPrivacyLabel) ?? Self.chatPrivacyLabel(model),
+            mediaPrivacy: media?.privacy.map(Self.mediaPrivacyLabel),
             mediaPrice: media?.pricing?.minimumUSD.map {
                 "From \(USDPriceText.format($0))"
             },
@@ -373,6 +373,7 @@ struct ModelPickerView: View {
         _ model: ModelPickerItem,
         encryptedChatEnabled: Bool = OsaurusRouter.isEncryptedChatEnabled
     ) -> String? {
+        if model.goesEncrypted(enabled: encryptedChatEnabled) { return L("Encrypted") }
         return model.privacyLevel == .tee ? L("TEE") : nil
     }
 
@@ -1034,6 +1035,15 @@ struct ModelPickerView: View {
         .animation(theme.motion.springAnimation, value: thinking.isEnabled)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("thinking.mode.label", bundle: .module))
+        .accessibilityValue(
+            !thinking.selectionIsValid
+                ? Text("Choose reasoning", bundle: .module)
+                : thinking.supportsUnspecifiedDefault && !thinking.isExplicit
+                ? Text("Default", bundle: .module)
+                : thinking.isEnabled
+                    ? Text("On", bundle: .module)
+                    : Text("Off", bundle: .module)
+        )
     }
 
     /// Icon-only reset affordance for compact rows where the labeled

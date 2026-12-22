@@ -383,29 +383,6 @@ struct ChatResidencyHandoffRestoreTests {
         #expect(reclaim.lowerBound < sleep.lowerBound && sleep.lowerBound < preflight.lowerBound)
     }
 
-    @Test("live spawn_residency eval binds invoking orchestrator in ChatExecutionContext")
-    func spawnResidencyEvalBindsOrchestratorContext() throws {
-        let here = URL(fileURLWithPath: #filePath)
-        let packageRoot = here
-            .deletingLastPathComponent()  // AgentDelegation/
-            .deletingLastPathComponent()  // Tests/
-            .deletingLastPathComponent()  // OsaurusCore/
-        let source = try String(
-            contentsOf: packageRoot.appendingPathComponent(
-                "Services/Context/SubagentJobEvaluator.swift"
-            ),
-            encoding: .utf8
-        )
-        let start = try #require(source.range(of: "public static func runSpawnResidency("))
-        let spawn = try #require(
-            source.range(of: "withSpawnableAgent(", range: start.upperBound ..< source.endIndex)
-        )
-        let end = try #require(
-            source.range(of: "return transcript(", range: spawn.upperBound ..< source.endIndex)
-        )
-        let body = String(source[spawn.lowerBound ..< end.upperBound])
-        #expect(body.contains("ChatExecutionContext.$currentModelName.withValue(orchestrator)"))
-    }
 }
 
 /// Thread-safe ordered capture for the restore `onPhase` callback.

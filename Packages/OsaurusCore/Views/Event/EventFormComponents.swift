@@ -711,6 +711,7 @@ struct ScheduleTimePicker: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("AM or PM")
+            .accessibilityValue(period)
         }
         .frame(minHeight: inspectionFieldHeight)
         .assignedTimeField(theme: theme, focused: isFocused, enabled: inspectionEnabled)
@@ -1119,6 +1120,7 @@ struct OnceTimePicker: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("AM or PM")
+            .accessibilityValue(period)
         }
         .frame(minHeight: inspectionFieldHeight)
         .assignedTimeField(theme: theme, focused: isFocused, enabled: inspectionEnabled)

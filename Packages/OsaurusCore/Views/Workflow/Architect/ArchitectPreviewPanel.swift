@@ -738,6 +738,7 @@ struct ArchitectPreviewPanel: View {
             }
             .buttonStyle(.plain)
             .pointingHandCursor()
+            .accessibilityValue(Text(isOpen ? "Expanded" : "Collapsed", bundle: .module))
             if isOpen {
                 content()
                     .frame(maxWidth: .infinity, alignment: .leading)

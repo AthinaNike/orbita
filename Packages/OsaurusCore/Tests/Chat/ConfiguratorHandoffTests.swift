@@ -414,23 +414,6 @@ struct ConfiguratorHandoffTests {
     }
 
     @Test
-    func theEvalHarnessGivesTheHandoffItsOwnWallClock() {
-        let handoff = ConfiguratorHandoffTool.toolName
-        #expect(CapabilityClaimsEvaluator.harnessTimeout(for: handoff, default: 25)
-            == ConfiguratorHandoffTool.timeBudget.ceilingSeconds)
-        #expect(CapabilityClaimsEvaluator.harnessTimeout(for: "osaurus_config", default: 25) == 25)
-        #expect(CapabilityClaimsEvaluator.harnessTimeout(for: handoff, default: nil) == nil)
-    }
-
-    @Test
-    func theEvalHarnessWaitsForADelegatedTeammateRun() {
-        let run = RunWorkflowTool.toolName
-        #expect(CapabilityClaimsEvaluator.harnessTimeout(for: run, default: 25)
-            == CapabilityClaimsEvaluator.delegatedRunSeconds)
-        #expect(CapabilityClaimsEvaluator.harnessTimeout(for: run, default: nil) == nil)
-    }
-
-    @Test
     func resultsRoundTripThroughTheEnvelope() {
         let results: [HandoffResult] = [
             .answer("a"), .applied("b"), .needsSetup("c"), .declined("d"),

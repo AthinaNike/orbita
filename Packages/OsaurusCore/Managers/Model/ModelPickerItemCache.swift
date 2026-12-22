@@ -107,7 +107,6 @@ final class ModelPickerItemCache: ObservableObject {
         for name: Notification.Name in [
             .localModelsChanged,
             .remoteProviderModelsChanged,
-            .cloudMediaCatalogChanged,
             // The `foundation` entry is gated on live Apple Intelligence
             // availability, which `AppConfiguration` re-probes on activation.
             .foundationModelAvailabilityChanged,
@@ -333,7 +332,9 @@ final class ModelPickerItemCache: ObservableObject {
         let remote = Self.remoteModelItems(
             providers: manager.cachedAvailableModels(),
             codexMetadata: OpenAICodexOAuthService.lastModelDiscoverySummary?.modelMetadata ?? [:],
-            osaurusRouterProviderId: RemoteProviderManager.osaurusRouterProviderId,
+            remoteContextLength: {
+                manager.customProviderContextLength(providerId: $0, unprefixedModelId: $1)
+            }
         )
         options.append(contentsOf: remote.items)
         for provider in manager.cachedMediaModels() {
@@ -401,48 +402,30 @@ final class ModelPickerItemCache: ObservableObject {
     static func remoteModelItems(
         providers: [RemoteProviderManager.CachedProviderModels],
         codexMetadata: [String: CodexModelMetadata],
-        osaurusRouterProviderId: UUID,
-        routerMetadata: (String) -> OsaurusRouterModel?,
         remoteContextLength: (UUID, String) -> Int? = { _, _ in nil },
         anthropicModelInfo: (UUID, String) -> AnthropicModelInfo? = {
             AnthropicModelCatalog.info(providerId: $0, modelId: $1)
         }
     ) -> (
         items: [ModelPickerItem],
-        reasoningCapabilities: [String: ModelReasoningCapabilities],
-        routerModelIds: Set<String>
+        reasoningCapabilities: [String: ModelReasoningCapabilities]
     ) {
         var items: [ModelPickerItem] = []
         var capabilities: [String: ModelReasoningCapabilities] = [:]
-        var routerModelIds: Set<String> = []
 
         for providerInfo in providers {
-            let isOsaurusRouter = providerInfo.providerId == osaurusRouterProviderId
-            if isOsaurusRouter { routerModelIds.formUnion(providerInfo.models) }
             let isCodex = providerInfo.providerType == .openAICodex
             let isOfficialOpenAI =
                 providerInfo.providerType == .openResponses
                 && providerInfo.host.lowercased() == officialOpenAIHost
             for modelId in providerInfo.models {
                 let item: ModelPickerItem
-                // Osaurus Router models carry pricing/provider/context metadata;
-                // enrich the picker row when we have it, otherwise fall back to a
-                // plain remote item (e.g. before the catalog has loaded).
-                if isOsaurusRouter,
-                    let metadata = routerMetadata(unprefixedRouterModelId(modelId))
-                {
-                    item = .fromOsaurusRouterModel(
-                        prefixedId: modelId,
-                        providerName: providerInfo.providerName,
-                        providerId: providerInfo.providerId,
-                        metadata: metadata
-                    )
-                } else if isCodex {
+                if isCodex {
                     item = .fromCodexRemoteModel(
                         modelId: modelId,
                         providerName: providerInfo.providerName,
                         providerId: providerInfo.providerId,
-                        metadata: codexMetadata[unprefixedRouterModelId(modelId)]
+                        metadata: codexMetadata[unprefixedModelId(modelId)]
                     )
                 } else if isOfficialOpenAI {
                     item = .fromOfficialOpenAIModel(
@@ -451,7 +434,7 @@ final class ModelPickerItemCache: ObservableObject {
                         providerId: providerInfo.providerId
                     )
                 } else if providerInfo.providerType == .anthropic {
-                    let bareId = unprefixedRouterModelId(modelId)
+                    let bareId = unprefixedModelId(modelId)
                     let info = anthropicModelInfo(providerInfo.providerId, bareId)
                     let advertisedInput = info?.max_input_tokens.flatMap { $0 > 0 ? $0 : nil }
                     item = .fromRemoteModel(
@@ -473,7 +456,7 @@ final class ModelPickerItemCache: ObservableObject {
                         providerId: providerInfo.providerId,
                         contextLength: remoteContextLength(
                             providerInfo.providerId,
-                            unprefixedRouterModelId(modelId)
+                            unprefixedModelId(modelId)
                         ),
                         // Gemini text models get their documented thinking
                         // levels on routes that forward the effort intact.
@@ -490,7 +473,7 @@ final class ModelPickerItemCache: ObservableObject {
             }
         }
 
-        return (items, capabilities, routerModelIds)
+        return (items, capabilities)
     }
 
     /// The official OpenAI API host; the documented GPT-5.6 public reasoning
@@ -498,10 +481,9 @@ final class ModelPickerItemCache: ObservableObject {
     static let officialOpenAIHost = "api.openai.com"
 
     /// Strip the provider-name prefix that `cachedAvailableModels()` prepends
-    /// (e.g. "osaurus/<upstream>/model-b" -> "<upstream>/model-b", or
-    /// "openai-chatgpt/gpt-5.6-terra" -> "gpt-5.6-terra") so the id matches
-    /// the router/Codex catalog key, which is the model's unprefixed id.
-    nonisolated static func unprefixedRouterModelId(_ prefixedId: String) -> String {
+    /// (e.g. "openai-chatgpt/gpt-5.6-terra" -> "gpt-5.6-terra") so the id
+    /// matches the Codex catalog key, which is the model's unprefixed id.
+    nonisolated static func unprefixedModelId(_ prefixedId: String) -> String {
         guard let slashIndex = prefixedId.firstIndex(of: "/") else { return prefixedId }
         return String(prefixedId[prefixedId.index(after: slashIndex)...])
     }

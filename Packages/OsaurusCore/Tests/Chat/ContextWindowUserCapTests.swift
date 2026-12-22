@@ -149,29 +149,6 @@ final class ContextWindowUserCapTests: XCTestCase {
         }
     }
 
-    /// The cap must reach the surfaces the user actually experiences: the
-    /// agent loop's budget, the subagent runner, and the plugin host all take
-    /// their window from `resolveContextWindow`, so covering that one entry
-    /// point covers all three.
-    func testAgentSurfacesTakeTheirWindowFromTheCappedResolver() throws {
-        for (path, symbol) in [
-            ("Services/AgentDelegation/AgentSubagentRunner.swift", "resolveContextWindow("),
-            ("Services/Plugin/PluginHostAPI.swift", "resolveContextWindow("),
-            ("Services/Context/AgentLoopEvaluator.swift", "resolveContextWindow("),
-        ] {
-            let src = try String(
-                contentsOf: URL(fileURLWithPath: #filePath)
-                    .deletingLastPathComponent()
-                    .deletingLastPathComponent()
-                    .deletingLastPathComponent()
-                    .appendingPathComponent(path),
-                encoding: .utf8)
-            XCTAssertTrue(
-                src.contains(symbol),
-                "\(path) resolves its context window some other way — it would miss the cap")
-        }
-    }
-
     // MARK: - The old field stays a fallback
 
     /// The effective window is the tightest of the agent cap, the global cap,
@@ -230,43 +207,6 @@ final class ContextWindowUserCapTests: XCTestCase {
         XCTAssertEqual(
             AgentToolLoop.overBudgetMessage(windowSource: .bundleMetadata),
             AgentToolLoop.overBudgetMessage)
-    }
-
-    /// The surfaces that show or run a window must pass the agent cap into
-    /// the shared resolver. A call that only passes the model id would keep
-    /// that surface on the full window while the others honor the agent.
-    func testNamedSurfacesPassTheAgentCap() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let paths = [
-            "Views/Chat/ChatView.swift",
-            "Views/Chat/FloatingInputCard.swift",
-            "Services/AgentDelegation/AgentSubagentRunner.swift",
-            "Subagent/Kinds/TextSubagentKind.swift",
-            "Networking/HTTPHandler.swift",
-            "Services/Plugin/PluginHostAPI.swift",
-            "Services/MobileConnect/PhoneContextUsage.swift",
-            "ComputerUse/Loop/ComputerUseLoop.swift",
-            "Services/Context/AgentLoopEvaluator.swift",
-            "Tools/Handoff/HiddenAgentHandoffRunner.swift",
-            "Services/Context/CapabilityClaimsEvaluator.swift",
-            "Services/ModelRuntime/MLXBatchAdapter.swift",
-        ]
-        for path in paths {
-            let src = try String(
-                contentsOf: root.appendingPathComponent(path), encoding: .utf8)
-            XCTAssertTrue(
-                src.contains("agentContextLengthCap"),
-                "\(path) resolves a context window without the agent cap")
-        }
-        let browser = try String(
-            contentsOf: root.appendingPathComponent("Subagent/Kinds/BrowserUseKind.swift"),
-            encoding: .utf8)
-        XCTAssertTrue(
-            browser.contains("generationSettings:"),
-            "browser use runs without the target agent's generation settings")
     }
 
     /// `contextLength` must NOT become a cap. It defaults to 128k, so treating

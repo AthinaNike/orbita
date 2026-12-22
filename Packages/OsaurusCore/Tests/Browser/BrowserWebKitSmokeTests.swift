@@ -3,7 +3,7 @@
 //  OsaurusCore — Native Browser Use
 //
 //  The eleven `browser_*` tools end to end: `BrowserToolExecutor` against
-//  real WebKit and the fixture pages in Packages/OsaurusEvals/Fixtures/
+//  real WebKit and the fixture pages in Tests/Fixtures/
 //  BrowserPages, through the real autonomy gate. Asserts what the model reads
 //  (outcome lines, page views, hints) and what the page ends up doing.
 //

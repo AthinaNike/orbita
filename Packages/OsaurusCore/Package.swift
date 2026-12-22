@@ -663,6 +663,7 @@ let package = Package(
                 .product(name: "VecturaKit", package: "VecturaKit"),
             ],
             path: "Tests",
+            exclude: ["Fixtures/BrowserPages"],
             resources: [
                 .process("ComputerUse/Fixtures"), .copy("Identity/Fixtures"), .copy("Workflow/RegistryFixtures"),
                 .copy("Home/Widgets/WidgetFixtures"),

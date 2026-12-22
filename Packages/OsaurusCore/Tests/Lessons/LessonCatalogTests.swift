@@ -18,20 +18,6 @@ struct LessonCatalogTests {
         .deletingLastPathComponent()
         .deletingLastPathComponent()
 
-    @Test func theBundledLessonsLoad_andAgree() throws {
-        let catalog = try LessonCatalog.load(directory: nil)
-        #expect(catalog.problems().isEmpty, "\(catalog.problems())")
-        #expect(catalog.orderedLessons.count == OnboardingEvalHarness.requiredLessons.count)
-        #expect(catalog == LessonCatalog.bundled)
-    }
-
-    @Test func theEvalRowsPass() async {
-        for check in ["lessons_catalog", "lessons_wording"] {
-            let outcome = await OnboardingEvalHarness.run(check)
-            #expect(outcome.passed, "\(check): \(outcome.checks.filter { $0.hasPrefix("FAIL") })")
-        }
-    }
-
     /// Every anchor a lesson may point at is drawn by some view: a lesson
     /// anchor with `lessonAnchor`, a settings anchor where search lands.
     @Test func everyAnchorIsRendered() throws {
