@@ -153,11 +153,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         var item = AttentionItem(
             id: dialog.id,
             kind: .workflowDialog,
-            // The chat that started the run, so
-            // the form shows in that chat.
+            // The chat that started the run, so the form shows in that chat.
             sessionId: dialog.caller.sessionID.flatMap(UUID.init(uuidString:)),
             title: L("\(dialog.workflowName) needs your input"),
             body: dialog.title,
+            hasInlineCard: false,
             // A draft's test (the Architect's) has no run page to open, and its path picker no run at all: its
             // chat shows the form instead (`ChatSession.syncWorkflowDialogs`).
             link: dialog.caller.kind == .test
@@ -169,9 +169,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         // The form's fields.
         item.detail = WorkflowDialogAttention.detail(for: dialog)
         AttentionCenter.shared.raise(item) { resolution in
-            // A dismiss from the notification ends the form the
-            // same way the form's own Dismiss does, instead of leaving the
-            // run parked.
+            // A dismiss from the notification ends the form the same way the
+            // form's own Dismiss does, instead of leaving the run parked.
             switch resolution.outcome {
             case .dismissed, .denied:
                 DialogCoordinator.shared.dismiss(dialog.id)
