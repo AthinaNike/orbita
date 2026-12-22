@@ -140,7 +140,7 @@ enum WorkflowFailure {
             case .unavailable:
                 return make(
                     "unavailable", .settings,
-                    L("Something this step needs is not available on this Mac right now; the message names it. When another loaded model is in the way, see Agents → Delegation → Local Models & Memory → Swap Local Models for Subagents; when no model is set, see Model Defaults → Images & Video → Image Generation Model."),
+                    L("Something this step needs is not available on this Mac right now; the message names it. When no model is set, see Model Defaults → Images & Video → Image Generation Model."),
                     type: type)
             case .invalidArgs:
                 return make("invalid_args", .workflow, L("Fix the arguments the step passes."), type: type)

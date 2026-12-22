@@ -5982,7 +5982,7 @@ private struct ContextBreakdownPopover: View {
             SettingsHighlightCoordinator.shared.request("settings.chat.contextLength")
             AppDelegate.shared?.showManagementWindow(initialTab: .server)
         }
-        .localizedHelp("Open Settings… (⌘,) → Server → Settings → Cache → Context Window Cap")
+        .localizedHelp("Open Settings… (⌘,) → Server → Server Settings → Context Window")
     }
 
     // MARK: - Disk cache

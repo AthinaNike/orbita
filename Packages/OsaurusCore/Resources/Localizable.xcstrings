@@ -158587,12 +158587,12 @@
         }
       }
     },
-    "Lower every model's chat window. Lives under Server → Cache so there is one editor." : {
+    "Lower every model's chat window. Lives under Server → Context Window so there is one editor." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abbassa la finestra di chat di tutti i modelli. Si trova in Server → Cache così c'è un solo editor."
+            "value" : "Abbassa la finestra di chat di tutti i modelli. Si trova in Server → Finestra di contesto, così c'è un solo editor."
           }
         }
       }
@@ -192425,43 +192425,12 @@
         }
       }
     },
-    "Open Settings… (⌘,) → Server → Settings → Cache → Context Window Cap" : {
-      "comment" : "Tooltip on the Context Budget popover link that opens Server → Settings → Cache → Context Window Cap.",
+    "Open Settings… (⌘,) → Server → Server Settings → Context Window" : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einstellungen… (⌘,) → Server → Einstellungen → Cache → Kontextfenster-Limit öffnen"
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri Impostazioni… (⌘,) → Server → Impostazioni → Cache → Limite della finestra di contesto"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설정… (⌘,) → 서버 → 설정 → 캐시 → 컨텍스트 윈도우 상한 열기"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открыть «Настройки…» (⌘,) → Сервер → Настройки → Кэш → Лимит окна контекста"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开“设置… (⌘,) → 服务端 → 设置 → 缓存 → 上下文窗口上限”"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開「設定… (⌘,) → 伺服器 → 設定 → 快取 → 上下文視窗上限」"
+            "value" : "Apri Impostazioni… (⌘,) → Server → Impostazioni del server → Finestra di contesto"
           }
         }
       }
@@ -248919,42 +248888,12 @@
         }
       }
     },
-    "Sampling diversity (0–1). Applies to chat only; the API uses Server → Sampling Defaults." : {
+    "Sampling diversity (0–1). Applies to chat only; the API uses the value each request sends." : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sampling-Vielfalt (0–1). Gilt nur für den Chat; die API verwendet „Server → Sampling-Standards“."
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Varietà del campionamento (0–1). Vale solo per la chat; l'API usa Server → Predefiniti di campionamento."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "샘플링 다양성(0–1). 채팅에만 적용되며 API는 서버 → 샘플링 기본값을 사용합니다."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разнообразие выборки (0–1). Только для чата; API использует «Сервер → Параметры выборки по умолчанию»."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "采样多样性（0–1）。仅适用于聊天；API 使用“服务器 → 采样默认值”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取樣多樣性（0–1）。僅適用於聊天；API 使用「伺服器 → 取樣預設值」。"
+            "value" : "Varietà del campionamento (0–1). Vale solo per la chat; l'API usa il valore inviato da ogni richiesta."
           }
         }
       }
@@ -270954,12 +270893,12 @@
         }
       }
     },
-    "Something this step needs is not available on this Mac right now; the message names it. When another loaded model is in the way, see Agents → Delegation → Local Models & Memory → Swap Local Models for Subagents; when no model is set, see Model Defaults → Images & Video → Image Generation Model." : {
+    "Something this step needs is not available on this Mac right now; the message names it. When no model is set, see Model Defaults → Images & Video → Image Generation Model." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qualcosa che serve a questo passaggio non è disponibile su questo Mac in questo momento; il messaggio indica cosa. Quando è d'intralcio un altro modello caricato, vedi Agenti → Delega → Modelli locali e memoria → Scambia modelli locali per i subagenti; quando non è impostato un modello, vedi Predefiniti dei modelli → Immagini e video → Modello di generazione immagini."
+            "value" : "Qualcosa che serve a questo passaggio non è disponibile su questo Mac in questo momento; il messaggio indica cosa. Quando non è impostato un modello, vedi Predefiniti dei modelli → Immagini e video → Modello di generazione immagini."
           }
         }
       }
