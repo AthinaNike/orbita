@@ -311,7 +311,11 @@ struct OfficeDeck: Equatable {
             }
             return []
         }
-        return list.compactMap { $0 as? String }.compactMap(bullet)
+        // A line break inside one entry is a new point: PowerPoint draws the
+        // bullet only on the paragraph's first line otherwise.
+        return list.compactMap { $0 as? String }
+            .flatMap { $0.split(separator: "\n").map(String.init) }
+            .compactMap(bullet)
     }
 
     private static func bullet(_ raw: String) -> OfficeSlide.Bullet? {

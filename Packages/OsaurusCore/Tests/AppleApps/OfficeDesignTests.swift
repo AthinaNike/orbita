@@ -214,6 +214,15 @@ struct OfficeDeckTests {
         #expect(!warnings.contains { $0.contains("Slide 3") })
     }
 
+    @Test("a line break inside a bullet starts a new point")
+    func bulletWithLineBreak() throws {
+        let (deck, _) = try OfficeDeck.parse(
+            slides: [["title": "Punti", "bullets": ["Uno\nDue", "  Sotto"]]],
+            theme: .default, footer: nil, loadImage: pngLoader)
+        #expect(deck.slides[0].bullets.map(\.text) == ["Uno", "Due", "Sotto"])
+        #expect(deck.slides[0].bullets.map(\.level) == [0, 0, 1])
+    }
+
     /// The shapes qwen3.5 9B sent live: rejected by the schema validator,
     /// which now says where the data goes.
     @Test("misplaced slide keys get a hint that says where they belong")
