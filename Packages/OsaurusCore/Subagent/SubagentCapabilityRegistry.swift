@@ -714,22 +714,12 @@ public enum SubagentToolVisibility {
     }
 
     /// The effective (clamped) `spawn` budgets for an agent. Default / main chat
-    /// uses the global budgets. A custom agent keeps its own token / turn /
-    /// tool / elapsed limits, while parallel fan-out comes from the one shared
-    /// Server + Spawn concurrency setting.
+    /// uses the global budgets, a custom agent its own.
     static func effectiveBudgets(
         isDefault: Bool,
         config: SubagentConfiguration,
-        settings: AgentSettings?,
-        sharedParallelLimit: Int
+        settings: AgentSettings?
     ) -> SubagentBudgets {
-        let budgets =
-            isDefault
-            ? config.budgets
-            : (settings?.subagentBudgets ?? SubagentBudgets())
-        return SpawnBatchConcurrencyContract.applyingLimit(
-            sharedParallelLimit,
-            to: budgets
-        )
+        isDefault ? config.budgets : (settings?.subagentBudgets ?? SubagentBudgets())
     }
 }

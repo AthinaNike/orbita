@@ -23,14 +23,6 @@ import Foundation
 /// worker budgets. Custom agents carry their own per-agent equivalents in
 /// `agents[].capabilities`.
 public struct DelegationSection: Codable, Equatable, Sendable {
-    /// The "Swap local models for subagents" toggle
-    /// (`SubagentConfiguration.localTextDelegationEnabled`): the one stored
-    /// value behind the Settings → Orchestrator switch, the spawn editors'
-    /// status note (Orchestrator + every custom agent), and this key. ON
-    /// enforces the delegation RAM-safety sequence (unload chat model → load
-    /// helper → run → unload helper → reload chat model) for every agent;
-    /// OFF runs a different-model local helper without that sequence.
-    public var localTextEnabled: Bool?
     /// Custom agent NAMES the Orchestrator may spawn. Replaces the pool.
     public var spawnableAgents: [String]?
     /// Capability kind id (spawn, image, ...) ->
@@ -42,14 +34,8 @@ public struct DelegationSection: Codable, Equatable, Sendable {
     public var budgetMaxTurns: Int?
     /// 15...3600
     public var budgetMaxSeconds: Int?
-    /// 1...32 — local-model workers at once (mirrors Server Concurrent Sessions).
+    /// 1...32 workers at once.
     public var budgetMaxParallelSpawns: Int?
-    /// 1...32 — remote-model workers at once (independent of local capacity).
-    public var budgetMaxRemoteParallelSpawns: Int?
-    /// HIGH RISK when disabled: spawn jobs skip the RAM preflight.
-    public var ramSafetyPreflight: Bool?
-    /// Legacy round-trip key; the shared swap switch now determines parent retention.
-    public var coexistenceEnabled: Bool?
     /// Built-in helper id (`BuiltInWorker.rawValue`) -> on/off
     /// (Settings → Orchestrator → Built-in Helpers). Merge: only listed
     /// helpers change.
@@ -121,16 +107,12 @@ public struct DelegationSection: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case localTextEnabled = "local_text_enabled"
         case spawnableAgents = "spawnable_agents"
         case permissionDefaults = "permission_defaults"
         case budgetMaxTokens = "budget_max_tokens"
         case budgetMaxTurns = "budget_max_turns"
         case budgetMaxSeconds = "budget_max_seconds"
         case budgetMaxParallelSpawns = "budget_max_parallel_spawns"
-        case budgetMaxRemoteParallelSpawns = "budget_max_remote_parallel_spawns"
-        case ramSafetyPreflight = "ram_safety_preflight"
-        case coexistenceEnabled = "coexistence_enabled"
         case helpers
         case confirmBeforeDelegating = "confirm_before_delegating"
         case saveDecisions = "save_decisions"
@@ -146,17 +128,12 @@ public struct DelegationSection: Codable, Equatable, Sendable {
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encodeIfPresent(localTextEnabled, forKey: .localTextEnabled)
         try c.encodeIfPresent(spawnableAgents, forKey: .spawnableAgents)
         try c.encodeIfPresent(permissionDefaults, forKey: .permissionDefaults)
         try c.encodeIfPresent(budgetMaxTokens, forKey: .budgetMaxTokens)
         try c.encodeIfPresent(budgetMaxTurns, forKey: .budgetMaxTurns)
         try c.encodeIfPresent(budgetMaxSeconds, forKey: .budgetMaxSeconds)
         try c.encodeIfPresent(budgetMaxParallelSpawns, forKey: .budgetMaxParallelSpawns)
-        try c.encodeIfPresent(
-            budgetMaxRemoteParallelSpawns, forKey: .budgetMaxRemoteParallelSpawns)
-        try c.encodeIfPresent(ramSafetyPreflight, forKey: .ramSafetyPreflight)
-        try c.encodeIfPresent(coexistenceEnabled, forKey: .coexistenceEnabled)
         try c.encodeIfPresent(helpers, forKey: .helpers)
         try c.encodeIfPresent(confirmBeforeDelegating, forKey: .confirmBeforeDelegating)
         try c.encodeIfPresent(saveDecisions, forKey: .saveDecisions)

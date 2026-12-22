@@ -5,7 +5,7 @@
 //  `osaurus_config` — THE configuration surface for the Default agent.
 //  One declarative YAML document describes Osaurus (memory, default
 //  agent, custom agents, tools, delegation, commands, knowledge
-//  collections, channels, MCP servers, models, plugins, cloud providers,
+//  collections, channels, MCP servers, plugins, cloud providers,
 //  search providers, automations, model defaults, chat switches, app
 //  basics); the tool exports it, plans a diff against current state, and
 //  applies it. Server runtime settings are Settings-UI-only (scope
@@ -945,9 +945,9 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
             return .failure(
                 ToolEnvelope.failure(
                     kind: .invalidArgs,
-                    message: "Template `\(template.name)` requires model `\(requested)`, which is not "
-                        + "installed on this Mac. Ask the user to install it (list it under `models:` "
-                        + "for a local model, or connect the provider), or pass `overrides.model` "
+                    message: "Template `\(template.name)` requires model `\(requested)`, which no "
+                        + "connected provider offers. Ask the user to add it in Ollama or LM Studio, or "
+                        + "to connect its provider, or pass `overrides.model` "
                         + "to substitute a model the user chose.",
                     field: "template", tool: name))
         }

@@ -15,7 +15,6 @@
 //
 
 import Foundation
-@preconcurrency import MLXLMCommon
 
 /// Process-wide serialization for `ConfigApplier.apply`. Applies can arrive
 /// concurrently from three surfaces (the `osaurus_config` tool, the CLI via
@@ -127,13 +126,13 @@ enum ConfigApplier {
             results.append(contentsOf: await applyHarnessRuntimes(entries, prune: prune))
         }
         if let section = document.defaultAgent {
-            results.append(await applyDefaultAgent(section, pendingModelIds: document.models ?? []))
+            results.append(await applyDefaultAgent(section))
         }
         if let section = document.configurator {
-            results.append(await applyConfigurator(section, pendingModelIds: document.models ?? []))
+            results.append(await applyConfigurator(section))
         }
         if let section = document.modelDefaults {
-            results.append(await applyModelDefaults(section, pendingModelIds: document.models ?? []))
+            results.append(await applyModelDefaults(section))
         }
         if let section = document.chat {
             results.append(await applyChat(section))
@@ -144,7 +143,7 @@ enum ConfigApplier {
         if let entries = document.agents {
             results.append(
                 contentsOf: await applyAgents(
-                    entries, prune: prune, pendingModelIds: document.models ?? [], options: options))
+                    entries, prune: prune, options: options))
         }
         if let section = document.tools {
             results.append(contentsOf: await applyTools(section))
@@ -163,9 +162,6 @@ enum ConfigApplier {
         }
         if let plugins = document.plugins {
             results.append(contentsOf: await applyPlugins(plugins, prune: prune))
-        }
-        if let models = document.models {
-            results.append(contentsOf: await applyModels(models, prune: prune))
         }
         if let entries = document.providers {
             results.append(contentsOf: await applyProviders(entries, prune: prune))
@@ -295,7 +291,7 @@ enum ConfigApplier {
 
     @MainActor
     private static func applyDefaultAgent(
-        _ desired: DefaultAgentSection, pendingModelIds: [String]
+        _ desired: DefaultAgentSection
     ) -> ConfigApplyResult {
         var config = DefaultAgentConfigurationStore.load()
         var nameChanged = false
@@ -316,8 +312,7 @@ enum ConfigApplier {
                 let unchanged = config.defaultModel?.caseInsensitiveCompare(value) == .orderedSame
                 switch ConfigModelReference.resolve(
                     value,
-                    catalog: ConfigModelReference.liveCatalog(),
-                    pendingLocalIds: pendingModelIds
+                    catalog: ConfigModelReference.liveCatalog()
                 ) {
                 case .resolved(let canonical):
                     config.defaultModel = canonical
@@ -375,7 +370,7 @@ enum ConfigApplier {
     /// the provider / name pair `ChatModelRolePicker` writes.
     @MainActor
     private static func applyModelDefaults(
-        _ desired: ModelDefaultsSection, pendingModelIds: [String]
+        _ desired: ModelDefaultsSection
     ) -> ConfigApplyResult {
         let section = ConfigSectionID.modelDefaults.rawValue
         var config = ChatConfigurationStore.load()
@@ -391,7 +386,7 @@ enum ConfigApplier {
             var stored = ""
             if !trimmed.isEmpty {
                 switch ConfigModelReference.resolve(
-                    trimmed, catalog: ConfigModelReference.liveCatalog(), pendingLocalIds: pendingModelIds)
+                    trimmed, catalog: ConfigModelReference.liveCatalog())
                 {
                 case .resolved(let canonical):
                     stored = canonical
@@ -413,7 +408,7 @@ enum ConfigApplier {
 
     @MainActor
     private static func applyConfigurator(
-        _ desired: ConfiguratorSection, pendingModelIds: [String]
+        _ desired: ConfiguratorSection
     ) -> ConfigApplyResult {
         let section = ConfigSectionID.configurator.rawValue
         var config = ConfiguratorConfigurationStore.load()
@@ -424,7 +419,7 @@ enum ConfigApplier {
             } else {
                 let unchanged = config.resolvedModel?.caseInsensitiveCompare(trimmed) == .orderedSame
                 switch ConfigModelReference.resolve(
-                    trimmed, catalog: ConfigModelReference.liveCatalog(), pendingLocalIds: pendingModelIds)
+                    trimmed, catalog: ConfigModelReference.liveCatalog())
                 {
                 case .resolved(let canonical):
                     config.model = canonical
@@ -538,7 +533,7 @@ enum ConfigApplier {
     // MARK: - Agents
 
     private static func applyAgents(
-        _ entries: [AgentEntry], prune: Bool, pendingModelIds: [String], options: ConfigApplyOptions
+        _ entries: [AgentEntry], prune: Bool, options: ConfigApplyOptions
     ) async -> [ConfigApplyResult] {
         var results: [ConfigApplyResult] = []
         var matchedIds = Set<UUID>()
@@ -557,7 +552,7 @@ enum ConfigApplier {
                 // during prune, including invalid templates.
                 if let agent = existing { matchedIds.insert(agent.id) }
                 if let message = normalizeAgentEntry(
-                    &entry, existingModel: existing?.defaultModel, pendingModelIds: pendingModelIds)
+                    &entry, existingModel: existing?.defaultModel)
                 {
                     return ConfigApplyResult(
                         section: "agents", target: entry.name, status: .failed, message: message)
@@ -689,7 +684,7 @@ enum ConfigApplier {
     /// for an entry that cannot apply.
     @MainActor
     static func normalizeAgentEntry(
-        _ entry: inout AgentEntry, existingModel: String?, pendingModelIds: [String]
+        _ entry: inout AgentEntry, existingModel: String?
     ) -> String? {
         // `template:` seeds description + prompt for a one-line agent;
         // explicit fields in the entry still win.
@@ -723,8 +718,7 @@ enum ConfigApplier {
         if let raw = rawModel, !raw.isEmpty {
             switch ConfigModelReference.resolve(
                 raw,
-                catalog: ConfigModelReference.liveCatalog(),
-                pendingLocalIds: pendingModelIds
+                catalog: ConfigModelReference.liveCatalog()
             ) {
             case .resolved(let canonical):
                 entry.model = .value(canonical)
@@ -752,7 +746,7 @@ enum ConfigApplier {
     @MainActor
     static func patchDraft(_ agent: inout Agent, with entry: AgentEntry) throws -> AgentPatchOutcome {
         var entry = entry
-        if let message = normalizeAgentEntry(&entry, existingModel: agent.defaultModel, pendingModelIds: []) {
+        if let message = normalizeAgentEntry(&entry, existingModel: agent.defaultModel) {
             throw DraftPatchError(message: message)
         }
         let name = entry.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1229,7 +1223,6 @@ enum ConfigApplier {
         }
         let hints = desired.removedKeyHints
         _ = SubagentConfigurationStore.mutate { config in
-            if let v = desired.localTextEnabled { config.localTextDelegationEnabled = v }
             if let ids = resolvedAgentIDs { config.spawnableAgentIDs = ids }
             for (kind, raw) in desired.permissionDefaults ?? [:] {
                 guard let policy = SubagentPermissionPolicy(rawValue: raw.lowercased()) else {
@@ -1241,11 +1234,6 @@ enum ConfigApplier {
             if let v = desired.budgetMaxTurns { config.budgets.maxDelegateTurns = v }
             if let v = desired.budgetMaxSeconds { config.budgets.maxElapsedSeconds = v }
             if let v = desired.budgetMaxParallelSpawns { config.budgets.maxParallelSpawns = v }
-            if let v = desired.budgetMaxRemoteParallelSpawns {
-                config.budgets.maxRemoteParallelSpawns = v
-            }
-            if let v = desired.ramSafetyPreflight { config.ramSafetyPreflightEnabled = v }
-            if let v = desired.coexistenceEnabled { config.subagentCoexistenceEnabled = v }
             for (key, enabled) in desired.helpers ?? [:] {
                 if let worker = BuiltInWorker(rawValue: key.lowercased()) { config.setWorkerEnabled(enabled, worker) }
             }
@@ -1843,48 +1831,6 @@ enum ConfigApplier {
                             section: "plugins", target: pluginId, status: .failed,
                             message: "Uninstall failed: \(error.localizedDescription)"))
                 }
-            }
-        }
-        return results
-    }
-
-    // MARK: - Models
-
-    private static func applyModels(_ desired: [String], prune: Bool) async -> [ConfigApplyResult] {
-        var results: [ConfigApplyResult] = []
-        let installed = await MainActor.run {
-            Set(ModelManager.shared.installedModels().map { $0.id })
-        }
-
-        // Defense-in-depth: validation rejects duplicate ids, but never start
-        // the same download twice even if a caller bypasses planning.
-        var requested = Set<String>()
-        for repoId in desired where !installed.contains(repoId) {
-            guard requested.insert(repoId.lowercased()).inserted else { continue }
-            guard let model = await ModelManager.shared.resolveModelIfMLXCompatible(byRepoId: repoId) else {
-                results.append(
-                    ConfigApplyResult(
-                        section: "models", target: repoId, status: .failed,
-                        message: "`\(repoId)` is not MLX-compatible (expected an mlx-community/* "
-                            + "or other MLX build)."))
-                continue
-            }
-            await MainActor.run { ModelManager.shared.downloadModel(model) }
-            results.append(
-                ConfigApplyResult(
-                    section: "models", target: model.id, status: .started,
-                    message: "Download started — poll osaurus_inspect({action: 'status'})."))
-        }
-
-        if prune {
-            let wanted = Set(desired)
-            for modelId in installed.subtracting(wanted).sorted() {
-                let model = await MainActor.run {
-                    ModelManager.shared.availableModels.first { $0.id == modelId }
-                }
-                guard let model else { continue }
-                await ModelManager.shared.deleteModel(model)
-                results.append(ConfigApplyResult(section: "models", target: modelId, status: .done))
             }
         }
         return results

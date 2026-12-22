@@ -21,32 +21,6 @@ public enum SubagentPermissionPolicy: String, Codable, CaseIterable, Sendable {
     }
 }
 
-enum SubagentImageLoadPolicy: String, Codable, CaseIterable, Sendable {
-    /// Persisted legacy value. Parent swapping now follows the shared switch;
-    /// this value is equivalent to unloading the image after the job.
-    case agentSingleResidency = "agent_single_residency"
-    case unloadImageAfterAgentJob = "unload_image_after_agent_job"
-    case manualPanelKeepsImageLoaded = "manual_panel_keeps_image_loaded"
-
-    var displayName: String {
-        switch self {
-        case .agentSingleResidency: return L("Free Memory After Each Job")
-        case .unloadImageAfterAgentJob: return L("Free Memory After Each Job")
-        case .manualPanelKeepsImageLoaded: return L("Stay Ready for the Next Job")
-        }
-    }
-
-    static let visibleCases: [Self] = [.unloadImageAfterAgentJob, .manualPanelKeepsImageLoaded]
-
-    var effectiveCleanupPolicy: Self {
-        self == .agentSingleResidency ? .unloadImageAfterAgentJob : self
-    }
-
-    func unloadAfterJob(restoresParent: Bool) -> Bool {
-        restoresParent || effectiveCleanupPolicy == .unloadImageAfterAgentJob
-    }
-}
-
 /// The model-bundle kinds the Agent Delegation model pickers resolve. Only the
 /// two image kinds remain — text `spawn` uses the spawnable agent's own model,
 /// so there is no separate text-delegate model to pick.
@@ -172,22 +146,6 @@ public struct SubagentPermissionDefaults: Codable, Equatable, Sendable {
     }
 }
 
-/// The per-launcher fan-out ceilings one wave of workers is checked against.
-/// `local` mirrors Server Concurrent Sessions (GPU/RAM bound); `remote` is the
-/// independent cloud/provider ceiling.
-public struct SpawnFanOutLimits: Sendable, Equatable {
-    public let local: Int
-    public let remote: Int
-
-    public init(local: Int, remote: Int) {
-        self.local = local
-        self.remote = remote
-    }
-
-    /// Most jobs a wave can carry before the local/remote split is known.
-    public var total: Int { local + remote }
-}
-
 public struct SubagentBudgets: Codable, Equatable, Sendable {
     /// Maximum output tokens one delegated worker may produce per turn.
     public var maxDelegateTokens: Int
@@ -195,16 +153,11 @@ public struct SubagentBudgets: Codable, Equatable, Sendable {
     public var maxDelegateTurns: Int
     /// Wall-clock limit for one delegated worker, in seconds.
     public var maxElapsedSeconds: Int
-    /// Maximum LOCAL workers one message (several `run_workflow` agent steps
-    /// issued together) may run at once. Engine occupancy, continuous-batching
-    /// settings, RAM safety, and model-residency grouping can lower actual
-    /// concurrency; different local models are serialized.
+    /// Maximum workers this launcher runs at once (several `run_workflow`
+    /// agent steps issued together); more wait for a slot. Stored under the
+    /// key of the former provider-model limit, which is the one that always
+    /// applied to Ollama, LM Studio and cloud models.
     public var maxParallelSpawns: Int
-    /// Maximum REMOTE (cloud / provider / workspace) workers one message may fan
-    /// out to. Remote workers consume no local GPU or RAM, so this is
-    /// independent of `maxParallelSpawns`, which mirrors the Server
-    /// Concurrent Sessions ceiling and governs LOCAL workers only.
-    public var maxRemoteParallelSpawns: Int
 
     /// Built-in defaults. Sized so a worker can actually finish a real task
     /// (read a few files, run a tool loop, write a deliverable) instead of
@@ -212,8 +165,7 @@ public struct SubagentBudgets: Codable, Equatable, Sendable {
     public static let defaultMaxDelegateTokens = 8_192
     public static let defaultMaxDelegateTurns = 24
     public static let defaultMaxElapsedSeconds = 900
-    public static let defaultMaxParallelSpawns = 3
-    public static let defaultMaxRemoteParallelSpawns = 8
+    public static let defaultMaxParallelSpawns = 8
 
     /// The defaults shipped before the 2026 Orchestrator rework. A stored
     /// budget equal to these is treated as "never touched" and upgraded once
@@ -230,29 +182,18 @@ public struct SubagentBudgets: Codable, Equatable, Sendable {
     public static let tokenBounds: ClosedRange<Int> = 256 ... 65_536
     public static let turnBounds: ClosedRange<Int> = 1 ... 100
     public static let elapsedBounds: ClosedRange<Int> = 15 ... 3_600
-    /// Matches the Server Concurrent Sessions contract. RAM admission,
-    /// current engine occupancy, Continuous Batching, and model residency can
-    /// still split a configured wave into smaller execution groups.
     public static let parallelSpawnBounds: ClosedRange<Int> = 1 ... 32
-    public static let remoteParallelSpawnBounds: ClosedRange<Int> = 1 ... 32
-    /// Hard ceiling on workers in one wave regardless of settings: every
-    /// worker is either local or remote, so no wave can exceed both maxima
-    /// combined.
-    public static let jobCountUpperBound =
-        parallelSpawnBounds.upperBound + remoteParallelSpawnBounds.upperBound
 
     public init(
         maxDelegateTokens: Int = SubagentBudgets.defaultMaxDelegateTokens,
         maxDelegateTurns: Int = SubagentBudgets.defaultMaxDelegateTurns,
         maxElapsedSeconds: Int = SubagentBudgets.defaultMaxElapsedSeconds,
-        maxParallelSpawns: Int = SubagentBudgets.defaultMaxParallelSpawns,
-        maxRemoteParallelSpawns: Int = SubagentBudgets.defaultMaxRemoteParallelSpawns
+        maxParallelSpawns: Int = SubagentBudgets.defaultMaxParallelSpawns
     ) {
         self.maxDelegateTokens = maxDelegateTokens
         self.maxDelegateTurns = maxDelegateTurns
         self.maxElapsedSeconds = maxElapsedSeconds
         self.maxParallelSpawns = maxParallelSpawns
-        self.maxRemoteParallelSpawns = maxRemoteParallelSpawns
     }
 
     public var normalized: SubagentBudgets {
@@ -260,11 +201,7 @@ public struct SubagentBudgets: Codable, Equatable, Sendable {
             maxDelegateTokens: Self.clamp(maxDelegateTokens, to: Self.tokenBounds),
             maxDelegateTurns: Self.clamp(maxDelegateTurns, to: Self.turnBounds),
             maxElapsedSeconds: Self.clamp(maxElapsedSeconds, to: Self.elapsedBounds),
-            maxParallelSpawns: Self.clamp(maxParallelSpawns, to: Self.parallelSpawnBounds),
-            maxRemoteParallelSpawns: Self.clamp(
-                maxRemoteParallelSpawns,
-                to: Self.remoteParallelSpawnBounds
-            )
+            maxParallelSpawns: Self.clamp(maxParallelSpawns, to: Self.parallelSpawnBounds)
         )
     }
 
@@ -289,19 +226,11 @@ public struct SubagentBudgets: Codable, Equatable, Sendable {
         return upgraded
     }
 
-    /// Upper bound on the total number of workers one wave can carry before
-    /// the local/remote split of its targets is known.
-    public var maxTotalParallelSpawns: Int {
-        let n = normalized
-        return n.maxParallelSpawns + n.maxRemoteParallelSpawns
-    }
-
     private enum CodingKeys: String, CodingKey {
         case maxDelegateTokens
         case maxDelegateTurns
         case maxElapsedSeconds
-        case maxParallelSpawns
-        case maxRemoteParallelSpawns
+        case maxParallelSpawns = "maxRemoteParallelSpawns"
     }
 
     /// Backward-compatible decode. Each value falls back independently so a
@@ -325,11 +254,7 @@ public struct SubagentBudgets: Codable, Equatable, Sendable {
             maxParallelSpawns: (try? container.decodeIfPresent(
                 Int.self,
                 forKey: .maxParallelSpawns
-            )) ?? Self.defaultMaxParallelSpawns,
-            maxRemoteParallelSpawns: (try? container.decodeIfPresent(
-                Int.self,
-                forKey: .maxRemoteParallelSpawns
-            )) ?? Self.defaultMaxRemoteParallelSpawns
+            )) ?? Self.defaultMaxParallelSpawns
         )
     }
 
@@ -339,7 +264,6 @@ public struct SubagentBudgets: Codable, Equatable, Sendable {
         try container.encode(maxDelegateTurns, forKey: .maxDelegateTurns)
         try container.encode(maxElapsedSeconds, forKey: .maxElapsedSeconds)
         try container.encode(maxParallelSpawns, forKey: .maxParallelSpawns)
-        try container.encode(maxRemoteParallelSpawns, forKey: .maxRemoteParallelSpawns)
     }
 
     private static func clamp(_ value: Int, to range: ClosedRange<Int>) -> Int {
@@ -384,13 +308,6 @@ enum SpawnableAgentIdentity {
 }
 
 struct SubagentConfiguration: Codable, Equatable, Sendable {
-    /// When true, a LOCAL orchestrator chat model may hand off to a local text
-    /// `spawn` subagent: the orchestrator is unloaded for the job and reloaded
-    /// after (single-residency handoff). On by default so enabling a capability
-    /// on a local-model agent "just works"; the RAM-Safety preflight guards it,
-    /// and a cloud orchestrator never needs it (nothing resident to unload).
-    /// See `ChatResidencyHandoff` / `ResidencyHandoff`.
-    var localTextDelegationEnabled: Bool
     /// The DEFAULT / main-chat agent's spawnable agents (its `spawn` pool).
     /// Default-on: every custom agent joins on creation (`AgentManager`
     /// creation paths) and existing installs are seeded once (see
@@ -433,18 +350,8 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
     var videoDelegationEnabled: Bool
     var defaultTextToVideoTarget: MediaModelTarget?
     var defaultImageToVideoTarget: MediaModelTarget?
-    var imageJobLoadPolicy: SubagentImageLoadPolicy
     var permissionDefaults: SubagentPermissionDefaults
     var budgets: SubagentBudgets
-    /// When true (default), a subagent/image job runs a refuse-before-evict RAM
-    /// preflight: if the spawn model would not fit once the resident chat model
-    /// is freed, the job is rejected instead of unloading the orchestrator and
-    /// failing to load the spawn model. See `ChatResidencyHandoff.memoryPreflight`.
-    var ramSafetyPreflightEnabled: Bool
-    /// Legacy persisted key, retained for config round-trip compatibility only.
-    /// OFF on the shared swap switch now retains the parent; no second opt-in
-    /// or Flexible server policy is required. This field has no runtime effect.
-    var subagentCoexistenceEnabled: Bool
     /// Per-capability model override for the DEFAULT / main-chat agent's subagent
     /// kinds, keyed by capability id (`"spawn"`, `"computer_use"`). An entry
     /// supersedes the kind's default model source; absent means "inherit". Custom
@@ -465,7 +372,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
     var saveDelegationDecisions: Bool
 
     init(
-        localTextDelegationEnabled: Bool = true,
         spawnableAgentIDs: [UUID] = [],
         spawnPoolSeeded: Bool = false,
         spawnableAgentNames: [String] = [],
@@ -477,11 +383,8 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         videoDelegationEnabled: Bool = false,
         defaultTextToVideoTarget: MediaModelTarget? = nil,
         defaultImageToVideoTarget: MediaModelTarget? = nil,
-        imageJobLoadPolicy: SubagentImageLoadPolicy = .agentSingleResidency,
         permissionDefaults: SubagentPermissionDefaults = SubagentPermissionDefaults(),
         budgets: SubagentBudgets = SubagentBudgets(),
-        ramSafetyPreflightEnabled: Bool = true,
-        subagentCoexistenceEnabled: Bool = false,
         subagentModelOverrides: [String: String] = [:],
         builtInWorkerOverrides: [String: Bool] = [:],
         reviewDelegations: Bool = false,
@@ -490,7 +393,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         self.builtInWorkerOverrides = builtInWorkerOverrides
         self.reviewDelegations = reviewDelegations
         self.saveDelegationDecisions = saveDelegationDecisions
-        self.localTextDelegationEnabled = localTextDelegationEnabled
         self.spawnableAgentIDs = SpawnableAgentIdentity.normalizedIDs(spawnableAgentIDs)
         self.spawnPoolSeeded = spawnPoolSeeded
         self.legacySpawnableAgentNames = spawnableAgentNames
@@ -505,11 +407,8 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         self.videoDelegationEnabled = videoDelegationEnabled
         self.defaultTextToVideoTarget = Self.normalizedTarget(defaultTextToVideoTarget)
         self.defaultImageToVideoTarget = Self.normalizedTarget(defaultImageToVideoTarget)
-        self.imageJobLoadPolicy = imageJobLoadPolicy
         self.permissionDefaults = permissionDefaults
         self.budgets = budgets.normalized
-        self.ramSafetyPreflightEnabled = ramSafetyPreflightEnabled
-        self.subagentCoexistenceEnabled = subagentCoexistenceEnabled
         self.subagentModelOverrides = Self.normalizedModelOverrides(subagentModelOverrides)
     }
 
@@ -527,13 +426,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         live: SubagentConfiguration
     ) -> SubagentConfiguration {
         var merged = editor
-        mergeEditorField(
-            \.localTextDelegationEnabled,
-            editor: editor,
-            loadedBaseline: loadedBaseline,
-            live: live,
-            into: &merged
-        )
         mergeEditorField(
             \.spawnableAgentIDs,
             editor: editor,
@@ -586,13 +478,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
             live: live,
             into: &merged
         )
-        mergeEditorField(
-            \.imageJobLoadPolicy,
-            editor: editor,
-            loadedBaseline: loadedBaseline,
-            live: live,
-            into: &merged
-        )
         merged.permissionDefaults = SubagentPermissionDefaults.mergingEditorSnapshot(
             editor.permissionDefaults,
             loadedBaseline: loadedBaseline.permissionDefaults,
@@ -600,20 +485,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         )
         mergeEditorField(
             \.budgets,
-            editor: editor,
-            loadedBaseline: loadedBaseline,
-            live: live,
-            into: &merged
-        )
-        mergeEditorField(
-            \.ramSafetyPreflightEnabled,
-            editor: editor,
-            loadedBaseline: loadedBaseline,
-            live: live,
-            into: &merged
-        )
-        mergeEditorField(
-            \.subagentCoexistenceEnabled,
             editor: editor,
             loadedBaseline: loadedBaseline,
             live: live,
@@ -662,11 +533,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         }
     }
 
-    /// A local orchestrator may hand off to a local text subagent (unload/reload).
-    var localOrchestratorTextHandoffActive: Bool {
-        localTextDelegationEnabled
-    }
-
     /// Whether the identified agent is reachable via `spawn` from the DEFAULT /
     /// main chat (the main-chat pool). Custom agents use their own per-agent list
     /// via `SubagentToolVisibility.spawnTargetAllowed`.
@@ -690,15 +556,8 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         builtInWorkerOverrides[worker.rawValue] = enabled == worker.enabledByDefault ? nil : enabled
     }
 
-    /// Shared parent policy, independent of the image's post-job cleanup
-    /// preference. Exact-parent ownership is checked by SubagentResidency.
-    var imageJobUnloadsChatModels: Bool {
-        localOrchestratorTextHandoffActive
-    }
-
     var normalized: SubagentConfiguration {
         SubagentConfiguration(
-            localTextDelegationEnabled: localTextDelegationEnabled,
             spawnableAgentIDs: spawnableAgentIDs,
             spawnPoolSeeded: spawnPoolSeeded,
             spawnableAgentNames: legacySpawnableAgentNames,
@@ -709,14 +568,8 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
             videoDelegationEnabled: videoDelegationEnabled,
             defaultTextToVideoTarget: Self.normalizedTarget(defaultTextToVideoTarget),
             defaultImageToVideoTarget: Self.normalizedTarget(defaultImageToVideoTarget),
-            imageJobLoadPolicy: imageJobLoadPolicy,
             permissionDefaults: permissionDefaults,
             budgets: budgets.normalized,
-            // Preserve the user's RAM-safety choice across the save/load round-trip.
-            // Omitting this dropped it back to the init default (`true`), making the
-            // toggle un-disableable (the store runs `.normalized` on every save+load).
-            ramSafetyPreflightEnabled: ramSafetyPreflightEnabled,
-            subagentCoexistenceEnabled: subagentCoexistenceEnabled,
             subagentModelOverrides: subagentModelOverrides,
             builtInWorkerOverrides: builtInWorkerOverrides,
             reviewDelegations: reviewDelegations,
@@ -768,7 +621,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case localTextDelegationEnabled
         case spawnableAgentIDs
         case spawnPoolSeeded
         /// Legacy decode-only key.
@@ -782,11 +634,8 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         case videoDelegationEnabled
         case defaultTextToVideoTarget
         case defaultImageToVideoTarget
-        case imageJobLoadPolicy
         case permissionDefaults
         case budgets
-        case ramSafetyPreflightEnabled
-        case subagentCoexistenceEnabled
         case subagentModelOverrides
         case builtInWorkerOverrides
         case reviewDelegations
@@ -806,8 +655,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
                 forKey: .defaultImageGenerationModelId
             )
         self.init(
-            localTextDelegationEnabled: try container.decodeIfPresent(Bool.self, forKey: .localTextDelegationEnabled)
-                ?? true,
             spawnableAgentIDs: (try? container.decodeIfPresent(
                 [UUID].self,
                 forKey: .spawnableAgentIDs
@@ -849,31 +696,12 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
                     MediaModelTarget.self,
                     forKey: .defaultImageToVideoTarget
                 ),
-            // Enum fields use `(try? …) ?? default` so a single invalid/renamed
-            // raw value falls back to its default instead of throwing — a throw
-            // here would discard the ENTIRE delegation config (see the lenient
-            // decode note on SubagentPermissionDefaults). `try?` flattens
-            // decodeIfPresent's optional, so absent and unparseable both -> default.
-            imageJobLoadPolicy: (try? container.decodeIfPresent(
-                SubagentImageLoadPolicy.self,
-                forKey: .imageJobLoadPolicy
-            )) ?? .agentSingleResidency,
             permissionDefaults: (try? container.decodeIfPresent(
                 SubagentPermissionDefaults.self,
                 forKey: .permissionDefaults
             )) ?? SubagentPermissionDefaults(),
             budgets: try container.decodeIfPresent(SubagentBudgets.self, forKey: .budgets)
                 ?? SubagentBudgets(),
-            ramSafetyPreflightEnabled: try container.decodeIfPresent(
-                Bool.self,
-                forKey: .ramSafetyPreflightEnabled
-            ) ?? true,
-            subagentCoexistenceEnabled: try container.decodeIfPresent(
-                Bool.self,
-                forKey: .subagentCoexistenceEnabled
-            ) ?? false,
-            // Lenient: a malformed map must never discard the whole delegation
-            // config (same approach as `permissionDefaults`).
             subagentModelOverrides: (try? container.decodeIfPresent(
                 [String: String].self,
                 forKey: .subagentModelOverrides
@@ -893,7 +721,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
     func encode(to encoder: Encoder) throws {
         let value = normalized
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(value.localTextDelegationEnabled, forKey: .localTextDelegationEnabled)
         try container.encode(value.spawnableAgentIDs, forKey: .spawnableAgentIDs)
         try container.encode(value.spawnPoolSeeded, forKey: .spawnPoolSeeded)
         try container.encode(value.budgetDefaultsMigrated, forKey: .budgetDefaultsMigrated)
@@ -918,17 +745,8 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
             value.defaultImageToVideoTarget,
             forKey: .defaultImageToVideoTarget
         )
-        try container.encode(value.imageJobLoadPolicy, forKey: .imageJobLoadPolicy)
         try container.encode(value.permissionDefaults, forKey: .permissionDefaults)
         try container.encode(value.budgets, forKey: .budgets)
-        try container.encode(
-            value.ramSafetyPreflightEnabled,
-            forKey: .ramSafetyPreflightEnabled
-        )
-        try container.encode(
-            value.subagentCoexistenceEnabled,
-            forKey: .subagentCoexistenceEnabled
-        )
         try container.encode(value.subagentModelOverrides, forKey: .subagentModelOverrides)
         if !value.builtInWorkerOverrides.isEmpty {
             try container.encode(value.builtInWorkerOverrides, forKey: .builtInWorkerOverrides)
@@ -963,16 +781,6 @@ struct SubagentConfiguration: Codable, Equatable, Sendable {
         return result
     }
 
-}
-
-/// Process-wide settings that can change whether or how any local Spawn job
-/// reaches execution. Kept separate from the Default launcher's pool so a
-/// Default-only edit does not invalidate an in-flight custom-agent spawn.
-struct SpawnSharedConfigurationAuthority: Equatable, Sendable {
-    let localTextDelegationEnabled: Bool
-    let ramSafetyPreflightEnabled: Bool
-    let subagentCoexistenceEnabled: Bool
-    let maxParallelSpawns: Int
 }
 
 /// Spawn authority owned only by the Default / main-chat launcher.
@@ -1030,15 +838,6 @@ struct SpawnAgentAuthoritySnapshot: Sendable {
 }
 
 extension SubagentConfiguration {
-    var spawnSharedAuthority: SpawnSharedConfigurationAuthority {
-        SpawnSharedConfigurationAuthority(
-            localTextDelegationEnabled: localTextDelegationEnabled,
-            ramSafetyPreflightEnabled: ramSafetyPreflightEnabled,
-            subagentCoexistenceEnabled: subagentCoexistenceEnabled,
-            maxParallelSpawns: budgets.normalized.maxParallelSpawns
-        )
-    }
-
     var spawnDefaultAuthority: SpawnDefaultConfigurationAuthority {
         SpawnDefaultConfigurationAuthority(
             spawnableAgentIDs: spawnableAgentIDs,
@@ -1056,14 +855,6 @@ extension SubagentConfiguration {
     }
 }
 
-/// Scoped monotonic generations captured with one configuration snapshot.
-/// Custom launchers do not depend on the Default launcher's pool, so their
-/// `defaultLauncher` generation is intentionally absent.
-struct SpawnConfigurationAuthorityRevision: Equatable, Sendable {
-    let shared: UInt64
-    let defaultLauncher: UInt64?
-}
-
 /// The effective Spawn authority of the launching agent. This is deliberately
 /// semantic rather than a whole-`Agent` comparison: presentation fields and
 /// sibling Image settings cannot change an already-selected
@@ -1071,9 +862,6 @@ struct SpawnConfigurationAuthorityRevision: Equatable, Sendable {
 struct SpawnLauncherAuthority: Equatable, Sendable {
     let id: UUID
     let exists: Bool
-    let localTextDelegationEnabled: Bool
-    let ramSafetyPreflightEnabled: Bool
-    let subagentCoexistenceEnabled: Bool
     let spawnableAgentIDs: [UUID]
     let budgets: SubagentBudgets
     let modelOverride: String?
@@ -1082,18 +870,11 @@ struct SpawnLauncherAuthority: Equatable, Sendable {
         id: UUID,
         isDefault: Bool,
         configuration: SubagentConfiguration,
-        agent: Agent?,
-        sharedParallelLimit: Int
+        agent: Agent?
     ) {
         let settings = agent?.settings
         self.id = id
         self.exists = isDefault || agent != nil
-        self.localTextDelegationEnabled =
-            configuration.localTextDelegationEnabled
-        self.ramSafetyPreflightEnabled =
-            configuration.ramSafetyPreflightEnabled
-        self.subagentCoexistenceEnabled =
-            configuration.subagentCoexistenceEnabled
         self.spawnableAgentIDs =
             SubagentToolVisibility.effectiveSpawnableAgents(
                 isDefault: isDefault,
@@ -1105,8 +886,7 @@ struct SpawnLauncherAuthority: Equatable, Sendable {
         self.budgets = SubagentToolVisibility.effectiveBudgets(
             isDefault: isDefault,
             config: configuration,
-            settings: settings,
-            sharedParallelLimit: sharedParallelLimit
+            settings: settings
         )
         self.modelOverride =
             SubagentToolVisibility.effectiveSubagentModel(

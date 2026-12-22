@@ -25,8 +25,8 @@ public enum OnboardingBrainState: Sendable, Equatable {
         switch source {
         case .local, .foundation: return .local
         case .remote(let name, let providerId):
-            let host = RemoteProviderManager.shared.configuration.providers.first { $0.id == providerId }?.host
-            return host.map { IMAPConnectionConfig.isLoopback($0) } == true ? .local : .provider(name)
+            let provider = RemoteProviderManager.shared.configuration.providers.first { $0.id == providerId }
+            return provider?.isOnThisMac == true ? .local : .provider(name)
         case .imageGeneration, nil: return .none
         }
     }

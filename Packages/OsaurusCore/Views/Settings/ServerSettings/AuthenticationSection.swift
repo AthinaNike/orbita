@@ -2,17 +2,14 @@
 //  AuthenticationSection.swift
 //  osaurus
 //
-//  API key callout, the local access-key switch (`LocalAPIKeyPolicy`),
-//  plus planned rate-limit / timeout / log-level
-//  controls. Access keys are managed in the Overview tab and stored in
-//  the macOS Keychain; this section is read-mostly for the daily user.
+//  API key callout and the local access-key switch (`LocalAPIKeyPolicy`).
+//  Access keys are managed in the Overview tab and stored in the macOS
+//  Keychain.
 //
 
-@preconcurrency import MLXLMCommon
 import SwiftUI
 
 struct AuthenticationSection: View {
-    @Binding var draft: VMLXServerRuntimeSettings
     @Environment(\.theme) private var theme
     @State private var requireLocalKey = LocalAPIKeyPolicy.isEnabled()
     @State private var hasAccessKeys = true
@@ -20,8 +17,7 @@ struct AuthenticationSection: View {
     var body: some View {
         ServerSettingsCard(
             section: .authentication,
-            status: .hostOwned,
-            blurb: "Who can call your API and how aggressively."
+            blurb: "Who can call your API."
         ) {
             accessKeyCallout
 
@@ -43,46 +39,13 @@ struct AuthenticationSection: View {
             if requireLocalKey {
                 SettingsCallout(
                     icon: "terminal",
-                    title: "The osaurus Command Asks First",
+                    title: "The orbita Command Asks First",
                     message:
-                        "The osaurus command does not need a key: the first time it calls these routes, ORBITA asks you to allow it. Revoke that in Server → Overview → Command-Line Tool Access.",
+                        "The orbita command does not need a key: the first time it calls these routes, ORBITA asks you to allow it. Revoke that in Server → Overview → Command-Line Tool Access.",
                     tone: .info
                 )
             }
 
-            SettingsFieldRow(label: "Planned Controls") {
-                VStack(alignment: .leading, spacing: theme.space.s12) {
-                    ServerSettingsPlannedBanner(
-                        blurb:
-                            "Saved today; the request pipeline will start enforcing these in a follow-up."
-                    )
-
-                    OptionalIntField(
-                        label: "Rate Limit (requests / minute)",
-                        placeholder: "Empty = unlimited",
-                        help: "Per access key. Blocks excess requests with HTTP 429.",
-                        value: $draft.network.rateLimitRequestsPerMinute
-                    )
-
-                    OptionalIntField(
-                        label: "Request Timeout (seconds)",
-                        placeholder: "Empty = unlimited",
-                        help: "Drop requests that stall longer than this.",
-                        value: $draft.network.timeoutSeconds
-                    )
-
-                    SettingsRow(
-                        title: "Log Level",
-                        description: "Verbosity of the server-side request log."
-                    ) {
-                        SettingsMenuPicker(selection: $draft.network.logLevel) {
-                            ForEach(VMLXServerLogLevel.allCases, id: \.self) { level in
-                                Text(level.rawValue.capitalized).tag(level)
-                            }
-                        }
-                    }
-                }
-            }
         }
         .onAppear {
             requireLocalKey = LocalAPIKeyPolicy.isEnabled()
@@ -121,7 +84,6 @@ struct AuthenticationSection: View {
                 .foregroundColor(theme.text.secondary)
             }
             Spacer(minLength: 0)
-            ServerSettingsStatusBadge(status: .hostOwned)
         }
         .padding(theme.space.s12)
         .settingsChrome(.inset)

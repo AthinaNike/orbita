@@ -5,7 +5,7 @@
 //  Diffs an `OsaurusConfigDocument` against current Osaurus state and
 //  produces a `ConfigPlan`. Merge-by-default: only sections present in
 //  the document are considered, and within entity sections (agents,
-//  mcp_servers, models, plugins, providers, events) only
+//  mcp_servers, plugins, providers, events) only
 //  listed entries change — unless `prune` is set, which additionally
 //  deletes unlisted entries of the DECLARED sections.
 //
@@ -15,7 +15,6 @@
 //
 
 import Foundation
-@preconcurrency import MLXLMCommon
 
 /// Fatal validation outcome: the document cannot be planned/applied.
 public struct ConfigPlanIssues: Error, Equatable, Sendable {
@@ -97,8 +96,6 @@ enum ConfigRisk {
             + "agent\(customAgents == 1 ? "" : "s") exist) — the Orchestrator cannot hand work to any "
             + "custom agent until one is listed again."
     }
-    static let ramPreflightDisabled =
-        "Turns off \"Check memory before delegating\" for subagent tasks."
     static func mcpEndpoint(_ name: String, _ url: String) -> String {
         "Registers external MCP endpoint for `\(name)`: \(url)"
     }
@@ -132,9 +129,6 @@ enum ConfigRisk {
     }
     static func deleteAgent(_ name: String) -> String {
         "Deletes agent `\(name)` (prune)."
-    }
-    static func deleteModel(_ id: String) -> String {
-        "Deletes model `\(id)` from disk (prune)."
     }
     static func deleteProvider(_ name: String) -> String {
         "Removes provider `\(name)` and its stored credentials (prune)."
@@ -240,9 +234,6 @@ enum ConfigPlanner {
         if let entries = document.mcpServers {
             planMCPServers(entries, prune: prune, into: &actions)
         }
-        if let models = document.models {
-            planModels(models, prune: prune, into: &actions, notes: &notes)
-        }
         if let plugins = document.plugins {
             planPlugins(plugins, prune: prune, into: &actions)
         }
@@ -337,14 +328,13 @@ enum ConfigPlanner {
         document: OsaurusConfigDocument, into issues: inout [String]
     ) {
         let catalog = ConfigModelReference.liveCatalog()
-        let pending = document.models ?? []
         func check(_ field: ConfigField<String>, current: String?, label: String) {
             guard let value = field.valueOrNil?.trimmingCharacters(in: .whitespacesAndNewlines),
                 !value.isEmpty
             else { return }
             if let current, current.caseInsensitiveCompare(value) == .orderedSame { return }
             if case .invalid(let message) = ConfigModelReference.resolve(
-                value, catalog: catalog, pendingLocalIds: pending)
+                value, catalog: catalog)
             {
                 issues.append("\(label): \(message)")
             }
@@ -387,11 +377,10 @@ enum ConfigPlanner {
         in document: OsaurusConfigDocument
     ) -> OsaurusConfigDocument {
         let catalog = ConfigModelReference.liveCatalog()
-        let pending = document.models ?? []
         func canonical(_ field: ConfigField<String>) -> ConfigField<String> {
             guard let value = field.valueOrNil else { return field }
             if case .resolved(let id) = ConfigModelReference.resolve(
-                value, catalog: catalog, pendingLocalIds: pending)
+                value, catalog: catalog)
             {
                 return .value(id)
             }
@@ -609,9 +598,6 @@ enum ConfigPlanner {
             checkBudget(
                 section.budgetMaxParallelSpawns, SubagentBudgets.parallelSpawnBounds,
                 "budget_max_parallel_spawns")
-            checkBudget(
-                section.budgetMaxRemoteParallelSpawns, SubagentBudgets.remoteParallelSpawnBounds,
-                "budget_max_remote_parallel_spawns")
             // Spawn targets may be custom agents (existing or created by this
             // document) or built-in library agents — never the Default agent.
             var spawnTargets = effectiveAgentNames(document: document, prune: prune)
@@ -942,12 +928,6 @@ enum ConfigPlanner {
             }
         }
 
-        if let models = document.models {
-            var seen = Set<String>()
-            for id in models where !seen.insert(id.lowercased()).inserted {
-                issues.append("models: duplicate model id `\(id)` in document.")
-            }
-        }
         if let plugins = document.plugins {
             var seen = Set<String>()
             for id in plugins where !seen.insert(id.lowercased()).inserted {
@@ -1774,9 +1754,6 @@ enum ConfigPlanner {
         let current = current ?? DelegationSection()
         var changes: [String] = []
         var risks: [String] = []
-        diff(
-            "local_text_enabled", desired: desired.localTextEnabled,
-            current: current.localTextEnabled, into: &changes)
         diffList(
             "spawnable_agents", desired: desired.spawnableAgents,
             current: current.spawnableAgents, into: &changes)
@@ -1801,15 +1778,6 @@ enum ConfigPlanner {
         diff(
             "budget_max_parallel_spawns", desired: desired.budgetMaxParallelSpawns,
             current: current.budgetMaxParallelSpawns, into: &changes)
-        diff(
-            "budget_max_remote_parallel_spawns", desired: desired.budgetMaxRemoteParallelSpawns,
-            current: current.budgetMaxRemoteParallelSpawns, into: &changes)
-        diff(
-            "ram_safety_preflight", desired: desired.ramSafetyPreflight,
-            current: current.ramSafetyPreflight, into: &changes)
-        diff(
-            "coexistence_enabled", desired: desired.coexistenceEnabled,
-            current: current.coexistenceEnabled, into: &changes)
         for (key, enabled) in (desired.helpers ?? [:]).sorted(by: { $0.key < $1.key }) {
             let id = key.lowercased()
             let currentValue = current.helpers?[id] ?? BuiltInWorker(rawValue: id)?.enabledByDefault ?? true
@@ -1828,9 +1796,6 @@ enum ConfigPlanner {
             && current.permissionDefaults?[kind] != raw
         {
             risks.append(ConfigRisk.alwaysAllowSubagent(kind))
-        }
-        if desired.ramSafetyPreflight == false && current.ramSafetyPreflight != false {
-            risks.append(ConfigRisk.ramPreflightDisabled)
         }
         // Replace-list semantics: an empty `spawnable_agents` wipes the pool.
         // Flag it whenever there is anything to lose — members today, or
@@ -2270,33 +2235,7 @@ enum ConfigPlanner {
         }
     }
 
-    // MARK: - Models / Plugins
-
-    private static func planModels(
-        _ desired: [String], prune: Bool,
-        into actions: inout [ConfigPlanAction], notes: inout [String]
-    ) {
-        let installed = Set(ModelManager.shared.installedModels().map { $0.id })
-        for id in desired where !installed.contains(id) {
-            actions.append(
-                ConfigPlanAction(
-                    section: "models", target: id, kind: .create,
-                    changes: ["download from Hugging Face (MLX compatibility checked during apply)"],
-                    longRunning: true))
-        }
-        if prune {
-            let wanted = Set(desired)
-            for id in installed.subtracting(wanted).sorted() {
-                actions.append(
-                    ConfigPlanAction(
-                        section: "models", target: id, kind: .delete,
-                        changes: ["delete model files from disk"],
-                        risks: [ConfigRisk.deleteModel(id)]))
-            }
-        }
-        let already = desired.filter { installed.contains($0) }.count
-        if already > 0 { notes.append("\(already) model(s) already installed.") }
-    }
+    // MARK: - Plugins
 
     private static func planPlugins(
         _ desired: [String], prune: Bool, into actions: inout [ConfigPlanAction]

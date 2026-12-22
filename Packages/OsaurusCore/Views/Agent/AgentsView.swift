@@ -1210,50 +1210,6 @@ struct AgentDetailView: View {
     /// spawn). Empty/absent = inherit the kind's default model.
     /// Mirrored from / into `AgentSettings.subagentModelOverrides`.
     @State private var subagentModelOverrides: [String: String] = [:]
-    /// Read-only snapshot of the global `SubagentConfiguration`, loaded in
-    /// `loadAgentData`. The shared Spawn editor uses it to surface the Local
-    /// Orchestrator Handoff state while configuring an agent's spawn pool; the
-    /// handoff toggle itself lives in Settings → Subagents.
-    @State private var globalSubagentConfig: SubagentConfiguration = .default
-
-    /// Custom agents keep their own token / turn / tool / elapsed budgets, but
-    /// parallel fan-out is one shared Server + Spawn setting. The binding makes
-    /// the shared value visible immediately and routes an explicit agent-editor
-    /// change through the live Server controller before the debounced agent save.
-    private var sharedSpawnBudgetsBinding: Binding<SubagentBudgets> {
-        Binding(
-            get: {
-                SpawnBatchConcurrencyContract.applyingSharedLimit(
-                    from: globalSubagentConfig,
-                    to: subagentBudgets
-                )
-            },
-            set: { newValue in
-                let normalized = newValue.normalized
-                let requested = normalized.maxParallelSpawns
-                subagentBudgets = normalized
-
-                let live = SubagentConfigurationStore.snapshot()
-                guard
-                    SpawnBatchConcurrencyContract.configuredLimit(for: live)
-                        != requested
-                else {
-                    if globalSubagentConfig != live {
-                        globalSubagentConfig = live
-                    }
-                    return
-                }
-
-                let saved = SubagentConfigurationStore.mutate { configuration in
-                    configuration.budgets.maxParallelSpawns = requested
-                }
-                globalSubagentConfig = saved
-                Task { @MainActor in
-                    await ServerController.applyAgentSpawnBatchLimit(requested)
-                }
-            }
-        )
-    }
     /// Display mirror of `Agent.workingFolderPath`. Drives the Working Folder
     /// row so the selected folder updates immediately after the user
     /// picks/clears it (the persisted bookmark on
@@ -1616,24 +1572,6 @@ struct AgentDetailView: View {
         // so a chat deleted anywhere leaves History here too.
         .onReceive(ChatSessionsManager.shared.$sessions.dropFirst()) { _ in
             Task { @MainActor in chatSessions = ChatSessionsManager.shared.sessions(for: agent.id) }
-        }
-        // The subagent editor reads "Swap local models for subagents" from the shared
-        // global store. Keep an already-open custom agent in sync when the
-        // setting changes elsewhere, matching ConfigurationView's
-        // notification-driven refresh instead of requiring the user to close
-        // and reopen this detail view.
-        .onReceive(
-            NotificationCenter.default.publisher(for: .subagentConfigurationChanged)
-        ) { _ in
-            let latest = SubagentConfigurationStore.snapshot()
-            if latest != globalSubagentConfig { globalSubagentConfig = latest }
-            let synchronized = SpawnBatchConcurrencyContract.applyingSharedLimit(
-                from: latest,
-                to: subagentBudgets
-            )
-            if synchronized != subagentBudgets {
-                subagentBudgets = synchronized
-            }
         }
         .onChange(of: selfSchedulingEnabled) { _, newValue in
             // The master Self-scheduling switch owns the on/off state, so the
@@ -2705,10 +2643,7 @@ struct AgentDetailView: View {
             .map(\.grantDescriptor)
         let spawnConfiguration = AgentSpawnConfigSnapshot(
             agentIDs: spawnableAgentIDs.filter { $0 != agent.id },
-            budgets: SpawnBatchConcurrencyContract.applyingSharedLimit(
-                from: globalSubagentConfig,
-                to: subagentBudgets
-            ),
+            budgets: subagentBudgets,
             launcherModelOverride:
                 subagentModelOverrides[SubagentCapabilityRegistry.spawn.id]
         )
@@ -3852,15 +3787,11 @@ struct AgentDetailView: View {
             // drifting away from custom-agent behavior.
             SpawnConfigurationEditor(
                 excludedAgentID: agent.id,
-                localHandoffEnabled: globalSubagentConfig.localTextDelegationEnabled,
                 modelOverride: spawnModelOverrideBinding,
                 spawnableAgentIDs: $spawnableAgentIDs,
                 permissionDefaults: $subagentPermissions,
-                budgets: sharedSpawnBudgetsBinding,
+                budgets: $subagentBudgets,
                 onChange: debouncedSave
-            )
-            subagentFootnote(
-                "Local model swapping and memory checks for subagents are system settings in Settings → Orchestrator."
             )
         case .image:
             imageModelPickerRows
@@ -5414,7 +5345,6 @@ struct AgentDetailView: View {
     private func loadAgentData() {
         // The navigation selection can predate a change made in chat.
         let agent = currentAgent
-        let globalSpawnConfiguration = SubagentConfigurationStore.snapshot()
         name = agent.name
         description = agent.description
         systemPrompt = agent.systemPrompt
@@ -5461,13 +5391,8 @@ struct AgentDetailView: View {
         imageToVideoTarget = agent.settings.imageToVideoTarget
         subagentPermissions = agent.settings.subagentPermissions
         loadedSubagentPermissions = agent.settings.subagentPermissions
-        subagentBudgets = SpawnBatchConcurrencyContract.applyingSharedLimit(
-            from: globalSpawnConfiguration,
-            to: agent.settings.subagentBudgets
-        )
+        subagentBudgets = agent.settings.subagentBudgets
         subagentModelOverrides = agent.settings.subagentModelOverrides
-        // Snapshot the global subagent config for the spawn-handoff warning.
-        globalSubagentConfig = globalSpawnConfiguration
         workingFolderPath = agent.workingFolderPath
         abilityPreviewToolMode = agentManager.effectiveToolSelectionMode(for: agent.id)
         abilityPreviewToolNames = Set(agentManager.effectiveEnabledToolNames(for: agent.id) ?? [])

@@ -13,13 +13,11 @@
 //  summary didn't reclaim.
 //
 //  Model resolution (`effectiveModelIdentifier`): the user-configured
-//  compaction model (Models → Model Defaults → Compaction Model) wins; when none is
-//  set, the chat's CURRENT model summarizes. Falling back to the resident
-//  chat model means auto compaction never has to interrupt a send with a
-//  model picker, and — because the target is the invoking parent —
-//  `SubagentResidency` runs it in place with no swap or background-load
-//  refusal. Remote models are allowed either way; they pass through the
-//  Privacy Filter via `RemoteProviderService`. Only when NEITHER is known
+//  compaction model (Model Defaults → Compaction Model) wins; when none is
+//  set, the chat's CURRENT model summarizes. Falling back to the chat
+//  model means auto compaction never has to interrupt a send with a model
+//  picker. The transcript passes through the Privacy Filter via
+//  `RemoteProviderService`. Only when NEITHER is known
 //  do callers surface the model-selection dialog.
 //
 
@@ -46,8 +44,7 @@ enum ContextCompactionError: Error, LocalizedError, Equatable {
     /// The summary hit the output limit before it finished; a partial summary
     /// is never applied over the conversation (#3036).
     case truncatedSummary(model: String)
-    case timedOut
-    case phaseTimedOut(model: String, phase: CompactionDeadline.Phase, seconds: Int)
+    case timedOut(model: String, seconds: Int)
     /// The summarize request itself failed. Carries the model that ran so
     /// the dialog names it — the configured compaction model routes every
     /// chat's summary to the same provider, regardless of the chat model.
@@ -67,10 +64,8 @@ enum ContextCompactionError: Error, LocalizedError, Equatable {
             return "The summary would not reduce context usage, so no conversation history was replaced"
         case .truncatedSummary(let model):
             return "'\(model)' hit its output limit before finishing the summary, so nothing was replaced. If it is a reasoning model served remotely, its server may be ignoring the request to turn reasoning off"
-        case .timedOut:
-            return "Context compaction timed out"
-        case .phaseTimedOut(let model, let phase, let seconds):
-            return "Context compaction timed out while \(phase.description) (\(seconds)s limit; model: \(model)). No summary was applied."
+        case .timedOut(let model, let seconds):
+            return "Context compaction timed out (\(seconds)s limit; model: \(model)). No summary was applied."
         case .requestFailed(let model, let message):
             return "Compaction model '\(model)' failed: \(message)"
         }
@@ -80,19 +75,13 @@ enum ContextCompactionError: Error, LocalizedError, Equatable {
 /// Live progress phases surfaced in the compaction dialog / popover.
 enum ContextCompactionPhase: Equatable, Sendable {
     case preparing
-    case waitingForLocalWork
-    case preparingModel
     case summarizing
-    case restoringModel
     case applying
 
     var label: String {
         switch self {
         case .preparing: return L("Analyzing conversation…")
-        case .waitingForLocalWork: return L("Waiting for other local work…")
-        case .preparingModel: return L("Preparing the compaction model…")
         case .summarizing: return L("Summarizing older messages…")
-        case .restoringModel: return L("Restoring the chat model…")
         case .applying: return L("Applying summary…")
         }
     }
@@ -101,10 +90,7 @@ enum ContextCompactionPhase: Equatable, Sendable {
     var progressFraction: Double {
         switch self {
         case .preparing: return 0.15
-        case .waitingForLocalWork: return 0.2
-        case .preparingModel: return 0.35
         case .summarizing: return 0.55
-        case .restoringModel: return 0.85
         case .applying: return 0.9
         }
     }
@@ -137,7 +123,7 @@ enum ContextCompactionUIState: Equatable {
 final class ContextCompactionService {
     static let shared = ContextCompactionService()
 
-    private let localServices: [ModelService] = [FoundationModelService(), MLXService.shared]
+    private let localServices: [ModelService] = [FoundationModelService()]
 
     /// Recent user turns that preferably stay verbatim: the covered span ends
     /// at the second-from-last user turn, so the current exchange plus one
@@ -349,27 +335,17 @@ final class ContextCompactionService {
 
     /// The summarize request's generation parameters.
     ///
-    /// Summaries request thinking off through the model's supported template
-    /// switch. A model without that capability keeps its native contract.
-    /// This is scoped to the summary request, never chat or saved agent defaults.
+    /// Summaries request thinking off. This is scoped to the summary request, never chat or saved agent defaults.
     /// Complete-output validation rejects truncation on every route.
     nonisolated static func summaryParameters(
-        sessionId: UUID?, requestSource: RequestSource, remote: Bool,
-        localThinkingCapability: LocalReasoningCapability.Capability = .none
+        sessionId: UUID?, requestSource: RequestSource
     ) -> GenerationParameters {
         GenerationParameters(
             temperature: Float(Self.summaryTemperature),
             maxTokens: Self.summaryMaxTokens,
-            modelOptions: remote || localThinkingCapability.isToggleableThinking
-                ? ["disableThinking": .bool(true)] : [:],
+            modelOptions: ["disableThinking": .bool(true)],
             sessionId: sessionId?.uuidString,
             requestSource: requestSource,
-            // The scoped handoff, not a general interactive eviction, owns
-            // any parent swap. Unrelated residents remain protected.
-            loadIntent: .background,
-            // Compaction is a one-shot summarization prompt; persisting it under
-            // the chat's sessionId would clobber the main chat's resume tip on SSD.
-            auxiliaryCacheIntent: true,
             requireCompleteOutput: true
         )
     }
@@ -382,7 +358,7 @@ final class ContextCompactionService {
 
     /// Run one compaction pass over `turns`. The model is the configured
     /// compaction model, else the chat's current model
-    /// (`invocation.parentModelName`). Throws
+    /// (`parentModelName`). Throws
     /// `ContextCompactionError.needsModelSelection` when neither is known
     /// (drives the model-selection dialog) and `.nothingToCompact` when the
     /// conversation is too short.
@@ -390,7 +366,8 @@ final class ContextCompactionService {
         turns: [ChatTurn],
         existingSummary: ConversationSummary?,
         sessionId: UUID?,
-        invocation: ModelJobInvocation,
+        parentModelName: String?,
+        source: SessionSource?,
         agentId: UUID,
         afterToolBatch: Bool = false,
         onPhase: @escaping @MainActor (ContextCompactionPhase) -> Void
@@ -398,7 +375,7 @@ final class ContextCompactionService {
         onPhase(.preparing)
 
         guard
-            let modelId = Self.effectiveModelIdentifier(fallback: invocation.parentModelName)
+            let modelId = Self.effectiveModelIdentifier(fallback: parentModelName)
         else {
             throw ContextCompactionError.needsModelSelection
         }
@@ -441,22 +418,17 @@ final class ContextCompactionService {
             ChatMessage(role: "user", content: Self.userPrompt(transcript: transcript)),
         ]
         let remoteConn = ChatEngine.remoteConnectionInfo(for: service, model: modelId)
-        let localThinkingCapability = service is MLXService
-            ? await LocalReasoningCapability.resolveForDispatch(modelId: modelId) : .none
         let params = Self.summaryParameters(
-            sessionId: sessionId, requestSource: invocation.source?.inferenceSource ?? .chatUI,
-            remote: remoteConn != nil, localThinkingCapability: localThinkingCapability)
+            sessionId: sessionId, requestSource: source?.inferenceSource ?? .chatUI)
 
         let generationTimeout = Self.timeoutSeconds
-        let phaseRelay = CompactionPhaseRelay(publish: onPhase)
-        defer { phaseRelay.invalidate() }
         let startedAt = Date()
-        // Activity-log attribution: where the transcript went (local model or
-        // which cloud provider), the real post-scrub wire bytes, and the
+        // Activity-log attribution: where the transcript went (which
+        // provider), the real post-scrub wire bytes, and the
         // Privacy Filter outcome. The probe is only attached for remote sends.
         let wireProbe: WireTransportProbe? = remoteConn != nil ? WireTransportProbe() : nil
         let logContext = InsightsLogContext(
-            source: invocation.source?.inferenceSource ?? .chatUI,
+            source: source?.inferenceSource ?? .chatUI,
             sessionId: sessionId,
             agentId: agentId,
             connection: remoteConn?.info,
@@ -464,38 +436,10 @@ final class ContextCompactionService {
         )
         let summary: ConversationSummary
         do {
-            let generatedText = try await CompactionDeadline.run(
-                waitingSeconds: SubagentAdmission.defaultWaitTimeoutSeconds
-            ) { enter in
-                try await AuxiliaryModelHandoff.run(
-                    targetModelName: modelId,
-                    invocation: invocation,
-                    sessionID: sessionId,
-                    agentID: agentId,
-                    operationName: "context_compaction",
-                    onPhase: { phase, budget in
-                        let stage: CompactionDeadline.Phase
-                        switch phase {
-                        case .waiting: stage = .waiting
-                        case .preparing: stage = .preparing
-                        case .running: stage = .generating
-                        case .restoring: stage = .restoring
-                        }
-                        enter(stage, budget ?? generationTimeout)
-                        logger.info("Compaction phase: \(stage.description, privacy: .public)")
-                        Task { @MainActor in phaseRelay.receive(stage) }
-                    }
-                ) {
-                    if let wireProbe {
-                        return try await WireTransportProbe.$current.withValue(wireProbe) {
-                            try await service.generateOneShot(
-                                messages: messages,
-                                parameters: params,
-                                requestedModel: modelId
-                            )
-                        }
-                    }
-                    return try await service.generateOneShot(
+            onPhase(.summarizing)
+            let generatedText = try await CompactionDeadline.run(seconds: generationTimeout) {
+                try await WireTransportProbe.$current.withValue(wireProbe) {
+                    try await service.generateOneShot(
                         messages: messages,
                         parameters: params,
                         requestedModel: modelId
@@ -505,8 +449,8 @@ final class ContextCompactionService {
             summary = try Self.validatedSummary(
                 generatedText, covered: covered, modelId: modelId)
         } catch let error as CompactionDeadline.Expired {
-            let failure = ContextCompactionError.phaseTimedOut(
-                model: modelId, phase: error.phase, seconds: Int(error.seconds.rounded()))
+            let failure = ContextCompactionError.timedOut(
+                model: modelId, seconds: Int(error.seconds.rounded()))
             Self.logToInsights(
                 model: modelId, messages: messages, response: nil,
                 startedAt: startedAt, error: failure.localizedDescription, context: logContext)
@@ -514,11 +458,6 @@ final class ContextCompactionService {
         } catch is CancellationError {
             throw CancellationError()
         } catch RemoteProviderServiceError.outputTruncated {
-            Self.logToInsights(
-                model: modelId, messages: messages, response: nil,
-                startedAt: startedAt, error: "truncated at output limit", context: logContext)
-            throw ContextCompactionError.truncatedSummary(model: modelId)
-        } catch MLXService.OneShotError.outputTruncated {
             Self.logToInsights(
                 model: modelId, messages: messages, response: nil,
                 startedAt: startedAt, error: "truncated at output limit", context: logContext)

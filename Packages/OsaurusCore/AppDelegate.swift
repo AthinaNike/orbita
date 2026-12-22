@@ -2263,19 +2263,14 @@ extension AppDelegate {
         let targetPort = request.port ?? serverController.configuration.port
         guard (1 ..< 65536).contains(targetPort) else { return }
 
-        var settings = serverController.runtimeSettings
-        settings.network.port = targetPort
-        if let expose = request.expose {
-            settings.network.host = expose ? "0.0.0.0" : "127.0.0.1"
-        }
-        let changed =
-            targetPort != serverController.configuration.port
-            || request.expose.map { $0 != serverController.configuration.exposeToNetwork } == true
+        var updated = serverController.configuration
+        updated.port = targetPort
+        if let expose = request.expose { updated.exposeToNetwork = expose }
 
         Task { @MainActor in
-            // Saves both stores and restarts a running server when the
-            // port or exposure changed.
-            if changed { await serverController.saveRuntimeSettings(settings) }
+            // Saves and restarts a running server when the port or exposure
+            // changed.
+            await serverController.applyConfiguration(updated)
             await serverController.startServer()
         }
     }

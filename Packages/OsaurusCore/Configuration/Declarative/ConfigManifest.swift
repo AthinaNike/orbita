@@ -517,7 +517,6 @@ public enum ConfigManifest {
             .delegation,
             comment: "Orchestrator delegation: who it may spawn, permission, worker limits",
             value: .mapping([
-                ConfigKeySpec("local_text_enabled", .scalar(.boolean, example: "true")),
                 ConfigKeySpec(
                     "spawnable_agents", .scalarList(.string, example: []),
                     comment: "custom agent NAMES the Orchestrator may spawn;",
@@ -546,16 +545,7 @@ public enum ConfigManifest {
                     comment: "15..3600"),
                 ConfigKeySpec(
                     "budget_max_parallel_spawns", .scalar(.integer, example: "3"),
-                    comment: "1..32 local workers at once (mirrors Server Concurrent Sessions)"),
-                ConfigKeySpec(
-                    "budget_max_remote_parallel_spawns", .scalar(.integer, example: "8"),
-                    comment: "1..32 remote workers at once (independent of local capacity)"),
-                ConfigKeySpec(
-                    "ram_safety_preflight", .scalar(.boolean, example: "true"),
-                    comment: "false skips the RAM preflight (HIGH RISK)"),
-                ConfigKeySpec(
-                    "coexistence_enabled", .scalar(.boolean, example: "false"),
-                    comment: "legacy compatibility key; no effect (local_text_enabled=false keeps parent loaded)"),
+                    comment: "1..32 workers at once"),
                 ConfigKeySpec(
                     "helpers",
                     .freeformMap(.boolean, exampleKey: "computer", exampleValue: "false"),
@@ -701,11 +691,6 @@ public enum ConfigManifest {
                         ]),
                 ],
                 requiredKey: "name")),
-
-        ConfigSectionSpec(
-            .models,
-            comment: "desired installed local MLX models (HF repo ids) — listing an id that isn't installed STARTS its download; hiding a model from the API is Settings → Server, not this list",
-            value: .scalarList(.string, example: ["mlx-community/Qwen2.5-7B-Instruct-4bit"])),
 
         ConfigSectionSpec(
             .plugins,

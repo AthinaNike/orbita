@@ -19,7 +19,7 @@ enum ConfigDeclarativeDomain {
             "Configure Osaurus with one declarative YAML document: memory, agents, "
             + "model defaults (core and compaction model), chat switches, app basics (hotkey, "
             + "start at login, notifications), "
-            + "models, plugins, MCP, providers, search, automations (schedules, folder watchers, "
+            + "plugins, MCP, providers, search, automations (schedules, folder watchers, "
             + "webhooks that run an agent or workflow), tools, delegation, commands, knowledge, "
             + "channels (who answers messages per room, who may post).",
         menuHint:

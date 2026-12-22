@@ -635,3 +635,8 @@ public enum RemoteProviderConfigurationStore {
         )
     }
 }
+
+extension RemoteProvider {
+    /// Served from this Mac (Ollama, LM Studio): nothing leaves the machine.
+    public var isOnThisMac: Bool { IMAPConnectionConfig.isLoopback(host) }
+}

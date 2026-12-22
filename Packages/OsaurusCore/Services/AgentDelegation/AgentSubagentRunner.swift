@@ -197,7 +197,7 @@ enum AgentSubagentRunner {
         modelName: String,
         seedMessages: [ChatMessage],
         maxTokens: Int?,
-        admissionPositionLimit: Int? = nil,
+        contextPositionLimit: Int? = nil,
         maxIterations: Int,
         deadline: Date,
         sessionId: String,
@@ -206,8 +206,6 @@ enum AgentSubagentRunner {
         generationSettings: AgentGenerationSettings? = nil,
         enableThinking: Bool? = nil,
         reasoningEffort: String? = nil,
-        speculativeDecoding: Bool? = nil,
-        keepCacheInRAM: Bool? = nil,
         isAgentRequest: Bool = true,
         stopOnToolRejection: Bool = false,
         treatEmptyChoicesAsFinal: Bool = false,
@@ -246,10 +244,10 @@ enum AgentSubagentRunner {
         } else {
             toolTokens = 0
         }
-        // History is trimmed to the priced ceiling, so tool results that grow
+        // History is trimmed to the caller's ceiling, so tool results that grow
         // the transcript never carry a request past it.
         let budgetManager = AgentLoopBudget.makeBudgetManager(
-            contextWindow: min(contextWindow, admissionPositionLimit ?? contextWindow),
+            contextWindow: min(contextWindow, contextPositionLimit ?? contextWindow),
             systemPromptChars: messages.first?.content?.count ?? 0,
             toolTokens: toolTokens,
             maxResponseTokens: effectiveMaxTokens
@@ -311,9 +309,6 @@ enum AgentSubagentRunner {
                 // or the model's native defaults on every tool iteration.
                 generationSettings?.apply(to: &request.generation)
                 request.context.agentReasoningDefaults = AgentReasoningDefaults(settings: generationSettings)
-                request.context.speculativeDecoding = generationSettings?.speculativeDecoding ?? speculativeDecoding
-                request.context.keepCacheInRAM = generationSettings?.keepCacheInRAM ?? keepCacheInRAM
-                request.context.admissionPositionLimit = admissionPositionLimit ?? contextWindow
                 request.context.samplingParametersAreImplicit = true
                 request.context.isAgentRequest = isAgentRequest
                 // A child is user-visible work, but its cold load must not

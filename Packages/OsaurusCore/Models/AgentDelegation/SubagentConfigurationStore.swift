@@ -11,11 +11,8 @@ enum SubagentConfigurationStore {
     private nonisolated(unsafe) static var overrideDirectory: URL?
     private nonisolated(unsafe) static var cachedSnapshot: SubagentConfiguration?
     private nonisolated(unsafe) static var snapshotRevision: UInt64 = 0
-    private nonisolated(unsafe) static var cachedSpawnSharedAuthority:
-        SpawnSharedConfigurationAuthority?
     private nonisolated(unsafe) static var cachedSpawnDefaultAuthority:
         SpawnDefaultConfigurationAuthority?
-    private nonisolated(unsafe) static var spawnSharedAuthorityRevision: UInt64 = 0
     private nonisolated(unsafe) static var spawnDefaultAuthorityRevision: UInt64 = 0
     private static let snapshotLock = NSLock()
     /// Serializes the one cold disk materialization without holding
@@ -30,9 +27,7 @@ enum SubagentConfigurationStore {
         overrideDirectory = url
         cachedSnapshot = nil
         snapshotRevision &+= 1
-        cachedSpawnSharedAuthority = nil
         cachedSpawnDefaultAuthority = nil
-        spawnSharedAuthorityRevision &+= 1
         spawnDefaultAuthorityRevision &+= 1
         snapshotLock.unlock()
     }
@@ -201,13 +196,10 @@ enum SubagentConfigurationStore {
         return (snapshot.configuration, snapshot.revision)
     }
 
-    /// One linearizable Spawn-authority read. The two scoped generations
-    /// advance only for fields that can affect Spawn execution:
-    ///
-    /// - `spawnSharedRevision`: residency handoff / RAM-safety settings and the
-    ///   parallel fan-out limit shared by every launcher;
-    /// - `spawnDefaultRevision`: the Default launcher's target/model pools,
-    ///   Spawn permission, budgets, model override, and child-tool grant.
+    /// One linearizable Spawn-authority read. `spawnDefaultRevision` advances
+    /// only for fields that can affect a Spawn from the Default launcher: its
+    /// target/model pools, Spawn permission, budgets, model override, and
+    /// child-tool grant.
     ///
     /// This keeps ABA protection for relevant changes without rejecting a
     /// pending Spawn merely because an Image or Video editor saved the
@@ -215,16 +207,14 @@ enum SubagentConfigurationStore {
     nonisolated static func snapshotWithSpawnAuthorityRevisions() -> (
         configuration: SubagentConfiguration,
         revision: UInt64,
-        spawnSharedRevision: UInt64,
         spawnDefaultRevision: UInt64
     ) {
         snapshotLock.lock()
         if let cached = cachedSnapshot {
             let revision = snapshotRevision
-            let sharedRevision = spawnSharedAuthorityRevision
             let defaultRevision = spawnDefaultAuthorityRevision
             snapshotLock.unlock()
-            return (cached, revision, sharedRevision, defaultRevision)
+            return (cached, revision, defaultRevision)
         }
         snapshotLock.unlock()
 
@@ -235,10 +225,9 @@ enum SubagentConfigurationStore {
             snapshotLock.lock()
             if let cached = cachedSnapshot {
                 let revision = snapshotRevision
-                let sharedRevision = spawnSharedAuthorityRevision
                 let defaultRevision = spawnDefaultAuthorityRevision
                 snapshotLock.unlock()
-                return (cached, revision, sharedRevision, defaultRevision)
+                return (cached, revision, defaultRevision)
             }
             let revisionBeforeRead = snapshotRevision
             let url = fileURLWhileLocked()
@@ -250,10 +239,9 @@ enum SubagentConfigurationStore {
             // A save that won during the read is authoritative.
             if let cached = cachedSnapshot {
                 let revision = snapshotRevision
-                let sharedRevision = spawnSharedAuthorityRevision
                 let defaultRevision = spawnDefaultAuthorityRevision
                 snapshotLock.unlock()
-                return (cached, revision, sharedRevision, defaultRevision)
+                return (cached, revision, defaultRevision)
             }
             // The active directory or invalidation generation changed while
             // reading. Discard stale bytes and retry from the current source.
@@ -274,13 +262,11 @@ enum SubagentConfigurationStore {
                 recordingChange: false
             )
             let revision = snapshotRevision
-            let sharedRevision = spawnSharedAuthorityRevision
             let defaultRevision = spawnDefaultAuthorityRevision
             snapshotLock.unlock()
             return (
                 configuration,
                 revision,
-                sharedRevision,
                 defaultRevision
             )
         }
@@ -291,22 +277,14 @@ enum SubagentConfigurationStore {
         _ configuration: SubagentConfiguration,
         recordingChange: Bool
     ) {
-        let shared = configuration.spawnSharedAuthority
         let defaultAuthority = configuration.spawnDefaultAuthority
 
-        if let previous = cachedSpawnSharedAuthority,
-            previous != shared,
-            recordingChange
-        {
-            spawnSharedAuthorityRevision &+= 1
-        }
         if let previous = cachedSpawnDefaultAuthority,
             previous != defaultAuthority,
             recordingChange
         {
             spawnDefaultAuthorityRevision &+= 1
         }
-        cachedSpawnSharedAuthority = shared
         cachedSpawnDefaultAuthority = defaultAuthority
     }
 
@@ -390,9 +368,7 @@ enum SubagentConfigurationStore {
         snapshotLock.lock()
         cachedSnapshot = nil
         snapshotRevision &+= 1
-        cachedSpawnSharedAuthority = nil
         cachedSpawnDefaultAuthority = nil
-        spawnSharedAuthorityRevision &+= 1
         spawnDefaultAuthorityRevision &+= 1
         snapshotLock.unlock()
     }

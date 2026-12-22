@@ -15,10 +15,7 @@
 //
 //  `modelSource = .inheritsParent` is the DEFAULT source: the loop drives the
 //  parent chat model unless the agent set a per-agent `computer_use` model
-//  override (the standard model-pick axis). When the resolved model is a
-//  DIFFERENT local bundle than the resident chat model, `makeHandoff()` vends a
-//  `ResidencyHandoff` via the shared `SubagentResidency` layer (unload the chat
-//  model for the run, reload after); otherwise it stays passthrough. The vision
+//  override (the standard model-pick axis). The vision
 //  posture is computed from the RESOLVED model so screenshot escalation tracks
 //  the chosen model.
 //
@@ -65,9 +62,7 @@ public struct ComputerUseEvalHarness: @unchecked Sendable {
     }
 }
 
-final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning, SubagentContextAdmission,
-    @unchecked Sendable
-{
+final class ComputerUseKind: SubagentKind, @unchecked Sendable {
     let capability = SubagentCapabilityRegistry.computerUse
 
     private let goal: String
@@ -89,32 +84,6 @@ final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
         let policySummary: String
     }
     private var config: RunConfig?
-    /// Residency plan resolved in `resolveModel` (reject-before-evict), run by
-    /// `makeHandoff()`. `.none` when no swap is needed (parent model, a remote
-    /// override, or the same local model already resident).
-    private var residencyPlan: ResidencyPlan = .none
-    private var invokingParentModelName: String?
-    /// The history-window ceiling the loop enforces and admission prices:
-    /// the resolved model window, or less when admission fitted it to the
-    /// memory left. `nil` until `resolveModel` (and for evals).
-    private var contextPositions: Int?
-    private(set) var minimumAdmissionContextPositions: Int?
-    private(set) var admissionContextWasMemoryFitted = false
-
-    /// Funnel attribution for `ComputerUseTool`. `loopStarted` flips the
-    /// moment `run` hands control to `ComputerUseLoop` (from then on the run
-    /// emits its own `computer_use_run`); `refusalStage` names the gate that
-    /// refused inside this kind so the tool can report it without parsing
-    /// the failure envelope. Host-level refusals (recursion, admission, RAM
-    /// safety) are classified from the envelope instead.
-    private(set) var loopStarted = false
-    private(set) var refusalStage: ComputerUseRefusalStage?
-
-    /// Idle-wait budget (seconds) for the residency unload to wait for chat to
-    /// go idle before giving up. The loop itself is step-capped (`RunLimits`),
-    /// so this bounds only the pre-unload wait, not the run.
-    private static let residencyIdleWaitSeconds = 120
-
     init(goal: String, app: String? = nil, limits: RunLimits, evalHarness: ComputerUseEvalHarness? = nil) {
         self.goal = goal
         self.app = app
@@ -125,12 +94,10 @@ final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
     var feedTitle: String { goal }
 
     func resolveModel(_ scope: SubagentScope) async throws -> ResolvedModel {
-        invokingParentModelName = scope.parentModelName
         // Eval seam: the harness supplies the model directly, so the headless
-        // run never depends on a live agent / policy store. Same-model kind, so
-        // `isLocal` is irrelevant (no residency handoff).
+        // run never depends on a live agent / policy store.
         if let evalHarness {
-            return ResolvedModel(name: evalHarness.modelId, id: nil, isLocal: false)
+            return ResolvedModel(name: evalHarness.modelId)
         }
         let agentId = scope.agentId
         // Defense in depth for stale/direct invocations that did not pass
@@ -142,41 +109,22 @@ final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
         try await validateAuthority(scope)
         // One shared path for precedence (per-agent `computer_use` override →
         // Model Defaults → Computer Use Model → the parent agent's model), the
-        // fail-closed check on an assigned model, and the live
-        // residency decision (reject-before-evict; a remote override / the
-        // inherited model needs no swap). The chat model is already idle here —
-        // the parent turn is awaiting this tool result. `evalModel` is nil: the
+        // fail-closed check on an assigned model. `evalModel` is nil: the
         // eval harness is handled by the early-return above (it carries a
         // driver/gate/vision, not just a model).
-        let resolved: SubagentModelResolution.Resolved
-        do {
-            resolved = try await SubagentModelResolution.resolve(
-                capabilityId: capability.id,
-                agentId: agentId,
-                evalModel: nil,
-                invokingParentModelName: scope.parentModelName,
-                idleWaitSeconds: Self.residencyIdleWaitSeconds,
-                deniedMessage:
-                    "Running Computer Use on a different local model requires \"Swap Local Models for "
-                    + "Subagents\" enabled in Settings → Agents → Delegation (so the chat model can unload to "
-                    + "make room).",
-                unavailableMessage:
-                    "No model is selected for this agent, so Computer Use can't run. Pick a model first.",
-                assignedUnavailableMessage: { id in
-                    "Computer Use is set to use \(id), which isn't installed or connected. Download it in "
-                        + "Local Models → Computer Use, reconnect its provider, or choose another model in "
-                        + "Model Defaults → Computer Use Model or this agent's Computer Use settings."
-                },
-                defaultModel: { scope.parentModelName ?? AgentManager.shared.effectiveModel(for: agentId) }
-            )
-        } catch SubagentError.denied(let message) {
-            refusalStage = .handoffDenied
-            throw SubagentError.denied(message)
-        } catch SubagentError.unavailable(let message) {
-            refusalStage = .modelUnavailable
-            throw SubagentError.unavailable(message)
-        }
-        let modelId = resolved.model
+        let modelId = try await SubagentModelResolution.resolve(
+            capabilityId: capability.id,
+            agentId: agentId,
+            evalModel: nil,
+            unavailableMessage:
+                "No model is selected for this agent, so Computer Use can't run. Pick a model first.",
+            assignedUnavailableMessage: { id in
+                "Computer Use is set to use \(id), which isn't connected. Reconnect "
+                    + "its provider, or choose another model in "
+                    + "Model Defaults → Computer Use Model or this agent's Computer Use settings."
+            },
+            defaultModel: { scope.parentModelName ?? AgentManager.shared.effectiveModel(for: agentId) }
+        )
         // Snapshot the run rules from the RESOLVED model in a second main-actor
         // hop: the agent's autonomy ceiling, a snapshot of the user policy, and
         // the vision context (image support + local-vs-cloud posture +
@@ -196,42 +144,7 @@ final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
                 ceiling: snapshot.ceiling
             )
         )
-        self.residencyPlan = resolved.decision.plan
-        let window = await AgentLoopBudget.resolveContextWindow(modelId: modelId)
-        contextPositions = window
-        minimumAdmissionContextPositions = min(
-            window,
-            ComputerUseLoop.minimumStepPositions(
-                goal: goal, policySummary: config?.policySummary ?? "", vision: snapshot.vision
-            )
-        )
-        admissionContextWasMemoryFitted = false
-        return ResolvedModel(name: modelId, id: resolved.installedModelID, isLocal: resolved.decision.isLocal)
-    }
-
-    func admissionRequestEstimate() -> SubagentChildRequestEstimate? {
-        contextPositions.map {
-            SubagentChildRequestEstimate(seedCharacters: nil, maxOutputTokens: nil, enforcedPositionCeiling: $0)
-        }
-    }
-
-    func tightenAdmissionContextPositions(to limit: Int) -> Bool {
-        guard let current = contextPositions, let minimum = minimumAdmissionContextPositions,
-            limit >= minimum, limit < current
-        else { return false }
-        contextPositions = limit
-        admissionContextWasMemoryFitted = true
-        return true
-    }
-
-    func refreshedResidencyPlanAfterAdmission(for resolved: ResolvedModel) async throws -> ResidencyPlan {
-        residencyPlan = try await SubagentResidency.refreshedPlan(
-            for: resolved,
-            invokingParentModelName: invokingParentModelName,
-            idleWaitSeconds: Self.residencyIdleWaitSeconds,
-            deniedMessage: "Computer Use could not safely hand off the invoking model."
-        )
-        return residencyPlan
+        return ResolvedModel(name: modelId)
     }
 
     /// The stage-specific refusal for a direct/stale invocation, or `nil` when
@@ -258,10 +171,6 @@ final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
         return nil
     }
 
-    func makeHandoff() -> SubagentHandoff {
-        SubagentResidency.handoff(for: residencyPlan)
-    }
-
     func validateExecutionAuthority(_ scope: SubagentScope, resolved: ResolvedModel) async throws {
         try await validateAuthority(scope)
     }
@@ -275,13 +184,8 @@ final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
             )
         }
         if let refusal {
-            refusalStage = .agentAuth
             throw SubagentError.denied(refusal)
         }
-    }
-
-    func admissionClass(_ resolved: ResolvedModel) -> SubagentAdmissionClass {
-        SubagentResidency.admissionClass(isLocal: resolved.isLocal, plan: residencyPlan)
     }
 
     /// `.allow` at the host level: the consent surface is the per-action gate
@@ -327,7 +231,6 @@ final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
         guard let config else {
             throw SubagentError.unavailable("Computer Use could not resolve its run configuration.")
         }
-        loopStarted = true
         let toolCallId = scope.toolCallId
         // The confirm/consent overlay drains off `ComputerUsePromptQueue`; clear
         // any pending prompts for this run on Stop and when it ends (mirrors the
@@ -340,8 +243,6 @@ final class ComputerUseKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
             }
         }
 
-        var limits = limits
-        limits.contextPositions = contextPositions
         let locksTarget = config.policy.lockAppWhileWorking
         let takeover = await MainActor.run {
             TakeoverController(locksTarget: locksTarget, onStop: { interrupt.interrupt() })

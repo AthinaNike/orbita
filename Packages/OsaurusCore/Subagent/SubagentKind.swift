@@ -5,8 +5,8 @@
 //  The pluggable contract every nested subagent KIND conforms to. Adding a
 //  future kind (privacy loop, code exec, browser) means writing ONE
 //  conformer — the host (`SubagentSession`), the live feed, the recursion
-//  guard, the compact-result normalization, and the optional model handoff
-//  are all shared and need no edits.
+//  guard and the compact-result normalization are all shared and need no
+//  edits.
 //
 //  The tool entry point parses its arguments, constructs a concrete kind
 //  capturing them, and hands it to `SubagentSession.run(_:tool:)`. Keeping
@@ -28,16 +28,7 @@ public protocol SubagentKind: Sendable {
     /// prompt). Defaults to the capability id.
     var feedTitle: String { get }
 
-    /// Bounded request facts for RAM-admission pricing: the seed/input size
-    /// and configured max output THIS run will actually ask the child model
-    /// to hold. nil (the default) means "unknown" and admission falls back
-    /// to the conservative model-wide retention-cap estimate — fail closed.
-    /// Kinds that know their delegation (text spawn) override this so a
-    /// bounded 2K-output child is not priced as a full 64K-retention cache.
-    func admissionRequestEstimate() -> SubagentChildRequestEstimate?
-
-    /// Resolve + validate the target model BEFORE any residency eviction
-    /// (reject-before-evict). Throw `SubagentError` to fail cleanly.
+    /// Resolve + validate the target model before anything runs. Throw `SubagentError` to fail cleanly.
     func resolveModel(_ scope: SubagentScope) async throws -> ResolvedModel
 
     /// Permission decision (policy gate / interactive prompt / rich gate).
@@ -75,50 +66,10 @@ public protocol SubagentKind: Sendable {
         interrupt: InterruptToken
     ) async throws -> SubagentResult
 
-    /// The optional model-residency handoff this kind wraps its run with.
-    /// Same-model kinds (computer_use) use the default
-    /// passthrough; model-swapping kinds (spawn, image) override this to vend a
-    /// `ResidencyHandoff` configured with their per-run plan (the kind owns the
-    /// policy + size source, so the middleware stays generic).
-    func makeHandoff() -> SubagentHandoff
-
-    /// The run's residency class for process-wide admission
-    /// (`SubagentAdmission`): remote runs fan out concurrently, local
-    /// handoffs are exclusive. Called after `resolveModel`, so kinds derive it
-    /// from their live residency plan.
-    func admissionClass(_ resolved: ResolvedModel) -> SubagentAdmissionClass
-}
-
-/// A local-model kind whose residency decision can become stale while it waits
-/// for process-wide admission.
-///
-/// Text, Browser and Computer Use share this scheduling contract.
-/// Keeping it separate from `SubagentKind` avoids imposing text-model residency
-/// policy on media kinds whose detached producers own a different lifetime.
-protocol SubagentPostAdmissionResidencyPlanning: SubagentKind {
-    /// Re-read live residency and RAM-safety inputs after admission is held and
-    /// update the kind's handoff state to match the returned plan.
-    func refreshedResidencyPlanAfterAdmission(
-        for resolved: ResolvedModel
-    ) async throws -> ResidencyPlan
-}
-
-/// A child whose history window can be tightened before dispatch. The same
-/// ceiling must be used by RAM pricing, history compaction and the rendered
-/// token check; changing an estimate without changing execution is unsafe.
-protocol SubagentContextAdmission: SubagentKind {
-    var minimumAdmissionContextPositions: Int? { get }
-    var admissionContextWasMemoryFitted: Bool { get }
-    func tightenAdmissionContextPositions(to limit: Int) -> Bool
 }
 
 extension SubagentKind {
-    func admissionRequestEstimate() -> SubagentChildRequestEstimate? { nil }
-
     public var feedTitle: String { capability.id }
-
-    /// Default: no residency change. Model-swapping kinds override.
-    public func makeHandoff() -> SubagentHandoff { PassthroughHandoff() }
 
     public func revalidateAfterPermission(
         _ scope: SubagentScope,
@@ -131,49 +82,4 @@ extension SubagentKind {
         _ scope: SubagentScope,
         resolved: ResolvedModel
     ) async throws {}
-
-    /// Default: a local model runs in place; a remote model doesn't touch the
-    /// GPU. Kinds whose plan unloads resident models override to
-    /// `.localExclusive`.
-    public func admissionClass(_ resolved: ResolvedModel) -> SubagentAdmissionClass {
-        resolved.isLocal ? .localInPlace : .remote
-    }
-}
-
-// MARK: - Optional handoff middleware
-
-/// Wraps a run with optional residency management. Only kinds that resolve a
-/// different model use a real implementation; same-model kinds use
-/// `PassthroughHandoff`. Implemented as an "around" combinator so restore is
-/// guaranteed even when the run throws.
-public protocol SubagentHandoff: Sendable {
-    /// Cleanup may unload/reload local graphs after the child body returns.
-    /// Unknown/wrapped handoffs conservatively retain GPU admission.
-    var requiresAdmissionForCleanup: Bool { get }
-
-    func around(
-        scope: SubagentScope,
-        resolved: ResolvedModel,
-        feed: SubagentFeed,
-        run body: () async throws -> SubagentResult
-    ) async throws -> SubagentResult
-}
-
-extension SubagentHandoff {
-    public var requiresAdmissionForCleanup: Bool { true }
-}
-
-/// No-op handoff: same-model kinds (computer_use) run the
-/// body directly with no preflight / unload / restore.
-public struct PassthroughHandoff: SubagentHandoff {
-    public init() {}
-    public var requiresAdmissionForCleanup: Bool { false }
-    public func around(
-        scope: SubagentScope,
-        resolved: ResolvedModel,
-        feed: SubagentFeed,
-        run body: () async throws -> SubagentResult
-    ) async throws -> SubagentResult {
-        try await body()
-    }
 }

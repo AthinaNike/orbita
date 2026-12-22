@@ -22,7 +22,6 @@ struct SpawnConfigurationEditor: View {
     /// A custom agent cannot spawn itself. `nil` identifies the built-in
     /// Orchestrator, whose picker contains custom agents only.
     let excludedAgentID: UUID?
-    let localHandoffEnabled: Bool
     @Binding var modelOverride: String?
     @Binding var spawnableAgentIDs: [UUID]
     @Binding var permissionDefaults: SubagentPermissionDefaults
@@ -48,15 +47,6 @@ struct SpawnConfigurationEditor: View {
     @State private var isRefreshingModels = false
     @State private var connectedSpawnTargetIndex =
         RemoteProviderManager.ConnectedSpawnModelTargetIndex.empty
-    /// Bumped when `server-runtime.json` is saved so the "Configured
-    /// same-model local ceiling" row re-reads the runtime snapshot. The
-    /// Max-local stepper mirrors into Server Concurrent Sessions
-    /// asynchronously (`ServerController.applySpawnBatchLimit`), after this
-    /// body has already rendered; without a re-render the row kept showing
-    /// the pre-edit ceiling until the user left and came back (live proof,
-    /// 2026-09-29: stepper 2, row "up to 1").
-    @State private var runtimeSettingsRevision = 0
-
     private var isOrchestrator: Bool { excludedAgentID == nil }
 
     var body: some View {
@@ -79,7 +69,6 @@ struct SpawnConfigurationEditor: View {
             permissionRow
             limitsHeader
             budgetSteppers
-            currentLocalExecutionContract
             advancedSection
         case .stacked:
             observingLifecycle(
@@ -92,7 +81,6 @@ struct SpawnConfigurationEditor: View {
                     VStack(alignment: .leading, spacing: theme.space.s8) {
                         limitsHeader
                         budgetSteppers
-                        currentLocalExecutionContract
                     }
                     divider
                     advancedSection
@@ -343,27 +331,19 @@ struct SpawnConfigurationEditor: View {
         )
         budgetStepper(
             title: "Time limit per subagent (seconds)",
-            help: "Wall-clock limit for one subagent, including model loading.",
+            help: "Wall-clock limit for one subagent, including the time its model takes to load.",
             keyPath: \.maxElapsedSeconds,
             range: SubagentBudgets.elapsedBounds,
             step: 15,
             anchor: "timeLimit"
         )
         budgetStepper(
-            title: "Max local subagents at once",
-            help: "Local (on-device) subagents this agent runs at the same time; more wait for a slot. Shares the Server Concurrent Sessions ceiling.",
+            title: "Max subagents at once",
+            help: "Subagents this agent runs at the same time; more wait for a slot. Models in Ollama or LM Studio share this Mac's memory, so a low number is safer with a large one.",
             keyPath: \.maxParallelSpawns,
             range: SubagentBudgets.parallelSpawnBounds,
             step: 1,
-            anchor: "maxLocal"
-        )
-        budgetStepper(
-            title: "Max remote subagents at once",
-            help: "Subagents on a provider model this agent runs at the same time; more wait for a slot.",
-            keyPath: \.maxRemoteParallelSpawns,
-            range: SubagentBudgets.remoteParallelSpawnBounds,
-            step: 1,
-            anchor: "maxRemote"
+            anchor: "maxParallel"
         )
     }
 
@@ -374,55 +354,7 @@ struct SpawnConfigurationEditor: View {
             "\(normalized.maxDelegateTokens.formatted()) tok · "
             + "\(turns) turn\(turns == 1 ? "" : "s") · "
             + "\(normalized.maxElapsedSeconds)s · "
-            + "\(normalized.maxParallelSpawns) local / \(normalized.maxRemoteParallelSpawns) remote"
-    }
-
-    private var currentLocalExecutionContract: some View {
-        let plan = currentLocalCapacityPlan
-        return controlRow(
-            "Configured same-model local ceiling",
-            subtitle: localExecutionContractSubtitle
-        ) {
-            Text("up to \(plan.localParallelism)")
-                .font(SettingsFont.monoSmall)
-                .foregroundColor(theme.text.primary)
-                .frame(width: 76, alignment: .trailing)
-        }
-        // Re-read the runtime snapshot after the mirrored Server save lands.
-        .id(runtimeSettingsRevision)
-    }
-
-    private var localExecutionContractSubtitle: String {
-        if isOrchestrator {
-            return
-                "The Orchestrator and Server Concurrent Sessions share one configured local limit. Existing engine work and the memory check can queue or split it into smaller waves at run time. Different local models run one model at a time. Remote subagents use the separate remote limit and run concurrently."
-        }
-        return
-            "This agent and Server Concurrent Sessions share one configured local limit. Existing engine work and the memory check can queue or split it into smaller waves at run time. Different local models run one model at a time. Remote subagents use the separate remote limit and run concurrently."
-    }
-
-    /// Reuse the runtime admission planner for the static settings-level
-    /// ceiling. Target-specific RAM facts are intentionally absent here; the
-    /// live preparation path supplies those and may clamp this value further.
-    private var currentLocalCapacityPlan: SubagentBatchAdmissionPlan {
-        let runtime = ServerRuntimeSettingsStore.snapshot()
-        let requested = budgets.normalized.maxParallelSpawns
-        let engineSlots = InferenceFeatureFlags.mlxBatchEngineMaxBatchSize(
-            in: .standard,
-            runtime: runtime
-        )
-        return SubagentBatchAdmissionPlanner.plan(
-            SubagentBatchAdmissionInput(
-                localJobCount: requested,
-                remoteJobCount: 0,
-                agentParallelLimit: requested,
-                engineParallelLimit: engineSlots,
-                continuousBatchingEnabled: runtime.concurrency.continuousBatching,
-                ramSafetyEnabled: false,
-                failClosedWhenEstimateUnknown: false,
-                memory: nil
-            )
-        )
+            + "\(normalized.maxParallelSpawns)×"
     }
 
     private func budgetStepper(
@@ -470,7 +402,6 @@ struct SpawnConfigurationEditor: View {
             if advancedExpanded {
                 VStack(alignment: .leading, spacing: theme.space.s10) {
                     modelOverrideRow
-                    handoffWarning
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -494,27 +425,6 @@ struct SpawnConfigurationEditor: View {
             )
         }
         .settingsLandingAnchor(anchor("modelOverride"))
-    }
-
-    @ViewBuilder
-    private var handoffWarning: some View {
-        if !localHandoffEnabled {
-            HStack(alignment: .top, spacing: theme.space.s8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .glyphSize(.footnote)
-                    .foregroundColor(theme.status.warning.foreground)
-                Text(
-                    "\"Swap Local Models for Subagents\" is off. The invoking model stays loaded while a different local subagent runs, including under Server Strict. This uses more memory; memory checks can still refuse the child without evicting the parent. Change the shared setting in Settings → Orchestrator.",
-                    bundle: .module
-                )
-                .font(SettingsFont.rowDescription)
-                .foregroundColor(theme.text.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(theme.space.s8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .settingsChrome(.status(.warning))
-        }
     }
 
     // MARK: - Bindings and candidates

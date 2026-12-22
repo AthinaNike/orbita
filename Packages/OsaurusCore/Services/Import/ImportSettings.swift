@@ -8,7 +8,6 @@
 //
 
 import Foundation
-@preconcurrency import MLXLMCommon
 import OsaurusRepository
 
 @MainActor
@@ -26,11 +25,11 @@ protocol ImportSettingsAccess: AnyObject {
 final class LiveImportSettings: ImportSettingsAccess {
     static let shared = LiveImportSettings()
 
-    /// Runtime settings saved to disk but not yet handed to the server.
-    private var pendingRuntimeSettings: VMLXServerRuntimeSettings?
+    /// Origins saved to disk but not yet handed to the server.
+    private var pendingOrigins: [String]?
 
-    private var runtimeSettings: VMLXServerRuntimeSettings {
-        pendingRuntimeSettings ?? ServerController.runtimeSettingsForConfigureTool().settings
+    private var allowedOrigins: [String] {
+        pendingOrigins ?? ServerController.appShellSettingsForConfigureTool().allowedOrigins
     }
 
     func value(of setting: BundleSetting) -> BundleSettingValue {
@@ -38,9 +37,7 @@ final class LiveImportSettings: ImportSettingsAccess {
         case .requireLocalAccessKey:
             return .bool(LocalAPIKeyPolicy.isEnabled())
         case .allowedOrigins:
-            // "*" is the editor's placeholder for an empty list; the server
-            // never treats it as an origin.
-            return .strings(runtimeSettings.network.corsOrigins.filter { $0 != "*" })
+            return .strings(allowedOrigins)
         }
     }
 
@@ -49,10 +46,10 @@ final class LiveImportSettings: ImportSettingsAccess {
         case (.requireLocalAccessKey, .bool(let enabled)):
             LocalAPIKeyPolicy.setEnabled(enabled)
         case (.allowedOrigins, .strings(let origins)):
-            var settings = runtimeSettings
-            settings.network.corsOrigins = origins.isEmpty ? ["*"] : origins
-            ServerRuntimeSettingsStore.save(settings)
-            pendingRuntimeSettings = settings
+            var configuration = ServerConfigurationStore.load() ?? .default
+            configuration.allowedOrigins = origins
+            ServerConfigurationStore.save(configuration)
+            pendingOrigins = origins
         default:
             assertionFailure("\(setting.key) does not take \(value)")
         }
@@ -63,8 +60,8 @@ final class LiveImportSettings: ImportSettingsAccess {
     }
 
     func applyDeferredChanges() async {
-        guard let settings = pendingRuntimeSettings else { return }
-        pendingRuntimeSettings = nil
-        _ = await ServerController.applyRuntimeSettingsFromConfigureTool(settings)
+        guard let origins = pendingOrigins else { return }
+        pendingOrigins = nil
+        await ServerController.applyServerSettings { $0.allowedOrigins = origins }
     }
 }

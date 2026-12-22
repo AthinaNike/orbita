@@ -4,8 +4,7 @@
 //
 //  Runs a hidden built-in agent (the Configurator; the Architect inline in
 //  step 3) inside the Orchestrator's turn, on the shared subagent host
-//  (`SubagentSession`): recursion guard, admission, residency handoff, the
-//  live feed under the handoff's tool call, and Stop.
+//  (`SubagentSession`): recursion guard, admission, the live feed under the handoff's tool call, and Stop.
 //
 //  What it skips, and only that: the spawn pool membership check and the
 //  spawn permission prompt. The user never added these built-ins to a pool,
@@ -98,9 +97,7 @@ struct HandoffTimeBudget: Sendable {
     }
 }
 
-final class HiddenAgentHandoffKind: SubagentKind, SubagentPostAdmissionResidencyPlanning, SubagentContextAdmission,
-    @unchecked Sendable
-{
+final class HiddenAgentHandoffKind: SubagentKind, @unchecked Sendable {
     let target: HiddenAgentTarget
     let seedUserContent: String
     /// The session id the target's tool calls see, in place of the chat's.
@@ -112,8 +109,6 @@ final class HiddenAgentHandoffKind: SubagentKind, SubagentPostAdmissionResidency
     private let dispatchOverride: (@Sendable (ServiceToolInvocation) async -> String)?
     private let streamProvider: AgentSubagentRunner.ResponsesStreamProvider?
 
-    private var residencyPlan: ResidencyPlan = .none
-    private var invokingParentModelName: String?
     private var resolvedPrompt = ""
     private var resolvedSpecs: [Tool] = []
     private var resolvedTemperature: Float?
@@ -121,17 +116,9 @@ final class HiddenAgentHandoffKind: SubagentKind, SubagentPostAdmissionResidency
     private(set) var resolvedModelName: String?
     /// The run's position ceiling, derived like a delegated agent's from the
     /// delegation budgets, the target's steps, its prompt, tools, and seed,
-    /// within the model's context window. The runner trims history to it and
-    /// the runtime refuses a request past it, so admission prices exactly it.
-    /// Nil (before resolution, or on overflow) prices the whole window.
+    /// within the model's context window. The runner trims history to it.
+    /// Nil (before resolution, or on overflow) uses the whole window.
     private(set) var runContract: DelegatedRunContract?
-    /// One round: the prompt, tools, seed, and a single step's output and
-    /// tool result. Admission never fits the window below it.
-    private(set) var minimumAdmissionContextPositions: Int?
-    private(set) var admissionContextWasMemoryFitted = false
-
-    private static let residencyIdleWaitSeconds = 120
-
     static let cappedAppliedText =
         "The change was applied, but the run used all its steps before writing a reply."
 
@@ -191,7 +178,6 @@ final class HiddenAgentHandoffKind: SubagentKind, SubagentPostAdmissionResidency
     }
 
     func resolveModel(_ scope: SubagentScope) async throws -> ResolvedModel {
-        invokingParentModelName = scope.parentModelName
         let target = self.target
         let snapshot = await MainActor.run {
             () -> (prompt: String, specs: [Tool], model: String?, temperature: Float?) in
@@ -206,29 +192,19 @@ final class HiddenAgentHandoffKind: SubagentKind, SubagentPostAdmissionResidency
         resolvedSpecs = snapshot.specs
         resolvedTemperature = snapshot.temperature
         let configured = snapshot.model
-        let resolved = try await SubagentModelResolution.resolve(
+        let model = try await SubagentModelResolution.resolve(
             capabilityId: target.capability.id,
             agentId: target.agentId,
             evalModel: evalModel,
-            invokingParentModelName: scope.parentModelName,
-            idleWaitSeconds: Self.residencyIdleWaitSeconds,
-            deniedMessage:
-                "Answering this needs a different local model, and swapping local models is off "
-                + "(Settings → Agents → Delegation).",
-            unavailableMessage: "No model is selected, so Osaurus can't answer this. Pick a model first.",
+            unavailableMessage: "No model is selected, so ORBITA can't answer this. Pick a model first.",
             honorConfiguredOverride: false,
             defaultModel: {
                 configured ?? scope.parentModelName ?? AgentManager.shared.effectiveModel(for: Agent.defaultId)
             }
         )
-        residencyPlan = resolved.decision.plan
-        resolvedModelName = resolved.model
-        await deriveRunContract(model: resolved.model, scope: scope)
-        return ResolvedModel(
-            name: resolved.model,
-            id: resolved.installedModelID,
-            isLocal: resolved.decision.isLocal
-        )
+        resolvedModelName = model
+        await deriveRunContract(model: model, scope: scope)
+        return ResolvedModel(name: model)
     }
 
     private func deriveRunContract(model: String, scope: SubagentScope) async {
@@ -241,53 +217,12 @@ final class HiddenAgentHandoffKind: SubagentKind, SubagentPostAdmissionResidency
         let (budgets, toolTokens) = await MainActor.run {
             (SpawnFanOutPolicy.effectiveBudgets(scope: scope), ToolRegistry.shared.totalEstimatedTokens(for: specs))
         }
-        func contract(turns: Int) -> DelegatedRunContract? {
-            var stepBudgets = budgets
-            stepBudgets.maxDelegateTurns = turns
-            return DelegatedRunContract.derive(
-                seedCharacters: seedUserContent.count, systemPromptCharacters: resolvedPrompt.count,
-                toolSchemaTokens: toolTokens, budgets: stepBudgets, toolEnabled: !specs.isEmpty,
-                resolvedContextWindow: window)
-        }
-        runContract = contract(turns: max(1, target.maxSteps))
-        minimumAdmissionContextPositions = contract(turns: 1)?.contextPositions
-        admissionContextWasMemoryFitted = false
-    }
-
-    func admissionRequestEstimate() -> SubagentChildRequestEstimate? {
-        runContract.map {
-            SubagentChildRequestEstimate(
-                seedCharacters: nil, maxOutputTokens: nil, enforcedPositionCeiling: $0.contextPositions)
-        }
-    }
-
-    func tightenAdmissionContextPositions(to limit: Int) -> Bool {
-        guard let contract = runContract, let minimum = minimumAdmissionContextPositions,
-            limit >= minimum, limit < contract.contextPositions
-        else { return false }
-        runContract = DelegatedRunContract(
-            responseTokens: contract.responseTokens, assistantTurns: contract.assistantTurns,
-            contextPositions: limit)
-        admissionContextWasMemoryFitted = true
-        return true
-    }
-
-    func refreshedResidencyPlanAfterAdmission(for resolved: ResolvedModel) async throws -> ResidencyPlan {
-        residencyPlan = try await SubagentResidency.refreshedPlan(
-            for: resolved,
-            invokingParentModelName: invokingParentModelName,
-            idleWaitSeconds: Self.residencyIdleWaitSeconds,
-            deniedMessage: "Osaurus could not safely swap to the model this needs."
-        )
-        return residencyPlan
-    }
-
-    func makeHandoff() -> SubagentHandoff {
-        SubagentResidency.handoff(for: residencyPlan)
-    }
-
-    func admissionClass(_ resolved: ResolvedModel) -> SubagentAdmissionClass {
-        SubagentResidency.admissionClass(isLocal: resolved.isLocal, plan: residencyPlan)
+        var stepBudgets = budgets
+        stepBudgets.maxDelegateTurns = max(1, target.maxSteps)
+        runContract = DelegatedRunContract.derive(
+            seedCharacters: seedUserContent.count, systemPromptCharacters: resolvedPrompt.count,
+            toolSchemaTokens: toolTokens, budgets: stepBudgets, toolEnabled: !specs.isEmpty,
+            resolvedContextWindow: window)
     }
 
     /// The spawn-pool permission is the one check skipped; tool-level
@@ -358,7 +293,7 @@ final class HiddenAgentHandoffKind: SubagentKind, SubagentPostAdmissionResidency
             modelName: resolved.name,
             seedMessages: seedMessages,
             maxTokens: runContract?.responseTokens,
-            admissionPositionLimit: runContract?.contextPositions,
+            contextPositionLimit: runContract?.contextPositions,
             maxIterations: target.maxSteps,
             deadline: Date().addingTimeInterval(wallClockSeconds),
             sessionId: "handoff-\(target.capability.id)-\(UUID().uuidString)",
@@ -368,8 +303,6 @@ final class HiddenAgentHandoffKind: SubagentKind, SubagentPostAdmissionResidency
             },
             enableThinking: scope.enableThinking(forDelegatedModel: resolved.name),
             reasoningEffort: scope.reasoningEffort(forDelegatedModel: resolved.name),
-            speculativeDecoding: scope.speculativeDecoding(forDelegatedModel: resolved.name),
-            keepCacheInRAM: scope.keepCacheInRAM(forDelegatedModel: resolved.name),
             isInterrupted: { interrupt.isInterrupted },
             toolset: toolset,
             endsRun: endsRun,

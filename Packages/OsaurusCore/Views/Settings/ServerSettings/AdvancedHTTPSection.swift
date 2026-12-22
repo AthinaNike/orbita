@@ -3,8 +3,7 @@
 //  osaurus
 //
 //  Request body limits for the Server → Settings tab. Persisted to
-//  `server.json` and enforced by Osaurus's HTTP pipeline (`/v1/...`
-//  endpoints and the unauthenticated pairing routes).
+//  `server.json` and enforced by the HTTP pipeline.
 //
 
 import SwiftUI
@@ -15,7 +14,6 @@ struct AdvancedHTTPSection: View {
     var body: some View {
         ServerSettingsCard(
             section: .requestLimits,
-            status: .hostOwned,
             blurb:
                 "Hard caps on incoming request bodies. Requests larger than these are rejected with HTTP 413."
         ) {

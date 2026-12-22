@@ -6,7 +6,6 @@
 //  canonical id the chat runtime expects. The runtime contract (same as the
 //  model picker) is:
 //    - "foundation"                  Apple's on-device model
-//    - "<repo>/<bundle>"             an installed local MLX bundle id
 //    - "<provider-prefix>/<model>"   a cloud model, where the prefix is the
 //                                    provider name lowercased with spaces
 //                                    replaced by dashes (RemoteProviderManager
@@ -46,22 +45,14 @@ enum ConfigModelReference {
     }
 
     struct Catalog {
-        /// Installed local bundle ids.
-        let localModelIds: [String]
         let providers: [ProviderModels]
-
-        init(localModelIds: [String], providers: [ProviderModels]) {
-            self.localModelIds = localModelIds
-            self.providers = providers
-        }
     }
 
-    /// Snapshot the current local bundles and cloud provider catalogs.
+    /// Snapshot the connected providers' model lists.
     /// Includes disconnected providers so an explicitly prefixed id keeps
     /// working while a provider is temporarily offline.
     @MainActor
     static func liveCatalog() -> Catalog {
-        let locals = ModelManager.shared.installedModels().map { $0.id }
         let manager = RemoteProviderManager.shared
         let providers = manager.configuration.providers.map { provider in
             ProviderModels(
@@ -70,32 +61,18 @@ enum ConfigModelReference {
                 models: manager.providerStates[provider.id]?.discoveredModels ?? []
             )
         }
-        return Catalog(localModelIds: locals, providers: providers)
+        return Catalog(providers: providers)
     }
 
-    /// Resolve `raw` against `catalog`. `pendingLocalIds` are local model ids
-    /// the same document downloads via `models:`, accepted even though they
-    /// are not installed yet.
+    /// Resolve `raw` against `catalog`.
     static func resolve(
         _ raw: String,
-        catalog: Catalog,
-        pendingLocalIds: [String] = []
+        catalog: Catalog
     ) -> Resolution {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return .resolved(trimmed) }
 
         if trimmed.lowercased() == "foundation" { return .resolved("foundation") }
-
-        if let local = catalog.localModelIds.first(where: {
-            $0.caseInsensitiveCompare(trimmed) == .orderedSame
-        }) {
-            return .resolved(local)
-        }
-        if let pending = pendingLocalIds.first(where: {
-            $0.caseInsensitiveCompare(trimmed) == .orderedSame
-        }) {
-            return .resolved(pending)
-        }
 
         // Provider-prefixed form. Trust an explicit, existing prefix even
         // when the model is not in the discovered list: the provider may be
@@ -114,9 +91,8 @@ enum ConfigModelReference {
             }
         }
 
-        // Bare cloud id: prefix it when exactly one provider offers it.
-        // (Also catches ids containing "/" that are not provider prefixes,
-        // e.g. Osaurus Router upstream ids.)
+        // Bare id: prefix it when exactly one provider offers it.
+        // (Also catches ids containing "/" that are not provider prefixes.)
         var candidates: [String] = []
         for provider in catalog.providers {
             if let bare = provider.models.first(where: {
@@ -132,11 +108,10 @@ enum ConfigModelReference {
                     + candidates.joined(separator: ", ") + ".")
         }
         return .invalid(
-            "`\(trimmed)` is not `foundation`, not an installed local model, and no cloud "
-                + "provider offers it. Cloud models need the provider prefix (e.g. "
+            "`\(trimmed)` is not `foundation` and no connected "
+                + "provider offers it. Models need the provider prefix (e.g. "
                 + "`anthropic/claude-...`); use osaurus_inspect {action: \"describe\", "
                 + "scope: \"providers\", id: \"<name>\"} to see each provider's model ids. "
-                + "For a local model that is not installed yet, list it under `models:` "
-                + "in the same document to download it.")
+                + "A local model must be added in Ollama or LM Studio first.")
     }
 }

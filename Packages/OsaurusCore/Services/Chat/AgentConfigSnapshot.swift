@@ -336,10 +336,6 @@ public struct AgentConfigSnapshot: Sendable, Equatable {
         let isDefault = agentId == Agent.defaultId
         let settings = mgr.agent(for: agentId)?.settings
         let orchestratorTeam = isDefault ? RoutableWorkflowCatalog.team() : OrchestratorTeam()
-        let sharedParallelLimit =
-            SpawnBatchConcurrencyContract.configuredLimit(
-                for: ServerRuntimeSettingsStore.snapshot()
-            )
         let spawnConfiguration = AgentSpawnConfigSnapshot(
             agentIDs: SubagentToolVisibility.effectiveSpawnableAgents(
                 isDefault: isDefault,
@@ -350,8 +346,7 @@ public struct AgentConfigSnapshot: Sendable, Equatable {
             budgets: SubagentToolVisibility.effectiveBudgets(
                 isDefault: isDefault,
                 config: subagentConfig,
-                settings: settings,
-                sharedParallelLimit: sharedParallelLimit
+                settings: settings
             ),
             launcherModelOverride: SubagentToolVisibility.effectiveSubagentModel(
                 capabilityId: SubagentCapabilityRegistry.spawn.id,

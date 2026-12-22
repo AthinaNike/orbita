@@ -26,28 +26,15 @@
 //
 
 import Foundation
-@preconcurrency import MLXLMCommon
 
 @MainActor
 enum ConfigExporter {
 
-    /// The same document as `export`, with the installed-models probe run off
-    /// the main actor: on a cold download cache it lists every candidate's
-    /// bundle directory.
     nonisolated static func exportOffMain(sections: Set<ConfigSectionID>? = nil) async -> OsaurusConfigDocument {
-        guard sections?.contains(.models) ?? true else {
-            return await MainActor.run { export(sections: sections) }
-        }
-        let candidates = await MainActor.run { ModelManager.shared.deduplicatedModels() }
-        let installed = await Task.detached(priority: .utility) {
-            ModelManager.installedModels(among: candidates).map(\.id)
-        }.value
-        return await MainActor.run { export(sections: sections, installedModelIds: installed) }
+        await MainActor.run { export(sections: sections) }
     }
 
-    static func export(
-        sections: Set<ConfigSectionID>? = nil, installedModelIds: [String]? = nil
-    ) -> OsaurusConfigDocument {
+    static func export(sections: Set<ConfigSectionID>? = nil) -> OsaurusConfigDocument {
         var doc = OsaurusConfigDocument()
         doc.version = 1
         doc.memory = exportMemory()
@@ -65,9 +52,6 @@ enum ConfigExporter {
         doc.knowledgeCollections = exportKnowledgeCollections()
         doc.channels = exportChannels()
         doc.mcpServers = exportMCPServers()
-        if sections?.contains(.models) ?? true {
-            doc.models = (installedModelIds ?? ModelManager.shared.installedModels().map(\.id)).sorted()
-        }
         doc.plugins = exportPlugins()
         doc.providers = exportProviders()
         doc.searchProviders = exportSearchProviders()
@@ -323,7 +307,6 @@ enum ConfigExporter {
         let config = SubagentConfigurationStore.snapshot()
         let agents = AgentManager.shared.agents
         var section = DelegationSection()
-        section.localTextEnabled = config.localTextDelegationEnabled
         // The pool stores agent UUIDs; the document uses names. Ids without a
         // live agent are dropped (matching the store's own pruning intent).
         section.spawnableAgents = config.spawnableAgentIDs.compactMap { id in
@@ -339,9 +322,6 @@ enum ConfigExporter {
         section.budgetMaxTurns = budgets.maxDelegateTurns
         section.budgetMaxSeconds = budgets.maxElapsedSeconds
         section.budgetMaxParallelSpawns = budgets.maxParallelSpawns
-        section.budgetMaxRemoteParallelSpawns = budgets.maxRemoteParallelSpawns
-        section.ramSafetyPreflight = config.ramSafetyPreflightEnabled
-        section.coexistenceEnabled = config.subagentCoexistenceEnabled
         section.helpers = Dictionary(
             uniqueKeysWithValues: BuiltInWorker.allCases.map { ($0.rawValue, config.isWorkerEnabled($0)) })
         section.confirmBeforeDelegating = config.reviewDelegations

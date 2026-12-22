@@ -9,25 +9,15 @@
 //     `AgentDelegationDispatcher`.
 //
 //  It runs through the shared host (`SubagentSession`), so the recursion
-//  guard, live feed, and the optional residency handoff are shared, and hand
-//  back only a compact digest. The in-memory `AgentSubagentRunner` path
-//  survives ONLY for the deterministic eval seam (`modelOverride`).
-//
-//  `modelSource = .agent`: when the resolved run model is local and a
-//  DIFFERENT chat model is resident, `makeHandoff()` vends a `ResidencyHandoff`
-//  that unloads the orchestrator (single GPU residency) and reloads it after the
-//  run. This holds in every direction — local→local evicts, local→remote and
-//  remote→anything do not — because the shared `SubagentModelResolution.resolve`
-//  runs the live residency decision. The reject-before-evict
-//  policy gates (not spawnable, permission denied, handoff disabled) are resolved
-//  up front so nothing is evicted before we know the run can proceed.
+//  guard, live feed and slot limit are shared, and hands back only a compact
+//  digest. The in-memory `AgentSubagentRunner` path survives ONLY for the
+//  deterministic eval seam (`modelOverride`). Policy gates (not spawnable,
+//  permission denied) are resolved up front, before anything runs.
 //
 
 import Foundation
 
-final class TextSubagentKind:
-    SubagentKind, SubagentPostAdmissionResidencyPlanning, SubagentContextAdmission, @unchecked Sendable
-{
+final class TextSubagentKind: SubagentKind, @unchecked Sendable {
     let capability = SubagentCapabilityRegistry.spawn
 
     /// What this spawn delegates to: exactly one required target per call.
@@ -48,9 +38,8 @@ final class TextSubagentKind:
     /// The persisted worker session a fresh delegated run will be created
     /// under (a `continue` reuses `continueSessionId` instead).
     private let freshSessionId = UUID()
-    /// Eval seam (nil in production): force the run model and keep residency
-    /// passthrough, so a live spawn lane is a real cross-model column in the
-    /// local-vs-frontier matrix without depending on GPU residency. The agent
+    /// Eval seam (nil in production): force the run model, so a live
+    /// spawn lane is a real cross-model column. The agent
     /// still resolves (only its effective model is overridden) and must be
     /// spawnable — the allow-list gate runs first.
     private let modelOverride: String?
@@ -82,12 +71,14 @@ final class TextSubagentKind:
     ///
     /// The permission field itself is normalized out because choosing
     /// "Always Allow" legitimately persists that one field while the panel is
-    /// open. Spawn-relevant launcher, target, and shared residency values stay
+    /// open. Spawn-relevant launcher, and target values stay
     /// in the semantic fingerprint. Scoped configuration revisions catch a
     /// relevant ABA save/restore without treating an unrelated Image or
     /// Video editor save as a Spawn authority change.
     private struct AuthoritySnapshot: Sendable, Equatable {
-        let configurationRevision: SpawnConfigurationAuthorityRevision
+        /// `nil` for a custom launcher, which does not depend on the
+        /// Default launcher's pool.
+        let defaultLauncherRevision: UInt64?
         let launcher: SpawnLauncherAuthority
         let target: SpawnTargetAuthority?
         let launcherAgentRevisions: SpawnAgentAuthorityRevisions
@@ -160,7 +151,7 @@ final class TextSubagentKind:
         await recorder(input, digest, targetAgentId.uuidString, sessionId)
     }
 
-    // Resolved up front in `resolveModel`, read by permission/handoff/run.
+    // Resolved up front in `resolveModel`, read by permission/run.
     /// The model the run resolved to, for a workflow step's failure record.
     private(set) var resolvedModelName: String?
     private var resolvedAgentName: String = ""
@@ -168,82 +159,11 @@ final class TextSubagentKind:
     /// Delegated targets only: the enforced run contract, derived ONCE during
     /// `resolveAgentTarget` from the launcher's budgets, the seed, the target
     /// agent's tool posture, and the context window the dispatched session
-    /// would resolve. `runDelegated` enforces it; `admissionRequestEstimate`
-    /// prices it. Internal (not private) so regression tests can inject a
-    /// contract and assert the estimator prices exactly its ceiling.
+    /// would resolve. `runDelegated` enforces it.
     var delegatedContract: DelegatedRunContract?
-    /// Keep enough room for the actual composed seed and one full tool round.
-    /// Further rounds may compact history, as they do at the model window.
-    var minimumAdmissionContextPositions: Int?
-    private(set) var admissionContextWasMemoryFitted = false
-
-    func tightenAdmissionContextPositions(to limit: Int) -> Bool {
-        guard let contract = delegatedContract,
-            let minimum = minimumAdmissionContextPositions,
-            limit >= minimum, limit < contract.contextPositions
-        else { return false }
-        delegatedContract = DelegatedRunContract(
-            responseTokens: contract.responseTokens,
-            assistantTurns: contract.assistantTurns,
-            contextPositions: limit
-        )
-        admissionContextWasMemoryFitted = true
-        return true
-    }
     private var systemPrompt: String = ""
     private var budgets = SubagentBudgets()
 
-    /// Bounded RAM-admission pricing facts — ONLY for ceilings the child's
-    /// execution path actually enforces.
-    ///
-    /// A DELEGATED agent target runs a real chat session of the target
-    /// agent, whose enforced ceilings are the `DelegatedRunContract` derived
-    /// at `resolveAgentTarget` time: `runDelegated` hands the contract to
-    /// the dispatched session (`ChatSession.delegationBudget` clamps
-    /// per-generation max tokens, tool-loop turns, and the budget-manager
-    /// context window), and admission prices exactly the contract's
-    /// position ceiling. No contract (resolution failed, or overflow made
-    /// `derive` fail closed) → nil → conservative cap pricing.
-    ///
-    /// The eval-seam path (an agent target with a model override) runs
-    /// `AgentSubagentRunner` with exactly this kind's budgets:
-    /// `maxTokens = maxDelegateTokens` per generation and at most
-    /// `maxDelegateTurns` iterations. With NO toolset the loop cannot append
-    /// tool results, so the total context is bounded by
-    /// seed + turns × maxDelegateTokens — a genuine ceiling. With a toolset,
-    /// tool-result sizes are unbounded from here, so we return nil rather
-    /// than guess.
-    ///
-    /// `budgets`/`agentToolSpecs` are resolved during permission/revalidation;
-    /// admission runs after preparation, so the resolved values are seen.
-    func admissionRequestEstimate() -> SubagentChildRequestEstimate? {
-        if isDelegatedAgentTarget {
-            // Delegated target: price EXACTLY the contract the dispatched
-            // session enforces (`DelegatedRunContract` — response-token,
-            // turn, and context-position ceilings, computed once at
-            // `resolveAgentTarget` time and handed to the session by
-            // `runDelegated`). One value for enforcement and pricing means
-            // the admission charge cannot drift from the run's reality.
-            // nil before resolution — fail closed to cap pricing.
-            guard let contract = delegatedContract else { return nil }
-            return SubagentChildRequestEstimate(
-                seedCharacters: nil,
-                maxOutputTokens: nil,
-                enforcedPositionCeiling: contract.contextPositions
-            )
-        }
-        guard agentToolSpecs.isEmpty else { return nil }
-        let normalized = budgets.normalized
-        let perTurn = normalized.maxDelegateTokens
-        let turns = max(1, normalized.maxDelegateTurns)
-        guard perTurn > 0 else { return nil }
-        let (total, overflow) = perTurn.multipliedReportingOverflow(by: turns)
-        guard !overflow else { return nil }
-        return SubagentChildRequestEstimate(
-            seedCharacters: input.count,
-            maxOutputTokens: total
-        )
-    }
     /// The cancellation-audited subset of the target agent's enabled tools,
     /// resolved at `resolveModel` time. Empty for agents with no tools
     /// enabled and when none of the enabled tools expose cooperative
@@ -254,48 +174,10 @@ final class TextSubagentKind:
     private var temperature: Float?
     private var targetMaxTokens: Int?
     private var generationSettings: AgentGenerationSettings?
-    /// The residency plan resolved at `resolveModel` time (reject-before-evict),
-    /// consumed by `makeHandoff()`. `.none` when no swap is needed.
-    private var residencyPlan: ResidencyPlan = .none
-    /// Exact parent model captured from the launching turn. Post-admission
-    /// re-resolution must keep the same parent identity instead of falling
-    /// back to every chat-owned process resident.
-    private var invokingParentModelName: String?
     /// Snapshot resolved before model lookup. `.deny` is rejected immediately;
     /// `.ask` is handled by `permission` unless the caller already owns one
     /// approval for this run.
     private var resolvedPermissionPolicy: SubagentPermissionPolicy = .ask
-
-    /// Scheduler inspection after `resolveModel`: lets the outer
-    /// reject-before-load phase aggregate RAM requirements and choose one
-    /// shared handoff for a canonical local-model group. Internal only; the
-    /// public spawn contract remains the resolved model + result envelope.
-    var preparedResidencyPlan: ResidencyPlan { residencyPlan }
-
-    /// Re-resolve the local residency decision after the run has acquired its
-    /// process-wide local scheduling lease. Preparation intentionally happens
-    /// before that wait so every target can be rejected before the first
-    /// unload, but resident models, RAM pressure, and the user's handoff/RAM
-    /// settings can change while the run is queued. The scheduler must
-    /// therefore use this current decision for both capacity and the one
-    /// group-owned handoff instead of replaying the preparation snapshot.
-    func refreshedResidencyPlanAfterAdmission(
-        for resolved: ResolvedModel
-    ) async throws -> ResidencyPlan {
-        guard resolved.isLocal else { return .none }
-
-        // Eval runs deliberately bypass production residency. A production
-        // local row never reaches this branch with a model override.
-        if modelOverride != nil { return residencyPlan }
-
-        residencyPlan = try await SubagentResidency.refreshedPlan(
-            for: resolved,
-            invokingParentModelName: invokingParentModelName,
-            idleWaitSeconds: budgets.normalized.maxElapsedSeconds,
-            deniedMessage: residencyDeniedMessage
-        )
-        return residencyPlan
-    }
 
     /// Entry point for a local agent. The optional `modelOverride`
     /// is the eval seam. `agentName` pre-seeds the human label so the live
@@ -332,18 +214,6 @@ final class TextSubagentKind:
         }
     }
 
-    /// Retained for the shared `SubagentResidency.resolve` signature. The
-    /// handoff toggle no longer refuses a different local model — OFF means
-    /// "run without the unload/reload sequence" — so this copy is not thrown.
-    private var residencyDeniedMessage: String {
-        switch target {
-        case .agent:
-            return
-                "Delegating to a different local agent requires \"Swap local models for subagents\" "
-                + "enabled in Settings → Agents → Delegation (so the chat model can unload to make room)."
-        }
-    }
-
     /// Feed / activity title: "Delegated to X".
     var feedTitle: String {
         switch target {
@@ -365,7 +235,7 @@ final class TextSubagentKind:
         if permissionPreauthorized {
             // The caller owns the one interactive permission gate, but the
             // prepared child still needs a current authority snapshot for the
-            // post-admission execution boundary.
+            // execution boundary.
             executionAuthority = await authoritySnapshot(for: scope)
         } else if approvalAuthority == nil {
             approvalAuthority = await authoritySnapshot(for: scope)
@@ -380,7 +250,6 @@ final class TextSubagentKind:
     }
 
     private func resolveTarget(_ scope: SubagentScope) async throws -> ResolvedModel {
-        invokingParentModelName = scope.parentModelName
         let config = SubagentConfigurationStore.snapshot()
         // Per-agent allow-lists: the Default / main chat uses its own pools
         // (edited in Settings → Subagents); a custom agent uses its own
@@ -410,10 +279,7 @@ final class TextSubagentKind:
         self.budgets = SubagentToolVisibility.effectiveBudgets(
             isDefault: isDefault,
             config: config,
-            settings: settings,
-            sharedParallelLimit: SpawnBatchConcurrencyContract.configuredLimit(
-                for: ServerRuntimeSettingsStore.snapshot()
-            )
+            settings: settings
         )
         if let workflowStep {
             budgets.maxElapsedSeconds = min(budgets.maxElapsedSeconds, max(1, workflowStep.maxElapsedSeconds))
@@ -434,7 +300,7 @@ final class TextSubagentKind:
     /// A local agent: gate the agent allow-list, resolve the agent (its
     /// system prompt becomes the seed system message), and resolve its model
     /// through the shared precedence (eval seam → per-agent override → the
-    /// target agent's own model) + live residency decision. A target locked
+    /// target agent's own model). A target locked
     /// to its model skips the per-agent override.
     private func resolveAgentTarget(
         _ agentID: UUID,
@@ -541,9 +407,8 @@ final class TextSubagentKind:
             databaseSection: databaseSection
         )
         // One shared path for precedence (eval seam → per-agent `spawn` override
-        // → the target agent's own model), fail-closed override availability,
-        // and the live residency decision (reject-before-evict). The override
-        // is read from the LAUNCHING agent (`scope.agentId`); the default is
+        // → the target agent's own model) and fail-closed override
+        // availability. The override is read from the LAUNCHING agent (`scope.agentId`); the default is
         // used only when no override is configured.
         let targetAgentId = agent.id
         let targetIsLocked = await MainActor.run {
@@ -553,17 +418,13 @@ final class TextSubagentKind:
             capabilityId: capability.id,
             agentId: scope.agentId,
             evalModel: modelOverride,
-            invokingParentModelName: scope.parentModelName,
-            idleWaitSeconds: self.budgets.maxElapsedSeconds,
-            deniedMessage: residencyDeniedMessage,
             unavailableMessage: "Agent '\(agent.name)' has no available model configured.",
             // A target locked to its model ignores the launcher's override.
             honorConfiguredOverride: !targetIsLocked,
-            // Carry this exact model into the child so admission and execution
-            // both honor the launcher's configured agent-target override.
+            // Carry this exact model into the child so execution
+            // honors the launcher's configured agent-target override.
             defaultModel: { AgentManager.shared.effectiveModel(for: targetAgentId) }
         )
-        self.residencyPlan = resolved.decision.plan
         if isDelegatedAgentTarget {
             // Same window resolution the dispatched chat session performs —
             // bundle window ∩ the agent's cap ∩ the global cap — tightened into the
@@ -576,7 +437,7 @@ final class TextSubagentKind:
             // reserves). Execution mode mirrors the dispatched session's:
             // sandbox when the agent has autonomous exec, else none.
             let window = await AgentLoopBudget.resolveContextWindow(
-                modelId: resolved.model,
+                modelId: resolved,
                 agentContextLengthCap: agent.generationSettings?.contextLengthCap)
             let activeChatFolder = ChatExecutionContext.currentFolderRoot
             let resolvedChildFolder: DelegatedWorkingFolder? = await MainActor.run {
@@ -590,7 +451,7 @@ final class TextSubagentKind:
                     launcherFolder: launcher
                 ).folder
             }
-            let admissionExecutionMode = await Self.resolveAdmissionExecutionMode(
+            let childExecutionMode = await Self.resolveChildExecutionMode(
                 childFolder: resolvedChildFolder,
                 autonomousEnabled: agent.autonomousExec?.enabled ?? false
             )
@@ -602,8 +463,8 @@ final class TextSubagentKind:
             let composed = await SystemPromptComposer.composeChatContext(
                 ComposeRequest(
                     agentId: agent.id,
-                    executionMode: admissionExecutionMode,
-                    model: resolved.model,
+                    executionMode: childExecutionMode,
+                    model: resolved,
                     query: dispatchedPrompt,
                     forceCodeOnlyWorkspace: workspaceMode == .code
                 )
@@ -616,23 +477,8 @@ final class TextSubagentKind:
                 toolEnabled: !composed.tools.isEmpty,
                 resolvedContextWindow: window
             )
-            self.admissionContextWasMemoryFitted = false
-            var firstRoundBudgets = budgets
-            firstRoundBudgets.maxDelegateTurns = 1
-            self.minimumAdmissionContextPositions = DelegatedRunContract.derive(
-                seedCharacters: dispatchedPrompt.count,
-                systemPromptCharacters: composed.prompt.count,
-                toolSchemaTokens: composed.toolTokens,
-                budgets: firstRoundBudgets,
-                toolEnabled: !composed.tools.isEmpty,
-                resolvedContextWindow: window
-            )?.contextPositions
         }
-        return ResolvedModel(
-            name: resolved.model,
-            id: resolved.installedModelID,
-            isLocal: resolved.decision.isLocal
-        )
+        return ResolvedModel(name: resolved)
     }
 
     func permission(_ scope: SubagentScope, _ resolved: ResolvedModel) async -> SubagentDecision {
@@ -739,25 +585,13 @@ final class TextSubagentKind:
             config: configuration,
             settings: pair.launcher.agent?.settings
         )
-        let sharedParallelLimit =
-            SpawnBatchConcurrencyContract.configuredLimit(
-                for: ServerRuntimeSettingsStore.snapshot()
-            )
-
         return AuthoritySnapshot(
-            configurationRevision: SpawnConfigurationAuthorityRevision(
-                shared: storeSnapshot.spawnSharedRevision,
-                defaultLauncher:
-                    isDefault
-                    ? storeSnapshot.spawnDefaultRevision
-                    : nil
-            ),
+            defaultLauncherRevision: isDefault ? storeSnapshot.spawnDefaultRevision : nil,
             launcher: SpawnLauncherAuthority(
                 id: scope.agentId,
                 isDefault: isDefault,
                 configuration: configuration,
-                agent: pair.launcher.agent,
-                sharedParallelLimit: sharedParallelLimit
+                agent: pair.launcher.agent
             ),
             target: pair.target?.agent.map(SpawnTargetAuthority.init),
             launcherAgentRevisions: pair.launcher.revisions,
@@ -776,9 +610,7 @@ final class TextSubagentKind:
             approved.launcherAgentRevisions.launcher
                 == current.launcherAgentRevisions.launcher,
             approved.targetAgentRevision == current.targetAgentRevision,
-            approved.isDefaultLauncher == current.isDefaultLauncher,
-            approved.configurationRevision.shared
-                == current.configurationRevision.shared
+            approved.isDefaultLauncher == current.isDefaultLauncher
         else { return false }
 
         // Direct approval may legitimately persist Ask → Always Allow exactly
@@ -791,21 +623,21 @@ final class TextSubagentKind:
         {
             if approved.isDefaultLauncher {
                 guard let approvedDefault =
-                    approved.configurationRevision.defaultLauncher,
+                    approved.defaultLauncherRevision,
                     let currentDefault =
-                        current.configurationRevision.defaultLauncher
+                        current.defaultLauncherRevision
                 else { return false }
                 return approvedDefault < UInt64.max
                     && currentDefault == approvedDefault + 1
             }
-            return current.configurationRevision.defaultLauncher
-                == approved.configurationRevision.defaultLauncher
+            return current.defaultLauncherRevision
+                == approved.defaultLauncherRevision
                 && approved.launcherAgentRevisions.permission < UInt64.max
                 && current.launcherAgentRevisions.permission
                     == approved.launcherAgentRevisions.permission + 1
         }
-        return current.configurationRevision.defaultLauncher
-            == approved.configurationRevision.defaultLauncher
+        return current.defaultLauncherRevision
+            == approved.defaultLauncherRevision
             && current.launcherAgentRevisions.permission
                 == approved.launcherAgentRevisions.permission
             && current.effectivePermission == approved.effectivePermission
@@ -847,14 +679,6 @@ final class TextSubagentKind:
             return "{}"
         }
         return json
-    }
-
-    func makeHandoff() -> SubagentHandoff {
-        SubagentResidency.handoff(for: residencyPlan)
-    }
-
-    func admissionClass(_ resolved: ResolvedModel) -> SubagentAdmissionClass {
-        SubagentResidency.admissionClass(isLocal: resolved.isLocal, plan: residencyPlan)
     }
 
     func run(
@@ -920,7 +744,7 @@ final class TextSubagentKind:
 
         // Knowledge tools inside the child resolve grants + curator role against
         // the TARGET agent (isolation), not the launcher identity that owns the
-        // surrounding model run, admission, handoff, and usage accounting.
+        // surrounding model run and usage accounting.
         let result = try await ChatExecutionContext.$knowledgeGrantAgentIdOverride
             .withValue(resolvedAgentId)
         {
@@ -928,7 +752,6 @@ final class TextSubagentKind:
                 modelName: resolved.name,
                 seedMessages: seed,
                 maxTokens: budgets.maxDelegateTokens,
-                admissionPositionLimit: admissionRequestEstimate()?.boundedPositionBudget(),
                 maxIterations: maxTurns,
                 deadline: deadline,
                 sessionId: sessionId,
@@ -937,8 +760,6 @@ final class TextSubagentKind:
                 generationSettings: generationSettings,
                 enableThinking: scope.enableThinking(forDelegatedModel: resolved.name),
                 reasoningEffort: scope.reasoningEffort(forDelegatedModel: resolved.name),
-                speculativeDecoding: scope.speculativeDecoding(forDelegatedModel: resolved.name),
-                keepCacheInRAM: scope.keepCacheInRAM(forDelegatedModel: resolved.name),
                     isInterrupted: { interrupt.isInterrupted },
                 toolset: toolset,
                 onProgress: { [feed] tokens, tokensPerSecond in
@@ -990,10 +811,6 @@ final class TextSubagentKind:
                 "summary": capped,
                 "iterations": result.iterations,
                 "elapsed_seconds": elapsed,
-                "handoff": residencyPlan.shouldUnload,
-                // Which delegation residency mode ran (the swap handoff adds
-                // `handoff_sequence` / `handoff_summary` on top of this).
-                "residency_mode": residencyPlan.mode,
             ]
             if case .agent = target {
                 payload["agent"] = resolvedAgentName
@@ -1133,11 +950,11 @@ final class TextSubagentKind:
         return nil
     }
 
-    /// Resolve the execution mode used for admission pricing so `DelegatedRunContract`
-    /// prices `.hostFolder` (matching `ExecutionContext.activateFolderContextIfNeeded`,
+    /// Resolve the execution mode the child will run in, so `DelegatedRunContract`
+    /// measures `.hostFolder` (matching `ExecutionContext.activateFolderContextIfNeeded`,
     /// which prefers the dispatch folder over the agent's default sandbox) when a
     /// readable folder will mount on the child.
-    private static func resolveAdmissionExecutionMode(
+    private static func resolveChildExecutionMode(
         childFolder: DelegatedWorkingFolder?,
         autonomousEnabled: Bool
     ) async -> ExecutionMode {
@@ -1168,7 +985,7 @@ final class TextSubagentKind:
     /// own `settings.limits` (which `dispatchChat` pre-seeds), TIGHTENED by
     /// the enforced `DelegatedRunContract`: the session clamps its
     /// per-generation max tokens, tool-loop turns, and budget-manager
-    /// context window to the contract admission priced.
+    /// context window to the contract.
     /// `maxElapsedSeconds` remains the wall-clock safety.
     ///
     /// Memory: the dispatched session IS a real chat session of the target
@@ -1202,8 +1019,7 @@ final class TextSubagentKind:
             targetAgentName: resolvedAgentName,
             input: input,
             maxElapsedSeconds: budgets.maxElapsedSeconds,
-            // The enforced delegated contract — the SAME values admission
-            // priced. The dispatched session clamps its per-generation max
+            // The enforced delegated contract — the dispatched session clamps its per-generation max
             // tokens, its tool-loop turns, and its budget-manager context
             // window to these (`ChatSession.delegationBudget`).
             maxResponseTokens: delegatedContract?.responseTokens,
@@ -1239,8 +1055,6 @@ final class TextSubagentKind:
             "delegated": true,
             "iterations": outcome.assistantTurns,
             "elapsed_seconds": outcome.elapsed,
-            "handoff": residencyPlan.shouldUnload,
-            "residency_mode": residencyPlan.mode,
         ]
         // Ephemeral-path parity: compact count only — the typed artifacts
         // were adopted into the parent's store and travel through
@@ -1438,7 +1252,7 @@ final class TextSubagentKind:
     /// selected target agent's UUID so its tool policy, secrets, database, and
     /// sandbox scope match the persona whose prompt/schema the model received;
     /// with no target persona the launcher's UUID is kept. The surrounding
-    /// inference/admission/handoff lifecycle remains launcher-owned; this
+    /// inference lifecycle remains launcher-owned; this
     /// value is bound around each tool operation, not around
     /// `AgentSubagentRunner.run`.
     static func childToolExecutionAgentId(
