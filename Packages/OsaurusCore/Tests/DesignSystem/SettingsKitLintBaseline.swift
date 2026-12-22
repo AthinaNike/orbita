@@ -66,6 +66,12 @@ enum SettingsKitLintBaseline {
 
         // Documented exceptions to the design-token rules.
         "Views/Common/CategoryPalettes.swift": ["namedColor"],  // brand, category, mascot, model-family and chart-series palettes
+        // ORBITA's own HUD look (dark HUD, cyan #4FD8FF, amber #FFB547): a fixed-look
+        // branded surface like onboarding, drawn the same on every theme.
+        "Views/Home/OrbitaHomeHUD.swift": ["rawTextInput", "uppercaseTitle", "rawTextFont", "rawPadding", "rawFixedWidth", "rawSystemFont", "namedColor", "rawLineWidth", "handShadow"],
+        "Views/Plugin/OrbitaAccessRequestFrame.swift": ["uppercaseTitle", "rawTextFont", "rawPadding", "rawRadius", "rawSystemFont", "namedColor", "rawLineWidth", "handAnimation", "literalRadius"],
+        "Views/Project/ProjectOrbitaSections.swift": ["rawTextFont", "rawPadding", "rawRadius", "rawSystemFont", "rawLineWidth", "literalRadius"],
+        "Views/Onboarding/DesignSystem/OrbitaVisuals.swift": ["namedColor", "rawLineWidth"],
         "Views/Onboarding/DesignSystem/OnboardingDesign.swift": ["namedColor", "rawSystemFont"],  // onboarding brand constants (dino green, comic bubble, glass highlights) and display type ramp
         "Views/Wrapped/WrappedBackdrop.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
         "Views/Wrapped/WrappedChatSnowfall.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding

@@ -64,7 +64,13 @@ struct ThemeLintTests {
     /// its own type scale, spacing, colors and glass over photo backdrops.
     /// Its share card also leaves the app as an image. No rule applies.
     static let fixedLookSurfaces: Set<String> = [
-        "Views/Wrapped/"
+        "Views/Wrapped/",
+        // ORBITA's Home HUD keeps its own dark HUD look on every theme.
+        "Views/Home/OrbitaHomeHUD.swift",
+        // Office output leaves the app: slide geometry is in inches on the
+        // deck, and the watermark is burned into the PDF pages.
+        "AppleApps/Office/Design/OfficeSlideLayouts.swift",
+        "AppleApps/Office/PDFWatermarker.swift",
     ]
 
     static let deletedTypes = [
