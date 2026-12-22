@@ -65,8 +65,13 @@ struct ThemeLintTests {
     /// Its share card also leaves the app as an image. No rule applies.
     static let fixedLookSurfaces: Set<String> = [
         "Views/Wrapped/",
-        // ORBITA's Home HUD keeps its own dark HUD look on every theme.
+        // ORBITA's own HUD look (dark HUD, cyan and amber) on every theme:
+        // the Home HUD, the amber access-request frame, the project panels
+        // and the onboarding visuals, like the SettingsKit allowlist.
         "Views/Home/OrbitaHomeHUD.swift",
+        "Views/Plugin/OrbitaAccessRequestFrame.swift",
+        "Views/Project/ProjectOrbitaSections.swift",
+        "Views/Onboarding/DesignSystem/OrbitaVisuals.swift",
         // Office output leaves the app: slide geometry is in inches on the
         // deck, and the watermark is burned into the PDF pages.
         "AppleApps/Office/Design/OfficeSlideLayouts.swift",

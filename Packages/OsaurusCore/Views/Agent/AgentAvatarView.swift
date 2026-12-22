@@ -14,7 +14,12 @@ import SwiftUI
 /// persisted on `Agent.avatar`. `assetName` resolves to an imageset in
 /// `OsaurusCore/Resources/Assets.xcassets`
 public enum AgentMascot: String, CaseIterable, Identifiable, Sendable {
+    /// Worn by the orchestrator and the day-one team.
     case blue, green, orange, purple, red, yellow
+    /// Spares for agents the person creates. Drawn by
+    /// `scripts/avatar/genera-avatar.mjs`.
+    case comet, rocket, satellite, antenna, constellation, eclipse
+    case moon, blackhole, pulsar, compass, shield, circuit
 
     public var id: String { rawValue }
     public var assetName: String { "osaurus-avatar-\(rawValue)" }
@@ -38,17 +43,29 @@ public enum AgentMascot: String, CaseIterable, Identifiable, Sendable {
     }
 
 
-    /// Human-friendly label for accessibility / tooltip surfaces. Avoids
-    /// leaking the raw enum case (`"blue"`) into help text — the avatar
-    /// strip in onboarding used to read `"Avatar: blue"`.
+    /// Localized name of what the avatar shows, for tooltips and
+    /// accessibility. The first six ids are colors, so the raw id says
+    /// nothing about the drawing.
     public var displayName: String {
         switch self {
-        case .blue: return "Blue dino"
-        case .green: return "Green dino"
-        case .orange: return "Orange dino"
-        case .purple: return "Purple dino"
-        case .red: return "Red dino"
-        case .yellow: return "Yellow dino"
+        case .blue: return L("Hexagonal Core")
+        case .green: return L("Galaxy")
+        case .orange: return L("Planet")
+        case .purple: return L("Orbits")
+        case .red: return L("Radar")
+        case .yellow: return L("Atom")
+        case .comet: return L("Comet")
+        case .rocket: return L("Rocket")
+        case .satellite: return L("Satellite")
+        case .antenna: return L("Antenna")
+        case .constellation: return L("Constellation")
+        case .eclipse: return L("Eclipse")
+        case .moon: return L("Moon")
+        case .blackhole: return L("Black Hole")
+        case .pulsar: return L("Pulsar")
+        case .compass: return L("Compass")
+        case .shield: return L("Shield")
+        case .circuit: return L("Circuit")
         }
     }
 

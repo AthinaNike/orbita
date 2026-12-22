@@ -767,8 +767,8 @@ public enum SettingsSearchIndex {
             section: "Identity",
             title: "Orchestrator Avatar",
             keywords: [
-                "avatar", "picture", "photo", "image", "icon", "mascot", "dino", "upload image",
-                "pick a dino", "orchestrator",
+                "avatar", "picture", "photo", "image", "icon", "mascot", "upload image",
+                "pick an icon", "icona", "orchestrator",
             ],
             disambiguation: "Avatar for the Orchestrator. Other agents set theirs in Agents ▸ the agent ▸ Identity."
         ),
@@ -796,8 +796,8 @@ public enum SettingsSearchIndex {
             section: "Identity",
             title: "Architect Avatar",
             keywords: [
-                "avatar", "picture", "photo", "image", "icon", "mascot", "dino", "upload image",
-                "pick a dino", "architect",
+                "avatar", "picture", "photo", "image", "icon", "mascot", "upload image",
+                "pick an icon", "icona", "architect",
             ]
         ),
         .init(
@@ -4114,9 +4114,9 @@ public enum SettingsSearchIndex {
             title: "Avatar",
             keywords: [
                 "agent avatar", "change avatar", "agent picture", "agent photo", "agent icon",
-                "upload agent image", "agent mascot", "agent dino", "profile picture",
+                "upload agent image", "agent mascot", "icona agente", "profile picture",
             ],
-            disambiguation: "Custom agent → General → Identity: click the avatar (or the avatar in the page header) to upload an image, pick a dino, or use the first letter of the name. Picking a dino or the letter removes an uploaded image. The Orchestrator and Architect set theirs in their own settings. Declarative key: `avatar` on agents[] (a dino name, or \"\" for the letter); uploading an image is UI-only.",
+            disambiguation: "Custom agent → General → Identity: click the avatar (or the avatar in the page header) to upload an image, pick an icon, or use the first letter of the name. Picking an icon or the letter removes an uploaded image. The Orchestrator and Architect set theirs in their own settings. Declarative key: `avatar` on agents[] (an icon id such as `comet` or `rocket`, or \"\" for the letter); uploading an image is UI-only.",
             declarativeSection: "agents"
         ),
         .init(
