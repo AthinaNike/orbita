@@ -3712,7 +3712,7 @@ public enum SettingsSearchIndex {
                 "how many run at once", "parallel tasks",
             ],
             disambiguation:
-                "Developer Tools → Tasks → Default (or another queue) → settings → Max Concurrent Tasks (Default: 20). How many of that queue's tasks run at the same time, across automations, background chats and plugin dispatch; each agent still runs at most 5 at once. Not Server → Concurrent Sessions, which caps simultaneous model generations. Formerly under Notifications."
+                "Developer Tools → Tasks → Default (or another queue) → settings → Max Concurrent Tasks (Default: 20). How many of that queue's tasks run at the same time, across automations, background chats and plugin dispatch; each agent still runs at most 5 at once. Formerly under Notifications."
         ),
         .init(
             id: "tasks.queue.maxWaiting",
