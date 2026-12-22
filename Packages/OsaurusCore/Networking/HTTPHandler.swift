@@ -6239,6 +6239,11 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             ServerController.signalGenerationStart()
             defer { ServerController.signalGenerationEnd() }
 
+            if let harnessError = await MainActor.run(body: {
+                AgentManager.shared.harnessUnsupportedError(for: agentId)
+            }) {
+                let msg = harnessError.localizedDescription
+                hop {
                     writerBound.value.writeError(msg, context: ctx.value)
                     writerBound.value.writeEnd(ctx.value)
                 }

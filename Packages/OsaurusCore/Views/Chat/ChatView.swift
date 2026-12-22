@@ -65,21 +65,9 @@ private struct EmptyStateContent: View, Equatable {
     let agents: [Agent]
     let activeAgentId: UUID
     let quickActions: [AgentQuickAction]
-    let pendingLocalModelId: String?
-    let temporaryCloudModelName: String?
-    let activeRelayAgent: PairedRelayAgent?
-    let remoteAgentAvatar: String?
-    let remoteAgentDescription: String?
-    let remoteAgentQuickActions: [AgentQuickAction]?
-    let isConnecting: Bool
-    let sharedAgent: SharedAgentIdentity?
-    let sharedAgentStatus: SharedAgentStatus?
-    let hostedAgent: HostedAgentHero?
-
     let onOpenModelManager: () -> Void
     let onUseFoundation: (() -> Void)?
     let onQuickAction: (String) -> Void
-    let onUseHostedWhilePending: (() async -> Bool)?
 
     // `nonisolated` because Equatable's `==` is a non-isolated requirement but
     // this view type is main-actor-isolated. Every compared field is a Sendable
@@ -90,15 +78,6 @@ private struct EmptyStateContent: View, Equatable {
             && lhs.activeAgentId == rhs.activeAgentId
             && lhs.quickActions == rhs.quickActions
             && lhs.pendingLocalModelId == rhs.pendingLocalModelId
-            && lhs.temporaryCloudModelName == rhs.temporaryCloudModelName
-            && lhs.activeRelayAgent == rhs.activeRelayAgent
-            && lhs.remoteAgentAvatar == rhs.remoteAgentAvatar
-            && lhs.remoteAgentDescription == rhs.remoteAgentDescription
-            && lhs.remoteAgentQuickActions == rhs.remoteAgentQuickActions
-            && lhs.isConnecting == rhs.isConnecting
-            && lhs.sharedAgent == rhs.sharedAgent
-            && lhs.sharedAgentStatus == rhs.sharedAgentStatus
-            && lhs.hostedAgent == rhs.hostedAgent
     }
 
     var body: some View {
@@ -112,17 +91,7 @@ private struct EmptyStateContent: View, Equatable {
             onUseFoundation: onUseFoundation,
             onQuickAction: onQuickAction,
             onOpenOnboarding: nil,
-            pendingLocalModelId: pendingLocalModelId,
-            temporaryCloudModelName: temporaryCloudModelName,
-            onUseHostedWhilePending: onUseHostedWhilePending,
-            activeRelayAgent: activeRelayAgent,
-            remoteAgentAvatar: remoteAgentAvatar,
-            remoteAgentDescription: remoteAgentDescription,
-            remoteAgentQuickActions: remoteAgentQuickActions,
-            isConnecting: isConnecting,
-            sharedAgent: sharedAgent,
-            sharedAgentStatus: sharedAgentStatus,
-            hostedAgent: hostedAgent
+            pendingLocalModelId: pendingLocalModelId
         )
     }
 }
@@ -167,22 +136,8 @@ final class ChatSession: ObservableObject {
     @Published var turns: [ChatTurn] = [] {
         didSet {
             invalidateTranscriptTokenTotals()
-            _cachedRouterSpendMicro = turns.reduce(0) { sum, turn in
-                guard let raw = turn.routerBilling?.costMicro else { return sum }
-                let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-                return sum + (Int(trimmed) ?? 0)
-            }
-            _cachedRouterCacheStats = turns.reduce((cachedInputTokens: 0, inputTokens: 0)) { acc, turn in
-                guard let billing = turn.routerBilling else { return acc }
-                return (
-                    acc.cachedInputTokens + max(0, billing.cachedInputTokens),
-                    acc.inputTokens + max(0, billing.inputTokens)
-                )
-            }
         }
     }
-
-    private var _cachedRouterSpendMicro: Int = 0
 
     /// Memoized conversation/output token totals for the model-visible
     /// transcript, read by `estimatedContextBreakdown` from the chat view
@@ -231,7 +186,6 @@ final class ChatSession: ObservableObject {
         )
         return (outputTokens, conversationTokens)
     }
-    private var _cachedRouterCacheStats: (cachedInputTokens: Int, inputTokens: Int) = (0, 0)
 
     /// The model's OUTPUT for the in-flight run is complete (vmlx emitted its
     /// terminal info) even though the RUN has not ended: the adapter keeps the
@@ -299,26 +253,6 @@ final class ChatSession: ObservableObject {
     /// loop closes the turn on it.
     private var terminalToolOutcome: (runId: UUID, outcome: ChatRunOutcome)?
     private var inFlightMarkerId: UUID?
-
-    /// Set when an Osaurus Router send fails because the account is out of
-    /// credits (HTTP 402 INSUFFICIENT_FUNDS). Drives the "out of credits"
-    /// themed modal in ChatView. Cleared when the user dismisses it or tops up.
-    @Published var insufficientFundsAlert = false
-
-    /// The assistant turn that was blocked by an insufficient-funds failure,
-    /// remembered so a post-top-up retry can regenerate exactly that turn.
-    /// Nil when there's nothing to retry.
-    var insufficientFundsTurnId: UUID?
-
-    /// Balance (micro-USD) captured at the moment of an insufficient-funds
-    /// failure. The post-top-up watcher offers a retry only once the balance
-    /// rises above this baseline, so a stale/no-op refresh doesn't prompt.
-    var balanceMicroAtInsufficientFunds: Int64?
-
-    /// Set when the balance is restored after an insufficient-funds failure
-    /// while the blocked turn is still last. Drives the "Credits added" retry
-    /// modal in ChatView.
-    @Published var topUpRetryAlert = false
 
     /// Last typed draft preserved when a send is cancelled
     /// (Cancel-send button in review sheet, or Task cancel during
@@ -592,21 +526,6 @@ final class ChatSession: ObservableObject {
     /// as `archived`. Published because the tab strip's project label
     /// shows/hides with it across chat switches.
     @Published var projectId: UUID?
-    /// Mirrors `ChatSessionData.workspace`: set when this tab is a chat with
-    /// a workspace teammate's shared agent (client side) so the session is
-    /// keyed under that agent's history rather than the hosting local
-    /// agent. Published because the sidebar's selected row and the composer
-    /// lock both follow it.
-    @Published var workspaceContext: WorkspaceSessionContext?
-    /// Mirrors `ChatSessionData.hostDevice`: the sync device that runs this
-    /// chat's agent. Another Mac's id makes this a hosted chat, whose turns
-    /// that Mac answers (`ChatSession+HostedRun`). Published because the tab
-    /// scope, sidebar selection and composer follow it.
-    @Published var hostDevice: String?
-    /// Mirrors `ChatSessionData.servedBy`: the Mac that served this chat for
-    /// a teammate, an invite-link caller or the paired iPhone.
-    @Published var servedBy: String?
-
     /// Tracks if session has unsaved content changes
     var isDirty: Bool = false
     /// Session id whose first persisted turn belongs to the active send.
@@ -888,56 +807,6 @@ final class ChatSession: ObservableObject {
     /// busy-alert/sidebar routing; the earlier window still renders live via
     /// the published transcript. Known, accepted limitation.
     weak var windowState: ChatWindowState?
-
-    /// True when this window is pointed at a paired remote Osaurus
-    /// *agent* (Mode 2 — "talk to the agent"). The signal is the selected
-    /// relay agent provider, which is set only by
-    /// `connectToRelayAgent` and cleared by
-    /// `adoptAgent`. Plain model picks (Mode 1 — "use the device" for
-    /// inference) never set it, so an `.osaurus` device model chosen on a local
-    /// agent stays in Mode 1. Drives bare-request composition and `/run`
-    /// routing in `send(...)`.
-    var isRemoteAgentTarget: Bool {
-        remoteAgentProviderId != nil
-    }
-
-    /// Mode 2 binding for a session with NO window: a headless run
-    /// dispatched against a teammate's shared workspace agent (spawn,
-    /// schedule, watcher, channel). `WorkspaceAgentRunClient.prepare`
-    /// produces it after the liveness probe; `ExecutionContext` installs it.
-    /// Windowed sessions never set this — their binding lives on
-    /// `ChatWindowState` so a tab switch can re-point it.
-    struct HeadlessRemoteAgentBinding: Equatable, Sendable {
-        let providerId: UUID
-        /// Host-reported model, for Insights attribution only (never on the
-        /// wire — the host decides its own model).
-        let effectiveModel: String?
-        /// The local agent that sent this run (a helper or schedule of one of
-        /// this Mac's agents). Its key signs `osaurus_caller` so the host
-        /// shows the agent, not just its owner.
-        var callingAgentId: UUID? = nil
-    }
-
-    var headlessRemoteAgentBinding: HeadlessRemoteAgentBinding?
-
-    /// The local agent a Mode 2 run speaks for; nil when a person is chatting.
-    var remoteAgentCallingAgentId: UUID? {
-        guard windowState?.selectedRemoteAgentProviderId == nil else { return nil }
-        return headlessRemoteAgentBinding?.callingAgentId
-    }
-
-    /// The single source of the Mode 2 provider id: the window's selected
-    /// relay agent when there is a window, else the headless
-    /// binding. Every request-build site reads this so a headless and a
-    /// windowed remote-agent send compose identically.
-    var remoteAgentProviderId: UUID? {
-        windowState?.selectedRemoteAgentProviderId ?? headlessRemoteAgentBinding?.providerId
-    }
-
-    /// The remote agent's live effective model for Insights logging.
-    var remoteAgentEffectiveModel: String? {
-        windowState?.pinnedRemoteAgentEffectiveModel ?? headlessRemoteAgentBinding?.effectiveModel
-    }
 
     private var currentTask: Task<Void, Never>?
     /// Tests capture the task before Stop clears session state, then await
@@ -1393,14 +1262,12 @@ final class ChatSession: ObservableObject {
                 // mid-connect. The stamped workspace context is the stable
                 // signal, so those pin transitions never read as a user
                 // switching models.
-                let isRemoteAgentTarget = self.isRemoteAgentTarget || self.workspaceContext != nil
                 let pid = self.agentId ?? Agent.defaultId
                 let isLocked = AgentManager.shared.lockedModel(for: pid) != nil
                 if !isLocked, Self.shouldWarnAboutModelSwitch(
                     previousModel: previousModel,
                     newModel: model,
                     hasConversation: self.hasVisibleThreadMessages,
-                    isRemoteAgentTarget: isRemoteAgentTarget,
                     previousModelIsLocal: previousModel.map(self.isLocalChatModel) ?? false,
                     newModelIsMedia: self.isMediaModel(model)
                 ), let previousModel
@@ -1416,13 +1283,8 @@ final class ChatSession: ObservableObject {
                 }
                 self.lastManualModelSelection = model
                 self.restoredWindowModelSelection = nil
-                // Mode 2 (remote agent run): the model is pinned to the remote
-                // agent's own model. Don't write that pin into the LOCAL agent's
-                // saved default — otherwise selecting a remote agent would
-                // silently overwrite the local agent's preferred model. Mode 1
-                // (plain model picks on a local agent) still persists normally.
                 // A locked agent's model changes only in its settings.
-                if self.remoteAgentProviderId == nil, !isLocked {
+                if !isLocked {
                     AgentManager.shared.updateDefaultModel(for: pid, model: model)
                 }
 
@@ -1540,11 +1402,7 @@ final class ChatSession: ObservableObject {
     }
 
     /// Whether a `selectedModel` change mid-conversation deserves the cache /
-    /// continuity advisory. Never in Mode 2 (`isRemoteAgentTarget`): the chip
-    /// there is pinned to whatever the remote workspace/shared agent reports
-    /// as its effective model, the user didn't pick anything, and inference
-    /// (and any cache) lives on the remote host — so a pin refresh, or the
-    /// host owner changing their agent's model, is not a local model switch.
+    /// continuity advisory.
     /// Only a switch away from an on-device MLX model drops an Osaurus-held
     /// prefix/KV cache, so remote, Foundation, Claude Code and media models
     /// never warn, and neither does a switch into a media model (it never
@@ -1553,11 +1411,10 @@ final class ChatSession: ObservableObject {
         previousModel: String?,
         newModel: String,
         hasConversation: Bool,
-        isRemoteAgentTarget: Bool = false,
         previousModelIsLocal: Bool,
         newModelIsMedia: Bool
     ) -> Bool {
-        guard !isRemoteAgentTarget, hasConversation, let previousModel else { return false }
+        guard hasConversation, let previousModel else { return false }
         guard previousModelIsLocal, !newModelIsMedia else { return false }
         return previousModel.caseInsensitiveCompare(newModel) != .orderedSame
     }
@@ -1761,14 +1618,6 @@ final class ChatSession: ObservableObject {
         {
             return model
         }
-        if pendingLocalDefaultModelId(for: agentId, in: items.map(\.id)) != nil {
-            // First-run local setup includes temporary Osaurus Cloud access:
-            // select the lower-cost capable Router model while the pinned
-            // private model downloads. This is session-only — the agent's
-            // durable default remains local, so the next picker rebuild
-            // switches over as soon as that bundle lands.
-            return osaurusRouterValueCandidate(in: items)?.id
-        }
         return items.firstChatCapable?.id
     }
 
@@ -1848,147 +1697,6 @@ final class ChatSession: ObservableObject {
     /// local bundle lands.
     var pendingLocalSetupModelId: String? {
         Self.pendingLocalDefaultModelId(for: agentId, in: pickerItems.map(\.id))
-    }
-
-    /// The default Osaurus Cloud model: the first-run model while a pinned
-    /// local model downloads, the Architect's Cloud offer and the subagent
-    /// stand-in. With encrypted chat on, the default encrypted model
-    /// (`RemoteProviderManager.defaultEncryptedOsaurusModel`); otherwise the
-    /// newest DeepSeek Flash. Foundation, local, and BYOK models never qualify.
-    ///
-    /// Without either, "lower-cost but capable" is catalog-driven rather than
-    /// a hardcoded model allowlist (`lowestCostCapableOsaurusModel`).
-    static func osaurusRouterValueCandidate(
-        in items: [ModelPickerItem],
-        encryptedChatEnabled: Bool = OsaurusRouter.isEncryptedChatEnabled
-    ) -> ModelPickerItem? {
-        let routerItems = items.filter { item in
-            if case .remote(_, let providerId) = item.source {
-                return providerId == RemoteProviderManager.osaurusRouterProviderId
-                    && item.isLikelyChatCapable
-            }
-            return false
-        }
-        guard !routerItems.isEmpty else { return nil }
-        if let encrypted = RemoteProviderManager.defaultEncryptedOsaurusModel(
-            in: routerItems, encryptedChatEnabled: encryptedChatEnabled)
-        {
-            return encrypted
-        }
-        if let newest = RemoteProviderManager.newestFirstRunOsaurusModelId(in: routerItems.map(\.id)),
-            let deepSeek = routerItems.first(where: { $0.id == newest })
-        {
-            return deepSeek
-        }
-        return RemoteProviderManager.lowestCostCapableOsaurusModel(in: routerItems)
-    }
-
-    /// Session-scoped switch to an Osaurus Router model while the agent's
-    /// pinned local default is still downloading. First-run invokes this
-    /// automatically; the recovery UI can invoke it again after a connection
-    /// failure. Connects the Router on demand when its catalog isn't populated
-    /// yet, then selects *only* a Router model —
-    /// never Foundation, another local model, or a BYOK provider.
-    ///
-    /// Deliberately not persisted as the agent default and not recorded as a
-    /// manual pick: the moment the local download lands, the next picker
-    /// rebuild snaps the selection back to the model the user actually chose.
-    ///
-    /// Returns false when no Router model could be reached, leaving the
-    /// selection empty so the caller can surface a retry instead of silently
-    /// routing prompts elsewhere.
-    @discardableResult
-    func adoptOsaurusRouterModelWhileLocalSetupPending(
-        maxConnectAttempts: Int = 20,
-        connectIfNeeded: Bool = true
-    ) async -> Bool {
-        guard pendingLocalSetupModelId != nil else { return false }
-        if isOsaurusRouterSession { return true }
-        if selectOsaurusRouterBridgeModel() { return true }
-        guard connectIfNeeded else { return false }
-
-        // Router catalog not in the picker yet — (re-)enable and connect on
-        // demand. First-run setup explicitly includes temporary Cloud access.
-        guard await connectOsaurusRouterIntoPicker(maxConnectAttempts: maxConnectAttempts) else { return false }
-        // If the local download landed while we waited, normal picker
-        // reconciliation has completed the handoff. Otherwise only a
-        // Router selection counts as a successful bridge.
-        if pendingLocalSetupModelId == nil { return selectedModel != nil }
-        return isOsaurusRouterSession || selectOsaurusRouterBridgeModel()
-    }
-
-    /// Enables the Osaurus Router and waits until its catalog is in this
-    /// session's picker. False when it did not connect in time.
-    private func connectOsaurusRouterIntoPicker(maxConnectAttempts: Int) async -> Bool {
-        let manager = RemoteProviderManager.shared
-        manager.setOsaurusRouterEnabled(true)
-        // Bounded poll (~10s at the default attempts): identity setup / the
-        // enable-task connect may still be in flight, and
-        // `connectOsaurusRouterIfPossible()` is a cheap no-op while connected
-        // or connecting.
-        let attempts = max(1, maxConnectAttempts)
-        for attempt in 1 ... attempts {
-            await manager.connectOsaurusRouterIfPossible()
-            if manager.firstRunOsaurusRouterModelId() != nil {
-                await refreshPickerItems()
-                return true
-            }
-            if attempt < attempts {
-                try? await Task.sleep(nanoseconds: 500_000_000)
-            }
-        }
-        return false
-    }
-
-    /// The Architect is about to build on an on-device model; see
-    /// `ArchitectModelGuidance`. The person's acknowledgement is read by the
-    /// notice itself so it re-renders when that changes.
-    var architectModelGuidanceApplies: Bool {
-        ArchitectModelGuidance.applies(
-            agentId: agentId,
-            source: selectedPickerItem?.source,
-            isHarness: isHarnessAgentActive,
-            isLocked: agentId.map { AgentManager.shared.lockedModel(for: $0) != nil } ?? false,
-            isStreaming: isStreaming
-        )
-    }
-
-    /// Whether the Osaurus Cloud model the Architect guidance offers goes
-    /// end-to-end encrypted. Before the Router is connected this follows the
-    /// setting, since the default it will pick is encrypted.
-    var architectCloudModelIsEncrypted: Bool {
-        guard let candidate = Self.osaurusRouterValueCandidate(in: pickerItems) else {
-            return OsaurusRouter.isEncryptedChatEnabled
-        }
-        return candidate.goesEncrypted()
-    }
-
-    /// Switches the Architect to the Osaurus Cloud model and keeps it as the
-    /// Architect's model, as a picker choice would. Connects the Router
-    /// first when its catalog is not in the picker yet. False when no Router
-    /// model could be reached; the selection is then unchanged.
-    func useOsaurusCloudForArchitect(maxConnectAttempts: Int = 20) async -> Bool {
-        guard agentId == Agent.architectId else { return false }
-        if Self.osaurusRouterValueCandidate(in: pickerItems) == nil {
-            guard await connectOsaurusRouterIntoPicker(maxConnectAttempts: maxConnectAttempts) else { return false }
-        }
-        guard let item = Self.osaurusRouterValueCandidate(in: pickerItems) else { return false }
-        selectedModel = item.id
-        AgentManager.shared.updateDefaultModel(for: Agent.architectId, model: item.id)
-        return true
-    }
-
-    /// Select the Router bridge candidate from the current picker items, if
-    /// one exists. Wrapped in `isLoadingModel` so the auto-persist sink does
-    /// not write it back as the agent default.
-    private func selectOsaurusRouterBridgeModel() -> Bool {
-        guard let item = Self.osaurusRouterValueCandidate(in: pickerItems) else { return false }
-        isLoadingModel = true
-        selectedModel = item.id
-        loadActiveModelOptions(for: item.id)
-        applyImageModelDefaults(for: item.id)
-        isLoadingModel = false
-        return true
     }
 
     func refreshPickerItems() async {
@@ -2217,41 +1925,6 @@ final class ChatSession: ObservableObject {
         imageComposerSettings = settings
     }
 
-    /// True when the selected model is served by the managed Osaurus Router
-    /// (the billed, identity-signed cloud provider). Drives the per-session
-    /// spend indicator in the composer.
-    var isOsaurusRouterSession: Bool {
-        if case .remote(_, let providerId)? = selectedPickerItem?.source {
-            return providerId == RemoteProviderManager.osaurusRouterProviderId
-        }
-        return false
-    }
-
-    /// Friendly name for the temporary first-run Cloud status shown alongside
-    /// local download progress. Router ids are slug-like; DeepSeek Flash gets
-    /// its product spelling ("DeepSeek V4.1 Flash").
-    var temporaryCloudModelDisplayName: String? {
-        guard isOsaurusRouterSession, let item = selectedPickerItem else { return nil }
-        return RemoteProviderManager.firstRunOsaurusModelDisplayName(item.id) ?? item.displayName
-    }
-
-    /// Total micro-USD billed by the Osaurus Router across this session's turns.
-    /// Summed from each turn's persisted `routerBilling`, so it reflects both the
-    /// live run and a reloaded session. The on-device ledger remains the exact
-    /// source of truth if a single turn ever carried more than one charge.
-    var sessionRouterSpendMicro: Int {
-        _cachedRouterSpendMicro
-    }
-
-    /// Router prompt-cache telemetry for this session: total input tokens
-    /// billed and how many of them the upstream served from cache (billed at
-    /// the discounted rate). Summed from each turn's persisted `routerBilling`
-    /// alongside `sessionRouterSpendMicro`. Both are `0` for sessions billed
-    /// by a pre-cache router, which omits the split.
-    var sessionRouterCacheStats: (cachedInputTokens: Int, inputTokens: Int) {
-        _cachedRouterCacheStats
-    }
-
     /// True when the selected model is a local model — the kind that runs on
     /// the device's shared inference context. Covers both osaurus-downloaded
     /// models and externally-discovered ones (LM Studio, Hugging Face cache),
@@ -2278,11 +1951,9 @@ final class ChatSession: ObservableObject {
     /// and loading this model could evict (and cancel) the active one — so the
     /// caller surfaces an alert and refuses the send instead.
     var localModelBusyInOtherWindow: Bool {
-        // Mode 2 (remote agent run) never touches the local runtime — the
-        // host executes the turn — so another window's local stream is not
-        // a conflict, whatever the pinned model string says. Two chats targeting
-        // the exact same resident local model share its BatchEngine cleanly.
-        !isRemoteAgentTarget && selectedModelIsLocal
+        // Two chats targeting the exact same resident local model share its
+        // BatchEngine cleanly.
+        selectedModelIsLocal
             && ChatWindowManager.shared.isOtherWindowStreamingLocalModel(
                 excluding: windowState?.windowId,
                 forModel: selectedModel
@@ -2331,14 +2002,6 @@ final class ChatSession: ObservableObject {
     /// rebuilds. Skipping it removes one of two rebuilds per switch.
     private var suppressVisibleBlockRebuild = false
 
-    /// Mode 2 override for the per-turn header name baked into `visibleBlocks`.
-    /// When non-nil (a remote agent owns the chat), thread headers show the
-    /// remote agent's name instead of the local agent's — without it, blocks
-    /// always baked the local name and the thread read "Osaurus". `ChatView`
-    /// keeps this in sync with `ChatWindowState.effectiveChatIdentity`; nil
-    /// restores the local-agent name.
-    var threadAgentDisplayName: String?
-
     /// Flattened content blocks for NSTableView rendering.
     /// Read-through to `visibleBlocksStore.blocks` so existing call sites
     /// (helpers, checks that don't need to drive re-renders) keep working.
@@ -2377,10 +2040,7 @@ final class ChatSession: ObservableObject {
 
     private func rebuildVisibleBlocksImpl() {
         let agent = AgentManager.shared.agent(for: agentId ?? Agent.defaultId)
-        let localName = agent?.displayName ?? L("ORBITA")
-        // In Mode 2 the remote agent owns the conversation, so its name heads
-        // the thread; otherwise fall back to the local agent's name.
-        let displayName = threadAgentDisplayName ?? localName
+        let displayName = agent?.displayName ?? L("ORBITA")
         var streamingTurnId = (isStreaming && !outputComplete) ? turns.last?.id : nil
         // The run-open id: stays on the last turn through `outputComplete`, so
         // the pending tool chip / finishing indicator survive the engine tail
@@ -2795,7 +2455,6 @@ final class ChatSession: ObservableObject {
     /// `ChatEngine.prepareDispatch`. The composer uses this exact preview
     /// surface to present the untouched Thinking default truthfully.
     var appliesAgentReasoningDefault: Bool {
-        guard !isRemoteAgentTarget else { return false }
         return previewContext()?.tools.isEmpty == false
     }
 
@@ -3093,12 +2752,6 @@ final class ChatSession: ObservableObject {
             return
         }
         guard !isStreaming else { return }
-        // The phone is replying in this chat: held until its turns are in
-        // (`sendHeldForPhone`), so the two never interleave.
-        if let sessionId, RemoteSessionContinuation.isPhoneReplying(sessionId) {
-            enqueueSend(input, attachments: pendingAttachments)
-            return
-        }
         // One local generation at a time across all windows: the shared
         // inference context can't run two, and loading a second would evict and
         // cancel the active one. Surface the alert and keep the draft intact.
@@ -3393,56 +3046,6 @@ final class ChatSession: ObservableObject {
         }
     }
 
-    /// The remote agent's owner spoke in this conversation: mid-run (shown
-    /// ahead of the reply it interrupted) or between runs (collected from
-    /// the host's mailbox and appended). Never replayed to the host, which
-    /// already has it in its transcript. Returns false for one already shown.
-    @discardableResult
-    func insertRemoteParticipantTurn(
-        _ message: StreamingParticipantMessageHint.Message, before turn: ChatTurn?
-    ) -> Bool {
-        guard !turns.contains(where: { $0.remoteParticipantMessageId == message.id }) else { return false }
-        let inserted = ChatTurn(role: .user, content: message.text)
-        inserted.author = Participant(
-            kind: message.authorKind == ParticipantKind.owner.rawValue ? .agentOwner : .teammate,
-            handle: message.authorHandle,
-            wallet: message.authorWallet
-        )
-        inserted.modelContextExcluded = true
-        inserted.remoteParticipantMessageId = message.id
-        if let turn, let index = turns.firstIndex(where: { $0 === turn }) {
-            turns.insert(inserted, at: index)
-        } else {
-            turns.append(inserted)
-        }
-        isDirty = true
-        if let author = inserted.author {
-            AttentionCenter.shared.raise(
-                AttentionItem(
-                    kind: .inboundMessage,
-                    requester: author,
-                    sessionId: sessionId,
-                    turnId: inserted.id,
-                    title: L("\(ParticipantFormatter.short(author)) wrote in your conversation"),
-                    body: String(message.text.prefix(240)),
-                    actions: [.open, .dismiss],
-                    hasInlineCard: false,
-                    link: sessionId.map(AttentionLink.session)
-                )
-            )
-        }
-        return true
-    }
-
-    /// Owner messages collected from the host's mailbox between runs.
-    func appendRemoteParticipantMessages(_ messages: [StreamingParticipantMessageHint.Message]) {
-        var added = false
-        for message in messages where insertRemoteParticipantTurn(message, before: nil) { added = true }
-        guard added else { return }
-        rebuildVisibleBlocks()
-        if !isStreaming { save() }
-    }
-
     /// Appends a `user`-role turn carrying a plugin-supplied interrupt
     /// message. Called by `BackgroundTaskManager.interruptTask` when a
     /// plugin invokes `dispatch_interrupt(taskId, message)` with a
@@ -3701,7 +3304,6 @@ final class ChatSession: ObservableObject {
         sourcePluginId = nil
         externalSessionKey = nil
         dispatchTaskId = nil
-        servedBy = nil
         archived = false
         pinned = false
         // Cleared like the other per-session flags; the sidebar's New Chat
@@ -3934,7 +3536,7 @@ final class ChatSession: ObservableObject {
     /// The Orchestrator's bounded context (`OrchestratorContextPolicy`): a
     /// local Default-agent chat that is not a delegated child.
     var usesOrchestratorContextPolicy: Bool {
-        (agentId ?? Agent.defaultId) == Agent.defaultId && !isRemoteAgentTarget && delegationBudget == nil
+        (agentId ?? Agent.defaultId) == Agent.defaultId && delegationBudget == nil
     }
 
     private var shouldAutoCompactBeforeSend: Bool {
@@ -4253,7 +3855,7 @@ final class ChatSession: ObservableObject {
 
     /// Convert current state to persistable data
     func toSessionData() -> ChatSessionData {
-        let turnData = turns.filter { !$0.isRemotePreview }.map { ChatTurnData(from: $0) }
+        let turnData = turns.map { ChatTurnData(from: $0) }
         var data = ChatSessionData(
             id: sessionId ?? UUID(),
             title: title,
@@ -4274,13 +3876,10 @@ final class ChatSession: ObservableObject {
             folderPath: folderState.persistedPath,
             conversationSummary: conversationSummary,
             projectId: projectId,
-            workspace: workspaceContext,
             parkedWorkflowRuns: parkedWorkflowCalls,
             sessionState: sessionState,
-            hostDevice: hostDevice,
             modelControls: modelControls.isEmpty ? nil : modelControls
         )
-        data.servedBy = servedBy
         data.delegationWorkspaceMode = source == .delegation ? delegationWorkspaceMode : nil
         return data
     }
@@ -4379,10 +3978,7 @@ final class ChatSession: ObservableObject {
         archived = data.archived
         pinned = data.pinned
         projectId = data.projectId
-        workspaceContext = data.workspace
         modelControls = data.modelControls ?? [:]
-        hostDevice = data.hostDevice
-        servedBy = data.servedBy
         delegationWorkspaceMode = data.source == .delegation ? data.delegationWorkspaceMode : nil
 
         // Restore THIS session's persisted folder (fire-and-forget: the
@@ -4450,8 +4046,7 @@ final class ChatSession: ObservableObject {
         }
     }
 
-    /// Brings this idle session up to date with a copy another device
-    /// changed, keeping the draft, model and folder. Returns false while a
+    /// Brings this idle session up to date with a newer stored copy, keeping the draft, model and folder. Returns false while a
     /// run, a pre-send handshake or unsaved edits make it unsafe; the caller
     /// retries once the session settles.
     var canApplyRemoteChanges: Bool {
@@ -4465,8 +4060,7 @@ final class ChatSession: ObservableObject {
         applyRemoteMetadata(from: data)
         let current = turns.map { ChatTurnData(from: $0) }
         guard Self.remoteFingerprint(current) != Self.remoteFingerprint(data.turns) else { return true }
-        var restored = ChatHistoryWriter.foldingToolResults(data.turns).map { ChatTurn(from: $0) }
-        if let remoteReply { restored.append(Self.remotePreviewTurn(remoteReply.text)) }
+        let restored = ChatHistoryWriter.foldingToolResults(data.turns).map { ChatTurn(from: $0) }
         turns = restored
         conversationSummary = data.conversationSummary
         validateConversationSummary()
@@ -4478,7 +4072,7 @@ final class ChatSession: ObservableObject {
         return true
     }
 
-    /// Takes the title and flags another device changed, even mid-run: a
+    /// Takes the stored title and flags, even mid-run: a
     /// full save from this copy writes them back over the newer values.
     func applyRemoteMetadata(from data: ChatSessionData) {
         guard data.id == sessionId else { return }
@@ -4486,58 +4080,11 @@ final class ChatSession: ObservableObject {
         archived = data.archived
         pinned = data.pinned
         if projectId != data.projectId { projectId = data.projectId }
-        if hostDevice != data.hostDevice { hostDevice = data.hostDevice }
-        if let served = data.servedBy, servedBy != served { servedBy = served }
         updatedAt = max(updatedAt, data.updatedAt)
     }
 
-    /// A reply another device is writing into this chat.
-    struct RemoteReply: Equatable {
-        var messageId: String
-        var deviceName: String
-        var text: String
-    }
-
-    /// Set while another device streams a reply here; sending waits for it.
-    @Published private(set) var remoteReply: RemoteReply?
-
-    /// Messages in this chat that haven't reached another of the user's
-    /// devices yet.
-    @Published var syncPendingCount = 0
-
-    /// Shows another device's streaming reply as a bubble at the end of the
-    /// chat. Ignored while this chat runs a turn of its own.
-    func showRemoteReply(_ reply: RemoteReply) {
-        guard canApplyRemoteChanges || remoteReply != nil else { return }
-        remoteReply = reply
-        if let preview = turns.last, preview.isRemotePreview {
-            preview.content = reply.text
-            preview.objectWillChange.send()
-        } else {
-            turns.append(Self.remotePreviewTurn(reply.text))
-        }
-        rebuildVisibleBlocks()
-    }
-
-    /// The reply ended: its message replaces the bubble on the next reload,
-    /// or it was abandoned.
-    func endRemoteReply() {
-        guard remoteReply != nil else { return }
-        remoteReply = nil
-        if turns.contains(where: \.isRemotePreview) {
-            turns.removeAll { $0.isRemotePreview }
-            rebuildVisibleBlocks()
-        }
-    }
-
-    private static func remotePreviewTurn(_ text: String) -> ChatTurn {
-        let turn = ChatTurn(role: .assistant, content: text)
-        turn.isRemotePreview = true
-        return turn
-    }
-
-    /// What a person sees of each turn: enough to tell whether another
-    /// device's copy differs from the one on screen.
+    /// What a person sees of each turn: enough to tell whether the
+    /// stored copy differs from the one on screen.
     private static func remoteFingerprint(_ turns: [ChatTurnData]) -> [String] {
         turns.map { turn in
             [
@@ -4910,7 +4457,7 @@ final class ChatSession: ObservableObject {
     /// Close `turn` on `outcome`: the outcome sentence after any partial
     /// reply (what a later turn reads), the live details for the notice, and
     /// one content-free telemetry event.
-    private func close(_ turn: ChatTurn, on outcome: ChatRunOutcome, model: String?, isRemote: Bool) async {
+    private func close(_ turn: ChatTurn, on outcome: ChatRunOutcome, model: String?) async {
         var outcome = outcome
         if outcome.cause == .memory {
             outcome.freeableModels = await ModelRuntime.shared.unusedResidentModelNames(keeping: model)
@@ -4920,7 +4467,7 @@ final class ChatSession: ObservableObject {
         turn.clearPendingToolArgs()
         turn.content = outcome.contentAppendingTitle(turn.content)
         turn.runOutcome = outcome
-        let local = !isRemote && model.map { ModelManager.findInstalledModelFromCache(named: $0) != nil } == true
+        let local = model.map { ModelManager.findInstalledModelFromCache(named: $0) != nil } == true
         FeatureTelemetry.runOutcome(outcome, local: local)
         rebuildVisibleBlocks()
     }
@@ -5152,123 +4699,6 @@ final class ChatSession: ObservableObject {
         // last-resort fallback when the sentinel never fires.
     }
 
-    /// Stamp an Osaurus Router billing event onto an assistant turn. Adopts the
-    /// server-authoritative output-token count so the turn carries accurate
-    /// stats and is preserved through run cleanup, and writes a durable,
-    /// metadata-only ledger row the instant the charge lands (outcome is
-    /// finalized at `completeRunCleanup`). Two-phase write = correct on crash.
-    private func recordRouterBilling(_ billing: RouterBillingSummary, on turn: ChatTurn) {
-        // Publish so the composer's per-session spend chip reflects this charge
-        // right away, even mid-run: an agentic turn can bill several times before
-        // streaming ends, and `isStreaming` flipping would otherwise be the only
-        // thing that re-renders the aggregate (it sums each turn's `routerBilling`,
-        // which is a plain, non-published field on ChatTurn).
-        objectWillChange.send()
-        turn.routerBilling = billing
-        if billing.outputTokens > 0 {
-            turn.generationTokenCount = billing.outputTokens
-        }
-        if let entryId = RouterBillingLedger.shared.record(
-            summary: billing,
-            sessionId: sessionId,
-            turnId: turn.id,
-            model: selectedModel,
-            outcome: .pending
-        ) {
-            turn.billingEntryIds.insert(entryId)
-        }
-    }
-
-    /// Classify how a completed assistant turn ultimately rendered. The same
-    /// classification drives both the chat UI (keep + notice vs. trim) and the
-    /// ledger's finalized outcome, so support sees exactly what the user saw.
-    private func classifyBillingOutcome(for turn: ChatTurn) -> RouterBillingOutcome {
-        RouterBillingOutcome.classify(
-            hasVisibleText: !turn.visibleContent
-                .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            hasToolCalls: !(turn.toolCalls?.isEmpty ?? true),
-            hasReasoning: turn.hasRenderableThinking,
-            wasCancelled: stopRequested,
-            hadError: lastStreamError != nil
-        )
-    }
-
-    /// Backfill the rendered outcome onto each billed turn's ledger rows. Called
-    /// once per run at cleanup. Idempotent; reloaded turns have no transient
-    /// entry ids and are skipped since their rows were finalized live.
-    private func finalizeRouterBillingOutcomes() {
-        for turn in turns where turn.role == .assistant {
-            for entryId in turn.billingEntryIds {
-                RouterBillingLedger.shared.finalizeOutcome(
-                    entryId: entryId,
-                    outcome: classifyBillingOutcome(for: turn)
-                )
-            }
-        }
-    }
-
-    // MARK: - Insufficient funds + post-top-up retry
-
-    /// When a send fails because the router account is out of credits, surface
-    /// the "out of credits" modal and remember the blocked turn so a post-top-up
-    /// retry can resume seamlessly. No-op for non-router sessions or unrelated
-    /// errors. The bubble text is already set to the friendly copy by the caller
-    /// via `ChatErrorMessages.assistantMessage`.
-    private func noteInsufficientFundsIfNeeded(error: Error, blockedTurn: ChatTurn) {
-        guard isOsaurusRouterSession,
-            OsaurusRouter.isInsufficientFundsError(error.localizedDescription)
-        else { return }
-        insufficientFundsAlert = true
-        insufficientFundsTurnId = blockedTurn.id
-        // Establish the retry baseline from the authoritative balance: refresh
-        // (no charge happened, so this reflects the true shortfall), then record
-        // it so only a later top-up that raises the balance above this baseline
-        // triggers the retry prompt. Left nil until the refresh lands so the
-        // refresh's own balance change doesn't read as a top-up.
-        balanceMicroAtInsufficientFunds = nil
-        Task {
-            await OsaurusRouterAccountService.shared.refreshBalance()
-            self.balanceMicroAtInsufficientFunds =
-                OsaurusRouterAccountService.shared.balanceMicroValue
-        }
-    }
-
-    /// Offer a one-tap retry once the balance is restored after an
-    /// insufficient-funds failure. Called by ChatView when the account balance
-    /// changes (it auto-refreshes on app activation when returning from Stripe).
-    /// Only fires while the blocked turn is still the last turn, because
-    /// `regenerate` truncates everything from that turn onward and must not
-    /// delete newer messages.
-    func handleBalanceChangeForRetry() {
-        guard let blockedId = insufficientFundsTurnId,
-            let baseline = balanceMicroAtInsufficientFunds
-        else { return }
-        guard turns.last?.id == blockedId else {
-            // The user has moved on; nothing safe to retry.
-            clearInsufficientFundsRetryState()
-            return
-        }
-        let currentMicro = OsaurusRouterAccountService.shared.balanceMicroValue
-        guard currentMicro > baseline, currentMicro > 0 else { return }
-        topUpRetryAlert = true
-    }
-
-    /// Retry the message that was blocked by insufficient funds by regenerating
-    /// the blocked turn (a fresh run that re-bills by design). Safe-guards the
-    /// truncation: only retries while the blocked turn is still last.
-    func retryInsufficientFundsTurn() {
-        defer { clearInsufficientFundsRetryState() }
-        guard let blockedId = insufficientFundsTurnId, turns.last?.id == blockedId else { return }
-        regenerate(turnId: blockedId)
-    }
-
-    /// Clear all pending insufficient-funds / retry state.
-    func clearInsufficientFundsRetryState() {
-        insufficientFundsTurnId = nil
-        balanceMicroAtInsufficientFunds = nil
-        topUpRetryAlert = false
-    }
-
     private func trimTrailingEmptyAssistantTurn() {
         if let lastTurn = turns.last,
             lastTurn.role == .assistant,
@@ -5278,10 +4708,6 @@ final class ChatSession: ObservableObject {
             !Self.hasAssistantReplayState(lastTurn),
             lastTurn.generationTokenCount == nil,
             lastTurn.generationTokensPerSecond == nil,
-            // Never drop a turn the router billed — even a zero-output charge
-            // must stay so the user sees the "you were charged" notice instead
-            // of a silent gap.
-            lastTurn.routerBilling == nil,
             // Never drop a turn that carries a terminal stop reason. A Stop
             // that lands before the first delta leaves the turn blank AND
             // stat-less, but `finalizeRun` has already stamped it
@@ -5316,7 +4742,7 @@ final class ChatSession: ObservableObject {
         terminalToolOutcome = nil
         InFlightRunMarker.shared.end(inFlightMarkerId)
         inFlightMarkerId = nil
-        if !isRemoteAgentTarget, let model = selectedModel,
+        if let model = selectedModel,
             ModelManager.findInstalledModelFromCache(named: model) != nil
         {
             inFlightMarkerId = InFlightRunMarker.shared.begin(
@@ -5397,7 +4823,6 @@ final class ChatSession: ObservableObject {
         ServerController.signalGenerationEnd()
         // Finalize ledger outcomes before trimming so the classification sees
         // the run's turns intact (the trim guard already preserves billed ones).
-        finalizeRouterBillingOutcomes()
         trimTrailingEmptyAssistantTurn()
         consolidateAssistantTurns()
         markUnfinishedToolCallsInterrupted()
@@ -5452,7 +4877,7 @@ final class ChatSession: ObservableObject {
         stateExtractionToken = nil
         stateExtractionTask?.cancel()
         stateExtractionTask = nil
-        guard turnRan, (agentId ?? Agent.defaultId) == Agent.defaultId, !isRemoteAgentTarget else { return }
+        guard turnRan, (agentId ?? Agent.defaultId) == Agent.defaultId else { return }
         let key = expectedTodoSessionId
         let interrupted = orchestratorTurnInterrupted
         let finished = SessionStateRegistry.shared.finishTurn(
@@ -6020,17 +5445,6 @@ final class ChatSession: ObservableObject {
         }
     }
 
-    /// The phone's run in this chat ended and its turns are in: the send held
-    /// for it goes now (see `RemoteSessionContinuation.isPhoneReplying`).
-    func sendHeldForPhone() {
-        guard !isStreaming, activeRunId == nil, preSendHandshakeTask == nil, let pending = queuedSend else { return }
-        queuedSend = nil
-        if let skillId = pending.oneOffSkillId {
-            pendingOneOffSkillId = skillId
-        }
-        send(pending.text, attachments: pending.attachments)
-    }
-
     /// Dispatch any queued send when the run ended naturally (no `stop()`
     /// in-flight, no streaming error). Cancelled or errored runs leave the
     /// queue in place so the user can re-decide via the chip or Send Now.
@@ -6301,7 +5715,6 @@ final class ChatSession: ObservableObject {
         var uiToolSentinelCount = 0
         var uiReasoningItemCount = 0
         var uiStatsHintCount = 0
-        var uiBillingHintCount = 0
         var uiPrefillHintCount = 0
         var firstDeltaTime: Date?
         // Throttle key for streaming tool-call argument rebuilds.
@@ -6364,7 +5777,6 @@ final class ChatSession: ObservableObject {
                     // Cancelled mid-run: don't leave a remote tool chip
                     // shimmering forever — settle any still-running rows.
                     currentTurn.finalizeRemoteToolActivity(endedBy: .cancelled)
-                    WaitingOnOthers.shared.clear(sessionId: sessionId)
                     throw CancellationError()
                 }
                 if receivedCompletion {
@@ -6405,62 +5817,6 @@ final class ChatSession: ObservableObject {
                     currentTurn.pendingToolName = call.name
                     currentTurn.clearPendingToolArgs()
                     currentTurn.appendToolArgFragment(call.arguments)
-                    rebuildVisibleBlocks()
-                    continue
-                }
-                // Mode 2 (remote agent run): the remote device executes the
-                // tools and streams back only a sanitized trace (name + phase +
-                // error state — never raw args/results). Accumulate it into a
-                // persistent per-turn tool-call group so the observer keeps a
-                // visible record of every tool the remote agent ran
-                // (running → done/failed), instead of a chip that vanished the
-                // instant the tool finished. The activity is display-only and is
-                // never re-sent as history (see `ChatTurn.remoteToolActivity`).
-                if case .participantMessage(let spoken) = event {
-                    insertRemoteParticipantTurn(spoken, before: currentTurn)
-                    RemoteAgentRunLog.client("participant message kind=\(spoken.authorKind)")
-                    rebuildVisibleBlocks()
-                    continue
-                }
-                if case .ownerApproval(let approval) = event {
-                    currentTurn.noteRemoteOwnerApproval(approval)
-                    let address = workspaceContext?.agentAddress
-                    WaitingOnOthers.shared.note(
-                        approvalId: approval.approvalId,
-                        phase: approval.phase,
-                        sessionId: sessionId,
-                        agentAddress: address,
-                        agentName: address.flatMap { RemoteAgentManager.shared.remoteAgent(forAddress: $0)?.name }
-                            ?? L("Shared agent"),
-                        owner: approval.owner,
-                        tool: approval.name
-                    )
-                    RemoteAgentRunLog.client("owner approval phase=\(approval.phase) name=\(approval.name)")
-                    rebuildVisibleBlocks()
-                    continue
-                }
-                if case .agentTool(let trace) = event {
-                    let callKey =
-                        (trace.callId?.isEmpty == false) ? trace.callId! : trace.name
-                    switch trace.phase {
-                    case "started":
-                        currentTurn.noteRemoteToolStarted(callId: callKey, name: trace.name)
-                    default:
-                        // "completed" (or anything terminal) stamps the result.
-                        currentTurn.noteRemoteToolFinished(
-                            callId: callKey,
-                            name: trace.name,
-                            isError: trace.isError
-                        )
-                    }
-                    if trace.endRun {
-                        currentTurn.finalizeRemoteToolActivity()
-                    }
-                    RemoteAgentRunLog.client(
-                        "tool trace phase=\(trace.phase) "
-                            + "name=\(trace.name.isEmpty ? "<unknown>" : trace.name) "
-                            + "isError=\(trace.isError) endRun=\(trace.endRun)"
-                    )
                     rebuildVisibleBlocks()
                     continue
                 }
@@ -6668,37 +6024,11 @@ final class ChatSession: ObservableObject {
                     // Execute the complete ordered batch at logical completion;
                     // the engine keeps draining its GPU/cache lease independently.
                     if !capturedInvocations.isEmpty { break responseLoop }
-                } else if case .billing(let billing) = event {
-                    uiBillingHintCount += 1
-                    // Osaurus Router billed this turn. Stamp it so the run can't
-                    // silently drop a billed-but-empty turn (see
-                    // `trimTrailingEmptyAssistantTurn`) and so the bubble can
-                    // explain the charge. Adopt the server-authoritative output
-                    // token count over our rolling estimate.
-                    recordRouterBilling(billing, on: currentTurn)
                 } else if case .prefillProgress(let progress) = event {
                     uiPrefillHintCount += 1
                     if !receivedCompletion {
                         currentTurn.prefillProgress = progress.stage == .complete ? nil : progress
                         rebuildVisibleBlocks()
-                    }
-                } else if case .artifacts(let remoteArtifacts) = event {
-                    // A teammate's host returned the small files its agent
-                    // shared: import them into THIS session's store and show
-                    // them on the turn exactly like local `share_artifact`
-                    // cards. A delegated (spawn) session's parent adopts them
-                    // from `sharedArtifacts` afterwards.
-                    if let sid = sessionId {
-                        let imported = SharedArtifact.importRemoteArtifacts(
-                            remoteArtifacts,
-                            contextId: sid.uuidString
-                        )
-                        if !imported.isEmpty {
-                            currentTurn.sharedArtifacts.append(contentsOf: imported)
-                            for artifact in imported {
-                                await PluginManager.shared.notifyArtifactHandlers(artifact: artifact)
-                            }
-                        }
                     }
                 } else if case .reasoningDelta(let reasoning) = event {
                     uiReasoningDeltaCount += 1
@@ -6753,11 +6083,6 @@ final class ChatSession: ObservableObject {
                 }
             }
         } catch {
-            // Cancelling an AsyncThrowingStream may end its iterator
-            // normally, or a compatibility adapter may report its missing
-            // terminal after that cancellation. Neither is a fresh provider
-            // error belonging in the already-stopped transcript.
-            WaitingOnOthers.shared.clear(sessionId: sessionId)
             guard isRunActive(runId) else {
                 currentTurn.finalizeRemoteToolActivity(endedBy: .cancelled)
                 throw CancellationError()
@@ -6779,20 +6104,6 @@ final class ChatSession: ObservableObject {
         // dropped on dealloc.
         await processor.finalize()
         guard isRunActive(runId) else { throw CancellationError() }
-
-        // Mode 2 safety net: if the stream ended without an explicit
-        // `endRun` trace (clean end, network cutoff, or a peer that doesn't
-        // send one), settle any remote tool rows still marked "running" so
-        // none shimmer indefinitely. No-op for non-remote turns.
-        currentTurn.finalizeRemoteToolActivity()
-        WaitingOnOthers.shared.clear(sessionId: sessionId)
-        if currentTurn.hasRemoteToolActivity {
-            RemoteAgentRunLog.client(
-                "stream end remoteTools=\(currentTurn.remoteToolActivity.count) "
-                    + "contentDeltas=\(uiDeltaCount) reasoningDeltas=\(uiReasoningDeltaCount) "
-                    + "finalContentLen=\(currentTurn.contentLength)"
-            )
-        }
 
         if let first = firstDeltaTime {
             // TTFT spans this request's setup, queue, load and prefill up to
@@ -6853,13 +6164,13 @@ final class ChatSession: ObservableObject {
             } ?? -1
         let uiSentinelOnlyCount =
             uiToolSentinelCount + uiReasoningItemCount + uiStatsHintCount
-            + uiBillingHintCount + uiPrefillHintCount
+            + uiPrefillHintCount
         let uiStreamClassification =
             uiDeltaCount == 0 && uiReasoningDeltaCount == 0 && capturedInvocations.isEmpty
             ? (uiSentinelOnlyCount > 0 ? "sentinel-only" : "empty")
             : "non-empty"
         print(
-            "[Osaurus][UI] Stream consumption completed: contentDeltas=\(uiDeltaCount) reasoningDeltas=\(uiReasoningDeltaCount) classification=\(uiStreamClassification) in \(String(format: "%.2f", totalTime))s, lastOutput→completion tailMs=\(visibleTailMs), final contentLen=\(currentTurn.contentLength), toolSentinels=\(uiToolSentinelCount), reasoningItems=\(uiReasoningItemCount), stats=\(uiStatsHintCount), billing=\(uiBillingHintCount), prefill=\(uiPrefillHintCount), capturedTools=\(capturedInvocations.count)"
+            "[Osaurus][UI] Stream consumption completed: contentDeltas=\(uiDeltaCount) reasoningDeltas=\(uiReasoningDeltaCount) classification=\(uiStreamClassification) in \(String(format: "%.2f", totalTime))s, lastOutput→completion tailMs=\(visibleTailMs), final contentLen=\(currentTurn.contentLength), toolSentinels=\(uiToolSentinelCount), reasoningItems=\(uiReasoningItemCount), stats=\(uiStatsHintCount), prefill=\(uiPrefillHintCount), capturedTools=\(capturedInvocations.count)"
         )
 
         return (capturedInvocations, currentTurn)
@@ -7249,7 +6560,7 @@ final class ChatSession: ObservableObject {
                 let cost = generated.compactMap(\.settledCostUSD).first
                 turn.content = "\(L("Generated images")): \(generated.count)"
                 if let cost {
-                    turn.content += " · \(OsaurusRouter.formatUSDAsCredits(cost))"
+                    turn.content += " · \(USDPriceText.format(cost))"
                 }
             }
         } catch is CancellationError {
@@ -7364,7 +6675,7 @@ final class ChatSession: ObservableObject {
 
             turn.content = String(
                 format: L("Queueing video (quoted %@)…"),
-                OsaurusRouter.formatUSDAsCredits(quote.usd)
+                USDPriceText.format(quote.usd)
             )
             rebuildVisibleBlocks()
             let turnID = turn.id
@@ -7428,7 +6739,7 @@ final class ChatSession: ObservableObject {
             turn.sharedArtifacts.append(processed.artifact)
             let label = media.kind.isVideo ? L("Generated video") : L("Generated image")
             if let cost = media.settledCostUSD {
-                turn.content = "\(label) · \(OsaurusRouter.formatUSDAsCredits(cost))"
+                turn.content = "\(label) · \(USDPriceText.format(cost))"
             } else {
                 turn.content = label
             }
@@ -7508,7 +6819,7 @@ final class ChatSession: ObservableObject {
         generationControls: ChatTurnGenerationControls? = nil,
         turnOverrides: ChatTurnOverrides? = nil
     ) {
-        let alignmentRepairModel = directUserSend && source == .chat && !isRemoteAgentTarget
+        let alignmentRepairModel = directUserSend && source == .chat
             ? selectedModel.flatMap { ModelManager.findInstalledModel(named: $0)?.id } : nil
         // The user's clock starts here, not when generation does. Everything
         // below — the warm-up handshake especially, which can wait out a whole
@@ -7544,15 +6855,6 @@ final class ChatSession: ObservableObject {
             return
         }
         guard activeRunId == nil, !isStreaming else {
-            restoreTurnsRollbackAfterAbortedRegeneration()
-            return
-        }
-        // Every other send path (queued flush, regeneration, voice) waits for
-        // the phone's run in this chat too; a message is held, not lost.
-        if let sessionId, RemoteSessionContinuation.isPhoneReplying(sessionId) {
-            if hasContent {
-                queuedSend = QueuedSend(text: trimmed, attachments: attachments, oneOffSkillId: pendingOneOffSkillId)
-            }
             restoreTurnsRollbackAfterAbortedRegeneration()
             return
         }
@@ -8118,10 +7420,8 @@ final class ChatSession: ObservableObject {
                         return ChatMessage(role: "user", content: t.content)
                     }
 
-                    if !isRemoteAgentTarget {
-                        await PluginManager.shared.ensurePromptCatalogReady()
-                        guard isRunActive(runId) else { return }
-                    }
+                    await PluginManager.shared.ensurePromptCatalogReady()
+                    guard isRunActive(runId) else { return }
 
                     // Reuse the per-session always-loaded + capabilities_load
                     // union on subsequent sends so the schema stays stable.
@@ -8178,8 +7478,7 @@ final class ChatSession: ObservableObject {
                     // session and injected onto the latest user message — so it
                     // flows through the Privacy Filter — in
                     // `loopHooks.buildMessages` below.
-                    if !isRemoteAgentTarget,
-                        screenContextEnabled,
+                    if screenContextEnabled,
                         !self.isScreenContextFrozen
                     {
                         // A welcome-screen preview may have already captured the
@@ -8207,14 +7506,12 @@ final class ChatSession: ObservableObject {
                     // as tool_not_found (#2145). Scan the instructions for
                     // agent-granted dynamic tools and ride them in through
                     // `additionalToolNames`, the same channel a prior-turn
-                    // `capabilities_load` would use. Consume the pending id
-                    // either way, but never inject in Mode 2 (the request
-                    // must stay bare).
+                    // `capabilities_load` would use.
                     var oneOffSkillSection: (name: String, body: String, editable: Bool)?
                     var skillReferencedTools: LoadedTools = []
                     if let skillId = pendingOneOffSkillId {
                         pendingOneOffSkillId = nil
-                                            if !isRemoteAgentTarget, let skill = SkillManager.shared.skill(for: skillId)
+                                            if let skill = SkillManager.shared.skill(for: skillId)
                                             {
                             let sandboxed =
                                 SandboxBackend.current == .virtualMachine
@@ -8276,12 +7573,7 @@ final class ChatSession: ObservableObject {
                     )
                     guard isRunActive(runId) else { return }
 
-                    // Mode 2 (remote agent run): send NO local system prompt.
-                    // The remote agent composes its own persona/memory/tools on
-                    // the bare conversation server-side, so anything we'd inject
-                    // here (local agent prompt, plugin instructions, one-off
-                    // skill) would leak the caller's context onto the agent.
-                    var sys = isRemoteAgentTarget ? "" : context.prompt
+                    var sys = context.prompt
 
                     // Plugin-dispatched tasks (host->dispatch) carry their
                     // source plugin id on the session. Append that plugin's
@@ -8293,8 +7585,7 @@ final class ChatSession: ObservableObject {
                     // dropped on the dispatch path, leaving the model
                     // unaware of plugin-specific contracts (e.g. Telegram's
                     // `[reply_token …]` / `reply` / `reply_typing` flow).
-                    if !isRemoteAgentTarget,
-                        let pid = sourcePluginId,
+                    if let pid = sourcePluginId,
                         let pluginInstructions = PluginInstructionsResolver.instructions(
                             pluginId: pid,
                             agentId: agentId
@@ -8307,7 +7598,7 @@ final class ChatSession: ObservableObject {
                     // project carries the project's instructions on every
                     // turn. Constant per session (like plugin instructions),
                     // so the KV prefix stays stable across turns.
-                    if !isRemoteAgentTarget, let pid = projectId,
+                    if let pid = projectId,
                         let project = ProjectManager.shared.project(for: pid)
                     {
                         let instructions = project.instructions
@@ -8333,20 +7624,12 @@ final class ChatSession: ObservableObject {
                         )
                     }
 
-                    // A hosted run's own instructions (a phone's voice-call
-                    // note) ride this run's system prompt only.
-                    if let runInstructions = pendingRunInstructions {
-                        pendingRunInstructions = nil
-                        if !isRemoteAgentTarget { sys += "\n\n" + runInstructions }
-                    }
-
                     // Initial request schema. `ToolExecutionScope` appends tools
                     // loaded through `capabilities` for the NEXT model iteration;
                     // constrained decoders cannot emit a tool name absent from
                     // the request schema, even when its schema rides in the tool
-                    // result. In Mode 2 we send no tools: the remote agent
-                    // advertises and executes its own tools server-side.
-                    let toolSpecs = isRemoteAgentTarget ? [] : context.tools
+                    // result.
+                    let toolSpecs = context.tools
                     let isManualTools = liveToolMode == .manual
                     cachedContext = context
 
@@ -8357,10 +7640,8 @@ final class ChatSession: ObservableObject {
                     // whole run: `capabilities_load` legitimately GROWS this set mid-run while
                     // `toolSpecs` stays frozen, so an immutable snapshot would kill that feature.
                     let toolScope = ToolExecutionScope(
-                        exposed: toolSpecs, codeOnlyWorkspace: !isRemoteAgentTarget && context.codeOnlyWorkspace)
-                    if !isRemoteAgentTarget {
-                        Self.logOrchestratorScopeDisagreement(agentId: effectiveAgentId, scope: toolScope)
-                    }
+                        exposed: toolSpecs, codeOnlyWorkspace: context.codeOnlyWorkspace)
+                    Self.logOrchestratorScopeDisagreement(agentId: effectiveAgentId, scope: toolScope)
 
                     // Persist the always-loaded snapshot back onto the session
                     // so the next send freezes the schema against tools that
@@ -8402,12 +7683,11 @@ final class ChatSession: ObservableObject {
                     // exchange. (Previously the prefix was re-injected onto
                     // whichever user message was latest and vanished from
                     // history on the next turn, re-prefilling the last
-                    // exchange every turn.) Skipped in Mode 2: requests stay
-                    // bare and the remote agent applies its own context.
+                    // exchange every turn.)
                     // An ask button names its target, so the host makes that
                     // call in the first step's place.
                     var routedDispatch: ServiceToolInvocation? =
-                        effectiveAgentId == Agent.defaultId && !isRemoteAgentTarget && hasContent
+                        effectiveAgentId == Agent.defaultId && hasContent
                         ? takePendingHostDispatch(for: trimmed) : nil
                     if let dispatch = routedDispatch, !toolScope.authorizedNames.contains(dispatch.toolName) {
                         routedDispatch = nil
@@ -8419,17 +7699,15 @@ final class ChatSession: ObservableObject {
                     // `awaiting_user` leaves nothing settled to extract.
                     var lastHandoffResult: HandoffResult?
                     let orchestratorStateBlock: String? =
-                        effectiveAgentId == Agent.defaultId && !isRemoteAgentTarget
+                        effectiveAgentId == Agent.defaultId
                         ? OrchestratorTurnBlock.injectedBlock(
                             state: (sessionState ?? .empty).rendered(), dispatchedTool: dispatchedToolName)
                         : nil
-                    if !isRemoteAgentTarget {
-                        freezeInjectedContextOntoLatestUserTurn(
-                            memorySection: context.memorySection,
-                            screenContext: screenContextEnabled ? frozenScreenContext : nil,
-                            sessionState: orchestratorStateBlock
-                        )
-                    }
+                    freezeInjectedContextOntoLatestUserTurn(
+                        memorySection: context.memorySection,
+                        screenContext: screenContextEnabled ? frozenScreenContext : nil,
+                        sessionState: orchestratorStateBlock
+                    )
 
                     var effectiveMaxTokensForAgent = turnGenerationControls.agentDefaultsCaptured == true
                         ? turnGenerationControls.maxOutputTokens
@@ -8539,13 +7817,6 @@ final class ChatSession: ObservableObject {
                                     supportsVideo: turnSupportsVideo
                                 )
                             }
-                            // Replay the frozen memory / screen-context block
-                            // this turn was originally sent with, so its wire
-                            // bytes never change once it has been part of a
-                            // token stream (paged-KV prefix reuse across
-                            // turns). Mode 2 requests stay bare — the local
-                            // agent's memory must not ride to a remote agent.
-                            if isRemoteAgentTarget { return base }
                             // The state block is frozen into the prefix at
                             // send time (`frozenUserPrefix`); a turn without a
                             // frozen prefix (legacy, regenerated before this
@@ -9531,12 +8802,7 @@ final class ChatSession: ObservableObject {
                                 )
                             forcedToolGate.arm(requestedToolChoice)
                             var req = ResponsesInferenceRequest(
-                                // Mode 2: the wire omits the model and routing is
-                                // by provider id, so don't pass the local
-                                // `selectedModel` — it can lag the async agent pin
-                                // and would only leak a stale prefix internally.
-                                model: self.isRemoteAgentTarget
-                                    ? "default" : (turnModelId ?? "default"),
+                                model: turnModelId ?? "default",
                                 input: msgs,
                                 generation: ResponsesGenerationOptions(
                                     temperature: effectiveTemp,
@@ -9550,37 +8816,13 @@ final class ChatSession: ObservableObject {
                             req.context.admissionPositionLimit = self.delegationBudget?.contextPositions
                             req.context.admissionOutputTokensAreImplicit = admissionOutputTokensAreImplicit
                             req.context.samplingParametersAreImplicit = true
-                            // Mode 2 routing signal: tells `RemoteProviderService`
-                            // to target the peer's `/agents/{address}/run`
-                            // endpoint (remote agent runs fully server-side). The
-                            // local `model` placeholder above is dropped from the
-                            // wire entirely (`RemoteChatRequest.encode`), so the
-                            // peer resolves its own live effective model. False =
-                            // Mode 1 (plain remote inference via
-                            // `/chat/completions`).
-                            req.context.runAsRemoteAgent = self.isRemoteAgentTarget
-                            req.context.cacheStableSystemPrefix =
-                                self.isRemoteAgentTarget ? nil : context.staticPrefix
-                            // Mode 2 routing: target the selected agent's
-                            // provider directly (by id), so a stale
-                            // `selectedModel` can never redirect the run to a
-                            // different local provider. `ChatEngine` resolves
-                            // the service from this id and ignores the model
-                            // string for agent runs.
-                            req.context.remoteAgentProviderId = self.remoteAgentProviderId
-                            req.context.remoteAgentCallerId = self.remoteAgentCallingAgentId
-                            // Insights fidelity: in Mode 2 the wire omits the
-                            // model, so log the agent's live effective model
-                            // instead of the local prefixed fallback.
-                            req.context.remoteAgentLogModel =
-                                self.isRemoteAgentTarget ? self.remoteAgentEffectiveModel : nil
+                            req.context.cacheStableSystemPrefix = context.staticPrefix
                             // Freeze agent semantics for the whole logical run.
                             // Tool schemas stay present on ordinary iterations,
                             // but the cap finalizer below intentionally removes
                             // them; the explicit marker keeps both paths on the
                             // same reasoning policy.
-                            req.context.isAgentRequest =
-                                !iterationToolSpecs.isEmpty || self.isRemoteAgentTarget
+                            req.context.isAgentRequest = !iterationToolSpecs.isEmpty
                             turnGenerationControls.apply(to: &req)
                             req.context.backgroundModelLoad = (self.loadIntent == .background)
                             // Only the first inference of this direct Send. Tool
@@ -9674,9 +8916,7 @@ final class ChatSession: ObservableObject {
                                             AgentLoopVisibleResponsePolicy
                                             .requiresVisibleFinalResponse(
                                                 hasStructuredToolWork:
-                                                    hasStructuredToolWorkThisRun,
-                                                isRemoteAgentTarget:
-                                                    self.isRemoteAgentTarget
+                                                    hasStructuredToolWorkThisRun
                                             ),
                                         // On the first turn no tool has run yet,
                                         // so `requiresVisibleFinalResponse` is
@@ -9920,8 +9160,7 @@ final class ChatSession: ObservableObject {
                                 loopFallback: text, architect: effectiveAgentId == Agent.architectId)
                             {
                                 await self.close(
-                                    assistantTurn, on: outcome, model: turnModelId,
-                                    isRemote: self.isRemoteAgentTarget)
+                                    assistantTurn, on: outcome, model: turnModelId)
                                 return
                             }
                             if text == AgentToolLoop.lengthExhaustedFallback {
@@ -9944,8 +9183,7 @@ final class ChatSession: ObservableObject {
                             // blank assistant bubble / eternal-looking task.
                             if let stored = self.terminalToolOutcome, stored.runId == runId {
                                 await self.close(
-                                    assistantTurn, on: stored.outcome, model: turnModelId,
-                                    isRemote: self.isRemoteAgentTarget)
+                                    assistantTurn, on: stored.outcome, model: turnModelId)
                                 return
                             }
                             assistantTurn.pendingToolName = nil
@@ -10006,7 +9244,7 @@ final class ChatSession: ObservableObject {
                     // `tool_not_found` notice. Assigned after construction so
                     // the hooks literal above stays type-checkable.
                     loopHooks.authorizedToolNames = { toolScope.authorizedNames }
-                    if effectiveAgentId == Agent.defaultId, !isRemoteAgentTarget {
+                    if effectiveAgentId == Agent.defaultId {
                         loopHooks.noteTurnEnding = { [weak self] ending in
                             guard let self else { return }
                             var lastStep = ending
@@ -10095,7 +9333,7 @@ final class ChatSession: ObservableObject {
                         var outcome = ChatRunOutcome(kind: .contextTooLong)
                         outcome.contextLimitedByCap = overBudgetWindowSource == .userCap
                         assistantTurn.content = ""
-                        await close(assistantTurn, on: outcome, model: turnModelId, isRemote: isRemoteAgentTarget)
+                        await close(assistantTurn, on: outcome, model: turnModelId)
                         lastStreamError = overBudgetText
                     }
 
@@ -10127,8 +9365,7 @@ final class ChatSession: ObservableObject {
                         // replay unsafe), then keep cleanup from warming or
                         // announcing this as a completed task.
                         await close(
-                            assistantTurn, on: ChatRunOutcome(kind: .reasoningOnly), model: turnModelId,
-                            isRemote: isRemoteAgentTarget)
+                            assistantTurn, on: ChatRunOutcome(kind: .reasoningOnly), model: turnModelId)
                         lastStreamError = AgentToolLoop.incompleteReasoningFallback
                     }
 
@@ -10177,19 +9414,8 @@ final class ChatSession: ObservableObject {
                                 finalReq.context.admissionPositionLimit = self.delegationBudget?.contextPositions
                                 finalReq.context.admissionOutputTokensAreImplicit = admissionOutputTokensAreImplicit
                                 finalReq.context.samplingParametersAreImplicit = true
-                                finalReq.context.runAsRemoteAgent = isRemoteAgentTarget
-                                finalReq.context.cacheStableSystemPrefix =
-                                    isRemoteAgentTarget ? nil : context.staticPrefix
-                                // Carry the agent provider id on this path too so
-                                // the route-by-provider invariant holds for *every*
-                                // Mode 2 request — a `runAsRemoteAgent` send with no
-                                // provider id would fall back to model-string
-                                // routing (the exact mis-route this fix removes).
-                                finalReq.context.remoteAgentProviderId = remoteAgentProviderId
-                                finalReq.context.remoteAgentCallerId = remoteAgentCallingAgentId
-                                finalReq.context.remoteAgentLogModel =
-                                    isRemoteAgentTarget ? remoteAgentEffectiveModel : nil
-                                finalReq.context.isAgentRequest = !toolSpecs.isEmpty || isRemoteAgentTarget
+                                finalReq.context.cacheStableSystemPrefix = context.staticPrefix
+                                finalReq.context.isAgentRequest = !toolSpecs.isEmpty
                                 turnGenerationControls.apply(to: &finalReq)
                                 finalReq.context.backgroundModelLoad = (loadIntent == .background)
                                 finalReq.context.turnId = assistantTurn.id
@@ -10255,7 +9481,7 @@ final class ChatSession: ObservableObject {
                                 ChatRunOutcome.Fact(label: L("Unfinished to-dos"), value: String(pending))
                             ]
                             assistantTurn.content = ""
-                            await close(assistantTurn, on: outcome, model: turnModelId, isRemote: isRemoteAgentTarget)
+                            await close(assistantTurn, on: outcome, model: turnModelId)
                             lastStreamError = message
                         } else {
                             await streamToolFreeWrapUp(
@@ -10340,7 +9566,7 @@ final class ChatSession: ObservableObject {
                     lastStreamError = privacyFilterMessage
                 } catch {
                     if let outcome = ChatRunOutcome.classify(error: error) {
-                        await close(assistantTurn, on: outcome, model: turnModelId, isRemote: isRemoteAgentTarget)
+                        await close(assistantTurn, on: outcome, model: turnModelId)
                         lastStreamError = error.localizedDescription
                         return
                     }
@@ -10360,7 +9586,6 @@ final class ChatSession: ObservableObject {
                         assistantTurn.content += "\n\n" + errorMessage
                     }
                     lastStreamError = error.localizedDescription
-                    noteInsufficientFundsIfNeeded(error: error, blockedTurn: assistantTurn)
                 }
             }
 
@@ -10660,12 +9885,6 @@ struct ChatView: View {
     @State private var pendingDeleteAssistantTurnId: UUID?
     @State private var deleteAssistantMessageWarning: String = ""
     @StateObject private var deleteMessageOptions = DeleteMessageOptions()
-    /// Presents the credits top-up sheet, opened from the out-of-credits modal
-    /// or the composer's credits chip.
-    @State private var showTopUpSheet: Bool = false
-    /// Observed so the post-top-up retry watcher reacts to balance changes; the
-    /// balance auto-refreshes on app activation when returning from Stripe.
-    @ObservedObject private var accountService = OsaurusRouterAccountService.shared
     /// Privacy-filter review sheet payload. Set by the
     /// `PrivacyReviewService` presenter registration in `.onAppear`;
     /// presented via `.sheet(item:)` below. Identifiable so SwiftUI
@@ -10687,7 +9906,6 @@ struct ChatView: View {
     /// Convenience accessor for the window's theme
     private var theme: ThemeProtocol { windowState.theme }
 
-    /// Balance-aware copy for the out-of-credits modal.
     /// The run blocking this send, when it is a detached background task rather
     /// than another open window. `nil` means a visible window owns the slot and
     /// the original "wait for that reply" wording is accurate.
@@ -10759,27 +9977,6 @@ struct ChatView: View {
         ]
     }
 
-    private var insufficientFundsMessage: String {
-        String(
-            localized:
-                "Your balance is \(accountService.formattedBalance). Add credits to keep chatting.",
-            bundle: .module,
-            comment:
-                "Message in the out-of-credits modal shown in chat; the placeholder is the current balance."
-        )
-    }
-
-    /// Balance-aware copy for the post-top-up retry modal.
-    private var creditsAddedRetryMessage: String {
-        String(
-            localized:
-                "Your balance is now \(accountService.formattedBalance). Retry your last message to continue.",
-            bundle: .module,
-            comment:
-                "Message in the credits-added retry modal shown in chat after a top-up; the placeholder is the new balance."
-        )
-    }
-
     /// Convenience accessor for the window ID
     private var windowId: UUID { windowState.windowId }
 
@@ -10798,86 +9995,11 @@ struct ChatView: View {
         session.promptQueue.current?.obscuresConversation == true
     }
 
-    /// Picker items filtered to the selected remote agent's provider, or ALL
-    /// models (local + user-configured remote providers) when no remote agent
-    /// is active.
-    private var filteredPickerItems: [ModelPickerItem] {
-        guard let providerId = windowState.selectedRemoteAgentProviderId else {
-            // No remote agent selected (Mode 1 / local): show everything —
-            // local, foundation, and user-configured remote providers, including
-            // the device's own models so they can be picked for remote inference.
-            return session.pickerItems
-        }
-        // Mode 2 (remote agent run): the model is pinned to the agent's own
-        // model — surface ONLY the selected item so the picker can't switch it.
-        // While the pin is still resolving (or the effective model isn't in the
-        // device catalog), fall back to the provider's chat-capable models so
-        // the chip still shows the right device instead of going blank.
-        if let selected = session.selectedModel,
-            let item = session.pickerItems.first(where: { $0.id == selected }),
-            Self.isProviderItem(item, providerId: providerId)
-        {
-            return [item]
-        }
-        return session.pickerItems.filter { Self.isProviderItem($0, providerId: providerId) }
-    }
-
-    /// True when `item` is a remote model served by `providerId`.
-    private static func isProviderItem(_ item: ModelPickerItem, providerId: UUID) -> Bool {
-        if case .remote(_, let id) = item.source { return id == providerId }
-        return false
-    }
-
-    /// The model id with its single provider-name prefix segment removed, e.g.
-    /// `coco/mlx-community/Qwen3-4B` -> `mlx-community/Qwen3-4B`. Mirrors the
-    /// `"<slug>/<modelId>"` prefixing done by `RemoteProviderManager`, so it
-    /// recovers the device-side model id to compare against `effective_model`.
-    private static func unprefixedModelTail(_ id: String) -> String {
-        guard let slash = id.firstIndex(of: "/") else { return id }
-        return String(id[id.index(after: slash)...])
-    }
-
-    /// Text for the pinned model chip (Mode 2). Resolves to the remote agent's
-    /// live effective model when known — cleaned via the matching catalog item,
-    /// else the raw id. While the effective model is still loading (or isn't in
-    /// the device catalog), falls back to the remote agent's name, then
-    /// "Default", so the chip never implies a specific device model that isn't
-    /// the agent's. Returns nil when no remote agent is selected (the chip is
-    /// interactive then and resolves its own label).
+    /// Text for the pinned model chip of an agent locked to its model, or nil
+    /// when the chip is interactive and resolves its own label.
     private var pinnedModelChipLabel: String? {
-        if !isRemoteAgentChrome, let locked = lockedAgentModel {
-            return session.pickerItems.first(where: { $0.id == session.selectedModel })?.displayName ?? locked
-        }
-        guard isRemoteAgentChrome else { return nil }
-        if let providerId = windowState.selectedRemoteAgentProviderId,
-            let effective = windowState.pinnedRemoteAgentEffectiveModel, !effective.isEmpty
-        {
-            if let item = session.pickerItems.first(where: {
-                Self.isProviderItem($0, providerId: providerId)
-                    && Self.unprefixedModelTail($0.id) == effective
-            }) {
-                return item.displayName
-            }
-            return effective
-        }
-        // Not resolved yet (connecting / unpaired): show the agent's own
-        // identity — the paired name last, so a workspace agent reads by its
-        // router display name even before its provider exists.
-        if let identity = windowState.sharedAgentIdentity {
-            return identity.modelLabel ?? identity.name
-        }
-        return windowState.selectedRelayAgent?.name ?? L("Default")
-    }
-
-    /// Remote-agent mode for CHROME purposes (pinned model chip, hidden
-    /// context ring, remote hero/badge). True for any tab stamped with a
-    /// workspace agent — paired or not, connecting or failed — and for legacy
-    /// Mode 2 pins; false for read-only teammate conversations served here,
-    /// which render as ordinary (locked) local transcripts.
-    private var isRemoteAgentChrome: Bool {
-        if observedSession.hostDeviceElsewhere != nil { return true }
-        if let context = observedSession.workspaceContext { return !context.isServedForTeammate }
-        return windowState.selectedRemoteAgentProviderId != nil
+        guard let locked = lockedAgentModel else { return nil }
+        return session.pickerItems.first(where: { $0.id == session.selectedModel })?.displayName ?? locked
     }
 
     /// The model this tab's agent is locked to, or nil.
@@ -10887,143 +10009,26 @@ struct ChatView: View {
 
     /// Why this tab's model chip is a fixed label, if it is.
     private var composerModelPin: ModelPinReason? {
-        if isRemoteAgentChrome { return .remoteAgent }
-        return lockedAgentModel != nil ? .agentLocked : nil
+        lockedAgentModel != nil ? .agentLocked : nil
     }
 
     /// The locked model this tab cannot run, when it is unavailable.
     private var lockedModelUnavailable: String? {
-        isRemoteAgentChrome ? nil : observedSession.lockedModelUnavailable
+        observedSession.lockedModelUnavailable
     }
 
     /// Typing stays open but nothing sends: the stored transcript is still
-    /// hydrating off-main, another device is replying, or the agent's locked
+    /// hydrating off-main or the agent's locked
     /// model is unavailable. Explained above the card.
     private var composerSendBlocked: Bool {
         observedSession.isHydratingTranscript
-            || observedSession.remoteReply != nil
-            || observedSession.isWaitingOnHost
             || lockedModelUnavailable != nil
-    }
-
-    /// Workspace name for the composer's "Workspace pool" spend chip when the
-    /// active tab's cloud calls bill a workspace pool: a teammate's shared
-    /// agent (billed by its host), or one of this Mac's own agents whose
-    /// "Bill the workspace pool" preference is on. Nil for personally billed
-    /// local agents and for read-only teammate conversations served here.
-    private var workspacePoolLabel: String? {
-        // Agents shared directly (invite link) carry no workspace id and
-        // bill nothing to a pool.
-        guard let workspaceId = poolBillingWorkspaceId else { return nil }
-        return rosterStore.rosters.first(where: { $0.id == workspaceId })?.workspace.name
-            ?? L("Workspace")
-    }
-
-    /// The workspace whose pool this tab's turns bill, for the composer chip.
-    /// Remote tabs: the tab's workspace share. Local tabs: the agent's own
-    /// pool-billing preference — the same lookup `RemoteProviderService`
-    /// makes when it attaches `workspace_context`, so chip and charge agree.
-    /// `workspacesService` is observed so flipping the switch re-renders.
-    private var poolBillingWorkspaceId: String? {
-        if let workspaceId = activeWorkspaceId { return workspaceId }
-        guard observedSession.workspaceContext == nil else { return nil }
-        return WorkspacesService.workspaceContext(forAgentId: windowState.agentId)?.workspaceId
-    }
-
-    /// Where the composer lock's settings shortcut lands: the workspace
-    /// roster for a team agent, the Agents tab (where the pairing lives) for
-    /// an agent shared directly outside any workspace.
-    private var composerLockSettingsTab: ManagementTab {
-        (observedSession.workspaceContext?.workspaceId.isEmpty ?? false) ? .agents : .workspaces
-    }
-
-    /// The workspace this tab's shared agent belongs to, when it is a
-    /// workspace share (nil for local tabs and invite-link shares).
-    private var activeWorkspaceId: String? {
-        guard let context = observedSession.workspaceContext, !context.isServedForTeammate,
-            !context.workspaceId.isEmpty
-        else { return nil }
-        return context.workspaceId
-    }
-
-    /// Composer lock shortcut: the agent's own workspace roster (Shared
-    /// Agents tab) for a team agent; the Agents tab for a direct share.
-    private func openComposerLockSettings() {
-        if let workspaceId = activeWorkspaceId {
-            WorkspacesService.shared.openInSettings(workspaceId: workspaceId, tab: .sharedAgents)
-        } else {
-            AppDelegate.shared?.showManagementWindow(initialTab: composerLockSettingsTab)
-        }
-    }
-
-    /// Why the composer is locked for the active tab (workspace team agent
-    /// offline / unpaired / connecting, or a read-only teammate conversation
-    /// served by this host). Re-evaluated on roster, pairing, and connection
-    /// changes through the observed stores above.
-    private var composerLock: ComposerLock? {
-        // Touch the observed stores so SwiftUI tracks them for this view.
-        _ = rosterStore.rosters
-        _ = rosterStore.forcedOffline
-        _ = remoteAgentManager.remoteAgents
-        _ = workspaceConnectService.connectingAddresses
-        _ = workspaceConnectService.connectFailures
-        _ = observedSession.workspaceContext
-        _ = observedSession.hostDevice
-        return windowState.composerLock
-    }
-
-    /// A conversation this Mac hosted for someone else (a teammate, or its
-    /// own paired iPhone): read here, continued where it started, so there
-    /// is no input card to show.
-    private var isReadOnlyConversation: Bool {
-        if case .teammateConversation = composerLock { return true }
-        return false
-    }
-
-    /// One-line explanation of the composer lock with its action (Retry /
-    /// Open Workspaces), in the style of `remoteAgentConnectionNotice`. Auto-
-    /// clears when the lock lifts (presence flips online, connect lands).
-    @ViewBuilder
-    private var composerLockNotice: some View {
-        if case .hostOffline(let hostName) = composerLock {
-            remoteAgentNoticeRow(tone: theme.status.warning) {
-                Image(systemName: "moon.zzz.fill")
-                    .glyphSize(.caption, weight: .semibold)
-                    .foregroundColor(theme.status.warning.foreground)
-                Text(String(format: L("%@ is offline. You can send when it's awake and online."), hostName))
-                    .textStyle(.caption, weight: 500)
-                    .foregroundColor(theme.text.primary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        } else if let lock = composerLock, let status = windowState.sharedAgentStatus,
-            let identity = windowState.sharedAgentIdentity,
-            // On an empty thread the hero badge already reads "Securing
-            // connection…"; one connecting indicator is enough.
-            !(status == .connecting && !observedSession.hasVisibleThreadMessages)
-        {
-            if case .teammateConversation(let callerName, let agentName, let isWorkspace) = lock {
-                // Own subview: it observes the task registry for the live
-                // step / Stop so the rest of the chat doesn't re-render on
-                // every background-task tick.
-                HostedRunNotice(
-                    sessionId: observedSession.sessionId,
-                    callerName: callerName,
-                    agentName: agentName,
-                    isWorkspace: isWorkspace,
-                    isFromPairedPhone: observedSession.workspaceContext
-                        .map(RemoteSessionContinuation.isFromPairedPhone) ?? false
-                )
-            } else {
-                sharedAgentStatusNotice(status, identity: identity)
-            }
-        }
     }
 
     /// The agent is locked to a model that is not available: nothing sends
     /// until the model is repaired or the agent's model is changed.
     private func lockedModelUnavailableNotice(_ model: String) -> some View {
-        remoteAgentNoticeRow(tone: theme.status.warning) {
+        ComposerNoticeRow(tone: theme.status.warning) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .glyphSize(.caption, weight: .semibold)
                 .foregroundColor(theme.status.warning.foreground)
@@ -11048,145 +10053,6 @@ struct ChatView: View {
         }
     }
 
-    /// Status tone for a `SharedAgentStatus` tint role; nil for muted.
-    private func statusTone(_ tint: SharedAgentStatus.Tint) -> ThemeStatusSet<Color>? {
-        switch tint {
-        case .success: return theme.status.success
-        case .accent: return theme.status.info
-        case .warning: return theme.status.warning
-        case .muted: return nil
-        }
-    }
-
-    /// One layout for every shared-agent lock state: a status glyph (spinner
-    /// while connecting), a one-line title with the reason as a caption
-    /// beneath it, and the status' actions in a trailing group that never
-    /// compresses — so a long reason can't push `Retry` off the chip. Neutral
-    /// chrome (raised surface + border) with only the glyph and primary
-    /// action carrying the status tint, so the notice reads as part of the
-    /// composer rather than a warning banner.
-    private func sharedAgentStatusNotice(_ status: SharedAgentStatus, identity: SharedAgentIdentity) -> some View {
-        let tone = statusTone(status.tint)
-        let tint = tone?.foreground ?? theme.text.secondary
-        let title = status.title(agentName: identity.name)
-        let detail = status.detail(agentName: identity.name, hostName: identity.ownerName)
-        return HStack(alignment: .center, spacing: theme.space.s8) {
-            Group {
-                if status == .connecting || status == .checking {
-                    SettingsSpinner()
-                } else {
-                    Image(systemName: status.symbolName)
-                        .glyphSize(.caption, weight: .semibold)
-                        .foregroundColor(tint)
-                }
-            }
-            .frame(width: 24, height: 24)
-            .background(Circle().fill(tone?.background ?? theme.surface.hover))
-
-            VStack(alignment: .leading, spacing: theme.space.s2) {
-                Text(title)
-                    .textStyle(.label, weight: 600)
-                    .foregroundColor(theme.text.primary)
-                    .lineLimit(1)
-                if let detail {
-                    Text(detail)
-                        .textStyle(.caption)
-                        .foregroundColor(theme.text.secondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .help(detail)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            HStack(spacing: theme.space.s6) {
-                if let action = status.actionLabel {
-                    Button(action: { windowState.retryWorkspaceAgentConnection() }) {
-                        Text(action)
-                    }
-                    .assignedSettingsButtonStyle(.primary, size: .compact)
-                }
-                switch status {
-                case .notConnected:
-                    Button(action: openComposerLockSettings) {
-                        Text(composerLockSettingsTab == .agents ? L("Open Agents") : L("Open Workspace"))
-                    }
-                    .assignedSettingsButtonStyle(.secondary, size: .compact)
-                case .unavailable(_, let fix):
-                    switch fix {
-                    case .enableRouter:
-                        Button(action: { RemoteProviderManager.shared.setOsaurusRouterEnabled(true) }) {
-                            Text(L("Turn on Router"))
-                        }
-                        .assignedSettingsButtonStyle(.primary, size: .compact)
-                    case .openWorkspaces:
-                        // Unavailable = unshared / we left: the workspace may
-                        // no longer list it, so the list is the right landing.
-                        Button(action: { AppDelegate.shared?.showManagementWindow(initialTab: .workspaces) }) {
-                            Text(L("Open Workspaces"))
-                        }
-                        .assignedSettingsButtonStyle(.secondary, size: .compact)
-                    case .none:
-                        EmptyView()
-                    }
-                case .accessRevoked:
-                    Button(action: openComposerLockSettings) {
-                        Text(L("Open Agents"))
-                    }
-                    .buttonStyle(.settings(.secondary, size: .compact))
-                case .ready, .checking, .connecting, .offline, .readOnlyTeammate:
-                    EmptyView()
-                }
-            }
-            .fixedSize()
-        }
-        .padding(.leading, theme.space.s12)
-        .padding(.trailing, theme.space.s8)
-        .padding(.vertical, theme.space.s8)
-        .background(
-            RoundedRectangle(cornerRadius: theme.radius.large, style: .continuous)
-                .fill(theme.surface.raised)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: theme.radius.large, style: .continuous)
-                .strokeBorder(theme.border.default, lineWidth: theme.stroke.default)
-        )
-        .padding(.bottom, theme.space.s8)
-        .transition(.opacity.combined(with: .scale(scale: 0.96)))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: status.message(agentName: identity.name, hostName: identity.ownerName)))
-    }
-
-    /// "Research Agent is offline — you can read this conversation, but new
-    /// messages can't be sent until Alice's Osaurus is back online."
-    nonisolated static func offlineLockMessage(agentName: String, ownerName: String?, lastSeen: Date?) -> String {
-        SharedAgentStatus.offline(lastSeen: lastSeen).message(agentName: agentName, hostName: ownerName)
-    }
-
-    /// Compact Mode 2 connection status shown above the composer: an actionable
-    /// error with Retry on failure. The connecting affordance lives in the
-    /// empty-state security badge (which morphs "Securing connection…" -> lock),
-    /// so this row only surfaces on `.failed`; it's empty otherwise and when
-    /// not in remote-agent mode. A workspace team agent's failure is reported
-    /// by `composerLockNotice` instead, so this stays empty while it's locked.
-    @ViewBuilder
-    private var remoteAgentConnectionNotice: some View {
-        if windowState.selectedRemoteAgentProviderId != nil, composerLock == nil {
-            switch windowState.remoteAgentConnectionPhase {
-            case .failed(let message):
-                connectionFailedNotice(message)
-            case .connecting where observedSession.hasVisibleThreadMessages:
-                // With a transcript the empty-state badge isn't on screen, so
-                // the gated send needs its own explanation here.
-                RemoteAgentConnectionStatusNotice(phase: .connecting(windowState.selectedRelayAgent?.name ?? L("the remote agent")), baseTheme: theme)
-            case .idle, .connected, .connecting:
-                // On an empty thread the connecting affordance lives in the
-                // empty-state security badge ("Securing connection…" → lock).
-                EmptyView()
-            }
-        }
-    }
-
     /// Composer chip while a run has gone quiet. `slow` reassures; `stalled`
     /// is a silent hang. Loading-phase UI hides only `.slow`.
     @ViewBuilder
@@ -11196,14 +10062,14 @@ struct ChatView: View {
             case .active:
                 EmptyView()
             case .slow:
-                remoteAgentNoticeRow(tone: theme.status.info) {
+                ComposerNoticeRow(tone: theme.status.info) {
                     SettingsSpinner()
                     Text(L("Still working — waiting on the model or a tool…"))
                         .textStyle(.caption, weight: 500)
                         .foregroundColor(theme.assignedColor(NativeComponentInspectionStyle.key(40, "foreground"), fallback: theme.text.primary))
                 }
             case .stalled:
-                remoteAgentNoticeRow(tone: theme.status.warning) {
+                ComposerNoticeRow(tone: theme.status.warning) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .glyphSize(.caption, weight: .semibold)
                         .foregroundColor(theme.status.warning.foreground)
@@ -11223,103 +10089,8 @@ struct ChatView: View {
         }
     }
 
-    /// Another device is replying in this chat (sending waits for it), or
-    /// messages written here haven't reached the user's other devices yet.
-    @ViewBuilder
-    private var syncNotice: some View {
-        if let reply = observedSession.remoteReply {
-            remoteAgentNoticeRow(tone: theme.status.info) {
-                SettingsSpinner()
-                Text(String(format: L("Replying on %@…"), reply.deviceName))
-                    .textStyle(.caption, weight: 500)
-                    .foregroundColor(theme.text.primary)
-                    .lineLimit(1)
-            }
-        } else if observedSession.syncPendingCount > 0, !observedSession.isStreaming {
-            HStack(spacing: theme.space.s6) {
-                Image(systemName: "laptopcomputer.and.iphone")
-                    .glyphSize(.footnote, weight: .medium)
-                Text(L("Saved on this Mac · syncs when another device is online"))
-                    .textStyle(.micro)
-            }
-            .foregroundStyle(theme.text.secondary)
-            .padding(.bottom, theme.space.s6)
-            .help(
-                L(
-                    "Nothing is lost. Your other devices are offline or asleep, so this chat syncs to them the next time one is reachable. Sharing → Devices shows what is waiting to send."
-                )
-            )
-        }
-    }
-
-    /// Connection-failure chip: the error message plus a Retry that re-runs the
-    /// connect + model-pin flow.
-    private func connectionFailedNotice(_ message: String) -> some View {
-        RemoteAgentConnectionStatusNotice(phase: .failed(message), baseTheme: theme, retry: { retryRemoteAgentConnection() })
-    }
-
-    /// Shared chip chrome for the Mode 2 status rows (connecting / error): a
-    /// content-hugging, centered rounded chip in the status tone's fill and
-    /// border, matching the empty-state security badge and the rest of the
-    /// app's chrome. The `tone` conveys intent (info while connecting,
-    /// warning on failure) so the two phases differ only in their content
-    /// and color, not their shape.
-    @ViewBuilder
-    private func remoteAgentNoticeRow<Content: View>(
-        tone: ThemeStatusSet<Color>,
-        @ViewBuilder _ content: @escaping () -> Content
-    ) -> some View {
-        ComposerNoticeRow(tone: tone, content: content)
-    }
-
-    /// Re-run the connect + model-pin flow after a failure (Retry button).
-    private func retryRemoteAgentConnection() {
-        guard let providerId = windowState.selectedRemoteAgentProviderId else { return }
-        pinRemoteAgentModelAfterConnect(providerId: providerId)
-    }
-
-    /// Resolve and apply the pinned model for a selected remote agent (Mode 2).
-    /// Prefers the agent's live effective model (`pinnedRemoteAgentEffectiveModel`,
-    /// matched against the provider's prefixed picker ids); otherwise keeps an
-    /// already-correct provider selection or falls back to the provider's first
-    /// chat-capable model. Routing only needs the provider to be right — Mode 2
-    /// sends `model: "default"` on the wire, so the agent's live model is always
-    /// what actually runs.
-    @MainActor
-    private func applyRemoteAgentModelPin(providerId: UUID) {
-        let items = session.pickerItems
-        if let effective = windowState.pinnedRemoteAgentEffectiveModel,
-            let item = items.first(where: {
-                Self.isProviderItem($0, providerId: providerId)
-                    && Self.unprefixedModelTail($0.id) == effective
-            })
-        {
-            if session.selectedModel != item.id { session.selectedModel = item.id }
-            return
-        }
-        let currentIsFromProvider =
-            items.first(where: { $0.id == session.selectedModel })
-            .map { Self.isProviderItem($0, providerId: providerId) } ?? false
-        if !currentIsFromProvider,
-            let first = items.filter({ Self.isProviderItem($0, providerId: providerId) }).firstChatCapable
-        {
-            session.selectedModel = first.id
-        }
-    }
-
     /// Observed session - needed to properly propagate @Published changes from ChatSession
     @ObservedObject private var observedSession: ChatSession
-
-    /// Workspace stores the composer lock derives from (presence, pairing,
-    /// auto-connect progress). Observed so the lock notice clears the moment
-    /// a teammate's host comes back or the pairing lands.
-    @ObservedObject private var rosterStore = WorkspaceRosterStore.shared
-    @ObservedObject private var remoteAgentManager = RemoteAgentManager.shared
-    @ObservedObject private var workspaceConnectService = WorkspaceAgentConnectService.shared
-    /// Per-agent pool-billing preference for the composer chip on local
-    /// tabs; publishes when the "Bill the workspace pool" switch changes or
-    /// the roster-driven default binds an agent.
-    @ObservedObject private var workspacesService = WorkspacesService.shared
 
     /// Convenience accessor for the session (uses observedSession for proper SwiftUI updates)
     private var session: ChatSession { observedSession }
@@ -11389,20 +10160,6 @@ struct ChatView: View {
                 message: localModelBusyMessage,
                 buttons: localModelBusyButtons
             )
-            .themedAlert(
-                L("You're out of credits"),
-                isPresented: $observedSession.insufficientFundsAlert,
-                message: insufficientFundsMessage,
-                primaryButton: .primary(L("Add Credits")) { showTopUpSheet = true },
-                secondaryButton: .cancel(L("Not now"))
-            )
-            .themedAlert(
-                L("Credits added"),
-                isPresented: $observedSession.topUpRetryAlert,
-                message: creditsAddedRetryMessage,
-                primaryButton: .primary(L("Retry")) { session.retryInsufficientFundsTurn() },
-                secondaryButton: .cancel(L("Later")) { session.clearInsufficientFundsRetryState() }
-            )
             .themedAlertScope(.chat(windowState.windowId))
             .overlay(ThemedAlertHost(scope: .chat(windowState.windowId)))
             // osaurus_config plan-review approvals: the dedicated diff
@@ -11412,10 +10169,6 @@ struct ChatView: View {
             // scope explicitly because the environment doesn't reach
             // overlay level.
             .overlay { ConfigApprovalModal(scope: .chat(windowState.windowId)) }
-            .sheet(isPresented: $showTopUpSheet) {
-                CreditsTopUpSheet()
-                    .environment(\.theme, theme)
-            }
             // First-run / progress dialog for LLM context compaction. The
             // sheet's dismissal (Esc, outside interaction) routes through the
             // session so a declined first run resumes the stashed send.
@@ -11431,9 +10184,6 @@ struct ChatView: View {
             ) {
                 CompactionDialogView(session: observedSession)
                     .environment(\.theme, theme)
-            }
-            .onChange(of: accountService.balance) { _, _ in
-                session.handleBalanceChangeForRetry()
             }
             .onChange(of: session.promptQueue.current?.id) { _, newValue in
                 // Hand keyboard focus back to the composer once the last
@@ -11483,10 +10233,6 @@ struct ChatView: View {
                         state: w, onSend: { session.send($0) },
                         onShowHome: { session.windowState?.selectSpace(.home) }
                     ) {
-                        session.promptQueue.advance()
-                    }
-                case .ownerApproval(let o):
-                    OwnerApprovalPromptOverlay(state: o) {
                         session.promptQueue.advance()
                     }
                 case .delegationReview(let d):
@@ -11800,22 +10546,6 @@ struct ChatView: View {
                 isPinnedToBottom = true
                 closeCompactDrawer()
             },
-            workspaceAgentAddress: windowState.workspaceAgentAddress,
-            workspaceAgentWorkspaceId: observedSession.workspaceContext?.workspaceId,
-            onSelectWorkspaceAgent: { address, workspaceId in
-                windowState.switchToWorkspaceAgent(address: address, workspaceId: workspaceId)
-                closeCompactDrawer()
-            },
-            activeHostedAgent: {
-                if case .hosted(let device, let agentId) = ChatTabScope.of(observedSession) {
-                    return (device, agentId)
-                }
-                return nil
-            }(),
-            onSelectHostedAgent: { device, agentId in
-                windowState.switchToHostedAgent(device: device, agentId: agentId)
-                closeCompactDrawer()
-            },
             searchFocusRequest: windowState.navigatorSearchFocusRequestID
         )
     }
@@ -11895,10 +10625,6 @@ struct ChatView: View {
 
                     // Seasonal snow behind the new-chat greeting; winds down
                     // once the chat has messages.
-                    if WrappedWindow.isInSeason {
-                        WrappedChatSnowfall(isActive: showsSeasonalSnow, isColorful: !theme.isDark)
-                            .padding(.top, topInset)
-                    }
                     // ORBITA: deep space behind the new-chat greeting.
                     if isSnowyGreeting && theme.isDark {
                         OrbitaSpaceBackdrop(pulled: false, pointer: nil)
@@ -11974,51 +10700,18 @@ struct ChatView: View {
                                     .animation(theme.motion.springAnimation, value: promptOverlayObscuresConversation)
                             }
 
-                            // Mode 2 connection status (connecting / error +
-                            // Retry) shown directly above the composer so the
-                            // gated send has a visible explanation.
                             // Every notice above the composer shares the input
                             // card's 20 pt horizontal inset (see
                             // `FloatingInputCard.inputCard`) so they read as
                             // one stacked group with the same left/right edges.
-                            remoteAgentConnectionNotice
-                                .readableColumnRow()
-                                .animation(theme.motion.springAnimation, value: windowState.remoteAgentConnectionPhase)
-
-                            // Workspace team agent offline / unpaired /
-                            // connecting, or a read-only teammate
-                            // conversation: explains the locked composer and
-                            // offers Retry / Connect.
-                            if observedSession.workspaceContext?.isServedForTeammate == false {
-                                Text("The agent owner can review this conversation and its history.", bundle: .module)
-                                    .textStyle(.micro)
-                                    .foregroundStyle(theme.text.secondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .readableColumnRow()
-                            }
-
                             ChatPersistenceNotice(sessionId: observedSession.sessionId)
                                 .readableColumnRow()
-
-                            // Spaced from the notice above (the repair banner),
-                            // and from the window edge when there is no input
-                            // card below it to do that.
-                            if composerLock != nil {
-                                composerLockNotice
-                                    .padding(.top, theme.space.s8)
-                                    .padding(.bottom, isReadOnlyConversation ? theme.space.s12 : theme.space.s0)
-                                    .readableColumnRow()
-                                    .animation(theme.motion.springAnimation, value: composerLock)
-                            }
 
                             if let locked = lockedModelUnavailable {
                                 lockedModelUnavailableNotice(locked)
                                     .padding(.top, theme.space.s8)
                                     .readableColumnRow()
                             }
-
-                            ArchitectModelGuidanceNotice(session: observedSession)
-                                .readableColumnRow()
 
                             // Run-liveness notice (slow / stalled) so a run
                             // with no visible progress reads as a knowable
@@ -12030,10 +10723,6 @@ struct ChatView: View {
                                     value: observedSession.runProgress.state
                                 )
 
-                            syncNotice
-                                .readableColumnRow()
-                                .animation(theme.motion.springAnimation, value: observedSession.remoteReply == nil)
-
                             // Follow-up suggestions render as a thread row
                             // beneath the assistant message (see
                             // `insertFollowUpSuggestionsIfNeeded`), not here.
@@ -12044,133 +10733,112 @@ struct ChatView: View {
                             // input is the obvious place to type, and
                             // accidental sends here can't race the
                             // prompt resolution.
-                            // Hidden on a read-only conversation (a teammate's, or one
-                            // from the paired iPhone): nothing can be sent there, and the
-                            // notice above says where it continues.
-                            if !isReadOnlyConversation {
-                                if let error = observedSession.turnParametersError {
-                                    Text(error).textStyle(.caption).foregroundStyle(theme.status.error.foreground)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .readableColumnRow()
-                                }
-                                FloatingInputCard(
-                                    text: $observedSession.input,
-                                    selectedModel: $observedSession.selectedModel,
-                                    pendingAttachments: $observedSession.pendingAttachments,
-                                    isContinuousVoiceMode: $observedSession.isContinuousVoiceMode,
-                                    voiceInputState: $observedSession.voiceInputState,
-                                    showVoiceOverlay: $observedSession.showVoiceOverlay,
-                                    pickerItems: filteredPickerItems,
-                                    activeModelOptions: $observedSession.activeModelOptions,
-                                    modelControls: Binding(
-                                        get: { observedSession.modelControls },
-                                        set: { observedSession.updateModelControls($0) }
-                                    ),
-                                    turnOverrides: $observedSession.nextTurnOverrides,
-                                    isStreaming: observedSession.isSendActiveForComposer,
-                                    // Hide Stop ONLY while the redaction review
-                                    // sheet is actually on screen (the sheet owns
-                                    // its own Cancel and the streaming Task is
-                                    // suspended in its continuation). Crucially
-                                    // this is NOT gated on the broader
-                                    // "before first token" window, so Stop stays
-                                    // available during model load / prefill — the
-                                    // long pause a big model spends loading from
-                                    // disk while the typing-indicator shimmer is up.
-                                    isPrivacyReviewSheetVisible: pendingRedactionReview != nil,
-                                    supportsImages: observedSession.composerSupportsImages,
-                                    estimatedContextTokens: observedSession.estimatedContextTokens,
-                                    appliesAgentReasoningDefault: observedSession.appliesAgentReasoningDefault,
-                                    contextBreakdown: observedSession.estimatedContextBreakdown,
-                                    sessionSpendMicro: observedSession.sessionRouterSpendMicro,
-                                    sessionCachedInputLabel: {
-                                        let stats = observedSession.sessionRouterCacheStats
-                                        return OsaurusRouter.formatCachedInputLabel(
-                                            cachedTokens: stats.cachedInputTokens,
-                                            inputTokens: stats.inputTokens
-                                        )
-                                    }(),
-                                    isRouterBilledSession: observedSession.isOsaurusRouterSession,
-                                    workspacePoolLabel: workspacePoolLabel,
-                                    workspacePoolId: poolBillingWorkspaceId,
-                                    imageComposerSettings: $observedSession.imageComposerSettings,
-                                    onSend: { manualText in
-                                        if let manualText = manualText {
-                                            observedSession.input = manualText
-                                        }
-                                        if observedSession.isSendActiveForComposer {
-                                            observedSession.enqueueSend(
-                                                observedSession.input,
-                                                attachments: observedSession.pendingAttachments
-                                            )
-                                        } else {
-                                            observedSession.sendCurrent(directUserSend: true)
-                                        }
-                                    },
-                                    onStop: { observedSession.stop() },
-                                    focusTrigger: focusTrigger,
-                                    agentId: windowState.agentId,
-                                    windowId: windowState.windowId,
-                                    isCompact: layout.usesCompactComposer || isCreationLayout,
-                                    isEmptyChat: !observedSession.hasVisibleThreadMessages,
-                                    onClearChat: { observedSession.reset() },
-                                    onDraftChange: { observedSession.noteComposerDraft($0) },
-                                    onWillRehydrate: { observedSession.promoteComposerDraft() },
-                                    modelSwitchContinuityWarning:
-                                        observedSession.modelSwitchContinuityWarning,
-                                    onDismissModelSwitchContinuityWarning: {
-                                        observedSession.modelSwitchContinuityWarning = nil
-                                    },
-                                    onCaptureScreenshot: { observedSession.captureScreenshotFromSlashCommand() },
-                                    onGenerateTitle: { observedSession.generateTitleFromSlashCommand() },
-                                    onSkillSelected: { skillId in
-                                        observedSession.pendingOneOffSkillId = skillId
-                                    },
-                                    pendingSkillId: $observedSession.pendingOneOffSkillId,
-                                    autoSpeakAssistant: $observedSession.autoSpeakAssistant,
-                                    queuedSend: $observedSession.queuedSend,
-                                    onSendNow: { observedSession.sendNowInterrupting() },
-                                    onCancelQueued: { observedSession.cancelQueuedSend() },
-                                    onAddCredits: { showTopUpSheet = true },
-                                    modelPin: composerModelPin,
-                                    isPinnedModelUnavailable: lockedModelUnavailable != nil,
-                                    pinnedModelLabel: pinnedModelChipLabel,
-                                    remoteConnectionPending: windowState.remoteAgentConnectionPhase
-                                        == .connecting,
-                                    composerLock: composerLock,
-                                    sendBlocked: composerSendBlocked,
-                                    isRemoteAgentRun: isRemoteAgentChrome,
-                                    inputHistoryProvider: { [weak observedSession] in
-                                        guard let observedSession else { return [] }
-                                        return ChatInputHistory.entries(from: observedSession.turns)
-                                    },
-                                    inputHistoryKey: observedSession.sessionId,
-                                    compactionState: observedSession.compactionState,
-                                    canCompactConversation: observedSession
-                                        .canManuallyCompactConversation,
-                                    onCompactConversation: {
-                                        observedSession.requestManualCompaction()
-                                    },
-                                    warmupController: observedSession.warmupController,
-                                    folderState: observedSession.folderState,
-                                    placeholderIdeas: composerPlaceholderIdeas,
-                                    minimumEditorHeight: isCreationLayout ? 48 : 52,
-                                    minimumCardHeight: 104
-                                )
-                                // Passed through the environment rather than as
-                                // an init argument: the initializer above is at
-                                // the type-checker's limit already.
-                                .environment(\.composerGeneration, observedSession.composerGeneration)
-                                .environment(\.composerAllowsWorkflowSelection, windowState.mainSurface != .workflows)
-                                .environment(\.privacyComposerContext, observedSession.privacyComposerContext)
-                                .modifier(WorkflowCreationComposerFrame(isActive: isCreationLayout))
-                                .frame(maxWidth: landingComposerWidth ?? layout.composerFrameWidth)
-                                .padding(.horizontal, landingComposerInset)
-                                .frame(maxWidth: .infinity)
-                                .opacity(isPromptOverlayActive ? 0.55 : 1.0)
-                                .allowsHitTesting(!isPromptOverlayActive)
-                                .animation(theme.motion.springAnimation, value: isPromptOverlayActive)
+                            if let error = observedSession.turnParametersError {
+                                Text(error).textStyle(.caption).foregroundStyle(theme.status.error.foreground)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .readableColumnRow()
                             }
+                            FloatingInputCard(
+                                text: $observedSession.input,
+                                selectedModel: $observedSession.selectedModel,
+                                pendingAttachments: $observedSession.pendingAttachments,
+                                isContinuousVoiceMode: $observedSession.isContinuousVoiceMode,
+                                voiceInputState: $observedSession.voiceInputState,
+                                showVoiceOverlay: $observedSession.showVoiceOverlay,
+                                pickerItems: observedSession.pickerItems,
+                                activeModelOptions: $observedSession.activeModelOptions,
+                                modelControls: Binding(
+                                    get: { observedSession.modelControls },
+                                    set: { observedSession.updateModelControls($0) }
+                                ),
+                                turnOverrides: $observedSession.nextTurnOverrides,
+                                isStreaming: observedSession.isSendActiveForComposer,
+                                // Hide Stop ONLY while the redaction review
+                                // sheet is actually on screen (the sheet owns
+                                // its own Cancel and the streaming Task is
+                                // suspended in its continuation). Crucially
+                                // this is NOT gated on the broader
+                                // "before first token" window, so Stop stays
+                                // available during model load / prefill — the
+                                // long pause a big model spends loading from
+                                // disk while the typing-indicator shimmer is up.
+                                isPrivacyReviewSheetVisible: pendingRedactionReview != nil,
+                                supportsImages: observedSession.composerSupportsImages,
+                                estimatedContextTokens: observedSession.estimatedContextTokens,
+                                appliesAgentReasoningDefault: observedSession.appliesAgentReasoningDefault,
+                                contextBreakdown: observedSession.estimatedContextBreakdown,
+                                imageComposerSettings: $observedSession.imageComposerSettings,
+                                onSend: { manualText in
+                                    if let manualText = manualText {
+                                        observedSession.input = manualText
+                                    }
+                                    if observedSession.isSendActiveForComposer {
+                                        observedSession.enqueueSend(
+                                            observedSession.input,
+                                            attachments: observedSession.pendingAttachments
+                                        )
+                                    } else {
+                                        observedSession.sendCurrent(directUserSend: true)
+                                    }
+                                },
+                                onStop: { observedSession.stop() },
+                                focusTrigger: focusTrigger,
+                                agentId: windowState.agentId,
+                                windowId: windowState.windowId,
+                                isCompact: layout.usesCompactComposer || isCreationLayout,
+                                isEmptyChat: !observedSession.hasVisibleThreadMessages,
+                                onClearChat: { observedSession.reset() },
+                                onDraftChange: { observedSession.noteComposerDraft($0) },
+                                onWillRehydrate: { observedSession.promoteComposerDraft() },
+                                modelSwitchContinuityWarning:
+                                    observedSession.modelSwitchContinuityWarning,
+                                onDismissModelSwitchContinuityWarning: {
+                                    observedSession.modelSwitchContinuityWarning = nil
+                                },
+                                onCaptureScreenshot: { observedSession.captureScreenshotFromSlashCommand() },
+                                onGenerateTitle: { observedSession.generateTitleFromSlashCommand() },
+                                onSkillSelected: { skillId in
+                                    observedSession.pendingOneOffSkillId = skillId
+                                },
+                                pendingSkillId: $observedSession.pendingOneOffSkillId,
+                                autoSpeakAssistant: $observedSession.autoSpeakAssistant,
+                                queuedSend: $observedSession.queuedSend,
+                                onSendNow: { observedSession.sendNowInterrupting() },
+                                onCancelQueued: { observedSession.cancelQueuedSend() },
+                                modelPin: composerModelPin,
+                                isPinnedModelUnavailable: lockedModelUnavailable != nil,
+                                pinnedModelLabel: pinnedModelChipLabel,
+                                sendBlocked: composerSendBlocked,
+                                inputHistoryProvider: { [weak observedSession] in
+                                    guard let observedSession else { return [] }
+                                    return ChatInputHistory.entries(from: observedSession.turns)
+                                },
+                                inputHistoryKey: observedSession.sessionId,
+                                compactionState: observedSession.compactionState,
+                                canCompactConversation: observedSession
+                                    .canManuallyCompactConversation,
+                                onCompactConversation: {
+                                    observedSession.requestManualCompaction()
+                                },
+                                warmupController: observedSession.warmupController,
+                                folderState: observedSession.folderState,
+                                placeholderIdeas: composerPlaceholderIdeas,
+                                minimumEditorHeight: isCreationLayout ? 48 : 52,
+                                minimumCardHeight: 104
+                            )
+                            // Passed through the environment rather than as
+                            // an init argument: the initializer above is at
+                            // the type-checker's limit already.
+                            .environment(\.composerGeneration, observedSession.composerGeneration)
+                            .environment(\.composerAllowsWorkflowSelection, windowState.mainSurface != .workflows)
+                            .environment(\.privacyComposerContext, observedSession.privacyComposerContext)
+                            .modifier(WorkflowCreationComposerFrame(isActive: isCreationLayout))
+                            .frame(maxWidth: landingComposerWidth ?? layout.composerFrameWidth)
+                            .padding(.horizontal, landingComposerInset)
+                            .frame(maxWidth: .infinity)
+                            .opacity(isPromptOverlayActive ? 0.55 : 1.0)
+                            .allowsHitTesting(!isPromptOverlayActive)
+                            .animation(theme.motion.springAnimation, value: isPromptOverlayActive)
                             if agentBlank {
                                 agentCreatorIntroTrail
                                     .creationLandingColumn(theme, within: theme.space.s16)
@@ -12395,12 +11063,6 @@ struct ChatView: View {
                 .environment(\.workflowSharedGrid, windowState.workflowsShowsGrid)
                 // Seasonal snow settling on the composer's top edge; it
                 // winds down with the background snow.
-                .wrappedSnowPile(
-                    isActive: showsSeasonalSnow,
-                    isShown: isChatSurfaceShown,
-                    isColorful: !theme.isDark,
-                    onShake: { snowShakenOff = true }
-                )
                 // Shaken-off snow stays off for this chat only: it returns once the
                 // chat gets messages or a different or new chat opens, but not
                 // when another page covers this one for a while.
@@ -12567,9 +11229,6 @@ struct ChatView: View {
             guard let request else { return }
             advanceFindMatch(by: request.delta)
         }
-        .onChange(of: windowState.pendingRelayConnect) { _, _ in
-            consumePendingRelayConnect()
-        }
         .onReceive(NotificationCenter.default.publisher(for: .vadStartNewSession)) { notification in
             // VAD requested a new session for a specific agent
             // Only handle if this is the targeted window
@@ -12583,10 +11242,6 @@ struct ChatView: View {
         .onAppear {
             setupKeyMonitor()
             observedSession.notifySessionBecameActive()
-            // A team-agent tab may have queued its connect before this view
-            // mounted (tab remount swaps the `ChatView` instance).
-            consumePendingRelayConnect()
-
             // Window-only from here: the close callback.
             guard !isEmbedded else { return }
 
@@ -12598,36 +11253,6 @@ struct ChatView: View {
         }
         .onDisappear {
             cleanupKeyMonitor()
-        }
-        .onChange(of: observedSession.pickerItems) { _, _ in
-            // Remote agent active: (re)apply the pinned model when the device's
-            // models arrive after the async connect. No agent → leave the user's
-            // selection alone.
-            guard let providerId = windowState.selectedRemoteAgentProviderId else { return }
-            applyRemoteAgentModelPin(providerId: providerId)
-        }
-        .onChange(of: windowState.selectedRemoteAgentProviderId) { _, providerId in
-            guard providerId == nil else { return }
-            // Remote agent deselected — drop the pin and restore the local
-            // agent's preferred model.
-            windowState.pinnedRemoteAgentEffectiveModel = nil
-            let agentModel = AgentManager.shared.effectiveModel(for: windowState.agentId)
-            if let model = agentModel, session.pickerItems.contains(where: { $0.id == model }) {
-                session.selectedModel = model
-            } else {
-                session.selectedModel = session.pickerItems.firstChatCapable?.id
-            }
-        }
-        .onChange(of: windowState.effectiveChatIdentity, initial: true) { _, identity in
-            // Keep the thread's baked header name in sync with whoever owns the
-            // chat: the remote agent in Mode 2, else the local agent (nil =
-            // local default). Rebuild so already-rendered turns pick up the
-            // change immediately (e.g. a remote agent renamed mid-session).
-            let override = identity.isRemote ? identity.name : nil
-            if session.threadAgentDisplayName != override {
-                session.threadAgentDisplayName = override
-                session.rebuildVisibleBlocks()
-            }
         }
         .onChange(of: windowState.agentId, initial: true) { _, agentId in
             if agentId == Agent.architectId { windowState.showWorkflowDetail() }
@@ -12725,147 +11350,10 @@ struct ChatView: View {
         }
     }
 
-    /// After selecting a remote agent (Mode 2), refresh the picker, resolve the
-    /// agent's live effective model, and pin the chip to it. Survives the async
-    /// connect race: the effective-model fetch runs independently of model
-    /// discovery, and `applyRemoteAgentModelPin` re-runs from `onChange` when
-    /// the device's models arrive.
-    private func pinRemoteAgentModelAfterConnect(providerId: UUID) {
-        let provider = RemoteProviderManager.shared.configuration.providers.first {
-            $0.id == providerId
-        }
-        windowState.remoteAgentConnectionPhase = .connecting
-        // The lock notice's "Connecting…" has no cancel; if the connect never
-        // resolves (relay hang, dropped socket), give the user a Retry after
-        // a bounded wait instead of a permanent spinner.
-        let timeoutTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(Self.remoteConnectTimeout))
-            guard !Task.isCancelled,
-                windowState.selectedRemoteAgentProviderId == providerId,
-                windowState.remoteAgentConnectionPhase == .connecting
-            else { return }
-            windowState.remoteAgentConnectionPhase = .failed(
-                L("The connection timed out. The agent's host may be asleep or offline.")
-            )
-        }
-        Task {
-            defer { timeoutTask.cancel() }
-            // Ensure the provider is connected before refreshing models /
-            // resolving the pin, so the first refresh sees the connected
-            // provider's model list rather than an empty one. `connect` is
-            // idempotent and tolerates the auto-connect that
-            // add/updateProvider may also kick off. A secure-channel handshake
-            // failure now throws (see `fetchOsaurusModels`) so connect failure
-            // surfaces here instead of leaving a phantom "connected" pill.
-            do {
-                try await RemoteProviderManager.shared.connect(providerId: providerId)
-            } catch {
-                guard windowState.selectedRemoteAgentProviderId == providerId else { return }
-                // The host refused our key: for a workspace pairing that is a
-                // stale attestation, not a dead agent. Re-handshake once and
-                // let the rebind run this flow again with the fresh provider;
-                // only a second refusal surfaces as a failure.
-                if RemoteProviderService.isPeerRejection(error),
-                    await windowState.repairWorkspacePairingAfterRejection()
-                {
-                    return
-                }
-                // A guest link's key refused outright means the owner revoked
-                // it (workspace pairings were re-handshaked above).
-                if RemoteProviderService.isPeerRejection(error) {
-                    RemoteAgentManager.shared.setAccessRevoked(true, forProviderId: providerId)
-                }
-                guard windowState.selectedRemoteAgentProviderId == providerId else { return }
-                windowState.remoteAgentConnectionPhase = .failed(
-                    ChatErrorMessages.remoteConnectFailure(error)
-                )
-                return
-            }
-            RemoteAgentManager.shared.setAccessRevoked(false, forProviderId: providerId)
-            guard windowState.selectedRemoteAgentProviderId == providerId else { return }
-            await session.refreshPickerItems()
-            if let provider {
-                // One metadata fetch resolves the live model + avatar + name so
-                // Mode 2 can both pin the model chip and surface the remote
-                // agent's own identity (avatar/name) in chat.
-                let metadata = await RemoteProviderService.fetchOsaurusAgentMetadata(
-                    from: provider
-                )
-                guard windowState.selectedRemoteAgentProviderId == providerId else { return }
-                windowState.pinnedRemoteAgentEffectiveModel = metadata?.effectiveModel
-                windowState.pinnedRemoteAgentAvatar = metadata?.avatar
-                windowState.pinnedRemoteAgentQuickActions = metadata?.quickActions
-                // Keep the persisted paired-agent label/avatar honest.
-                if let metadata, let address = provider.remoteAgentAddress, !address.isEmpty {
-                    RemoteAgentManager.shared.updateLiveMetadata(
-                        forAddress: address,
-                        name: metadata.name,
-                        description: metadata.description,
-                        avatar: metadata.avatar,
-                        providerId: providerId
-                    )
-                }
-            }
-            guard windowState.selectedRemoteAgentProviderId == providerId else { return }
-            applyRemoteAgentModelPin(providerId: providerId)
-            windowState.remoteAgentConnectionPhase = .connected
-            SharedConversationPoller.shared.watch(session, providerId: providerId)
-        }
-    }
-
-    /// `preserveSession` keeps the current transcript (a workspace agent's
-    /// history reopened from the sidebar / History) instead of starting a
-    /// fresh chat — the connect itself is identical.
-    /// Upper bound on the Mode 2 connect + model-pin handshake before the
-    /// lock notice offers Retry.
-    static let remoteConnectTimeout: TimeInterval = 30
-
     /// Horizontal inset of the floating input card
     /// (`FloatingInputCard.inputCard`), shared by the notices stacked above
     /// it so their edges line up with the composer's.
     static let composerHorizontalInset: CGFloat = ChatShellLayout.columnInset
-
-    private func connectToRelayAgent(_ relay: PairedRelayAgent, preserveSession: Bool = false) {
-        let relayHost = "\(relay.remoteAgentAddress).agent.osaurus.ai"
-        let manager = RemoteProviderManager.shared
-
-        guard let existing = manager.configuration.providers.first(where: { $0.id == relay.providerId }) else {
-            // The pairing's provider is gone (removed under us). Drop the
-            // orphaned pairing record so the lock reads "not connected" with a
-            // Connect action (and auto-connect can re-pair), instead of
-            // sitting on "Connecting…" forever.
-            if let orphan = RemoteAgentManager.shared.remoteAgent(forAddress: relay.remoteAgentAddress) {
-                _ = RemoteAgentManager.shared.remove(id: orphan.id)
-            }
-            windowState.remoteAgentConnectionPhase = .idle
-            windowState.refreshPairedRelayAgents()
-            return
-        }
-
-        var updated = existing
-        updated.host = relayHost
-        updated.providerProtocol = .https
-        updated.port = nil
-        updated.enabled = true
-        manager.updateProvider(updated, apiKey: nil)
-        // Connect is owned by `pinRemoteAgentModelAfterConnect` (see note there).
-
-        windowState.selectedRelayAgent = relay
-        windowState.selectedRemoteAgentProviderId = relay.providerId
-        windowState.pinnedRemoteAgentEffectiveModel = nil
-        windowState.pinnedRemoteAgentAvatar = nil
-        windowState.pinnedRemoteAgentQuickActions = nil
-        if !preserveSession { session.reset() }
-        pinRemoteAgentModelAfterConnect(providerId: relay.providerId)
-    }
-
-    /// Run a connect the window state queued (`switchToWorkspaceAgent`,
-    /// tab switch back onto a team-agent tab, Retry). Consumed once.
-    private func consumePendingRelayConnect() {
-        guard let request = windowState.pendingRelayConnect else { return }
-        windowState.pendingRelayConnect = nil
-        connectToRelayAgent(request.relay, preserveSession: request.preserveSession)
-    }
 
     // MARK: - Empty State
 
@@ -13014,22 +11502,6 @@ struct ChatView: View {
                 : AgentQuickAction.defaultChatQuickActions)
     }
 
-    /// Description shown beneath the remote agent's name in the empty state.
-    /// The persisted paired record's (refreshed from live metadata on
-    /// connect). nil → neutral default.
-    private var remoteAgentDescriptionForEmptyState: String? {
-        if let providerId = windowState.selectedRemoteAgentProviderId,
-            let remote = RemoteAgentManager.shared.remoteAgent(forProviderId: providerId)
-        {
-            let d = remote.description.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !d.isEmpty { return d }
-        }
-        return nil
-    }
-
-    /// ORBITA: no agent runs on another Mac.
-    private var hostedAgentHero: HostedAgentHero? { nil }
-
     @ViewBuilder
     private var emptyStateView: some View {
         // Wrapped in an Equatable view so a `ChatSession` mutation that doesn't
@@ -13044,15 +11516,6 @@ struct ChatView: View {
             activeAgentId: windowState.agentId,
             quickActions: emptyStateQuickActions,
             pendingLocalModelId: session.pendingLocalSetupModelId,
-            temporaryCloudModelName: session.temporaryCloudModelDisplayName,
-            activeRelayAgent: windowState.selectedRelayAgent,
-            remoteAgentAvatar: windowState.pinnedRemoteAgentAvatar,
-            remoteAgentDescription: remoteAgentDescriptionForEmptyState,
-            remoteAgentQuickActions: windowState.pinnedRemoteAgentQuickActions,
-            isConnecting: windowState.remoteAgentConnectionPhase == .connecting,
-            sharedAgent: isRemoteAgentChrome ? windowState.sharedAgentIdentity : nil,
-            sharedAgentStatus: isRemoteAgentChrome ? windowState.sharedAgentStatus : nil,
-            hostedAgent: hostedAgentHero,
             onOpenModelManager: {
                 AppDelegate.shared?.showManagementWindow(initialTab: .models)
             },
@@ -13064,10 +11527,7 @@ struct ChatView: View {
                 } : nil,
             onQuickAction: { prompt in
                 session.input = prompt
-            },
-            // Automatic while local setup is pending: connects the Router on
-            // demand, with recovery UI if it cannot be reached.
-            onUseHostedWhilePending: { await session.adoptOsaurusRouterModelWhileLocalSetupPending() }
+            }
         )
         .equatable()
         .transition(.opacity.combined(with: .scale(scale: 0.98)))
@@ -13150,9 +11610,6 @@ struct ChatView: View {
         // objectWillChange, if visibleBlocks were @Published) and/or delay the
         // reactivity needed by the table. `IsolatedThreadView` observes the
         // store directly, so only *its* body re-runs on per-token updates
-        // Use the effective chat identity so a Mode 2 remote conversation is
-        // headed by the *remote* agent's name + mascot, not the local agent
-        // (which always rendered "Osaurus" with the local avatar).
         let identity = windowState.effectiveChatIdentity
         let displayName = identity.name
         let lastAssistantTurnId = session.lastAssistantTurnIdForThread
@@ -14149,6 +12606,5 @@ private struct MainNavigationRail: View {
                 }
             }
             .animation(theme.motion.quick, value: count > 0)
-            .accessibilityValue(count > 0 ? Text(L("\(count) need you")) : Text(verbatim: ""))
     }
 }
