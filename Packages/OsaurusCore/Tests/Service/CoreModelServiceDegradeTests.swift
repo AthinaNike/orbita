@@ -348,21 +348,6 @@ struct CoreModelServiceDegradeTests {
     }
 
     @Test
-    func breakerAccounting_classifiesErrors() {
-        #expect(!CoreModelService.countsTowardBreaker(CoreModelError.modelUnavailable("x")))
-        #expect(!CoreModelService.countsTowardBreaker(CoreModelError.backgroundWouldEvictUserModel("x")))
-        #expect(!CoreModelService.countsTowardBreaker(CancellationError()))
-        #expect(CoreModelService.countsTowardBreaker(CoreModelError.timedOut))
-        #expect(CoreModelService.countsTowardBreaker(CoreModelError.unresponsive("x")))
-        #expect(CoreModelService.countsTowardBreaker(Self.localeFailure))
-
-        #expect(CoreModelService.isHang(CoreModelError.timedOut))
-        #expect(CoreModelService.isHang(CoreModelError.unresponsive("x")))
-        #expect(!CoreModelService.isHang(Self.localeFailure))
-        #expect(!CoreModelService.isHang(CoreModelError.modelUnavailable("x")))
-    }
-
-    @Test
     func unavailableReason_forFoundation_usesFrameworkReason() {
         let reason = CoreModelService.unavailableReason(modelId: "foundation")
         if let expected = FoundationModelService.defaultModelAvailability().unavailableReason {

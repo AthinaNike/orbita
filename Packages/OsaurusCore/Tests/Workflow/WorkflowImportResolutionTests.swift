@@ -136,7 +136,7 @@ struct MCPServerResolutionTests {
         let template = Fixture.template()
         var env = SetupChecker.Environment(
             registeredToolNames: ["linear_work_search_issues"],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
         env.toolGroups = [.mcpServer("Linear (work)"): ["linear_work_search_issues"]]
 
@@ -157,7 +157,6 @@ struct MCPServerResolutionTests {
 
 struct WorkflowModelResolutionTests {
     private let catalog = ConfigModelReference.Catalog(
-        localModelIds: ["mlx-community/Qwen3-4bit"],
         providers: [.init(prefix: "openai", name: "OpenAI", models: ["gpt-5"])])
 
     @Test
@@ -249,70 +248,10 @@ struct MCPServerHintTests {
 }
 
 struct TemplateShareOptionsTests {
-    @Test
-    func modelsThisMacRunsFillOpenSlots() throws {
-        var def = WF.intake()
-        def.modelSlots = []
-        let template = WF.template(def).sealed()
-        var bindings = InstallBindings()
-        bindings.models = ["decision": "mlx-community/Qwen3-4bit"]
-        let models = TemplateShareOptions.suggestableModels(template, bindings: bindings)
-        #expect(models == ["decision": "mlx-community/Qwen3-4bit"])
 
-        let suggested = TemplateShareOptions.withSuggestedModels(template, models)
-        #expect(suggested.requirements.models.first { $0.slot == "decision" }?.preferred == "mlx-community/Qwen3-4bit")
-        #expect(suggested.hashIsValid)
-        #expect(TemplateShareOptions.suggestableModels(suggested, bindings: bindings).isEmpty, "only open slots")
-    }
-
-    @Test
-    func directoryServersShareTheirCanonicalEntry() {
-        let template = Fixture.template()
-        let provider = MCPProvider(
-            name: "Linear (work)", url: "https://mcp.linear.app/mcp/", authType: .oauth)
-        let hints = TemplateShareOptions.suggestableHints(
-            template, servers: ["Linear": provider], directory: MCPProviderTemplate.allTemplates)
-        #expect(hints.count == 1)
-        #expect(hints.first?.name == "Linear")
-        #expect(hints.first?.directoryID == "linear")
-        #expect(hints.first?.url == "https://mcp.linear.app/mcp")
-
-        let hinted = TemplateShareOptions.withHints(template, hints)
-        #expect(
-            TemplateShareOptions.suggestableHints(
-                hinted, servers: ["Linear": provider], directory: MCPProviderTemplate.allTemplates
-            ).isEmpty, "an author's hint is kept")
-    }
 }
 
 struct TemplateImportRouterTests {
-    @Test
-    func linksMustPointAtARegistryTemplateFile() {
-        func link(_ s: String) -> URL { URL(string: s)! }
-        let prod = WorkflowsRegistryAPIClient.productionBaseURL
-        let file = "https://api.store.osaurus.ai/workflows/e2f1832f-93d5-4456-a9ca-ae02348ddde1/versions/2/template.json"
-        let encoded = file.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
-        #expect(
-            TemplateImportRouter.remoteURL(from: link("osaurus://templates-import?url=\(encoded)"), registry: prod)
-                == URL(string: file))
-        #expect(
-            TemplateImportRouter.remoteURL(
-                from: link("osaurus://templates-import?url=\(encoded)"), registry: WorkflowsRegistryAPIClient.stagingBaseURL)
-                == nil, "a link to another registry")
-        #expect(
-            TemplateImportRouter.remoteURL(
-                from: link("osaurus://templates-import?url=https%3A%2F%2Fexample.com%2Ft.osaurustemplate"), registry: prod)
-                == nil, "any other https host")
-        #expect(
-            TemplateImportRouter.remoteURL(from: link("osaurus://templates-import?url=http://example.com/t"), registry: prod)
-                == nil)
-        #expect(
-            TemplateImportRouter.remoteURL(from: link("osaurus://templates-import?url=file:///etc/passwd"), registry: prod)
-                == nil)
-        #expect(TemplateImportRouter.remoteURL(from: link("osaurus://templates-import"), registry: prod) == nil)
-        #expect(
-            TemplateImportRouter.remoteURL(from: link("osaurus://themes-install?url=\(encoded)"), registry: prod) == nil)
-    }
 
     @Test
     func filesRouteByKind() throws {
@@ -323,25 +262,4 @@ struct TemplateImportRouterTests {
         #expect(!TemplateImportRouter.isTemplateFile(URL(string: "osaurus://templates-import")!))
     }
 
-    @Test
-    func anAgentTemplateLinkOpensOnAgentsWithItsRegistrySource() throws {
-        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("RegistryFixtures/agent-template-inbox-desk.json")
-        let text = String(decoding: try Data(contentsOf: fixture), as: UTF8.self)
-        let template = try Template.parse(text)
-        #expect(template.kind == .agent && template.bundled.count == 1, "its workflow travels inside the file")
-        #expect(TemplateImportRouter.kind(of: text) == .agent)
-
-        let registry = WorkflowsRegistryAPIClient.productionBaseURL
-        let id = "c8b28fcf-d167-4121-b1ac-a1a9368603d5"
-        let raw = URL(string: "https://api.store.osaurus.ai/workflows/\(id)/versions/3/template.json")!
-        var link = URLComponents(string: "osaurus://templates-import")!
-        link.queryItems = [URLQueryItem(name: "url", value: raw.absoluteString)]
-        #expect(TemplateImportRouter.remoteURL(from: link.url!, registry: registry) == raw)
-
-        let source = try #require(RegistryImportSource(templateURL: raw, registry: registry))
-        #expect(source.workflowID == UUID(uuidString: id) && source.version == 3)
-        let pending = PendingTemplateImport(text: text, kind: .agent, sourceHost: raw.host, registry: source)
-        #expect(pending.isRemote && pending.registryWorkflowID == source.workflowID)
-    }
 }

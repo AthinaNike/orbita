@@ -27,56 +27,6 @@ struct AIguardChinesePIITests {
 
     // MARK: - AIguard 21-entity mapping & filtering
 
-    @Test func aiguardMapsAll21ChineseEntityTypes() {
-        let allTypes = [
-            "name", "id_card", "mobile", "address", "email",
-            "passport", "hkmtp_pass", "social_security", "drivers_license",
-            "plate_number", "bank_card", "credit_card", "bank_password",
-            "birth_date", "insurance_policy", "taobao_order", "jd_order",
-            "pdd_order", "ems_tracking", "sf_tracking", "yto_tracking",
-        ]
-        for entityType in allTypes {
-            #expect(
-                AIguardPrivacyDetector.category(for: entityType) != nil,
-                "Expected category mapping for \(entityType)"
-            )
-        }
-        #expect(AIguardPrivacyDetector.category(for: "name") == .person)
-        #expect(AIguardPrivacyDetector.category(for: "mobile") == .phone)
-        #expect(AIguardPrivacyDetector.category(for: "address") == .address)
-        #expect(AIguardPrivacyDetector.category(for: "email") == .email)
-        #expect(AIguardPrivacyDetector.category(for: "birth_date") == .date)
-        #expect(AIguardPrivacyDetector.category(for: "id_card") == .secret)
-        #expect(AIguardPrivacyDetector.category(for: "bank_card") == .accountNumber)
-        #expect(AIguardPrivacyDetector.category(for: "unknown_type") == nil)
-    }
-
-    @Test func aiguardWindowsSplitLongChineseParagraphOnSentenceBoundaries() {
-        let sentence = "今天天气很好，我去超市买了苹果、香蕉和牛奶，顺便在公园散步了一个小时。"
-        let text = String(repeating: sentence, count: 40)  // ~1400 chars, no newlines
-        let windows = AIguardPrivacyDetector.windows(of: text, cap: 400)
-        #expect(windows.count > 1)
-        #expect(windows.map { String($0.text) }.joined() == text)
-        for window in windows.dropLast() {
-            #expect(window.text.hasSuffix("。"))
-        }
-    }
-
-    @Test func rampartDropsSingleCharChineseAndDigitFalsePositives() {
-        let codeText = "如果没有找到就返回-1。"
-        let oneRange = codeText.range(of: "1")!
-        #expect(RampartPrivacyDetector.dropWordFragments([(.address, oneRange)], in: codeText).isEmpty)
-
-        let addrText = "住在北京市朝阳区建国路88号"
-        let guoRange = addrText.range(of: "国")!
-        #expect(RampartPrivacyDetector.dropWordFragments([(.address, guoRange)], in: addrText).isEmpty)
-
-        // Two-character Chinese names remain intact.
-        let nameText = "我叫李明是工程师"
-        let liMing = nameText.range(of: "李明")!
-        #expect(RampartPrivacyDetector.dropWordFragments([(.person, liMing)], in: nameText).count == 1)
-    }
-
     // MARK: - CJK-safe regex detection
 
     @Test func chineseMobileNumbersPassPlausibilityAndRegexDetection() {
@@ -114,80 +64,6 @@ struct AIguardChinesePIITests {
 
     // MARK: - Backend resolution & catalog exclusion
 
-    @Test func aiguardBackendResolutionAndCatalogExclusion() {
-        let cfg = PrivacyFilterConfiguration(aiDetectionBackend: .aiguard)
-        #expect(cfg.resolvedAIBackend { $0 == .aiguard } == .aiguard)
-        #expect(cfg.resolvedAIBackend { _ in true } == .aiguard)
-        #expect(PrivacyFilterConfiguration(aiDetectionBackend: .openai).resolvedAIBackend { $0 == .aiguard } == .aiguard)
-
-        #expect(
-            !ModelManager.isChatCatalogEligible(
-                id: AIguardModelManager.repoId,
-                pipelineTag: nil
-            )
-        )
-    }
-
     // MARK: - Live MLX model verification (opt-in via OSAURUS_PRIVACY_LIVE_DIR)
 
-    @Test func liveChinesePIISuite_provesZeroOverRedactionAndFullRoundTrip() async throws {
-        guard let rootPath = ProcessInfo.processInfo.environment["OSAURUS_PRIVACY_LIVE_DIR"],
-            !rootPath.isEmpty
-        else { return }
-
-        let root = URL(fileURLWithPath: rootPath, isDirectory: true)
-        let aiguardDir = root.appendingPathComponent("aiguard-pii-chinese-mlx-8bit", isDirectory: true)
-        let rampartDir = root.appendingPathComponent("rampart-mlx", isDirectory: true)
-        let openaiDir = root.appendingPathComponent("openai-privacy-filter-bf16", isDirectory: true)
-
-        // 1. AIguard Chinese PII live detector: zero false positives on clean prose,
-        // accurate redaction + round-trip unscrubbing on real Chinese PII.
-        if AIguardModelManager.bundleExists(at: aiguardDir) {
-            let detector = AIguardPrivacyDetector()
-            try await detector.loadIfNeeded(bundle: aiguardDir)
-
-            let cleanChinese = [
-                "今天天气很好，我去超市买了苹果、香蕉和牛奶，花了五十块钱，顺便在公园散步了一个小时。",
-                "人工智能大模型在自然语言处理、代码生成和数据分析领域取得了显著进展，苹果公司和华为公司都在积极布局端侧推理。",
-                "请帮我写一段Python代码，用二分查找在有序数组中查找目标值，并返回其索引。如果没有找到就返回-1。",
-                "请问去杭州西湖旅游三天怎么安排行程比较好？我想去灵隐寺、断桥残雪和河坊街逛逛。",
-            ]
-            for prose in cleanChinese {
-                let spans = await detector.modelSpans(in: prose)
-                #expect(spans.isEmpty, "Unexpected false positive on clean Chinese prose: \(prose) -> \(spans)")
-            }
-
-            let piiSentence = "你好，我叫张三，身份证号是110101199001011234，手机号13800138000，快递单号YT530178350300。"
-            let spans = await detector.modelSpans(in: piiSentence)
-            let extracted = Set(spans.map { String(piiSentence[$0.range]) })
-            #expect(extracted.contains("张三"))
-            #expect(extracted.contains("110101199001011234"))
-            #expect(extracted.contains("13800138000"))
-            #expect(extracted.contains("YT530178350300"))
-        }
-
-        // 2. Rampart live detector: no single-char / [UNK] Chinese false positives.
-        if RampartModelManager.bundleExists(at: rampartDir) {
-            let rampart = RampartPrivacyDetector()
-            try await rampart.loadIfNeeded(bundle: rampartDir)
-            let codePrompt = "请帮我写一段Python代码，用二分查找在有序数组中查找目标值，并返回其索引。如果没有找到就返回-1。"
-            let codeSpans = await rampart.modelSpans(in: codePrompt)
-            #expect(codeSpans.isEmpty, "Rampart must not flag '-1' as BUILDING_NUMBER on Chinese code prompt")
-            let addrPrompt = "我叫张三，电话是13800138000，身份证号110105199001011234，住在北京市朝阳区建国路88号。"
-            let addrSpans = await rampart.modelSpans(in: addrPrompt)
-            for span in addrSpans {
-                #expect(addrPrompt[span.range].count >= 2, "Rampart must never emit 1-char spans like '国'")
-            }
-        }
-
-        // 3. OpenAI Privacy Filter live detector: fixed RoPE freqs catches full email incl. '.com'.
-        if FileManager.default.fileExists(atPath: openaiDir.appendingPathComponent("model.safetensors").path) {
-            let kit = try await PrivacyFilterKit(source: .directory(openaiDir))
-            let probe = "My name is Alice Smith and my email is alice@example.com."
-            let entities = try await kit.extractEntities(from: probe)
-            let texts = Set(entities.map(\.text))
-            #expect(texts.contains("Alice Smith"))
-            #expect(texts.contains("alice@example.com"))
-        }
-    }
 }

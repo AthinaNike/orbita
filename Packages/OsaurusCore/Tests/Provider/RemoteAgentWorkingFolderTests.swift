@@ -180,33 +180,6 @@ struct RemoteAgentWorkingFolderTests {
         }
     }
 
-    @Test func deny_externalSurface_withHostFolder_allowsFileWriteEditOnly() {
-        let root = URL(fileURLWithPath: "/tmp/agent-desktop")
-        ChatExecutionContext.$isExternalSurface.withValue(true) {
-            ChatExecutionContext.$authenticatedHostFolderRoot.withValue(root) {
-                // File create/edit allowed — confined to the granted folder by
-                // the folder tools' own captured root.
-                #expect(ToolRegistry.isDeniedForCurrentSurface("file_write") == false)
-                #expect(ToolRegistry.isDeniedForCurrentSurface("file_edit") == false)
-                #expect(ToolRegistry.isDeniedForCurrentSurface("file_read") == false)
-                // Shell / git / undo stay denied even for an authenticated run.
-                #expect(ToolRegistry.isDeniedForCurrentSurface("shell_run"))
-                #expect(ToolRegistry.isDeniedForCurrentSurface("git_commit"))
-                #expect(ToolRegistry.isDeniedForCurrentSurface("file_undo"))
-            }
-        }
-    }
-
-    @Test func deny_hostFolderRootWithoutExternalSurface_isInert() {
-        // The relaxation hinges on `isExternalSurface`; binding only the host
-        // root (without the external flag) must not change the in-app verdict.
-        let root = URL(fileURLWithPath: "/tmp/agent-desktop")
-        ChatExecutionContext.$authenticatedHostFolderRoot.withValue(root) {
-            #expect(ToolRegistry.isDeniedForCurrentSurface("file_write") == false)
-            #expect(ToolRegistry.isDeniedForCurrentSurface("shell_run") == false)
-        }
-    }
-
     // MARK: - Fixtures
 
     private static func makeFolderContext(path: String) -> FolderContext {

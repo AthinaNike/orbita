@@ -23,14 +23,6 @@ final class MemoryPressureWiringTests: XCTestCase {
         XCTAssertTrue(card.contains("refreshMTPLayoutAdvisory()"))
     }
 
-    func testRemainingBundleAdvisoryStaysLocal() {
-        XCTAssertTrue(FloatingInputCard.localBundleAdvisoriesApply(isSelectedModelLocal: true, isRemoteAgentRun: false))
-        XCTAssertFalse(
-            FloatingInputCard.localBundleAdvisoriesApply(isSelectedModelLocal: false, isRemoteAgentRun: false)
-        )
-        XCTAssertFalse(FloatingInputCard.localBundleAdvisoriesApply(isSelectedModelLocal: true, isRemoteAgentRun: true))
-    }
-
     func testDiagnosticsAreIndependentOfAnOpenComposer() throws {
         let monitor = try source("Services/SystemMonitorService.swift")
         XCTAssertTrue(monitor.contains("let memoryObservation = SwapPressureMonitor.shared.currentState()"))

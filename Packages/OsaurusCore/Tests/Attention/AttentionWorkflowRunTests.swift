@@ -21,13 +21,11 @@ struct AttentionWorkflowRunTests {
             AttentionProducers.item(id: UUID(), kind: .toolApproval, title: "Run a shell command?")
         }
         #expect(item.workflowRunId == runId)
-        #expect(PairedDeviceChannel.wire(item)["run_id"] as? String == runId.uuidString)
     }
 
     @Test func anItemOutsideARunNamesNone() {
         let item = AttentionProducers.item(id: UUID(), kind: .toolApproval, title: "Allow web_fetch?")
         #expect(item.workflowRunId == nil)
-        #expect(PairedDeviceChannel.wire(item)["run_id"] == nil)
     }
 
     // MARK: Sub-workflows

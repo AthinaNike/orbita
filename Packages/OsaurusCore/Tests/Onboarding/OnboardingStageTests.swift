@@ -80,28 +80,6 @@ struct OnboardingStageTests {
         name: "Raptor 0.7 4B", downloadSize: "3.68 GB", isDownloaded: false,
         reason: "It runs smoothly with your Mac's 32 GB of memory and leaves room for your other apps.")
 
-    @Test func everyStepHasSeveralPagesOfHelp() {
-        for topic: OnboardingHelp.Topic in [
-            .welcome, .paths, .localModel, .ownAccount, .classicUpgrade(offersRaptor: false),
-            .classicUpgrade(offersRaptor: true),
-        ] {
-            let pages = OnboardingHelp.pages(topic, pick: Self.pick)
-            #expect(pages.count >= 3, "\(topic)")
-            #expect(pages.allSatisfy { !$0.isEmpty }, "\(topic)")
-        }
-    }
-
-    /// The upgrade screen greets someone who has met Osaurus, and its help
-    /// names Raptor 0.7 only when the card offers it.
-    @Test func theClassicUpgradeScreen_welcomesBack_andMentionsRaptorOnlyWhenOffered() {
-        #expect(OnboardingStage(scene: .day, classicUpgrade: true).greetingLines == ["Welcome back.", "Meet ORBITA."])
-        #expect(OnboardingStage(scene: .day).greetingLines.last == "Meet ORBITA.")
-        let without = OnboardingHelp.pages(.classicUpgrade(offersRaptor: false), pick: nil)
-        let with = OnboardingHelp.pages(.classicUpgrade(offersRaptor: true), pick: nil)
-        #expect(!without.contains { $0.contains("Raptor") })
-        #expect(with.last?.contains("Raptor 0.7") == true)
-    }
-
     /// The model step explains what a model is before anything else, and
     /// ends on the pick and why.
     @Test func theModelHelpStartsWithWhatAModelIs_andEndsWithWhy() {
@@ -110,25 +88,6 @@ struct OnboardingStageTests {
         #expect(pages.contains { $0.contains("3.68 GB") })
         #expect(pages.last?.contains("Raptor 0.7 4B") == true)
         #expect(pages.last?.contains("32 GB") == true)
-    }
-
-    /// Skip setup starts on Osaurus Cloud when nothing is chosen, so the
-    /// welcome and model help say so; a re-run that keeps its model does not.
-    @Test func theHelpSaysSkipStartsOnCloud_onlyWhenItDoes() {
-        for topic: OnboardingHelp.Topic in [.welcome, .paths] {
-            let skipping = OnboardingHelp.pages(topic, pick: Self.pick, skipStartsOnCloud: true)
-            #expect(skipping.last == OnboardingHelp.skipLine, "\(topic)")
-            #expect(skipping.last?.contains("free credit") == true, "\(topic)")
-            #expect(!OnboardingHelp.pages(topic, pick: Self.pick).contains(OnboardingHelp.skipLine), "\(topic)")
-        }
-    }
-
-    @Test func theLocalHelpNamesThePick_andNeverOffersAChooser() {
-        let pick = OnboardingHelp.Pick(name: "Raptor 0.7 4B", downloadSize: "3.68 GB", isDownloaded: false, reason: nil)
-        let pages = OnboardingHelp.pages(.localModel, pick: pick)
-        #expect(pages.contains { $0 == "I picked Raptor 0.7 4B for you. It stays on this Mac, so it works offline." })
-        #expect(!pages.contains { $0.contains("Change model") })
-        #expect(pages.last?.contains("Settings") == true)
     }
 
     @Test func clickingTheDinoTalksThroughThePages_andClickingAgainStops() {

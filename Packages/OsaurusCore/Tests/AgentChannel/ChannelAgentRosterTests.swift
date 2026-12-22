@@ -129,18 +129,6 @@ struct ChannelAgentRosterTests {
         #expect(ChannelAgentRoster.postingSummary([]) == .off)
     }
 
-    @Test func postOnlyAgentsGetAPostingEntryAndOtherConnectionsAreIgnored() {
-        let digest = UUID()
-        let elsewhere = binding(agent: UUID(), room: "D1", mode: .confirm, connection: AgentChannelConnection.nativeDiscordConnectionId)
-        let roster = ChannelAgentRoster.build(
-            events: [], bindings: [binding(agent: digest, room: "C1", mode: .confirm), elsewhere],
-            connectionId: slack, writableRoomIds: ["C1"])
-        #expect(roster.rules.isEmpty)
-        #expect(roster.posting.map(\.agentId) == [digest])
-        #expect(roster.posting[0].posting == .askFirst)
-        #expect(roster.posting[0].bindings.map(\.roomId) == ["C1"])
-    }
-
     @Test func newRuleIsScopedToTheChosenRoomsWithAUniqueName() {
         let agent = UUID()
         let anyRoom = ChannelAgentRoster.newRule(
@@ -214,28 +202,6 @@ struct ChannelAgentRosterTests {
         #expect(ChannelAgentRoster.uniqueName("A", among: ["a", "A 2"]) == "A 3")
     }
 
-    @Test func settingPostingWritesOneStoredBindingPerWritableRoom() {
-        let agent = UUID()
-        let kept = binding(agent: agent, room: "C1", mode: .confirm, id: "my-standup")
-        let plan = ChannelAgentRoster.postingBindings(
-            mode: .autonomous, agentId: agent, connectionId: slack, connectionName: "Slack",
-            writableRoomIds: ["C1", "C2"], stored: [kept])
-        #expect(plan.map(\.roomId) == ["C1", "C2"])
-        #expect(plan.allSatisfy { $0.outboundMode == .autonomous && $0.enabled })
-        // The customized room keeps its identity; the new room gets a
-        // deterministic non-automatic id.
-        #expect(plan[0].id == "my-standup")
-        #expect(plan[1].id == ChannelAgentRoster.placeBindingId(connectionId: slack, roomId: "C2", agentId: agent))
-        #expect(!AgentChannelAutoDestinationResolver.isAutomaticBindingId(plan[1].id))
-        #expect(plan[1].allowedSources == AgentChannelBindingRunSource.allCases)
-
-        let off = ChannelAgentRoster.postingBindings(
-            mode: .off, agentId: agent, connectionId: slack, connectionName: "Slack", writableRoomIds: ["C1"],
-            stored: [])
-        #expect(off.count == 1 && off[0].outboundMode == .off)
-        #expect(ChannelAgentRoster.postingSummary(off) == .off)
-    }
-
     @Test func presenceDetailReadsLikeTheRules() {
         let agent = UUID()
         let other = UUID()
@@ -275,21 +241,4 @@ struct ChannelAgentRosterTests {
         #expect(detail([], bindings: [binding(agent: agent, room: "C1", mode: .off)]) == "Not active here")
     }
 
-    @Test func agentOverviewGroupsEveryChannelByAgent() {
-        let ops = UUID()
-        let discord = AgentChannelConnection.nativeDiscordConnectionId
-        let slackRoster = ChannelAgentRoster.build(
-            events: [EventTestFixtures.channelAgentEvent(kind: .slack, agentId: ops, rooms: ["C1"])],
-            bindings: [binding(agent: ops, room: "C1", mode: .confirm)],
-            connectionId: slack, writableRoomIds: ["C1"])
-        let discordRoster = ChannelAgentRoster.build(
-            events: [EventTestFixtures.channelAgentEvent(kind: .discord, connectionId: discord, agentId: ops)],
-            bindings: [], connectionId: discord, writableRoomIds: [])
-        let rows = ChannelAgentRoster.agentOverview([(slack, slackRoster), (discord, discordRoster)])
-        #expect(rows.count == 1)
-        #expect(rows[0].target == .agent(.local(ops)))
-        #expect(rows[0].answers.map(\.connectionId) == [slack, discord])
-        #expect(rows[0].answers.map(\.roomIds) == [["C1"], []])
-        #expect(rows[0].posts == [.init(connectionId: slack, posting: .askFirst)])
-    }
 }

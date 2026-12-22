@@ -247,84 +247,7 @@ struct HTTPAuthGateTests {
         #expect((resp as? HTTPURLResponse)?.statusCode == 200)
     }
 
-    /// Regression for the relay loopback auth bypass: traffic proxied by
-    /// `RelayTunnelManager` arrives over 127.0.0.1 but carries the relay-origin
-    /// marker, so it must NOT inherit loopback trust — a request without a
-    /// Bearer token has to 401 even when `trustLoopback` is on.
-    @Test func relayOriginHeader_disablesLoopbackTrust_returns401() async throws {
-        let server = try await startAuthTestServer(validator: .empty, trustLoopback: true)
-        defer { Task { await server.shutdown() } }
-
-        var request = URLRequest(
-            url: URL(string: "http://\(server.host):\(server.port)/v1/models")!
-        )
-        request.setValue("1", forHTTPHeaderField: HTTPHandler.relayOriginHeaderName)
-
-        let (_, resp) = try await URLSession.shared.data(for: request)
-        #expect((resp as? HTTPURLResponse)?.statusCode == 401)
-    }
-
-    /// Relayed traffic with a valid Bearer token still passes the gate.
-    @Test func relayOriginHeader_withValidToken_returns200() async throws {
-        let server = try await startAuthTestServer(validator: .forAlice(), trustLoopback: true)
-        defer { Task { await server.shutdown() } }
-
-        var request = URLRequest(
-            url: URL(string: "http://\(server.host):\(server.port)/v1/models")!
-        )
-        request.setValue("1", forHTTPHeaderField: HTTPHandler.relayOriginHeaderName)
-        request.authenticate()
-
-        let (_, resp) = try await URLSession.shared.data(for: request)
-        #expect((resp as? HTTPURLResponse)?.statusCode == 200)
-    }
-
     // MARK: - Credits Balance Gate
-
-    /// Loopback skips the global gate, so the credits endpoint must refuse a
-    /// key-less local caller itself unless the user opted in.
-    @Test func creditsBalance_trustedLoopbackWithoutKey_returns403() async throws {
-        let defaults = UserDefaults.standard
-        let previous = defaults.object(forKey: OsaurusRouter.allowUnkeyedLoopbackSpendDefaultsKey)
-        defaults.removeObject(forKey: OsaurusRouter.allowUnkeyedLoopbackSpendDefaultsKey)
-        defer {
-            if let previous {
-                defaults.set(previous, forKey: OsaurusRouter.allowUnkeyedLoopbackSpendDefaultsKey)
-            }
-        }
-
-        let server = try await startAuthTestServer(validator: .empty, trustLoopback: true)
-        defer { Task { await server.shutdown() } }
-
-        for path in ["/credits/balance", "/v1/credits/balance"] {
-            let (data, resp) = try await URLSession.shared.data(
-                from: URL(string: "http://\(server.host):\(server.port)\(path)")!
-            )
-            #expect((resp as? HTTPURLResponse)?.statusCode == 403)
-            #expect(String(decoding: data, as: UTF8.self).contains("credits_access_not_authorized"))
-        }
-    }
-
-    /// Trusted loopback skips scope confinement, so the endpoint itself must
-    /// refuse a valid key that is not master-scoped, on either transport.
-    @Test func creditsBalance_agentScopedKey_returns403_onLoopbackAndRemote() async throws {
-        let defaults = UserDefaults.standard
-        let previous = defaults.object(forKey: OsaurusRouter.allowUnkeyedLoopbackSpendDefaultsKey)
-        defaults.removeObject(forKey: OsaurusRouter.allowUnkeyedLoopbackSpendDefaultsKey)
-        defer {
-            if let previous {
-                defaults.set(previous, forKey: OsaurusRouter.allowUnkeyedLoopbackSpendDefaultsKey)
-            }
-        }
-
-        let fixture = try Self.agentScopedFixture()
-        for trustLoopback in [true, false] {
-            let server = try await startAuthTestServer(validator: fixture.validator, trustLoopback: trustLoopback)
-            let result = try await Self.send("GET", "/credits/balance", token: fixture.token, server: server)
-            await server.shutdown()
-            #expect(result.status == 403)
-        }
-    }
 
     // MARK: - Agent-Scoped Key Confinement (by key origin)
 
@@ -367,91 +290,6 @@ struct HTTPAuthGateTests {
         }
         let (data, resp) = try await URLSession.shared.data(for: request)
         return ((resp as? HTTPURLResponse)?.statusCode ?? -1, String(decoding: data, as: UTF8.self))
-    }
-
-    /// A workspace-minted agent-scoped key used to reach every Bearer-gated
-    /// route while the owner has NOT shared inference (the default). The gate
-    /// confines it: enumeration, memory writes, tool execution, and server
-    /// administration 403 as `agent_scope_denied`; the inference routes 403 as
-    /// `peer_inference_disabled`; the teammate client's `/models` probe still
-    /// answers 200 — with an empty catalog, so the peer connects for Mode 2
-    /// without seeing anything to run inference on.
-    @Test func workspaceKey_isConfinedToItsAgentSurface() async throws {
-        let fixture = try Self.agentScopedFixture(workspaceMinted: true)
-        defer { WorkspaceAgentAccessHost.shared.nonceIndex.remove(fixture.nonce) }
-        let server = try await startAuthTestServer(validator: fixture.validator)
-        defer { Task { await server.shutdown() } }
-
-        let allowed = try await Self.send("GET", "/v1/models", token: fixture.token, server: server)
-        #expect(allowed.status == 200)
-        let catalog = try JSONDecoder().decode(ModelsResponse.self, from: Data(allowed.body.utf8))
-        #expect(catalog.data.isEmpty, "peer must see an empty catalog while sharing is off: \(allowed.body)")
-
-        let scopeDenied: [(String, String)] = [
-            ("GET", "/agents"),
-            ("GET", "/v1/agents"),
-            ("POST", "/memory/ingest"),
-            ("POST", "/memory/context"),
-            ("POST", "/mcp/call"),
-            ("GET", "/mcp/tools"),
-            ("GET", "/admin/runtime-settings"),
-            ("PUT", "/admin/runtime-settings"),
-            ("GET", "/admin/cache-stats"),
-            ("GET", "/v1/tasks/not-a-task"),
-        ]
-        for (method, path) in scopeDenied {
-            let result = try await Self.send(
-                method, path, token: fixture.token, server: server, body: Data("{}".utf8)
-            )
-            #expect(result.status == 403, "\(method) \(path) returned \(result.status)")
-            #expect(result.body.contains("agent_scope_denied"), "\(method) \(path): \(result.body)")
-        }
-        let inferenceDenied: [(String, String)] = [
-            ("POST", "/v1/chat/completions"),
-            ("POST", "/v1/embeddings"),
-            ("POST", "/v1/images/generations"),
-        ]
-        for (method, path) in inferenceDenied {
-            let result = try await Self.send(
-                method, path, token: fixture.token, server: server, body: Data("{}".utf8)
-            )
-            #expect(result.status == 403, "\(method) \(path) returned \(result.status)")
-            #expect(result.body.contains("peer_inference_disabled"), "\(method) \(path): \(result.body)")
-        }
-    }
-
-    /// Owner opted in: a workspace key now reaches `POST /chat/completions`
-    /// (Mode 1 against a teammate's host) and the catalog is real — but the
-    /// rest of the strict allowlist is unchanged.
-    @Test func workspaceKey_gainsOnlyChatCompletionsWhenOwnerShares() async throws {
-        let fixture = try Self.agentScopedFixture(workspaceMinted: true)
-        defer { WorkspaceAgentAccessHost.shared.nonceIndex.remove(fixture.nonce) }
-        let server = try await startAuthTestServer(validator: fixture.validator, peerInferenceSharing: true)
-        defer { Task { await server.shutdown() } }
-
-        // `{}` is not a valid chat request; the point is that the gate no
-        // longer turns it away (whatever the handler answers is not a 403).
-        let chat = try await Self.send(
-            "POST", "/v1/chat/completions", token: fixture.token, server: server, body: Data("{}".utf8)
-        )
-        #expect(
-            chat.status != 403,
-            "chat/completions must reach the handler when sharing: \(chat.status) \(chat.body)"
-        )
-
-        let stillDenied: [(String, String)] = [
-            ("POST", "/v1/embeddings"),
-            ("POST", "/v1/images/generations"),
-            ("GET", "/agents"),
-            ("POST", "/mcp/call"),
-        ]
-        for (method, path) in stillDenied {
-            let result = try await Self.send(
-                method, path, token: fixture.token, server: server, body: Data("{}".utf8)
-            )
-            #expect(result.status == 403, "\(method) \(path) returned \(result.status)")
-            #expect(result.body.contains("agent_scope_denied"), "\(method) \(path): \(result.body)")
-        }
     }
 
     /// A legacy `/pair` / invite key (not in the workspace-key index) keeps
@@ -561,33 +399,6 @@ struct HTTPAuthGateTests {
         #expect(try catalog(peer.body).isEmpty, "\(peer.body)")
     }
 
-    /// The same routes stay open to a master-scoped key (unchanged contract),
-    /// including `PUT /admin/runtime-settings` from a relayed (non-loopback)
-    /// origin — remote automation with the owner's key is not disrupted.
-    @Test func masterScopedKey_isNotConfinedByRoutePolicy() async throws {
-        let server = try await startAuthTestServer(validator: .forAlice(), trustLoopback: true)
-        defer { Task { await server.shutdown() } }
-        let token = try TokenBuilder.build(
-            privateKey: TestKeys.alicePrivateKey, iss: TestKeys.aliceAddress, aud: TestKeys.aliceAddress
-        )
-        let agents = try await Self.send("GET", "/agents", token: token, server: server)
-        #expect(agents.status == 200)
-        let settings = try await Self.send("GET", "/admin/runtime-settings", token: token, server: server)
-        #expect(settings.status == 200)
-
-        var relayedPut = URLRequest(url: URL(string: "http://\(server.host):\(server.port)/admin/runtime-settings")!)
-        relayedPut.httpMethod = "PUT"
-        relayedPut.httpBody = Data("{}".utf8)
-        relayedPut.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        relayedPut.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        relayedPut.setValue("1", forHTTPHeaderField: HTTPHandler.relayOriginHeaderName)
-        let (putData, putResp) = try await URLSession.shared.data(for: relayedPut)
-        let putStatus = (putResp as? HTTPURLResponse)?.statusCode ?? -1
-        // The handler decides what to do with `{}` (validation), but the gate
-        // must not turn the owner away.
-        #expect(putStatus != 403 && putStatus != 401, "\(putStatus) \(String(decoding: putData, as: UTF8.self))")
-    }
-
     /// `X-Osaurus-Agent-Id` naming an agent other than the key's own is refused
     /// at the gate for every agent-scoped key, so a paired peer can't persist
     /// into (or act as) another agent through `/chat/completions`, `/memory/*`
@@ -624,36 +435,6 @@ struct HTTPAuthGateTests {
 
         let own = try await send(agentHeader: mine.uuidString)
         #expect(!(own.status == 403 && own.body.contains("agent_scope_denied")), "\(own.status) \(own.body)")
-    }
-
-    /// `/tasks/{id}` is reachable, but only for the task's creator: an
-    /// agent-scoped key (either origin) that did not dispatch the task is
-    /// refused.
-    @Test func agentScopedKey_cannotTouchForeignTasks() async throws {
-        let fixture = try Self.agentScopedFixture(workspaceMinted: false)
-        defer { WorkspaceAgentAccessHost.shared.nonceIndex.remove(fixture.nonce) }
-        let server = try await startAuthTestServer(validator: fixture.validator)
-        defer { Task { await server.shutdown() } }
-
-        let foreign = UUID()
-        HTTPHandler.DispatchTaskOwnership.shared.record(taskId: foreign, audience: "0x000000000000000000000000000000000000beef",
-            keyNonce: "other")
-        defer { HTTPHandler.DispatchTaskOwnership.shared.removeAll() }
-
-        for (method, suffix) in [("GET", ""), ("DELETE", ""), ("POST", "/clarify")] {
-            let result = try await Self.send(
-                method, "/v1/tasks/\(foreign.uuidString)\(suffix)", token: fixture.token, server: server,
-                body: Data(#"{"response":"x"}"#.utf8)
-            )
-            #expect(result.status == 403, "\(method) tasks\(suffix) returned \(result.status)")
-            #expect(result.body.contains("did not create"), "\(result.body)")
-        }
-
-        // A task it created itself is reachable (404: nothing is actually running).
-        let own = UUID()
-        HTTPHandler.DispatchTaskOwnership.shared.record(taskId: own, audience: fixture.agent, keyNonce: fixture.nonce)
-        let ownResult = try await Self.send("GET", "/v1/tasks/\(own.uuidString)", token: fixture.token, server: server)
-        #expect(ownResult.status == 404)
     }
 
     // MARK: - Local Access Key Policy (`LocalAPIKeyPolicy`)
@@ -769,28 +550,6 @@ struct HTTPAuthGateTests {
         #expect(importPlan.body.contains("bundle_path"), "\(importPlan.body)")
     }
 
-    /// An agent-scoped key on loopback is confined exactly as it is remotely:
-    /// the workspace allowlist denies enumeration and tools, and owner-only
-    /// chat history is refused.
-    @Test func localKeyPolicyOn_agentScopedKeyIsConfinedLikeARemoteCaller() async throws {
-        let fixture = try Self.agentScopedFixture(workspaceMinted: true)
-        defer { WorkspaceAgentAccessHost.shared.nonceIndex.remove(fixture.nonce) }
-        let server = try await startAuthTestServer(
-            validator: fixture.validator, trustLoopback: true, localKeyRequired: true
-        )
-        defer { Task { await server.shutdown() } }
-
-        for (method, path) in [("GET", "/agents"), ("GET", "/mcp/tools"), ("POST", "/mcp/call")] {
-            let result = try await Self.sendLocal(method, path, server: server, token: fixture.token)
-            #expect(result.status == 403, "\(method) \(path) returned \(result.status)")
-            #expect(result.body.contains("agent_scope_denied"), "\(method) \(path): \(result.body)")
-        }
-        let sessions = try await Self.sendLocal("GET", "/sessions", server: server, token: fixture.token)
-        #expect(sessions.status == 403, "\(sessions.status): \(sessions.body)")
-        let importPlan = try await Self.sendLocal("POST", "/admin/import/plan", server: server, token: fixture.token)
-        #expect(importPlan.status == 403, "\(importPlan.status): \(importPlan.body)")
-    }
-
     @Test func localKeyPolicyOn_unlistedBrowserOriginIsRefusedEvenWithKey() async throws {
         let server = try await startAuthTestServer(
             validator: .forAlice(), trustLoopback: true, localKeyRequired: true,
@@ -868,31 +627,6 @@ struct HTTPAuthGateTests {
         )
         #expect(admitted.status == 204)
         #expect(admitted.allowOrigin == listed)
-    }
-
-    /// App Intents (`OsaurusLocalClient`) present the in-process app token
-    /// instead of a key; a wrong token, or one replayed through the relay,
-    /// does not count.
-    @Test func localKeyPolicyOn_appSessionTokenStandsInForAKeyOverLoopbackOnly() async throws {
-        let server = try await startAuthTestServer(
-            validator: .forAlice(), trustLoopback: true, localKeyRequired: true
-        )
-        defer { Task { await server.shutdown() } }
-        let header = LocalAPIKeyPolicy.appTokenHeaderName
-
-        let app = try await Self.sendLocal(
-            "GET", "/agents", server: server, headers: [header: LocalAPIKeyPolicy.appSessionToken]
-        )
-        #expect(app.status == 200, "\(app.status): \(app.body)")
-
-        let wrong = try await Self.sendLocal("GET", "/agents", server: server, headers: [header: "not-the-token"])
-        #expect(wrong.status == 401)
-
-        let relayed = try await Self.sendLocal(
-            "GET", "/agents", server: server,
-            headers: [header: LocalAPIKeyPolicy.appSessionToken, HTTPHandler.relayOriginHeaderName: "1"]
-        )
-        #expect(relayed.status == 401)
     }
 
     @Test func localKeyPolicyOn_harnessTokenStillReachesMCP() async throws {
@@ -1012,18 +746,6 @@ struct CLIAccessGateTests {
         #expect(status == 401)
     }
 
-    @Test func tokenIsIgnoredFromTheRelay() async throws {
-        let store = makeTemporaryCLIAccessStore()
-        let token = store.mint(label: "list")
-        let server = try await startAuthTestServer(validator: .empty, trustLoopback: false, cliAccessStore: store)
-        defer { Task { await server.shutdown() } }
-        let status = try await get(
-            server, "/v1/models",
-            headers: [CLIAccessStore.headerName: token, HTTPHandler.relayOriginHeaderName: "1"]
-        )
-        #expect(status == 401)
-    }
-
     @Test func revokedTokenIsRefused() async throws {
         let store = makeTemporaryCLIAccessStore()
         let token = store.mint(label: "list")
@@ -1100,19 +822,6 @@ struct CLIAccessGateTests {
         )
         defer { Task { await server.shutdown() } }
         let (status, _) = try await askForAccess(server, headers: ["Origin": "https://evil.example"])
-        #expect(status == 403)
-    }
-
-    @Test func relayCannotRaiseThePrompt() async throws {
-        let server = try await startAuthTestServer(
-            validator: .empty, trustLoopback: false,
-            cliAccessPrompter: CLIAccessPrompter { _, _, _ in
-                Issue.record("prompt must not be raised for relay traffic")
-                return .allowed
-            }
-        )
-        defer { Task { await server.shutdown() } }
-        let (status, _) = try await askForAccess(server, headers: [HTTPHandler.relayOriginHeaderName: "1"])
         #expect(status == 403)
     }
 

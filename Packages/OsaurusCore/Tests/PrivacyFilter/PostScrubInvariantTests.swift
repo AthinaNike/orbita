@@ -236,7 +236,6 @@ struct PostScrubInvariantTests {
     private static func regexOnlyAutoApproveConfig() -> PrivacyFilterConfiguration {
         var config = PrivacyFilterConfiguration()
         config.enabled = true
-        config.aiDetectionEnabled = false
         config.defaultReviewPolicy = .autoRedact
         return config
     }

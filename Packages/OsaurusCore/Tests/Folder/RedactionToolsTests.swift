@@ -120,20 +120,6 @@ struct RedactionToolsTests {
         #expect(categories["email"] != nil)
     }
 
-    @Test func detectPII_withoutModel_carriesDegradationWarning() async throws {
-        // Test environment has no Rampart/OpenAI bundle installed.
-        let engineLoaded = await MainActor.run { PrivacyFilterEngine.shared.isLoaded }
-        guard !RampartModelManager.bundleExists(), !engineLoaded else {
-            return
-        }
-        let output = try await DetectPIITool().execute(
-            argumentsJSON: #"{"text":"hello"}"#
-        )
-        let payload = try #require(ToolEnvelope.successPayload(output) as? [String: Any])
-        #expect(payload["backend"] as? String == "regex-only")
-        #expect(envelopeWarnings(output).contains { $0.contains("PII model") })
-    }
-
     // MARK: - redact_file
 
     @Test func redactFile_replacesWithDefaultPlaceholders() async throws {

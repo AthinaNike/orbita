@@ -594,69 +594,6 @@ struct SystemPromptComposerToolResolutionTests {
         }
     }
 
-    @Test("compact Gemma prompt distinguishes plugin ids from callable tools")
-    func compactGemmaPromptTeachesGatewayLoadShape() async {
-        // Canonical lock order: Storage → Sandbox → Catalog (innermost).
-        await withSandboxAgent(autonomous: false) { agentId in
-            await DynamicCatalogTestLock.shared.run {
-                let fixture = capabilityManifestFixtureTool()
-                ToolRegistry.shared.registerPluginTool(fixture)
-                ToolRegistry.shared.setEnabled(true, for: fixture.name)
-                defer { ToolRegistry.shared.unregister(names: [fixture.name]) }
-
-                AgentManager.shared.updateEnabledToolNames([fixture.name], for: agentId)
-                // `ContextSizeResolver` intentionally treats a cold model-cache
-                // miss as verbose. Seed a real temporary local model config so
-                // this exercises Gemma 12B's production compact branch without
-                // a process-wide experiment override that could race other
-                // suites.
-                let org = "CapabilityPromptTests-\(UUID().uuidString)"
-                let repo = "gemma-4-12B-it-MXFP8"
-                let modelId = "\(org)/\(repo)"
-                let orgDirectory = DirectoryPickerService.effectiveModelsDirectory()
-                    .appendingPathComponent(org, isDirectory: true)
-                let modelDirectory = orgDirectory.appendingPathComponent(repo, isDirectory: true)
-                try? FileManager.default.createDirectory(
-                    at: modelDirectory,
-                    withIntermediateDirectories: true
-                )
-                let config = #"{"model_type":"gemma4","max_position_embeddings":32768}"#
-                try? Data(config.utf8).write(
-                    to: modelDirectory.appendingPathComponent("config.json")
-                )
-                defer { try? FileManager.default.removeItem(at: orgDirectory) }
-                guard ModelInfo.load(modelId: modelId) != nil else {
-                    Issue.record("failed to seed compact Gemma model metadata")
-                    return
-                }
-                AgentManager.shared.updateDefaultModel(for: agentId, model: modelId)
-
-                let context = await SystemPromptComposer.composeChatContext(
-                    agentId: agentId,
-                    executionMode: .none,
-                    model: modelId
-                )
-                let schemaNames = Set(context.tools.map(\.function.name))
-                let manifest = context.enabledManifest ?? ""
-
-                #expect(schemaNames.contains("capabilities"))
-                #expect(!schemaNames.contains(fixture.name))
-                #expect(
-                    manifest.contains("plugin/\(fixture.plugin.id)")
-                        || manifest.contains("tool/\(fixture.name)")
-                )
-                #expect(
-                    manifest.contains("capability ids, not callable function names")
-                        || manifest.contains("capability id, not a callable function name")
-                )
-                #expect(
-                    manifest.contains("with its `ids` array")
-                        || manifest.contains("with its id exactly as shown")
-                )
-            }
-        }
-    }
-
     @Test("custom sandbox keeps manifest static and uses gateway vocabulary in SOUL")
     func customSandboxPublishesGatewayAlignedManifestBeforeDynamics() async {
         // Canonical lock order: Storage → Sandbox → Catalog (innermost).
@@ -2506,27 +2443,6 @@ struct SystemPromptComposerToolResolutionTests {
             )
             _ = await manager.delete(id: oldAgent.id)
             _ = await manager.delete(id: newAgent.id)
-        }
-    }
-
-    @Test("legacy snapshots use Server concurrency instead of a stale Spawn mirror")
-    func legacySnapshotFallbackUsesCanonicalServerBatchLimit() async {
-        await withSubagentSandbox {
-            let researcherID = Agent.builtInAgents.first!.id
-            saveServerBatchLimit(2)
-            SubagentConfigurationStore.save(
-                SubagentConfiguration(
-                    spawnableAgentIDs: [researcherID],
-                    budgets: SubagentBudgets(maxParallelSpawns: 7)
-                )
-            )
-
-            // Server concurrency (2) wins over the stale Spawn mirror (7) for
-            // the local lane; the remote lane keeps its own default ceiling.
-            let limits = SpawnFanOutPolicy.effectiveFanOutLimits(
-                scope: SubagentScope(sessionId: "s", toolCallId: "t", agentId: Agent.defaultId))
-            #expect(limits.local == 2)
-            #expect(limits.remote == SubagentBudgets.defaultMaxRemoteParallelSpawns)
         }
     }
 

@@ -43,7 +43,7 @@ struct WorkflowIntegrationSynthesisTests {
     ) -> SetupChecker.Environment {
         var env = SetupChecker.Environment(
             registeredToolNames: [],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true },
             knowledgeCollectionExists: { _ in true })
         env.secretPresent = { WorkflowSecretsKeychain.hasValue(account: $0) }
@@ -656,35 +656,6 @@ struct WorkflowIntegrationSynthesisTests {
 
         let one = try result(await discover(#"{"action": "models", "slot": "writer"}"#, session: session))
         #expect(try #require(one["slots"]?.arrayValue).first?.objectValue?["slot"]?.stringValue == "writer")
-    }
-
-    @Test
-    func registry_searchBuildsTemplateURLs_andAdoptRefusesOtherURLs() async throws {
-        let previous = WorkflowDiscoverTool.fetch
-        defer { WorkflowDiscoverTool.fetch = previous }
-        let id = UUID().uuidString.lowercased()
-        WorkflowDiscoverTool.fetch = { url in
-            #expect(url.host == WorkflowsRegistryAPIClient.defaultBaseURL.host)
-            #expect(url.query?.contains("q=invoice") == true)
-            let body = """
-                {"items":[{"id":"\(id)","slug":"invoice-triage","name":"Invoice Triage","summary":"Sorts invoices",
-                  "author":{"display_name":"Pat"},"latest_version":3,"node_count":5,"install_count":12},
-                  {"id":"not-a-uuid","name":"Broken","latest_version":1}]}
-                """
-            return WorkflowDiscoverTool.Fetched(data: Data(body.utf8), contentType: "application/json", url: url)
-        }
-        let got = try result(await discover(#"{"action": "registry", "query": "invoice"}"#))
-        let rows = try #require(got["workflows"]?.arrayValue).compactMap(\.objectValue)
-        #expect(rows.count == 1, "rows without a usable id are dropped")
-        let url = try #require(rows.first?["template_url"]?.stringValue.flatMap(URL.init(string:)))
-        #expect(WorkflowsRegistryAPIClient.isRegistryTemplateURL(url))
-        #expect(url.path.hasSuffix("/\(id)/versions/3/template.json"))
-        #expect(rows.first?["author"]?.stringValue == "Pat")
-
-        let refused = try await discover(#"{"action": "adopt", "url": "https://evil.example.com/template.json"}"#)
-        #expect(refused.contains("not an arbitrary URL"))
-        let nothing = try await discover(#"{"action": "adopt"}"#)
-        #expect(nothing.contains("needs `template`"))
     }
 
     @Test

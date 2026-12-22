@@ -33,7 +33,6 @@ struct SpawnRemoteProviderIdentityTests {
     func duplicateProviderNamesRemainDistinct() async throws {
         try await RemoteProviderTestLock.shared.run {
             let manager = RemoteProviderManager.shared
-            manager.testIdentityExistsOverride = false
             let first = provider(name: "Duplicate")
             let second = provider(name: "Duplicate")
             let firstService = try #require(
@@ -112,7 +111,6 @@ struct SpawnRemoteProviderIdentityTests {
     func targetSurvivesRenameAndRelaunch() async throws {
         try await RemoteProviderTestLock.shared.run {
             let manager = RemoteProviderManager.shared
-            manager.testIdentityExistsOverride = false
             let fixedID = UUID(uuidString: "C9412118-D6C8-4BC0-90D9-5C686C5A54C8")!
             var original = provider(id: fixedID, name: "Before Rename")
             let service = try #require(
@@ -157,7 +155,6 @@ struct SpawnRemoteProviderIdentityTests {
     func targetFailsClosedWhenProviderUnavailable() async throws {
         try await RemoteProviderTestLock.shared.run {
             let manager = RemoteProviderManager.shared
-            manager.testIdentityExistsOverride = false
             let remote = provider(name: "Disconnect Test")
             manager._testInstallConnectedProvider(
                 remote,
@@ -185,7 +182,6 @@ struct SpawnRemoteProviderIdentityTests {
     func memoizedIndexTracksDiscoveredModels() async throws {
         try await RemoteProviderTestLock.shared.run {
             let manager = RemoteProviderManager.shared
-            manager.testIdentityExistsOverride = false
             let remote = provider(name: "Memo Test")
             manager._testInstallConnectedProvider(
                 remote,

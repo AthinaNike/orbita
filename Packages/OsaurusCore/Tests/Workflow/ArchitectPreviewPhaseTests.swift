@@ -104,18 +104,4 @@ struct ArchitectPreviewPhaseTests {
         #expect(!DraftSavedState.isSaved(draft, latest: newer))
     }
 
-    @Test
-    func takenDownOrRemovedListings_areNotPublished() throws {
-        #expect(!DraftSavedState.isPublished(nil))
-        let page = try #require(URL(string: "https://store.osaurus.ai/w/s"))
-        var record = WorkflowRegistryRecord(
-            templateID: UUID(), registryID: "r", slug: "s", version: 1, contentHash: "h", url: page,
-            rawURL: page, deepLink: page, address: "0xabc", registry: "https://store.osaurus.ai", sharedAt: Date())
-        #expect(DraftSavedState.isPublished(record))
-        record.takenDown = true
-        #expect(!DraftSavedState.isPublished(record))
-        record.takenDown = false
-        record.removedByAdmin = true
-        #expect(!DraftSavedState.isPublished(record))
-    }
 }

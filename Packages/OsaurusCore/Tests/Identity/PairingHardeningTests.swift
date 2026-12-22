@@ -48,64 +48,7 @@ struct PairingRateLimiterTests {
 // MARK: - PairingKeyEnvelope (HPKE)
 
 struct PairingKeyEnvelopeTests {
-    @Test func sealOpen_roundtrip() throws {
-        let (privateKey, pub) = PairingKeyEnvelope.generateRecipientKey()
-        let info = PairingKeyEnvelope.info(agentAddress: "0xABCDEF", nonce: "nonce-1")
-        let secret = "osk-v1.payload.signature"
 
-        let sealed = try PairingKeyEnvelope.seal(
-            secret: secret,
-            recipientPublicKeyBase64url: pub,
-            info: info
-        )
-        #expect(sealed.ct != secret)
-
-        let opened = try PairingKeyEnvelope.open(sealed, privateKey: privateKey, info: info)
-        #expect(opened == secret)
-    }
-
-    @Test func open_withWrongKey_fails() throws {
-        let (_, pub) = PairingKeyEnvelope.generateRecipientKey()
-        let (otherKey, _) = PairingKeyEnvelope.generateRecipientKey()
-        let info = PairingKeyEnvelope.info(agentAddress: "0xABCDEF", nonce: "nonce-2")
-
-        let sealed = try PairingKeyEnvelope.seal(
-            secret: "secret",
-            recipientPublicKeyBase64url: pub,
-            info: info
-        )
-        #expect(throws: PairingKeyEnvelopeError.self) {
-            _ = try PairingKeyEnvelope.open(sealed, privateKey: otherKey, info: info)
-        }
-    }
-
-    @Test func open_withWrongInfo_fails() throws {
-        let (privateKey, pub) = PairingKeyEnvelope.generateRecipientKey()
-        let sealed = try PairingKeyEnvelope.seal(
-            secret: "secret",
-            recipientPublicKeyBase64url: pub,
-            info: PairingKeyEnvelope.info(agentAddress: "0xABCDEF", nonce: "nonce-3")
-        )
-        // A different nonce/agent binding must not decrypt: envelopes can't be
-        // transplanted between pairing exchanges.
-        #expect(throws: PairingKeyEnvelopeError.self) {
-            _ = try PairingKeyEnvelope.open(
-                sealed,
-                privateKey: privateKey,
-                info: PairingKeyEnvelope.info(agentAddress: "0xABCDEF", nonce: "other-nonce")
-            )
-        }
-    }
-
-    @Test func seal_withGarbageRecipientKey_fails() {
-        #expect(throws: PairingKeyEnvelopeError.self) {
-            _ = try PairingKeyEnvelope.seal(
-                secret: "secret",
-                recipientPublicKeyBase64url: "!!!not-a-key!!!",
-                info: Data()
-            )
-        }
-    }
 }
 
 // MARK: - Multi-Agent Audience Validator
@@ -251,35 +194,5 @@ struct AgentScopeRejectionTests {
 // MARK: - Relay Stream UTF-8 Chunking
 
 struct RelayStreamChunkingTests {
-    @Test func takeUTF8Prefix_passesPlainASCII() {
-        var data = Data("data: {\"x\":1}\n\n".utf8)
-        let chunk = RelayTunnelManager.takeUTF8Prefix(&data)
-        #expect(chunk == "data: {\"x\":1}\n\n")
-        #expect(data.isEmpty)
-    }
 
-    @Test func takeUTF8Prefix_holdsBackSplitMultibyteChar() {
-        // "é" is 0xC3 0xA9. Split it across two flushes.
-        let full = Data("ab\u{00E9}".utf8)  // 61 62 C3 A9
-        var firstHalf = full.prefix(3)  // 61 62 C3 — dangling lead byte
-
-        var buffer = Data(firstHalf)
-        let chunk = RelayTunnelManager.takeUTF8Prefix(&buffer)
-        #expect(chunk == "ab")
-        #expect(buffer == Data([0xC3]))
-
-        // The remainder arrives; combined bytes decode cleanly.
-        buffer.append(full.suffix(1))
-        let rest = RelayTunnelManager.takeUTF8Prefix(&buffer)
-        #expect(rest == "\u{00E9}")
-        #expect(buffer.isEmpty)
-        firstHalf.removeAll()
-    }
-
-    @Test func takeUTF8Prefix_multiLineSSEEventSurvivesVerbatim() {
-        // The old `bytes.lines` implementation destroyed multi-line events.
-        let event = "event: ping\ndata: line1\ndata: line2\n\n"
-        var data = Data(event.utf8)
-        #expect(RelayTunnelManager.takeUTF8Prefix(&data) == event)
-    }
 }

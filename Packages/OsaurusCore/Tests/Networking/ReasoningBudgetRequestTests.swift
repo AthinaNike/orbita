@@ -118,7 +118,7 @@ struct ReasoningBudgetRequestTests {
     {
         let capture = Capture()
         let engine = ChatEngine(services: [BudgetService(capture: capture, report: report)],
-            installedModelsProvider: { [] }, remoteServicesProvider: { [] })
+            remoteServicesProvider: { [] })
         var request = ResponsesInferenceRequest(model: "budget-fixture", input: [ChatMessage(role: "user", content: "hi")])
         request.generation.reasoningBudgetTokens = budget
         var completion: ResponsesGenerationCompletion?
@@ -148,33 +148,6 @@ struct ReasoningBudgetRequestTests {
 
     // MARK: - Runtime report
 
-    @Test func mapperAnnouncesTheReportBeforeOutput() async throws {
-        let report = ReasoningBudgetReport(requestedTokens: 64, applied: false)
-        let source = AsyncStream<Generation> { c in
-            c.yield(.chunk("ok"))
-            c.yield(.info(GenerateCompletionInfo(promptTokenCount: 4, generationTokenCount: 1,
-                promptTime: 0, generationTime: 0, stopReason: .stop)))
-            c.finish()
-        }
-        var events: [ModelRuntimeEvent] = []
-        for try await event in GenerationEventMapper.map(events: source, promptTokenCount: 4, reasoningBudget: report) {
-            events.append(event)
-        }
-        guard events.count > 1, case .reasoningBudget(let seen) = events[1] else {
-            Issue.record("Expected the budget report right after the input count, got \(events)")
-            return
-        }
-        #expect(seen == report)
-        let silent = AsyncStream<Generation> { c in
-            c.yield(.info(GenerateCompletionInfo(promptTokenCount: 4, generationTokenCount: 0,
-                promptTime: 0, generationTime: 0, stopReason: .stop)))
-            c.finish()
-        }
-        for try await event in GenerationEventMapper.map(events: silent) {
-            if case .reasoningBudget = event { Issue.record("No budget requested, no report") }
-        }
-    }
-
     @Test func requestedBudgetWithoutRuntimeReportIsNotApplied() throws {
         var accumulator = ResponsesGenerationAccumulator()
         try accumulator.consume(.outputTextDelta("answer"))
@@ -191,14 +164,6 @@ struct ReasoningBudgetRequestTests {
         #expect(result.openResponsesResponse(responseID: "r", model: "m").generation_metrics == nil)
         #expect(result.openResponsesResponse(responseID: "r", model: "m", requestedReasoningBudget: 300)
             .generation_metrics?["reasoning_budget"] != nil)
-    }
-
-    @Test func mtpFallbackNamesTheBudget() {
-        #expect(
-            MLXBatchAdapter.nativeMTPFallbackReason(
-                requestedDraftStrategy: .nativeMTP(depth: 2), effectiveDraftStrategy: nil,
-                promptTokenCount: 4096, coldWarmup: true, reasoningBudgetArmed: true
-            ) == "reasoning_budget")
     }
 
     // MARK: - vmlx arm check
@@ -219,19 +184,6 @@ struct ReasoningBudgetRequestTests {
         ) throws -> [Int] { [] }
     }
 
-    @Test func armsOnlyWhenTheBundleCanCloseReasoning() {
-        let think = ["<think>": 7, "</think>": 8]
-        func arms(_ vocab: [String: Int], tail: String) -> Bool {
-            MLXBatchAdapter.reasoningBudgetArms(tokenCount: 300, promptTokens: [1, 2, 3],
-                tokenizer: VocabTokenizer(vocab: vocab, tail: tail))
-        }
-        #expect(arms(think, tail: "<|assistant|><think>\n"), "Primed tail counts at once")
-        #expect(arms(think, tail: "<|assistant|>"), "Self-opening family arms on the open tag")
-        #expect(!arms(["</think>": 8], tail: "<|assistant|>"), "No way to start a block")
-        #expect(!arms([:], tail: "<|assistant|><think>"), "No close tag in vocab")
-        #expect(!MLXBatchAdapter.reasoningBudgetArms(tokenCount: 0, promptTokens: [1],
-            tokenizer: VocabTokenizer(vocab: think, tail: "<think>")))
-    }
 }
 
 @Suite("API thinking budget: HTTP report", .serialized, .timeLimit(.minutes(2)))

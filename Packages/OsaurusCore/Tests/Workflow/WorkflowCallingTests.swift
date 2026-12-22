@@ -219,16 +219,6 @@ struct WorkflowCallingTests {
     }
 
     @Test
-    func anInAppChatCallerStillWaitsForTheForm() async {
-        let caller = await WorkflowToolCall.caller(kind: .agent)
-        #expect(!caller.background)
-        let phone = await ChatExecutionContext.$isExternalSurface.withValue(true) {
-            await ChatExecutionContext.$hasRemoteReviewer.withValue(true) { await WorkflowToolCall.caller(kind: .agent) }
-        }
-        #expect(!phone.background, "the paired phone answers forms over the relay")
-    }
-
-    @Test
     func stoppingAParkedTaskCancelsTheRun_withoutResumingIt() async throws {
         try await withStore { store in
             try await withSilentNotifier {

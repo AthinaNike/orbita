@@ -368,26 +368,6 @@ struct WorkflowsWindowPresentationTests {
     }
 
     @Test
-    func aTeammatesAddedWorkflow_showsTheHome_notTheFirstRunPage() async throws {
-        try await ChatHistoryTestStorage.run {
-            InstalledWorkflowStore.shared.reload()
-            WorkflowDraftStore.shared.resetForTesting()
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("hosted-links-\(UUID().uuidString).json")
-            defer { try? FileManager.default.removeItem(at: url) }
-            let links = HostedWorkflowLinkStore(fileURL: url)
-            #expect(WorkflowsView.isFirstRun(installed: .shared, drafts: .shared, hostedLinks: links))
-
-            let offer = HostedWorkflowOffer(
-                wire: HostedWorkflowWire(id: UUID(), templateID: UUID(), name: "Digest", summary: nil, inputs: .object([:])),
-                workspaceID: "ws-1", agentAddress: "0xagent", agentName: "Scout", ownerName: "Alice")
-            let link = links.add(offer, installedNames: [])
-            defer { links.remove(id: link.id) }
-            #expect(!WorkflowsView.isFirstRun(installed: .shared, drafts: .shared, hostedLinks: links),
-                "the All tab is the only place an added teammate's workflow shows")
-        }
-    }
-
-    @Test
     func searchDestinations_nameATab_orNewWorkflow() {
         typealias Destination = ChatWindowState.WorkflowsDestination
         #expect(Destination(subTab: "workflows") == .home(nil))

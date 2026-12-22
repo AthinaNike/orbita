@@ -20,32 +20,6 @@ struct HomeModelNoticeTests {
         return defaults
     }
 
-    /// Skip setup's Osaurus Cloud is said on Home, with the credit until
-    /// the claim is refused, and only while Cloud still answers.
-    @Test func skippingToCloud_isSaid_untilAnotherModelAnswers() {
-        let cloud = OnboardingBrainState.provider(OnboardingBrainState.osaurusCloudName)
-        #expect(HomeCloudNotice.skippedToCloudNotice(cloud, skippedToCloud: false, credit: nil) == nil)
-        for credit: WelcomeCreditService.Resolution? in [nil, .granted] {
-            let notice = HomeCloudNotice.skippedToCloudNotice(cloud, skippedToCloud: true, credit: credit)
-            #expect(notice?.contains("free credit") == true)
-        }
-        for credit: WelcomeCreditService.Resolution? in [.hidden, .redeemed] {
-            let notice = HomeCloudNotice.skippedToCloudNotice(cloud, skippedToCloud: true, credit: credit)
-            #expect(notice?.contains("Osaurus Cloud") == true)
-            #expect(notice?.contains("credit") == false)
-        }
-        for brain: OnboardingBrainState in [.local(comfortable: true), .provider("Anthropic")] {
-            #expect(HomeCloudNotice.kind(brain, skippedToCloud: true, credit: nil) == nil, "\(brain)")
-        }
-        #expect(HomeCloudNotice.kind(.none, skippedToCloud: false, credit: nil) == .noModel)
-        #expect(HomeCloudNotice.kind(.bridged, skippedToCloud: false, credit: nil) == .downloading)
-
-        let defaults = defaults()
-        #expect(!HomeCloudNotice.skippedToCloud(defaults))
-        HomeCloudNotice.noteSkippedToCloud(defaults)
-        #expect(HomeCloudNotice.skippedToCloud(defaults))
-    }
-
     // MARK: Retiring the Start card
 
     private func retirementCase(

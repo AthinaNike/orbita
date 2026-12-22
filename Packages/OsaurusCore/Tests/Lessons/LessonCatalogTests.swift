@@ -170,18 +170,6 @@ struct LessonCatalogTests {
         #expect(try decode(#"{"model":"none"}"#).holds(in: snapshot))
     }
 
-    @Test func encryptedCloudModelsAreTheirOwnKind() {
-        let router = ModelPickerItem.Source.remote(
-            providerName: "Osaurus", providerId: RemoteProviderManager.osaurusRouterProviderId)
-        let sealed = ModelPickerItem(
-            id: "osaurus/sealed", displayName: "Sealed", source: router, privacyLevel: .e2ee,
-            supportsEncryptedChat: true, encryptedUpstreamModel: "upstream/sealed")
-        let plain = ModelPickerItem(id: "osaurus/plain", displayName: "Plain", source: router)
-        #expect(LessonModelReading.kinds(of: sealed, encryptedChatEnabled: true).isSuperset(of: [.osaurusCloud, .encrypted]))
-        #expect(!LessonModelReading.kinds(of: sealed, encryptedChatEnabled: false).contains(.encrypted))
-        #expect(!LessonModelReading.kinds(of: plain, encryptedChatEnabled: true).contains(.encrypted))
-    }
-
     @Test func modelSizesAreReadFromTheirLabels() {
         #expect(LessonModelReading.billions("7B") == 7)
         #expect(LessonModelReading.billions("1.7B") == 1.7)

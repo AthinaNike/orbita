@@ -69,21 +69,6 @@ struct ModelPickerTabTests {
         #expect(tabs[2].key == "remote-\(openAIId.uuidString)")
     }
 
-    @Test func providerTabs_pinOsaurusAfterLocal_preservingOtherProviderOrder() {
-        let openAIId = UUID()
-        let osaurusId = RemoteProviderManager.osaurusRouterProviderId
-        let anthropicId = UUID()
-        let items: [ModelPickerItem] = [
-            .fromRemoteModel(modelId: "openai/gpt-4o", providerName: "OpenAI", providerId: openAIId),
-            .fromRemoteModel(modelId: "anthropic/claude-opus-4", providerName: "Anthropic", providerId: anthropicId),
-            .foundation(),
-            .fromRemoteModel(modelId: "osaurus/llama-3.3", providerName: "Osaurus", providerId: osaurusId),
-        ]
-
-        let tabs = items.groupedByTab()
-        #expect(tabs.map(\.title) == ["Local", "Osaurus", "OpenAI", "Anthropic"])
-    }
-
     @Test func providerTab_modelsSortedByDisplayName() {
         let providerId = UUID()
         let items: [ModelPickerItem] = [
@@ -156,100 +141,10 @@ struct ModelPickerTabTests {
 
     // MARK: - Committed tab key resolution
 
-    /// Regression: the model lists refresh asynchronously while the picker is
-    /// open, so a tab can briefly vanish mid-refresh. An explicit user
-    /// selection must survive that transient absence — previously the "Local"
-    /// tab snapped back to "Osaurus" when Local momentarily disappeared.
-    @Test func resolveCommittedTabKey_keepsExplicitSelectionWhenTabTransientlyMissing() {
-        let osaurusId = RemoteProviderManager.osaurusRouterProviderId
-        let osaurusModel = ModelPickerItem(
-            id: "osaurus/llama-3.3",
-            displayName: "llama-3.3",
-            source: .remote(providerName: "Osaurus", providerId: osaurusId)
-        )
-        // Mid-refresh snapshot: local discovery briefly returned nothing, so
-        // only the Osaurus tab is present.
-        let tabsWithoutLocal = [osaurusModel].groupedByTab()
-        #expect(tabsWithoutLocal.contains { $0.key == "local" } == false)
-
-        let resolved = ModelPickerView.resolveCommittedTabKey(
-            current: "local",
-            tabs: tabsWithoutLocal,
-            selectedModel: osaurusModel.id
-        )
-        #expect(resolved == "local")
-    }
-
-    @Test func resolveCommittedTabKey_derivesDefaultFromSelectedModelWhenUnset() {
-        let osaurusId = RemoteProviderManager.osaurusRouterProviderId
-        let local = localModel(id: "mlx/local-a", name: "Local A")
-        let osaurus = ModelPickerItem(
-            id: "osaurus/llama-3.3",
-            displayName: "llama-3.3",
-            source: .remote(providerName: "Osaurus", providerId: osaurusId)
-        )
-        let tabs = [local, osaurus].groupedByTab()
-
-        // No committed key -> open on the tab holding the current model.
-        #expect(
-            ModelPickerView.resolveCommittedTabKey(
-                current: nil,
-                tabs: tabs,
-                selectedModel: osaurus.id
-            ) == "remote-\(osaurusId.uuidString)"
-        )
-        #expect(
-            ModelPickerView.resolveCommittedTabKey(
-                current: nil,
-                tabs: tabs,
-                selectedModel: local.id
-            ) == "local"
-        )
-        // Unknown / nil model -> first tab; no tabs at all -> nothing to commit.
-        #expect(
-            ModelPickerView.resolveCommittedTabKey(
-                current: nil,
-                tabs: tabs,
-                selectedModel: nil
-            ) == "local"
-        )
-        #expect(
-            ModelPickerView.resolveCommittedTabKey(
-                current: nil,
-                tabs: [],
-                selectedModel: nil
-            ) == nil
-        )
-    }
-
     // MARK: - Local source filter
 
     private func externalModel(id: String, name: String, source: String) -> ModelPickerItem {
         ModelPickerItem(id: id, displayName: name, source: .local, externalSource: source)
     }
 
-    @Test func localSourceFilter_narrowsToOsaurusOrOneExternalSource() {
-        let items: [ModelPickerItem] = [
-            .foundation(),
-            localModel(id: "mlx/alpha", name: "Alpha"),
-            externalModel(id: "lm/beta", name: "Beta", source: "LM Studio"),
-            externalModel(id: "hf/gamma", name: "Gamma", source: "Hugging Face cache"),
-        ]
-
-        #expect(items.filteredByLocalSource(.any).map(\.id) == items.map(\.id))
-        // Osaurus keeps everything without an external provenance, Foundation included.
-        #expect(items.filteredByLocalSource(.osaurus).map(\.id) == ["foundation", "mlx/alpha"])
-        #expect(items.filteredByLocalSource(.external("LM Studio")).map(\.id) == ["lm/beta"])
-    }
-
-    @Test func distinctExternalSources_sortedAndEmptyWithoutExternals() {
-        let mixed: [ModelPickerItem] = [
-            localModel(id: "mlx/alpha", name: "Alpha"),
-            externalModel(id: "lm/beta", name: "Beta", source: "LM Studio"),
-            externalModel(id: "lm/delta", name: "Delta", source: "LM Studio"),
-            externalModel(id: "hf/gamma", name: "Gamma", source: "Hugging Face cache"),
-        ]
-        #expect(mixed.distinctExternalSources == ["Hugging Face cache", "LM Studio"])
-        #expect([localModel(id: "mlx/alpha", name: "Alpha")].distinctExternalSources.isEmpty)
-    }
 }

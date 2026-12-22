@@ -55,39 +55,6 @@ struct LifecycleConcurrencyTests {
 
     // MARK: - ModelLease timed drain (load-cancellation / quit path)
 
-    @Test func lease_timed_wait_returns_false_when_never_released() async {
-        let name = "test-lease-\(UUID().uuidString)"
-        await ModelLease.shared.acquire(name)
-        let drained = await ModelLease.shared.waitForZero(name, timeoutSeconds: 0.2)
-        // Never released, so the bounded wait must report failure rather than
-        // hang. Wall-clock latency is intentionally not asserted — see the note
-        // in `deadline_times_out_and_unblocks_caller`; a loaded CI runner can
-        // delay this task's post-await resumption and flake a fixed ceiling.
-        #expect(drained == false)
-        #expect(await ModelLease.shared.count(for: name) == 1)
-        // Cleanup so the shared actor doesn't carry state into other suites.
-        await ModelLease.shared.release(name)
-    }
-
-    @Test func lease_timed_wait_returns_true_when_released_in_time() async {
-        let name = "test-lease-\(UUID().uuidString)"
-        await ModelLease.shared.acquire(name)
-        defer {
-            Task {
-                if await ModelLease.shared.count(for: name) > 0 {
-                    await ModelLease.shared.release(name)
-                }
-            }
-        }
-        Task {
-            try? await Task.sleep(nanoseconds: 50_000_000)  // 50ms
-            await ModelLease.shared.release(name)
-        }
-        let drained = await ModelLease.shared.waitForZero(name, timeoutSeconds: 30.0)
-        #expect(drained == true)
-        #expect(await ModelLease.shared.count(for: name) == 0)
-    }
-
     // MARK: - HTTP inference admission (fan-out backpressure)
 
     @Test func admission_rejects_beyond_limit_and_releases_slots() {

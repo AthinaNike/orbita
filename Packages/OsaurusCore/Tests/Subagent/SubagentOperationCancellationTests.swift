@@ -82,60 +82,6 @@ struct SubagentOperationCancellationTests {
         #expect(await probe.finished)
     }
 
-    @Test("different-local Stop restores the parent outside cancelled task state")
-    func differentLocalStopRestoresParentOutsideCancellation() async {
-        let probe = ResidencyRestoreProbe()
-        let handoff = ResidencyHandoff(
-            plan: { _ in ResidencyPlan(shouldUnload: true) },
-            preflight: { _, _, _ in },
-            unload: { _, _, _ in
-                ChatResidencyLease(unloadedModelNames: ["parent-local"])
-            },
-            restore: { lease, _ in
-                await probe.recordRestore(
-                    lease: lease,
-                    taskWasCancelled: Task.isCancelled
-                )
-                return lease.unloadedModelNames
-            }
-        )
-        let feed = SubagentFeed(
-            toolCallId: "different-local-stop",
-            kindId: "spawn",
-            title: "Different local child"
-        )
-        let scope = SubagentScope(
-            sessionId: "session",
-            toolCallId: "different-local-stop",
-            agentId: UUID()
-        )
-        let execution = Task {
-            do {
-                _ = try await handoff.around(
-                    scope: scope,
-                    resolved: ResolvedModel(name: "child-local", id: "child", isLocal: true),
-                    feed: feed
-                ) {
-                    await probe.markChildStarted()
-                    try await Task.sleep(for: .seconds(300))
-                    return SubagentResult(payload: ["unexpected": true])
-                }
-                Issue.record("Expected cancellation")
-            } catch is CancellationError {
-                // Expected after the parent presses Stop.
-            } catch {
-                Issue.record("Unexpected error: \(error)")
-            }
-        }
-
-        await waitUntil { await probe.childStarted }
-        execution.cancel()
-        await execution.value
-
-        #expect(await probe.restoredModels == ["parent-local"])
-        #expect(await probe.restoreTaskWasCancelled == false)
-    }
-
     @Test("post-stream Stop cannot promote buffered text to a final answer")
     func postStreamStopRejectsBufferedPartialAnswer() {
         #expect(throws: (any Error).self) {

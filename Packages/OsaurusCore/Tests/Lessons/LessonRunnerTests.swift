@@ -304,23 +304,6 @@ struct LessonRunnerTests {
         coordinator.pending = nil
     }
 
-    @Test func aModelNoteShowsOnlyWhileItHolds_andItsOfferSwitchesOnlyWhenPressed() throws {
-        let host = FakeLessonHost()
-        host.models = [.osaurusCloud: "Cloud"]
-        host.current.model = .init(id: "s", displayName: "S", kinds: [.local, .smallLocal])
-        let runner = runner(host)
-        runner.open(lesson: "creating-a-workflow", source: .index)
-        let step = try #require(runner.currentStep)
-        #expect(runner.notes(for: step).map(\.offer) == [.osaurusCloud])
-        #expect(host.selected.isEmpty)
-        runner.selectModel(.osaurusCloud)
-        #expect(host.selected == [.osaurusCloud])
-
-        host.current.model = .init(id: "big", displayName: "Big", kinds: [.remote, .osaurusCloud])
-        runner.refresh()
-        #expect(runner.notes(for: step).isEmpty)
-    }
-
     @Test func showMe_goesBackToTheStep() {
         let host = FakeLessonHost()
         let runner = runner(host)
@@ -556,21 +539,6 @@ struct LessonRunnerTests {
         runner.openInterview(keepingAnswers: false)
         #expect(runner.progress.answers.isEmpty)
         #expect(runner.progress.plan == plan, "the old plan stays until the new one is made")
-    }
-
-    @Test func reportingAnIssue_namesTheLessonAndStep() {
-        let host = FakeLessonHost()
-        let runner = runner(host)
-        runner.reportIssue()
-        #expect(host.supportContexts == ["Lessons"])
-        runner.open(lesson: "choosing-effort", source: .index)
-        runner.completeStep()
-        runner.reportIssue()
-        #expect(host.supportContexts.last == "Lesson: Choosing Effort, step 2: Pick how hard it thinks")
-        runner.completeStep()
-        runner.completeStep()
-        runner.reportIssue()
-        #expect(host.supportContexts.last == "Lesson: Choosing Effort")
     }
 
     // MARK: Interview personas

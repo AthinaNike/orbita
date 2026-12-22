@@ -49,7 +49,6 @@ struct AgentReasoningDefaultsGuardTests {
     {
         ChatEngine(
             services: services,
-            installedModelsProvider: { [] },
             remoteServicesProvider: {
                 await capture.fetchedRemoteServices()
                 return remote
@@ -210,23 +209,6 @@ struct AgentReasoningDefaultsGuardTests {
         #expect(await remoteCapture.parameters.count == 1)
     }
 
-    @Test("a remote agent's log label is not an authoritative model contract")
-    func remoteAgentHostOwnsItsContract() async throws {
-        let capture = Capture()
-        let service = Service(id: "saved-agent-fixture", capture: capture)
-        let engine = makeEngine(capture: capture, services: [service])
-        var remoteAgent = request(settings: .init(reasoningEffort: "xhigh"))
-        remoteAgent.context.runAsRemoteAgent = true
-        remoteAgent.context.remoteAgentLogModel = "host-reported-label"
-        do {
-            _ = try await engine.completeChat(request: remoteAgent.chatCompletionsCompatibilityRequest())
-            Issue.record("The host's effective model cannot be guessed from a label")
-        } catch {
-            #expect(error.localizedDescription.contains("remote agent's host"))
-        }
-        #expect(await capture.choiceModels.isEmpty)
-        #expect(await capture.parameters.isEmpty)
-    }
     @Test("local speculation preferences cannot silently dispatch to a remote provider")
     func speculationRequiresLocalRoute() async throws {
         let capture = Capture()

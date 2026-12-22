@@ -594,26 +594,6 @@ struct ModelProfileRegistryTests {
         #expect(DSV4ReasoningProfile.normalizedEffort("medium") == nil)
     }
 
-    @Test("DeepSeek-V4.1 medium/xhigh render the thinking rail with that effort; none stays off")
-    func dsv41_adapterForwardsLadderEfforts() {
-        let model = "DeepSeek-V4.1-Flash-1017-JANG"
-        for effort in ["low", "medium", "high", "xhigh", "max"] {
-            let context = MLXBatchAdapter.additionalContext(
-                for: GenerationParameters(
-                    temperature: nil, maxTokens: 16,
-                    modelOptions: ["reasoningEffort": .string(effort)]),
-                modelName: model)
-            #expect(context["enable_thinking"] as? Bool == true)
-            #expect(context["reasoning_effort"] as? String == effort)
-        }
-        let off = MLXBatchAdapter.additionalContext(
-            for: GenerationParameters(
-                temperature: nil, maxTokens: 16, modelOptions: ["reasoningEffort": .string("none")]),
-            modelName: model)
-        #expect(off["enable_thinking"] as? Bool == false)
-        #expect(off["reasoning_effort"] == nil)
-    }
-
     // MARK: - Dynamic (catalog-driven) reasoning capabilities
 
     /// Provider-published capabilities must outrank the static

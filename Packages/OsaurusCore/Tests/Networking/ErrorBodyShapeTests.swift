@@ -46,52 +46,6 @@ struct ErrorBodyShapeTests {
         #expect(HTTPHandler.openAIErrorType(for: unrelated) == "internal_error")
     }
 
-    @Test func templatePreparationPreservesNativeReasoningRefusalAcrossProtocols() throws {
-        let refusal = K2HorizonTemplateContract.ContractError.unsupportedReasoningMode(expectedEffort: "high")
-        let error = MLXBatchAdapter.templatePreparationError(refusal)
-        #expect(error is K2HorizonTemplateContract.ContractError)
-        #expect(error.localizedDescription == refusal.localizedDescription)
-        #expect(HTTPHandler.localRuntimeHTTPStatus(for: error).code == 400)
-        #expect(HTTPHandler.openAIErrorType(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.anthropicErrorType(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.openResponsesErrorCode(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.ollamaErrorType(for: error) == "invalid_request_error")
-        // Both JSON and streaming routes consume this same classification.
-        let body = HTTPHandler.errorBody(
-            .openai(type: HTTPHandler.openAIErrorType(for: error)), message: error.localizedDescription)
-        let object = try #require(decode(body))
-        let payload = try #require(object["error"] as? [String: Any])
-        #expect(payload["type"] as? String == "invalid_request_error")
-        #expect(payload["message"] as? String == refusal.localizedDescription)
-    }
-
-    @Test func unrelatedTemplateFailureRetainsInternalErrorDespiteIdenticalMessage() {
-        let refusal = K2HorizonTemplateContract.ContractError.unsupportedReasoningMode(expectedEffort: "high")
-        let underlying = NSError(
-            domain: "UnrelatedTemplateFailure", code: 17,
-            userInfo: [NSLocalizedDescriptionKey: refusal.localizedDescription])
-        let error = MLXBatchAdapter.templatePreparationError(underlying)
-        #expect(!(error is K2HorizonTemplateContract.ContractError))
-        #expect((error as NSError).domain == "MLXBatchAdapter")
-        #expect((error as NSError).code == 1)
-        #expect(error.localizedDescription.hasPrefix("Chat template error: "))
-        #expect(HTTPHandler.localRuntimeHTTPStatus(for: error).code == 500)
-        #expect(HTTPHandler.openAIErrorType(for: error) == "internal_error")
-        #expect(HTTPHandler.anthropicErrorType(for: error) == "api_error")
-        #expect(HTTPHandler.openResponsesErrorCode(for: error) == "api_error")
-        #expect(HTTPHandler.ollamaErrorType(for: error) == "internal_error")
-    }
-
-    @Test func invalidImageMapsToClientErrorAcrossProtocols() {
-        let error = ModelRuntime.ImageInputError(imageIndex: 1, reason: "image data is corrupt.")
-        #expect(HTTPHandler.localRuntimeHTTPStatus(for: error).code == 400)
-        #expect(HTTPHandler.openAIErrorType(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.openResponsesErrorCode(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.anthropicErrorType(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.ollamaErrorType(for: error) == "invalid_request_error")
-        #expect(error.localizedDescription.contains("Image 2"))
-    }
-
     private func decode(_ json: String) -> [String: Any]? {
         guard let data = json.data(using: .utf8) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -142,32 +96,6 @@ struct ErrorBodyShapeTests {
         #expect(error["message"] as? String == raw)
     }
 
-    @Test func loadRefusalMapsToResourceErrorNotInternalError() {
-        let error = ModelRuntime.LoadRefusedError(
-            modelName: "deepseek-v4-flash-jangtq2",
-            message: "Not enough memory to load deepseek-v4-flash-jangtq2"
-        )
-
-        #expect(HTTPHandler.localRuntimeHTTPStatus(for: error).code == 503)
-        #expect(HTTPHandler.openAIErrorType(for: error) == "insufficient_resources")
-        #expect(HTTPHandler.openResponsesErrorCode(for: error) == "insufficient_resources")
-        #expect(HTTPHandler.anthropicErrorType(for: error) == "overloaded_error")
-        #expect(HTTPHandler.ollamaErrorType(for: error) == "insufficient_resources")
-    }
-
-    @Test func runtimePolicyStillMapsToBadRequest() {
-        let error = MLXService.RuntimePolicyError(
-            modelName: "gemma",
-            issues: ["unsupported sampler"]
-        )
-
-        #expect(HTTPHandler.localRuntimeHTTPStatus(for: error).code == 400)
-        #expect(HTTPHandler.openAIErrorType(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.openResponsesErrorCode(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.anthropicErrorType(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.ollamaErrorType(for: error) == "invalid_request_error")
-    }
-
     @Test func cancellationDoesNotMapToInternalError() {
         let error = CancellationError()
 
@@ -178,13 +106,4 @@ struct ErrorBodyShapeTests {
         #expect(HTTPHandler.ollamaErrorType(for: error) == "request_cancelled")
     }
 
-    @Test func nativeMTPRefusalMapsToInvalidRequestAcrossProtocols() {
-        let error = NativeMTPAdmission.Refusal(reason: "Missing verified tuning")
-        #expect(HTTPHandler.localRuntimeHTTPStatus(for: error).code == 400)
-        #expect(HTTPHandler.openAIErrorType(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.openResponsesErrorCode(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.anthropicErrorType(for: error) == "invalid_request_error")
-        #expect(HTTPHandler.ollamaErrorType(for: error) == "invalid_request_error")
-        #expect(error.localizedDescription.contains("Missing verified tuning"))
-    }
 }

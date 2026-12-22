@@ -62,27 +62,6 @@ struct HTTPBodySizeLimitTests {
 
     // MARK: - Tighter pairing limit
 
-    @Test
-    func pairInviteOverPairingLimit_returns413_evenWhenUnderGenericLimit() async throws {
-        var config = ServerConfiguration.default
-        config.maxRequestBodyBytes = 32 * 1024 * 1024
-        config.maxPairingBodyBytes = 256
-        let server = try await startBodyLimitServer(config: config)
-        defer { Task { await server.shutdown() } }
-
-        var request = URLRequest(url: URL(string: "http://\(server.host):\(server.port)/pair-invite")!)
-        request.httpMethod = "POST"
-        // 1 KiB body — well under the 32 MiB generic cap, but well over the
-        // 256-byte pairing cap.
-        request.httpBody = Data(repeating: 0x42, count: 1024)
-        request.setValue("1024", forHTTPHeaderField: "Content-Length")
-
-        let (data, resp) = try await URLSession.shared.data(for: request)
-        let status = (resp as? HTTPURLResponse)?.statusCode ?? -1
-        let body = String(decoding: data, as: UTF8.self)
-        #expect(status == 413)
-        #expect(body.contains("payload_too_large"))
-    }
 }
 
 @Suite("Retired LAN pairing routes")

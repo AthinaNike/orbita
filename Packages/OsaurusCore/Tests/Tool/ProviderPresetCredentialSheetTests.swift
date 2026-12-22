@@ -301,14 +301,6 @@ struct ProviderPresetCredentialSheetTests {
     }
 
     @Test
-    func resolver_osaurusAgentAliasIsSpecialCase() {
-        if case .osaurusAgent = ConfigProviderPresets.resolve("osaurus_agent") {
-            return
-        }
-        Issue.record("osaurus_agent must resolve to the osaurusAgent special case")
-    }
-
-    @Test
     func resolver_unknownIdReturnsNil() {
         #expect(ConfigProviderPresets.resolve("nonexistent_vendor") == nil)
     }

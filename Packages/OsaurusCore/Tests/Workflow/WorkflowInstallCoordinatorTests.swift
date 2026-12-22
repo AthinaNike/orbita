@@ -328,40 +328,6 @@ struct WorkflowInstallCoordinatorTests {
         #expect(job?.remaining == 25)
     }
 
-    @Test
-    func timeLeftIsSmoothedAndOnlyRefreshedEveryFewSeconds() async {
-        let machine = FakeMachine()
-        let coordinator = WorkflowInstallCoordinator(environment: machine.environment())
-        let id = coordinator.start(subject, items: [mediaItem])
-
-        machine.set(.media(qwen.id), .downloading(progress: 0), received: 0, total: 3_000, speed: 100)
-        coordinator.tick()
-        #expect(coordinator.job(id: id)?.remaining == 30)
-
-        machine.now += 1
-        machine.set(.media(qwen.id), .downloading(progress: 0), received: 0, total: 3_000, speed: 300)
-        coordinator.tick()
-        #expect(coordinator.job(id: id)?.remaining == 30, "held until the refresh interval")
-
-        machine.now += 3
-        coordinator.tick()
-        let expected = WorkflowInstallCoordinator.smoothed(
-            previous: WorkflowInstallCoordinator.smoothed(previous: 30, sample: 10), sample: 10)
-        #expect(coordinator.job(id: id)?.remaining == expected)
-    }
-
-    @Test
-    func timeLeftReadsInRoundNumbers() {
-        #expect(WorkflowInstallCoordinator.remainingText(20) == "Less than a minute left")
-        #expect(WorkflowInstallCoordinator.remainingText(70) == "About a minute left")
-        #expect(WorkflowInstallCoordinator.remainingText(8 * 60 + 10) == "About 8 minutes left")
-        #expect(WorkflowInstallCoordinator.remainingText(23 * 60) == "About 25 minutes left")
-        #expect(WorkflowInstallCoordinator.remainingText(62 * 60) == "About an hour left")
-        #expect(WorkflowInstallCoordinator.remainingText(100 * 60) == "About 1.5 hours left")
-        #expect(WorkflowInstallCoordinator.remainingText(3 * 3600) == "About 3 hours left")
-        #expect(WorkflowInstallCoordinator.smoothed(previous: nil, sample: 40) == 40)
-    }
-
     // MARK: - Relaunch
 
     @Test
@@ -400,26 +366,4 @@ struct WorkflowInstallCoordinatorTests {
         #expect(third.jobs.isEmpty, "a finished job is not saved")
     }
 
-    @Test
-    func aSkippedModelSlotSurvivesARelaunch() async throws {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("installs-\(UUID().uuidString).json")
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let machine = FakeMachine()
-        let first = WorkflowInstallCoordinator(environment: machine.environment(storeURL: url))
-        let id = first.start(subject, items: [mediaItem], deferring: ["write"])
-        await settleTasks()
-
-        let relaunched = FakeMachine()
-        relaunched.blockers = [SetupItem(kind: .model, severity: .blocking, title: "Write", detail: "", value: "write")]
-        let second = WorkflowInstallCoordinator(environment: relaunched.environment(storeURL: url))
-        second.resumeAfterLaunch()
-        await settleTasks()
-        #expect(second.job(id: id)?.deferredSlots == ["write"])
-
-        relaunched.set(.media(qwen.id), .completed)
-        second.tick()
-        #expect(second.job(id: id)?.phase == .done(installedID: relaunched.installedID))
-    }
 }

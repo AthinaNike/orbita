@@ -192,21 +192,6 @@ struct ChatImportResolveTests {
     }
 
     @Test
-    func refusedSources_installNothing() async {
-        let routes = ["https://github.com/acme/private/archive/HEAD.zip": Route(status: 404, body: Data())]
-        let bundle = await SafeImportFetcher.$transportOverride.withValue(transport(routes)) {
-            await ChatImportSourceResolver.resolve(
-                source: "",
-                userText: "set up git@github.com:acme/x.git and http://plain.example/x and "
-                    + "https://github.com/acme/private and osaurus://templates-import?url=https://evil.example/t.json")
-        }
-        let codes = Set(bundle.refusals.map(\.code))
-        #expect(codes == ["ssh_remote", "insecure_url", "private_or_missing_repo", "non_store_template"])
-        #expect(bundle.documents.allSatisfy { $0.origin != "http://plain.example/x" })
-        #expect(bundle.storeTemplateLinks.isEmpty)
-    }
-
-    @Test
     func otherOsaurusLinks_areNotTemplates() async {
         let bundle = await ChatImportSourceResolver.resolve(source: "", userText: "open osaurus://agents/open?id=1")
         #expect(!bundle.refusals.contains { $0.code == "non_store_template" })

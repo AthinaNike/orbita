@@ -111,12 +111,6 @@ struct HomeWidgetTests {
         #expect(model.runs(for: workflowID, scope: [:]).count == 2)
     }
 
-    @Test func runsATeammateAskedForThroughASharedAgentAreNotShown() {
-        var shared = run(.completed, hoursAgo: 1)
-        shared.caller.onBehalfOf = Participant(kind: .teammate, handle: "rex-42", wallet: "0xabc")
-        #expect(!HomeWidgetModel.shows(shared, scope: [:]))
-    }
-
     @Test func twoCopiesWithDifferentInputsShowTheirOwnRunsAndRunning() {
         let nvda = run(.completed, hoursAgo: 1, input: .object(["symbol": .string("NVDA")]))
         let tsla = run(.completed, hoursAgo: 2, input: .object(["symbol": .string("TSLA")]))

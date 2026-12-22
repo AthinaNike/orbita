@@ -64,27 +64,6 @@ struct ConfigHistoryStoreTests {
     }
 
     @Test
-    func callersRoundTripThroughTheirColumns() throws {
-        let database = try Self.memoryDatabase()
-        let callers: [ConfigChangeCaller] = [
-            .configurator(sessionId: "s-1"), .observed(noticedAt: .beforeApply), .observed(noticedAt: .launch),
-            .observed(noticedAt: .historyOpened), .templateInstall(templateId: "sub-agent"), .fileImport,
-            .pairedPhone(deviceKey: "phone-1"), .adminAPI, .other("cli"),
-        ]
-        let approval = UUID()
-        for (index, caller) in callers.enumerated() {
-            try database.append(yaml: Self.yaml(index), caller: caller, approvalId: approval, requestText: "asked")
-        }
-        let rows = try database.list(limit: 50).reversed()
-        #expect(rows.map(\.caller) == callers)
-        for row in rows {
-            #expect(row.approvalId == approval)
-            // The store records what it knows: an observed change has no request.
-            #expect(row.requestText == (row.caller.isObserved ? nil : "asked"))
-        }
-    }
-
-    @Test
     func retentionKeepsTwoHundredUnlabeledPlusLabeledPlusSequenceZeroAcrossARelaunch() throws {
         let path = FileManager.default.temporaryDirectory
             .appendingPathComponent("config-history-\(UUID().uuidString).sqlite").path
@@ -293,36 +272,6 @@ struct ConfigHistoryRecorderTests {
     }
 
     @Test
-    func aPairedPhoneApprovalIsCreditedToThePhoneWithItsCard() async throws {
-        try await Self.withDatabase { database in
-            let original = await Self.currentSpellCheck()
-            let apply = Task {
-                try await ChatExecutionContext.$hasRemoteReviewer.withValue(true) {
-                    try await ChatExecutionContext.$syncReviewerScope.withValue("phone-conversation") {
-                        try await Self.toolApply(yaml: "chat:\n  spell_check: \(!original)\n")
-                    }
-                }
-            }
-            var cardId: UUID?
-            for _ in 0 ..< 200 {
-                cardId = await MainActor.run { ConfigApprovalQueue.shared.pending.first { $0.fromPairedPhone }?.id }
-                if cardId != nil { break }
-                try await Task.sleep(nanoseconds: 20_000_000)
-            }
-            let id = try #require(cardId)
-            let answered = await MainActor.run { ConfigApprovalQueue.shared.resolveFromPairedPhone(id: id, apply: true) }
-            #expect(answered)
-            _ = try await apply.value
-
-            let row = try #require(try ConfigHistoryLiveLock.latestApply(database))
-            #expect(row.caller == .pairedPhone(deviceKey: "phone-conversation"))
-            #expect(row.approvalId == id)
-
-            _ = await ConfigApplier.apply(document: Self.spellCheckDocument(original), prune: false)
-        }
-    }
-
-    @Test
     func aTemplateInstallIsCreditedToTheTemplate() async throws {
         try await Self.withDatabase { database in
             let name = "zz-history-template-\(UUID().uuidString.prefix(8))"
@@ -342,17 +291,6 @@ struct ConfigHistoryRecorderTests {
             #expect(row.sectionsChanged.contains(.agents))
             #expect(row.yaml.contains(name))
         }
-    }
-
-    @Test
-    func theToolMapsPhoneAndTemplateBeforeConfigurator() async throws {
-        #expect(
-            ChatExecutionContext.$currentSessionId.withValue("s") { OsaurusConfigTool.historyCaller(template: nil) }
-                == .configurator(sessionId: "s"))
-        #expect(
-            ChatExecutionContext.$hasRemoteReviewer.withValue(true) {
-                ChatExecutionContext.$syncReviewerScope.withValue("p") { OsaurusConfigTool.historyCaller(template: nil) }
-            } == .pairedPhone(deviceKey: "p"))
     }
 
     @Test

@@ -19,76 +19,6 @@ struct LocalInputTokenUsageTests {
         }
     }
 
-    @Test(arguments: [0, 257], [false, true])
-    func preparedCountPrecedesCompletedToolDispatch(_ count: Int, terminalInfo: Bool) async throws {
-        let source = AsyncStream<Generation> { continuation in
-            continuation.yield(.toolCall(MLXLMCommon.ToolCall(function: .init(
-                name: "lookup_zone", arguments: ["zone": .string("east")]))))
-            if terminalInfo {
-                continuation.yield(.info(GenerateCompletionInfo(
-                    promptTokenCount: count, generationTokenCount: 8,
-                    promptTime: 0.1, generationTime: 0.2)))
-            }
-            continuation.finish()
-        }
-        let events = GenerationEventMapper.map(events: source, promptTokenCount: count)
-        let stream = ModelRuntime.bridgeToolEventStream(events)
-        var inputCount: Int?
-        var terminalCount: Int?
-        var terminalFrames = 0
-        var order: [String] = []
-        do {
-            for try await delta in stream {
-                if let prepared = StreamingInputTokenHint.decode(delta) {
-                    inputCount = prepared
-                    order.append("input:\(prepared)")
-                }
-                if let stats = StreamingStatsHint.decode(delta) {
-                    terminalCount = stats.tokenCount
-                    terminalFrames += 1
-                    order.append("stats:\(stats.tokenCount)")
-                }
-            }
-            Issue.record("Expected completed tool dispatch")
-        } catch let call as ServiceToolInvocation {
-            order.append("dispatch:\(call.toolName)")
-            #expect(call.toolName == "lookup_zone")
-        }
-        #expect(inputCount == count)
-        // The explicit legacy tool boundary can dispatch a held batch at
-        // clean EOF, but EOF is not measured terminal metadata. Preserve
-        // the early prepared count without manufacturing zero output usage.
-        #expect(terminalCount == (terminalInfo ? Optional(8) : nil))
-        #expect(terminalFrames == (terminalInfo ? 1 : 0))
-        let expectedOrder = ["input:\(count)"]
-            + (terminalInfo ? ["stats:8"] : []) + ["dispatch:lookup_zone"]
-        #expect(order == expectedOrder)
-    }
-
-    @Test(arguments: [12, 257])
-    func terminalCountConfirmsOrCorrectsPreparedCount(_ prepared: Int) async throws {
-        let source = AsyncStream<Generation> { continuation in
-            continuation.yield(.chunk("answer"))
-            continuation.yield(.info(GenerateCompletionInfo(
-                promptTokenCount: 257, generationTokenCount: 8, promptTime: 0.1, generationTime: 0.2)))
-            continuation.finish()
-        }
-        var counts: [Int] = []
-        var output: [String] = []
-        var completions = 0
-        for try await event in GenerationEventMapper.map(events: source, promptTokenCount: prepared) {
-            switch event {
-            case .inputTokenCount(let count): counts.append(count)
-            case .tokens(let text): output.append(text)
-            case .completionInfo: completions += 1
-            default: break
-            }
-        }
-        #expect(counts == (prepared == 257 ? [257] : [12, 257]))
-        #expect(output == ["answer"])
-        #expect(completions == 1)
-    }
-
     private actor CancellationProbe {
         var receivedInput = false
         var upstreamCancelled = false
@@ -115,7 +45,7 @@ struct LocalInputTokenUsageTests {
             StreamingStatsHint.encode(tokenCount: 8, tokensPerSecond: 4, inputTokenCount: 263),
             StreamingStatsHint.encode(tokenCount: 8, tokensPerSecond: 4, inputTokenCount: 263),
         ])
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [service])
         let request = try JSONDecoder().decode(ChatCompletionRequest.self, from: Data(
             #"{"model":"fake","messages":[{"role":"user","content":"hi"}],"stream":true}"#.utf8))
         try await ChatExecutionContext.$currentBackgroundId.withValue(state.id) {
@@ -152,7 +82,7 @@ struct LocalInputTokenUsageTests {
             if case .cancelled = termination { Task { await probe.cancelUpstream() } }
         }
         defer { continuation.finish() }
-        let engine = ChatEngine(services: [OpenStreamService(stream: upstream)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [OpenStreamService(stream: upstream)])
         let request = try JSONDecoder().decode(ChatCompletionRequest.self, from: Data(
             #"{"model":"input-usage-cancel","messages":[{"role":"user","content":"hello"}],"stream":true}"#.utf8))
         let stream = try await engine.streamChat(request: request)

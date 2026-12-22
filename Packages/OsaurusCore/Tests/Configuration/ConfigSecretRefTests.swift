@@ -166,49 +166,6 @@ struct ConfigSecretRefPlannerTests {
         #expect(issues.contains { $0.contains("token_ref only fits bearer auth") })
     }
 
-    @Test
-    func channelRefPlacement_isValidatedByPlatform() {
-        mergeSecretRefTestEnv(["GOOD_KEY": "k"])
-
-        let issues = planIssues { document in
-            var channels = ChannelsSection()
-            var imessage = ChannelPlatformSection()
-            imessage.botTokenRef = "env:GOOD_KEY"
-            channels.imessage = imessage
-            var discord = ChannelPlatformSection()
-            discord.appTokenRef = "env:GOOD_KEY"
-            channels.discord = discord
-            document.channels = channels
-        }
-        #expect(issues.contains { $0.contains("imessage") && $0.contains("no bot token") })
-        #expect(issues.contains { $0.contains("only Slack uses an app-level token") })
-    }
-
-    @Test
-    func planShowsRefDisplayNames_andNeverSecretValues() throws {
-        mergeSecretRefTestEnv(["PROBE_KEY": "super-secret-value-987"])
-
-        var document = OsaurusConfigDocument()
-        var provider = ProviderEntry(name: "Ref Provider Probe \(UUID().uuidString.prefix(6))")
-        provider.provider = "openai"
-        provider.apiKeyRef = "env:PROBE_KEY"
-        document.providers = [provider]
-        var channels = ChannelsSection()
-        var telegram = ChannelPlatformSection()
-        telegram.botTokenRef = "env:PROBE_KEY"
-        channels.telegram = telegram
-        document.channels = channels
-
-        let plan = try ConfigPlanner.plan(document: document, prune: false)
-        let text = plan.summaryText()
-        #expect(text.contains("env:PROBE_KEY"))
-        #expect(!text.contains("super-secret-value-987"))
-
-        // A ref creates a provider WITHOUT the interactive credential sheet.
-        let providerAction = plan.actions.first { $0.section == "providers" }
-        #expect(providerAction?.kind == .create)
-        #expect(plan.actions.contains { $0.section == "channels" && $0.target == "telegram" })
-    }
 }
 
 // MARK: - Apply

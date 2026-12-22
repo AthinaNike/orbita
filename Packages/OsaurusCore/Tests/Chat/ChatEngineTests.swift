@@ -77,7 +77,6 @@ struct ChatEngineTests {
         )
         let engine = ChatEngine(
             services: [service],
-            installedModelsProvider: { [] },
             source: .chatUI
         )
 
@@ -111,7 +110,6 @@ struct ChatEngineTests {
         let service = FakeModelService(supportedModel: model, deltas: ["ok"])
         let engine = ChatEngine(
             services: [service],
-            installedModelsProvider: { [] },
             source: .chatUI,
             activitySource: .agent
         )
@@ -133,7 +131,7 @@ struct ChatEngineTests {
     @Test func explicitTurnIdWinsOverInheritedParentTurn() async throws {
         let model = "insights-turn-\(UUID().uuidString)"
         let service = FakeModelService(supportedModel: model)
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         let ownTurn = UUID()
         var request = inferenceRequest(model: model, stream: false)
         request.turnId = ownTurn
@@ -152,7 +150,7 @@ struct ChatEngineTests {
     @Test func delegatedSessionRowsAreAgentWithParentTurnDetail() async throws {
         let model = "insights-delegation-\(UUID().uuidString)"
         let service = FakeModelService(supportedModel: model)
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         let parentTurn = UUID()
         let helperTurn = UUID()
         var request = inferenceRequest(model: model, stream: false)
@@ -175,7 +173,6 @@ struct ChatEngineTests {
         let service = FakeModelService(supportedModel: model)
         let engine = ChatEngine(
             services: [service],
-            installedModelsProvider: { [] },
             source: .chatUI
         )
         let turnId = UUID()
@@ -456,7 +453,7 @@ struct ChatEngineTests {
 
     @Test func streamChat_yields_deltas_success() async throws {
         let svc = FakeModelService(deltas: ["a", "b", "c"])
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -499,7 +496,7 @@ struct ChatEngineTests {
     @Test func streamChat_preserves_reasoning_sentinel_for_endpoint_routing() async throws {
         let reasoning = StreamingReasoningHint.encode("private chain")
         let svc = FakeModelService(deltas: [reasoning, "visible"])
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -526,7 +523,7 @@ struct ChatEngineTests {
 
     @Test func completeChat_returns_choice_success() async throws {
         let svc = FakeModelService()
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -558,7 +555,7 @@ struct ChatEngineTests {
                 "visible answer",
             ]
         )
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -594,7 +591,7 @@ struct ChatEngineTests {
                 ),
             ]
         )
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -621,91 +618,6 @@ struct ChatEngineTests {
         #expect(resp.usage.tokens_per_second == 52.5)
     }
 
-    @Test func completeChat_omittedMaxTokensPreservesModelDefaultContract() async throws {
-        actor Capture {
-            var params: GenerationParameters?
-            func set(_ params: GenerationParameters) { self.params = params }
-        }
-        struct CaptureService: ModelService {
-            let capture: Capture
-            var id: String { "fake" }
-            func isAvailable() -> Bool { true }
-            func handles(requestedModel: String?) -> Bool { requestedModel == "fake" }
-            func generateOneShot(
-                messages: [ChatMessage],
-                parameters: GenerationParameters,
-                requestedModel: String?
-            ) async throws -> String {
-                await capture.set(parameters)
-                return "ok"
-            }
-            func streamDeltas(
-                messages: [ChatMessage],
-                parameters: GenerationParameters,
-                requestedModel: String?,
-                stopSequences: [String]
-            ) async throws -> AsyncThrowingStream<String, Error> {
-                await capture.set(parameters)
-                return AsyncThrowingStream { continuation in
-                    continuation.yield("ok")
-                    continuation.finish()
-                }
-            }
-        }
-
-        let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
-        let req = ChatCompletionRequest(
-            model: "fake",
-            messages: [ChatMessage(role: "user", content: "hi")],
-            temperature: nil,
-            max_tokens: nil,
-            stream: false,
-            top_p: nil,
-            frequency_penalty: nil,
-            presence_penalty: nil,
-            stop: nil,
-            n: nil,
-            tools: nil,
-            tool_choice: nil,
-            session_id: nil
-        )
-
-        _ = try await engine.completeChat(request: req)
-        let params = await capture.params
-        #expect(params?.maxTokens == 16_384)
-        #expect(params?.maxTokensExplicit == false)
-        #expect(params?.implicitOutputFillsContext == true)
-        #expect(params?.admissionOutputTokensAreImplicit == false)
-
-        var childJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(req)) as? [String: Any])
-        childJSON["max_tokens"] = 8192
-        var child = try JSONDecoder().decode(
-            ChatCompletionRequest.self, from: JSONSerialization.data(withJSONObject: childJSON))
-        _ = try await engine.completeChat(request: child)
-        let childParams = try #require(await capture.params)
-        #expect(childParams.maxTokens == 8192)
-        #expect(childParams.maxTokensExplicit) // Keep the contract ceiling during default resolution.
-        #expect(!childParams.implicitOutputFillsContext)
-        #expect(childParams.admissionOutputTokensAreImplicit)
-        #expect(try AdmissionPositionLimit.resolveOutputTokens(
-            promptTokens: 1788, outputTokens: childParams.maxTokens, limit: 8192,
-            isExplicit: childParams.maxTokensExplicit && !childParams.admissionOutputTokensAreImplicit
-        ) == 6404)
-
-        // Internal provenance cannot be supplied by an API caller or leak to a provider.
-        let encoded = try JSONEncoder().encode(child)
-        let decoded = try JSONDecoder().decode(ChatCompletionRequest.self, from: encoded)
-        #expect(!decoded.admissionOutputTokensAreImplicit)
-        _ = try await engine.completeChat(request: child)
-        let explicit = try #require(await capture.params)
-        #expect(throws: AdmissionPositionLimit.self) {
-            try AdmissionPositionLimit.resolveOutputTokens(
-                promptTokens: 1788, outputTokens: explicit.maxTokens, limit: 8192,
-                isExplicit: explicit.maxTokensExplicit && !explicit.admissionOutputTokensAreImplicit)
-        }
-    }
-
     @Test func completeChat_routesLocalModelWithoutFetchingRemoteServices() async throws {
         actor RemoteProbe {
             private(set) var called = false
@@ -720,7 +632,6 @@ struct ChatEngineTests {
         let svc = FakeModelService()
         let engine = ChatEngine(
             services: [svc],
-            installedModelsProvider: { [] },
             remoteServicesProvider: { await probe.services() }
         )
         let req = ChatCompletionRequest(
@@ -778,7 +689,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         var req = ChatCompletionRequest(
             model: "hy3",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -842,7 +753,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         let req = ChatCompletionRequest(
             model: "qwen3.6-27b-mxfp4-mtp",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -941,7 +852,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         var req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1022,7 +933,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         var req = ChatCompletionRequest(
             model: "hy3",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1083,7 +994,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         var req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1151,7 +1062,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1221,7 +1132,7 @@ struct ChatEngineTests {
             }
         }
 
-        let engine = ChatEngine(services: [FakeToolService()], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [FakeToolService()])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1313,7 +1224,7 @@ struct ChatEngineTests {
             }
         }
 
-        let engine = ChatEngine(services: [FakeLengthToolService()], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [FakeLengthToolService()])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1380,7 +1291,7 @@ struct ChatEngineTests {
             }
         }
 
-        let engine = ChatEngine(services: [FakeReasoningToolService()], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [FakeReasoningToolService()])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1409,7 +1320,7 @@ struct ChatEngineTests {
     }
 
     @Test func streamChat_throws_when_no_route() async throws {
-        let engine = ChatEngine(services: [], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [])
         let req = ChatCompletionRequest(
             model: "unknown",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1431,7 +1342,7 @@ struct ChatEngineTests {
     }
 
     @Test func completeChat_throws_when_no_route() async throws {
-        let engine = ChatEngine(services: [], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [])
         let req = ChatCompletionRequest(
             model: "unknown",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1454,7 +1365,7 @@ struct ChatEngineTests {
 
     @Test func streamChat_throws_when_service_not_throwing_streaming() async throws {
         let svc = FakeModelService()
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "plain",
             messages: [ChatMessage(role: "user", content: "hi")],

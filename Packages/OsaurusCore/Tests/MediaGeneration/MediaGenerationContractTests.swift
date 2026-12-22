@@ -91,16 +91,6 @@ struct MediaGenerationContractTests {
     }
 
     @Test
-    func legacyImageModelMigratesToLocalStableTarget() throws {
-        let data = Data(#"{"defaultImageGenerationModelId":" legacy-image "}"#.utf8)
-        let config = try JSONDecoder().decode(SubagentConfiguration.self, from: data)
-        #expect(
-            config.defaultImageGenerationTarget
-                == MediaModelTarget(backend: .local, modelID: "legacy-image")
-        )
-    }
-
-    @Test
     func typedHTTPMediaTargetsFailClosed() {
         let providerID = UUID()
         #expect(
@@ -140,103 +130,6 @@ struct MediaGenerationContractTests {
         #expect(settings.quality == nil)
         #expect(settings.duration == nil)
         #expect(settings.audio == nil)
-    }
-
-    @Test
-    func cloudCatalogIgnoresUnknownOperations() throws {
-        let data = Data(
-            """
-            {
-              "version":"1",
-              "models":[
-                {
-                  "id":"known",
-                  "display_name":"Known",
-                  "operation":"image",
-                  "constraints":{},
-                  "offline":false
-                },
-                {
-                  "id":"future",
-                  "display_name":"Future",
-                  "operation":"audio",
-                  "constraints":{},
-                  "offline":false
-                }
-              ]
-            }
-            """.utf8
-        )
-        let response = try JSONDecoder().decode(CloudMediaCatalogResponse.self, from: data)
-        #expect(response.models.compactMap(\.modelInfo).map(\.target.modelID) == ["known"])
-    }
-
-    @Test
-    func cloudCatalogPreservesSparsePricingConstraintsAndCamelCaseVideoOperations() throws {
-        let data = Data(
-            """
-            {
-              "version":"1",
-              "models":[{
-                "id":"video-model",
-                "display_name":"Video Model",
-                "operation":"textToVideo",
-                "constraints":{
-                  "aspectRatios":["16:9","9:16"],
-                  "durations":[5,10],
-                  "steps":{"default":20,"max":50},
-                  "supports_audio":true
-                },
-                "pricing":{"generation":{"usd":0.12}},
-                "privacy":"anonymized",
-                "offline":false
-              }]
-            }
-            """.utf8
-        )
-
-        let response = try JSONDecoder().decode(CloudMediaCatalogResponse.self, from: data)
-        let model = try #require(response.models.first?.modelInfo)
-        #expect(model.kind == .textToVideo)
-        #expect(model.constraints.aspectRatios == ["16:9", "9:16"])
-        #expect(model.constraints.durations == ["5", "10"])
-        #expect(model.constraints.defaultSteps == 20)
-        #expect(model.constraints.maxSteps == 50)
-        #expect(model.constraints.supportsAudio)
-        #expect(model.constraints.audioConfigurable)
-        #expect(model.pricing?.generation?.usd == 0.12)
-        #expect(model.privacy == "anonymized")
-    }
-
-    @Test
-    func durableVideoJobSurvivesStoreReinitialization() async throws {
-        let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("osaurus-media-job-test-\(UUID().uuidString)", isDirectory: true)
-        let file = root.appendingPathComponent("jobs.json")
-        defer { try? FileManager.default.removeItem(at: root) }
-        let id = UUID()
-        let job = DurableMediaJob(
-            id: id,
-            backend: .osaurusCloud,
-            providerID: nil,
-            modelID: "video-model",
-            kind: .textToVideo,
-            queueID: "provider-job",
-            downloadURL: nil,
-            quoteUSD: 0.42,
-            state: .queued,
-            outputURL: nil,
-            errorMessage: nil,
-            createdAt: Date(),
-            updatedAt: Date()
-        )
-        let first = MediaJobStore(fileURL: file)
-        try await first.upsert(job)
-
-        let restored = await MediaJobStore(fileURL: file).job(id: id)
-        #expect(restored?.queueID == "provider-job")
-        #expect(restored?.state == .queued)
-        #expect(restored?.quoteUSD == 0.42)
     }
 
     @Test

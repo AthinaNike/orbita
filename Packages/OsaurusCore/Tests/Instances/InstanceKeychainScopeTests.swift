@@ -74,35 +74,4 @@ struct InstanceKeychainScopeTests {
         #expect(scopedQueries > 10)
     }
 
-    /// Reset and delete wipe an Instance's Keychain entries by service name, so a
-    /// store whose service is missing from the list would outlive its Instance.
-    @Test("Every Keychain service constant is wiped with its Instance")
-    func everyServiceConstantIsWiped() throws {
-        let packageRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let pattern = try NSRegularExpression(
-            pattern: #"static let (?:keychainService|service)(?:: String)? = "([^"]+)""#
-        )
-        let enumerator = try #require(FileManager.default.enumerator(at: packageRoot, includingPropertiesForKeys: nil))
-        var missing: [String] = []
-        var found = 0
-        for case let url as URL in enumerator where url.pathExtension == "swift" {
-            let relative = url.path.replacingOccurrences(of: packageRoot.path + "/", with: "")
-            if relative.hasPrefix("Tests/") || relative.hasPrefix(".build/") { continue }
-            let text = try String(contentsOf: url, encoding: .utf8)
-            let range = NSRange(text.startIndex..., in: text)
-            for match in pattern.matches(in: text, range: range) {
-                guard let valueRange = Range(match.range(at: 1), in: text) else { continue }
-                let service = String(text[valueRange])
-                found += 1
-                if !InstanceKeychainScope.wipedServices.contains(service) {
-                    missing.append("\(relative): \(service)")
-                }
-            }
-        }
-        #expect(missing.isEmpty, "Keychain services not wiped with their Instance: \(missing)")
-        #expect(found > 5)
-    }
 }

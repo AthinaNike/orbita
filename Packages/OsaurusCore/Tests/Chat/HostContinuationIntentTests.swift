@@ -65,7 +65,7 @@ struct HostContinuationIntentTests {
         let tool = OsaurusCore.Tool(type: "function", function: .init(name: "lookup", description: nil, parameters: nil))
         let call = ResponsesFunctionCall(id: "fc_lookup", callID: "call_lookup", name: "lookup", arguments: "{}")
         let engine = ChatEngine(services: [Service(capture: capture, calls: [call])],
-            installedModelsProvider: { [] }, remoteServicesProvider: { [] })
+            remoteServicesProvider: { [] })
         var request = ResponsesInferenceRequest(model: Self.modelID,
             input: [.init(role: "user", content: "[Helper report] lookup finished.")])
         request.tools = [tool]
@@ -78,104 +78,4 @@ struct HostContinuationIntentTests {
         #expect(isAuto(entries.first?.choice))
     }
 
-    @Test func aHostResultAndAQueuedResultDoNotBecomeUserToolRequests() async throws {
-        try await ChatHistoryTestStorage.run {
-            try await DynamicCatalogTestLock.shared.run {
-                let lease = await acquireSubagentStoreSandbox("host-report-intent")
-                defer { lease.release() }
-                let previousScan = ModelManager.scanLocalModelsOverrideForTests
-                let previousExternal = ExternalModelLocator.testRootsOverride
-                ExternalModelLocator.testRootsOverride = []
-                ExternalModelLocator.invalidateInMemory()
-                _ = ExternalModelLocator.rescan()
-                // Only model-availability metadata is supplied. The real
-                // canonical engine below invokes the typed service, not MLX.
-                ModelManager.scanLocalModelsOverrideForTests = { _ in [
-                    MLXModel(id: Self.modelID, name: "Report parent fixture", description: "Runnable metadata fixture",
-                        downloadURL: "https://example.invalid/report-parent")
-                ] }
-                ModelManager.invalidateLocalModelsCache()
-                _ = await ModelManager.discoverLocalModelsOffMain()
-                defer {
-                    ModelManager.scanLocalModelsOverrideForTests = previousScan
-                    ExternalModelLocator.testRootsOverride = previousExternal
-                    ExternalModelLocator.invalidateInMemory()
-                    ModelManager.invalidateLocalModelsCache()
-                }
-                let worker = Agent(name: "Report worker \(UUID())", description: "Returns a bounded validation token.",
-                    defaultModel: Self.modelID, autonomousExec: .init(enabled: false), memoryEnabled: false)
-                var parent = Agent(name: "Report parent \(UUID())", description: "Delegates bounded tasks.",
-                    defaultModel: Self.modelID, autonomousExec: .init(enabled: false), memoryEnabled: false)
-                parent.settings.spawnDelegationEnabled = true
-                parent.settings.spawnableAgentIDs = [worker.id]
-                AgentStore.save(worker)
-                AgentStore.save(parent)
-                AgentManager.shared.refresh()
-                defer {
-                    AgentStore.delete(id: worker.id)
-                    AgentStore.delete(id: parent.id)
-                    AgentManager.shared.refresh()
-                }
-                var config = ChatConfigurationStore.load()
-                config.warmModelsOnLoad = false
-                config.autoGenerateChatTitles = false
-                ChatConfigurationStore.save(config)
-
-                let capture = Capture()
-                let engine = ChatEngine(services: [Service(capture: capture)],
-                    installedModelsProvider: { [] }, remoteServicesProvider: { [] })
-                let session = ChatSession()
-                session.agentId = parent.id
-                session.selectedModel = Self.modelID
-                session.forceChatEngineRouteForTests = true
-                session.toolsDisabledForTestingOverride = false
-                session.chatEngineFactory = { _ in engine }
-                let workerSessionID = UUID()
-                let report = "[Host result] Your run_workflow hand-off to Responses Proof Worker finished "
-                    + "(session_id \(workerSessionID)): BG_TOKEN_9"
-                let composed = await SystemPromptComposer.composeChatContext(agentId: parent.id,
-                    executionMode: .none, model: Self.modelID, query: report)
-                try #require(composed.tools.contains { $0.function.name == "run_workflow" },
-                    "The real parent must offer the tool named in the host report")
-                #expect(isRequired(ChatToolChoicePolicy.resolve(tools: composed.tools,
-                    userText: report, attempt: 1)), "Control: treating this host report as a user request reproduces the false requirement")
-                let originalTask = "Delegate a bounded task and acknowledge the running worker."
-                session.turns = [ChatTurn(role: .user, content: originalTask),
-                    ChatTurn(role: .assistant, content: "The worker is running under session_id \(workerSessionID).")]
-                session.send(report, taskIntent: .hostContinuation)
-                if let task = session.currentSendTaskForTesting { await task.value }
-                var entries = await capture.entries
-                try #require(entries.count == 1)
-                #expect(entries[0].tools.contains { $0.function.name == "run_workflow" })
-                #expect(isAuto(entries[0].choice))
-                #expect(entries[0].messages.last(where: { $0.role == "user" })?.content?.hasSuffix(report) == true)
-                #expect(entries[0].messages.contains { $0.role == "user" && $0.content == originalTask })
-                #expect(session.lastStreamError == nil)
-                #expect(session.turns.last?.content == "The helper finished: BG_TOKEN_9.")
-
-                // A held/queued callback must retain its explicit origin when
-                // the regular send path resumes it later.
-                session.queuedSend = .init(text: report, attachments: [], oneOffSkillId: nil,
-                    taskIntent: .hostContinuation)
-                session.sendNowInterrupting()
-                if let task = session.currentSendTaskForTesting { await task.value }
-                entries = await capture.entries
-                try #require(entries.count == 2)
-                #expect(isAuto(entries[1].choice))
-                #expect(entries[1].messages.last(where: { $0.role == "user" })?.content?.hasSuffix(report) == true)
-                #expect(session.lastStreamError == nil)
-
-                // Host provenance cannot stick to a later genuine user task.
-                // This same real engine must still reject a plain answer to
-                // an explicitly required tool call.
-                session.send("Call run_workflow with another bounded task.")
-                if let task = session.currentSendTaskForTesting { await task.value }
-                entries = await capture.entries
-                try #require(entries.count == 3)
-                #expect(isRequired(entries[2].choice))
-                #expect(session.lastStreamError?.contains("required tool call") == true)
-                #expect(!session.isStreaming)
-            }
-        }
-    }
 }

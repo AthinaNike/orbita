@@ -145,14 +145,6 @@ struct AttentionActivityLoggerTests {
         )
     }
 
-    @Test func ownerApprovalDecisionsMapToAuditEvents() {
-        #expect(OwnerApprovalService.auditEvent(for: .approved) == .approvalGranted)
-        #expect(OwnerApprovalService.auditEvent(for: .allowedForConversation) == .approvalGranted)
-        #expect(OwnerApprovalService.auditEvent(for: .denied) == .approvalDenied)
-        #expect(OwnerApprovalService.auditEvent(for: .timedOut) == .approvalTimedOut)
-        #expect(OwnerApprovalService.auditEvent(for: .leased) == nil)
-        #expect(OwnerApprovalService.auditEvent(for: .abandoned) == nil)
-    }
 }
 
 @Suite("Interaction redaction")

@@ -68,31 +68,6 @@ struct OpenAIReasoningSummaryTests {
         #expect(responses.reasoning?.summary == "auto")
     }
 
-    @Test func customHostAndAgentRunsGetNoSummary() async throws {
-        let proxy = Self.makeService(providerType: .openResponses, host: "litellm.internal")
-        let proxied = await proxy.buildChatRequest(
-            messages: [ChatMessage(role: "user", content: "hi")],
-            parameters: GenerationParameters(temperature: 0.7, maxTokens: 512),
-            model: "gpt-6-astra",
-            stream: true,
-            tools: nil,
-            toolChoice: nil
-        )
-        #expect(try proxied.toOpenResponsesRequest().reasoning == nil)
-
-        let official = Self.makeService(providerType: .openResponses, host: "api.openai.com")
-        let agentParameters = GenerationParameters(temperature: 0.7, maxTokens: 512, runAsRemoteAgent: true)
-        let agentRun = await official.buildChatRequest(
-            messages: [ChatMessage(role: "user", content: "hi")],
-            parameters: agentParameters,
-            model: "gpt-6-astra",
-            stream: true,
-            tools: nil,
-            toolChoice: nil
-        )
-        #expect(try agentRun.toOpenResponsesRequest().reasoning == nil)
-    }
-
     @Test func codexRouteSendsSummaryWithoutEffort() async throws {
         let service = Self.makeService(providerType: .openAICodex, host: "chatgpt.com")
         let request = await service.buildChatRequest(

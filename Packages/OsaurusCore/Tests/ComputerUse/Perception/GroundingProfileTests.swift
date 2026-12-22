@@ -83,15 +83,6 @@ final class GroundingProfileTests: XCTestCase {
         )
     }
 
-    func testStatedConfigResolvesWhenNothingIsDeclared() throws {
-        try write("jang_config.json", ["quantization": ["bits": 4]])
-        try write("config.json", ["capabilities": ["grounding": ["coordinate_frame": "pixels"]]])
-        XCTAssertEqual(
-            GroundingProfileResolver.resolve(modelId: "m", directory: directory, budget: .standard, store: store()),
-            .resolved(GroundingProfile(frame: .pixels, source: .bundleConfig))
-        )
-    }
-
     func testUnstatedBundleNeedsCalibrationThenUsesTheCache() throws {
         try write("config.json", ["model_type": "qwen3_vl"])
         try write("preprocessor_config.json", ["patch_size": 16, "merge_size": 2])

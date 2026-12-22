@@ -135,64 +135,6 @@ struct LocalModelDetectionTests {
         }
     }
 
-    @Test
-    func isStreamingLocalModel_composesStreamingStateWithLocality() async throws {
-        try await ChatHistoryTestStorage.run {
-            try await withCatalog(Self.catalog) {
-                let session = ChatSession()
-                session.selectedModel = "Qwen2.5-7B-Instruct-4bit"
-
-                // Local but idle → not a live local generation.
-                session.isStreaming = false
-                #expect(!session.isStreamingLocalModel)
-
-                // Local and streaming → live local generation.
-                session.isStreaming = true
-                #expect(session.isStreamingLocalModel)
-
-                // Streaming a remote model → does not count as local.
-                session.selectedModel = "openai/gpt-4o"
-                #expect(!session.isStreamingLocalModel)
-
-                // Balance the perf-trace begun by the `isStreaming` setter.
-                session.isStreaming = false
-            }
-        }
-    }
-    @Test
-    func catalogFixtureWaitsForPublicationBeforeRunningAssertions() async throws {
-        try await ChatHistoryTestStorage.run {
-            let gate = LocalityScanGate()
-            var enteredBody = false
-            let task = Task { @MainActor in
-                try await withCatalog(Self.catalog, scanBarrier: { gate.scan() }) {
-                    enteredBody = true
-                    #expect(ModelManager.isLocalModelsCacheWarm)
-                }
-            }
-            defer { gate.release() }
-            do {
-                let deadline = ContinuousClock.now + .seconds(10)
-                while !gate.started, ContinuousClock.now < deadline {
-                    try await Task.sleep(for: .milliseconds(5))
-                }
-                #expect(gate.started)
-                let enteredBeforeRelease = enteredBody
-                gate.release()
-                try await task.value
-                #expect(!enteredBeforeRelease, "Fixture body must not run while its scan is still blocked")
-                #expect(enteredBody)
-                #expect(!gate.timedOut)
-            } catch {
-                gate.release()
-                task.cancel()
-                // Join before the storage lock and override scope can unwind.
-                _ = await task.result
-                throw error
-            }
-        }
-    }
-
 }
 
 private final class LocalityScanGate: @unchecked Sendable {

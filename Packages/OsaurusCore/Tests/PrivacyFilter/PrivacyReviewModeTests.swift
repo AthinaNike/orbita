@@ -21,7 +21,6 @@ struct PrivacyReviewModeTests {
     private static func reviewRequiredConfig() -> PrivacyFilterConfiguration {
         var config = PrivacyFilterConfiguration()
         config.enabled = true
-        config.aiDetectionEnabled = false
         config.defaultReviewPolicy = .ask
         return config
     }

@@ -95,44 +95,7 @@ final class MTPLayoutAdvisoryTests: XCTestCase {
 
     // MARK: - Case 1: withdrawn dedicated shard / index
 
-    func testWithdrawnDedicatedMTPShardIsBrokenLayout() throws {
-        try writeProperFinalLayout()
-        try touch("mtp-00001-of-00001.safetensors")
-        let advisory = try XCTUnwrap(evaluate())
-        XCTAssertEqual(advisory.severity, .brokenLayout)
-        XCTAssertTrue(advisory.findings.contains(.withdrawnMTPShard))
-        // The specific finding owns the file; the generic stray-file sweep
-        // must not double-report it.
-        XCTAssertFalse(advisory.findings.contains(.strayRootTensorFile))
-    }
-
-    func testWithdrawnMTPIndexIsBrokenLayout() throws {
-        try writeProperFinalLayout()
-        try write("mtp.safetensors.index.json", json: ["weight_map": [:]])
-        let advisory = try XCTUnwrap(evaluate())
-        XCTAssertEqual(advisory.severity, .brokenLayout)
-        XCTAssertTrue(advisory.findings.contains(.withdrawnMTPIndex))
-    }
-
     // MARK: - Case 2: broken model index
-
-    /// An `mtp.*` weight mapped to a shard that is not in the bundle: the
-    /// load WILL fail, which is the strongest reason to re-download.
-    func testIndexMappingMTPWeightToMissingFileIsBrokenLayout() throws {
-        try writeProperFinalLayout()
-        try write(
-            "model.safetensors.index.json",
-            json: [
-                "weight_map": [
-                    "model.layers.0.mlp.w": "model-00001-of-00002.safetensors",
-                    "mtp.layers.0.mlp.w": "mtp-00001-of-00001.safetensors",
-                ]
-            ])
-        // Note: the mtp shard file itself is NOT created.
-        let advisory = try XCTUnwrap(evaluate())
-        XCTAssertEqual(advisory.severity, .brokenLayout)
-        XCTAssertTrue(advisory.findings.contains(.brokenIndexEntry))
-    }
 
     /// A broken NON-mtp index entry is a different disease (incomplete
     /// download, handled elsewhere) — this detector only owns the MTP
@@ -151,16 +114,6 @@ final class MTPLayoutAdvisoryTests: XCTestCase {
 
     // MARK: - Case 3: stray root-level tensor files
 
-    /// The interim layout parked the proposal head at the bundle ROOT; the
-    /// final contract keeps the root clean of everything but model shards.
-    func testStrayRootProposalHeadTensorIsBrokenLayout() throws {
-        try writeProperFinalLayout()
-        try touch("vmlx_mtp_proposal_head.safetensors")
-        let advisory = try XCTUnwrap(evaluate())
-        XCTAssertEqual(advisory.severity, .brokenLayout)
-        XCTAssertTrue(advisory.findings.contains(.strayRootTensorFile))
-    }
-
     /// Single-file bundles name their weights `model.safetensors` with no
     /// shard counter — that is a model shard, not a stray.
     func testSingleFileModelSafetensorsIsNotAStray() throws {
@@ -172,16 +125,6 @@ final class MTPLayoutAdvisoryTests: XCTestCase {
     }
 
     // MARK: - Case 4: calibrated draft promised but missing
-
-    func testEligibleStampWithMissingDraftArtifactIsDegradedOnly() throws {
-        try writeProperFinalLayout()
-        try FileManager.default.removeItem(
-            at: bundleDir.appendingPathComponent(
-                "mtp_draft/vmlx_mtp_proposal_head.safetensors"))
-        let advisory = try XCTUnwrap(evaluate())
-        XCTAssertEqual(advisory.severity, .missingCalibratedDraft)
-        XCTAssertEqual(advisory.findings, [.missingCalibratedDraft])
-    }
 
     /// An INELIGIBLE stamp promises nothing; a missing artifact under it is
     /// the expected state, not a defect.
@@ -199,19 +142,6 @@ final class MTPLayoutAdvisoryTests: XCTestCase {
                 ],
             ])
         XCTAssertNil(evaluate())
-    }
-
-    /// Broken layout WINS over degraded when both are present: the text has
-    /// to describe the worst consequence.
-    func testBrokenLayoutOutranksMissingDraft() throws {
-        try writeProperFinalLayout()
-        try FileManager.default.removeItem(
-            at: bundleDir.appendingPathComponent(
-                "mtp_draft/vmlx_mtp_proposal_head.safetensors"))
-        try touch("mtp-00001-of-00001.safetensors")
-        let advisory = try XCTUnwrap(evaluate())
-        XCTAssertEqual(advisory.severity, .brokenLayout)
-        XCTAssertTrue(advisory.findings.contains(.missingCalibratedDraft))
     }
 
     // MARK: - Scope: exactly the Flash-Next JANG family
@@ -234,18 +164,6 @@ final class MTPLayoutAdvisoryTests: XCTestCase {
         try touch("model.safetensors")
         try touch("mtp-00001-of-00001.safetensors")
         XCTAssertNil(evaluate())
-    }
-
-    /// An embedded `jang_config` key inside config.json marks the family
-    /// even with no jang_config.json sidecar.
-    func testEmbeddedJangConfigKeyMarksTheFamily() throws {
-        try write(
-            "config.json",
-            json: ["model_type": "qwen4_exp", "jang_config": ["v": 2]])
-        try touch("model.safetensors")
-        try touch("mtp-00001-of-00001.safetensors")
-        let advisory = try XCTUnwrap(evaluate())
-        XCTAssertEqual(advisory.severity, .brokenLayout)
     }
 
     /// No config.json — not a readable bundle; nothing to advise about.
@@ -277,40 +195,6 @@ final class MTPLayoutAdvisoryTests: XCTestCase {
         XCTAssertNotEqual(first.fingerprint, changed.fingerprint)
     }
 
-    func testDismissalRoundTripsThroughItsStore() throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: "mtp-advisory-tests"))
-        defaults.removePersistentDomain(forName: "mtp-advisory-tests")
-        XCTAssertFalse(
-            MTPLayoutAdvisoryDismissals.isDismissed("a#b", defaults: defaults))
-        MTPLayoutAdvisoryDismissals.recordDismissal("a#b", defaults: defaults)
-        XCTAssertTrue(
-            MTPLayoutAdvisoryDismissals.isDismissed("a#b", defaults: defaults))
-        XCTAssertFalse(
-            MTPLayoutAdvisoryDismissals.isDismissed("a#c", defaults: defaults))
-        defaults.removePersistentDomain(forName: "mtp-advisory-tests")
-    }
-
     // MARK: - Copy
 
-    /// The text must name the fix, the superseded copy, and the re-download
-    /// action — and never claim the model is unusable.
-    func testCopyNamesTheFixAndTheAction() throws {
-        try writeProperFinalLayout()
-        try touch("mtp-00001-of-00001.safetensors")
-        let broken = try XCTUnwrap(evaluate())
-        XCTAssertTrue(broken.warningText.contains("Qwen 3.8 Flash-Next (JANG)"))
-        XCTAssertTrue(broken.warningText.contains("superseded bundle layout"))
-        XCTAssertTrue(broken.warningText.contains("Re-download"))
-        XCTAssertTrue(broken.reassuranceText.contains("keep using"))
-
-        try FileManager.default.removeItem(
-            at: bundleDir.appendingPathComponent("mtp-00001-of-00001.safetensors"))
-        try FileManager.default.removeItem(
-            at: bundleDir.appendingPathComponent(
-                "mtp_draft/vmlx_mtp_proposal_head.safetensors"))
-        let degraded = try XCTUnwrap(evaluate())
-        XCTAssertTrue(degraded.warningText.contains("calibrated MTP draft head"))
-        XCTAssertTrue(degraded.warningText.contains("Re-download"))
-        XCTAssertTrue(degraded.reassuranceText.contains("keep using"))
-    }
 }

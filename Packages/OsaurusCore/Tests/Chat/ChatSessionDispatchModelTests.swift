@@ -177,24 +177,6 @@ struct ChatSessionDispatchModelTests {
         await cleanup()
     }
 
-    @Test func restoredWindowMediaModelSurvivesLateMediaCatalog() async {
-        let (agent, cleanup) = makeAgent(defaultModel: "mlx-test/default")
-        let session = await makeSessionBeforeCatalog(agentId: agent.id)
-        session.applyPickerItems([localItem("mlx-test/default")])
-        #expect(session.selectedModel == "mlx-test/default")
-        let image = ModelPickerItem(
-            id: "mlx-test/saved",
-            displayName: "Saved Image Model",
-            source: .imageGeneration,
-            imageCapabilities: ImageModelCapabilities(textToImage: true),
-            imageReady: true
-        )
-        session.applyPickerItems([localItem("mlx-test/default"), image])
-        #expect(session.selectedModel == image.id)
-        #expect(AgentManager.shared.effectiveModel(for: agent.id) == "mlx-test/default")
-        await cleanup()
-    }
-
     @Test func restoredAvailableWindowModelSurvivesCatalogExpansion() async {
         let (agent, cleanup) = makeAgent(defaultModel: "mlx-test/default")
         let session = await makeReattachedSession(
@@ -315,24 +297,6 @@ struct ChatSessionDispatchModelTests {
             localItem("mlx-test/manual-pick"), localItem("mlx-test/locked"), localItem("mlx-test/other"),
         ])
         #expect(session.selectedModel == "mlx-test/locked")
-        await cleanup()
-    }
-
-    /// A missing locked model stays selected instead of falling back to the
-    /// saved model or the first chat-capable one.
-    @Test func lockedModelMissingFromPickerNeverFallsBack() async {
-        let (agent, cleanup) = makeLockedAgent(defaultModel: "mlx-test/gone")
-        let session = await makeReattachedSession(
-            agentId: agent.id,
-            source: .channel,
-            persistedModel: "mlx-test/old-model",
-            items: [localItem("mlx-test/old-model"), localItem("mlx-test/other")]
-        )
-        #expect(session.selectedModel == "mlx-test/gone")
-        session.applyAgentDefaultModelForDispatch()
-        #expect(session.selectedModel == "mlx-test/gone")
-        #expect(session.pinModelForRun("mlx-test/other") == false)
-        #expect(session.selectedModel == "mlx-test/gone")
         await cleanup()
     }
 

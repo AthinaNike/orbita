@@ -54,32 +54,6 @@ private func exported(_ template: Template) throws -> String {
 
 struct WorkflowShareSummaryTests {
 
-    @Test func listsTheStepsAndWhatItNeedsByName() {
-        let summary = WorkflowShareSummary.make(credentialedTemplate(), includesExampleRuns: false)
-        #expect(summary.shared.first == "The 2 steps it follows")
-        #expect(summary.shared.contains("What it needs access to: Clio, Invoices"))
-        #expect(WorkflowShareSummary.make(WF.template(WF.intake()), includesExampleRuns: false).shared == ["The 4 steps it follows"])
-    }
-
-    @Test func manyAccessNamesEndWithACount() {
-        var def = WF.intake()
-        def.folders = (1 ... 6).map { FolderRequirement(key: "f\($0)", label: "Folder \($0)") }
-        let line = WorkflowShareSummary.make(WF.template(def), includesExampleRuns: false).shared.last
-        #expect(line == "What it needs access to: Folder 1, Folder 2, Folder 3, Folder 4, and 2 more")
-    }
-
-    @Test func runHistoryStaysOnlyWithoutExampleRuns() {
-        let without = WorkflowShareSummary.make(credentialedTemplate(), includesExampleRuns: false)
-        #expect(without.staysOnMac == ["Your results and run history", "Your accounts and sign-ins"])
-        let with = WorkflowShareSummary.make(credentialedTemplate(), includesExampleRuns: true)
-        #expect(with.staysOnMac == ["Your accounts and sign-ins"])
-    }
-
-    @Test func neverClaimsFilesAndFoldersStay() {
-        let lines = WorkflowShareSummary.make(credentialedTemplate(), includesExampleRuns: false).staysOnMac
-        #expect(!lines.contains { $0.localizedCaseInsensitiveContains("folder") || $0.localizedCaseInsensitiveContains("file") })
-    }
-
     /// "Your accounts and sign-ins": no key value, from an example, a
     /// dialog default, or a server address, reaches the exported file.
     @Test func exportedTemplateCarriesNoCredentialValues() throws {

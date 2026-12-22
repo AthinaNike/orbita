@@ -82,7 +82,7 @@ struct DelegatedTaskIntentTests {
 
             let capture = Capture()
             let engine = ChatEngine(services: [Service(capture: capture)],
-                installedModelsProvider: { [] }, remoteServicesProvider: { [] })
+                remoteServicesProvider: { [] })
             let context = ExecutionContext(agentId: worker.id, source: .delegation)
             let session = context.chatSession
             session.selectedModel = "task-intent-fixture"

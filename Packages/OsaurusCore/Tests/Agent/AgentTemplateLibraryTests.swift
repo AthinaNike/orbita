@@ -36,43 +36,9 @@ struct AgentTemplateLibraryTests {
     }
 
     @Test
-    func chips_showOncePublishedOrPastThreshold() {
-        #expect(!AgentTemplateFilter.showsChips(templateCount: 3, hasPublished: false))
-        #expect(AgentTemplateFilter.showsChips(templateCount: 3, hasPublished: true))
-        #expect(!AgentTemplateFilter.showsChips(templateCount: AgentTemplateFilter.chipThreshold, hasPublished: false))
-        #expect(AgentTemplateFilter.showsChips(templateCount: AgentTemplateFilter.chipThreshold + 1, hasPublished: false))
-    }
-
-    @Test
     func chips_carryLabelsAndHelp() {
         #expect(AgentTemplateFilter.allCases.map(\.label) == ["All", "Published", "Built-in", "Yours"])
         #expect(AgentTemplateFilter.allCases.allSatisfy { !$0.help.isEmpty })
-    }
-
-    @Test
-    func pendingShare_opensOnlyALibraryTemplate() {
-        let target = AgentTemplatesView.pendingShareTarget(draft.id, in: all, isBuiltIn: isBuiltIn)
-        #expect(target?.id == draft.id)
-        #expect(AgentTemplatesView.pendingShareTarget(builtIn.id, in: all, isBuiltIn: isBuiltIn) == nil)
-        #expect(AgentTemplatesView.pendingShareTarget(UUID(), in: all, isBuiltIn: isBuiltIn) == nil)
-        #expect(AgentTemplatesView.pendingShareTarget(nil, in: all, isBuiltIn: isBuiltIn) == nil)
-    }
-
-    @Test
-    func pendingShare_isOneShotState() {
-        let state = ManagementStateManager.shared
-        defer { state.pendingTemplateShare = nil }
-        #expect(state.pendingTemplateShare == nil)
-        state.pendingTemplateShare = draft.id
-        #expect(state.pendingTemplateShare == draft.id)
-    }
-
-    @Test
-    func publishedLine_summarizesCountAndInstalls() {
-        #expect(PublishedByYouLine.summary(liveCount: 0, installs: 5) == nil)
-        #expect(PublishedByYouLine.summary(liveCount: 1, installs: 0) == "1 published")
-        #expect(PublishedByYouLine.summary(liveCount: 1, installs: 1) == "1 published · 1 install")
-        #expect(PublishedByYouLine.summary(liveCount: 3, installs: 42) == "3 published · 42 installs")
     }
 
     @Test

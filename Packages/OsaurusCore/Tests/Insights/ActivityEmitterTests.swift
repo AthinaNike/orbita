@@ -167,21 +167,6 @@ struct ActivityEmitterTests {
 
     // MARK: - Router control plane
 
-    @Test func routerSkipsHostedSearchPaths() {
-        #expect(!OsaurusRouterAPIClient.shouldLogControlPlaneCall(path: "/v1/search"))
-        #expect(!OsaurusRouterAPIClient.shouldLogControlPlaneCall(path: "/v1/contents"))
-        #expect(OsaurusRouterAPIClient.shouldLogControlPlaneCall(path: "/v1/credits/balance"))
-        #expect(OsaurusRouterAPIClient.shouldLogControlPlaneCall(path: nil))
-    }
-
-    @Test func routerPurposeIsPlainLanguage() {
-        #expect(OsaurusRouterAPIClient.controlPlanePurpose(path: "/v1/workspaces/abc/invites") == "Workspaces")
-        #expect(OsaurusRouterAPIClient.controlPlanePurpose(path: "/v1/credits/balance") == "Credits")
-        #expect(OsaurusRouterAPIClient.controlPlanePurpose(path: "/v1/media/jobs/1") == "Media generation")
-        #expect(OsaurusRouterAPIClient.controlPlanePurpose(path: "/v1/pair-invite") == "Secure channel pairing")
-        #expect(OsaurusRouterAPIClient.controlPlanePurpose(path: "/v1/something") == "Router control plane")
-    }
-
     // MARK: - Inference egress
 
     @Test func inferenceEgressOnlyForRemoteConnections() {

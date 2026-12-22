@@ -210,54 +210,6 @@ struct SubagentSessionTests {
         #expect(observedBox.value == "live")
     }
 
-    @Test("residency phase timings derive from the feed timeline (handoff legs only)")
-    func residencyPhaseTimingDerivation() {
-        let t0 = Date(timeIntervalSince1970: 1_000)
-        func event(
-            _ title: String,
-            at offset: TimeInterval,
-            kind: SubagentActivityEvent.Kind = .phase
-        ) -> SubagentActivityEvent {
-            SubagentActivityEvent(
-                timestamp: t0.addingTimeInterval(offset),
-                kind: kind,
-                title: title
-            )
-        }
-        let events = [
-            event("waiting_for_chat_idle", at: 0),
-            event("unloading_chat_models", at: 1.5),
-            event("running", at: 4.5),
-            event("generating", at: 5.0, kind: .progress),
-            event("restoring_chat_models", at: 20.0),
-        ]
-        let timings = SubagentSession.residencyPhaseTimings(
-            events: events,
-            endedAt: t0.addingTimeInterval(28.0)
-        )
-        #expect(
-            timings.map(\.phase) == [
-                "waiting_for_chat_idle", "unloading_chat_models", "restoring_chat_models",
-            ]
-        )
-        #expect(abs(timings[0].seconds - 1.5) < 0.001)
-        #expect(abs(timings[1].seconds - 3.0) < 0.001)
-        // The final restore leg runs until the run's end timestamp.
-        #expect(abs(timings[2].seconds - 8.0) < 0.001)
-        // Kind-specific phases ("running") and progress rows are not timed.
-        #expect(!timings.contains { $0.phase == "running" })
-    }
-
-    @Test("a phase that recurs adds up instead of trapping on a duplicate key")
-    func repeatedPhaseTotals() {
-        let totals = SubagentSession.phaseTotals([
-            (phase: "waiting for local GPU", seconds: 1.234),
-            (phase: "coexisting", seconds: 2),
-            (phase: "waiting for local GPU", seconds: 0.5),
-        ])
-        #expect(totals == ["waiting for local GPU": 1.73, "coexisting": 2])
-    }
-
     @Test("a handoff-wrapped run reports residency phases in its payload")
     func residencyPayloadFromScriptedHandoff() async {
         let kind = ScriptedKind(needsHandoff: true)

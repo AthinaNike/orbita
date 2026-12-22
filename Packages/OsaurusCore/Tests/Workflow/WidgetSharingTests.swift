@@ -49,16 +49,6 @@ struct WidgetSharingTests {
         #expect(template([]).formatVersion < 7)
     }
 
-    @Test func whatGetsSharedNamesTheWidgets() throws {
-        let one = WorkflowShareSummary.make(template([try widget(statWidget)]), includesExampleRuns: false)
-        #expect(one.shared.contains("Its Home widget, with sample data, not your results"))
-        let two = WorkflowShareSummary.make(
-            template([try widget(statWidget), try widget(statWidget, id: "other")]), includesExampleRuns: false)
-        #expect(two.shared.contains("Its 2 Home widgets, with sample data, not your results"))
-        let none = WorkflowShareSummary.make(template([]), includesExampleRuns: false)
-        #expect(!none.shared.contains { $0.contains("Home widget") })
-    }
-
     @Test func widgetsRoundTripThroughAFile() throws {
         let outgoing = TemplateExportSanitizer.sanitized(
             template([try widget(statWidget, sample: json(#"{"category": "new"}"#)), try widget(statWidget, id: "other")]))

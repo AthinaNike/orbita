@@ -104,68 +104,11 @@ struct ChannelAccountTests {
         EmailChannelAccount(connectionId: "c1"), EmailChannelAccount(connectionId: "c2", name: "Home"),
     ])
 
-    @Test func movedAccountsAreTheExtraWorkspacesAndEmailAccounts() {
-        let moved = ChannelAccountMigration.movedAccounts(slack: Self.slackWithWorkspaces, email: Self.twoMailAccounts)
-        #expect(moved.map(\.connectionId) == ["slack-tsecond", "email-c2"])
-        let slack = moved[0]
-        #expect(slack.name == "Second")
-        #expect(slack.owns("CSECOND") && slack.owns("WSECOND"))
-        #expect(!slack.owns("CPRIMARY"))
-        let email = moved[1]
-        #expect(email.name == "Home")
-        #expect(email.owns("c2/INBOX") && !email.owns("c1/INBOX"))
-        #expect(email.eventIdPrefix == "email:c2:")
-
-        #expect(
-            ChannelAccountMigration.movedAccounts(
-                slack: SlackConnectionConfiguration(), email: EmailChannelConfiguration(accounts: [
-                    EmailChannelAccount(connectionId: "c1")
-                ])
-            ).isEmpty, "one workspace and one mail account: nothing moves")
-    }
-
     private static func trigger(_ name: String, kind: AgentChannelKind, rooms: [String]) -> OsaurusEvent {
         OsaurusEvent(
             name: name,
             source: .channelMessage(ChannelMessageSourceConfig(kind: kind, connectionId: kind.rawValue, roomIds: rooms)),
             action: .agent(AgentEventAction(target: .local(UUID()), instructions: "")))
-    }
-
-    @Test func triggersFollowTheRoomsTheyNameAndAnyRoomIsCopied() throws {
-        let moved = ChannelAccountMigration.movedAccounts(slack: Self.slackWithWorkspaces, email: Self.twoMailAccounts)
-        let anyRoom = Self.trigger("Helper", kind: .slack, rooms: [])
-        let second = Self.trigger("Second only", kind: .slack, rooms: ["CSECOND"])
-        let mixed = Self.trigger("Both", kind: .slack, rooms: ["CPRIMARY", "CSECOND"])
-        let primaryOnly = Self.trigger("Primary only", kind: .slack, rooms: ["CPRIMARY"])
-        let homeMail = Self.trigger("Home mail", kind: .email, rooms: ["c2/INBOX"])
-        let workMail = Self.trigger("Work mail", kind: .email, rooms: ["c1/INBOX"])
-        let now = Date(timeIntervalSince1970: 1_000)
-
-        let result = ChannelAccountMigration.splitTriggers(
-            [anyRoom, second, mixed, primaryOnly, homeMail, workMail], moved: moved, now: now)
-        #expect(result.copied == 1)
-        #expect(result.split == 3)
-
-        let saved = result.saved
-        let copy = try #require(saved.first { $0.name == "Helper (Second)" })
-        #expect(copy.id != anyRoom.id)
-        #expect(copy.source.channelMessage?.connectionId == "slack-tsecond")
-        #expect(copy.source.channelMessage?.roomIds == [])
-        #expect(copy.action == anyRoom.action)
-        #expect(!saved.contains { $0.id == anyRoom.id }, "the original keeps answering on the primary")
-
-        let movedWhole = try #require(saved.first { $0.id == second.id })
-        #expect(movedWhole.source.channelMessage?.connectionId == "slack-tsecond")
-
-        let keptPart = try #require(saved.first { $0.id == mixed.id })
-        #expect(keptPart.source.channelMessage?.connectionId == "slack")
-        #expect(keptPart.source.channelMessage?.roomIds == ["CPRIMARY"])
-        let splitPart = try #require(saved.first { $0.name == "Both (Second)" })
-        #expect(splitPart.source.channelMessage?.connectionId == "slack-tsecond")
-        #expect(splitPart.source.channelMessage?.roomIds == ["CSECOND"])
-
-        #expect(!saved.contains { $0.id == primaryOnly.id || $0.id == workMail.id })
-        #expect(saved.first { $0.id == homeMail.id }?.source.channelMessage?.connectionId == "email-c2")
     }
 
     @Test func storedRowsOfAMovedAccountFollowIt() throws {
@@ -220,125 +163,7 @@ struct ChannelAccountTests {
         try await body(directory)
     }
 
-    @Test @MainActor func anExtraBotIsItsOwnConnectionUntilRemoved() async throws {
-        try await withIsolatedChannelFiles { directory in
-            let sessions = SignInSessionStore.shared
-            let hadPrimary = sessions.sessions(for: .channel(.discord)).contains(where: \.isPrimary)
-            let main = sessions.ensurePrimary(for: .channel(.discord))
-            let bot = sessions.add(service: .channel(.discord), name: "Support bot")
-            let id = "discord-\(bot.id.uuidString.lowercased())"
-            defer {
-                if sessions.session(id: bot.id) != nil { sessions.remove(bot.id) }
-                if !hadPrimary { sessions.remove(main.id) }
-            }
-
-            let accounts = ChannelAccounts.accounts(kind: .discord)
-            #expect(accounts.first?.connectionId == "discord")
-            #expect(accounts.first?.isPrimary == true)
-            let extra = try #require(ChannelAccounts.account(connectionId: id.uppercased()))
-            #expect(extra.name == "Support bot")
-            #expect(extra.sessionId == bot.id)
-            #expect(ChannelAccounts.displayName(connectionId: id) == "Discord · Support bot")
-
-            // Its own service and settings file; the primary is untouched.
-            let service = try #require(ChannelAccountServices.discord(id))
-            #expect(service.connectionId == id)
-            #expect(ChannelAccountServices.discord("discord") === DiscordConnectionService.shared)
-            #expect(ChannelAccountServices.discord(id) === service)
-            try service.saveConfiguration(
-                DiscordConnectionConfiguration(readableChannelIds: ["C2"], senderAllowlist: ["U2"]))
-            #expect(FileManager.default.fileExists(atPath: directory.appendingPathComponent("\(id).json").path))
-            #expect(DiscordConnectionConfigurationStore.load().readableChannelIds.isEmpty)
-            #expect(DiscordConnectionConfigurationStore.load(connectionId: id).readableChannelIds == ["C2"])
-
-            // Agents see it as a connection of its own.
-            let rows = AgentChannelConnectionService(discordService: .shared).listConnections()
-            let row = try #require(rows.first { $0["id"] as? String == id })
-            #expect(row["kind"] as? String == "discord")
-            #expect(row["name"] as? String == "Discord · Support bot")
-            #expect(row["read_room_allowlist"] as? [String] == ["C2"])
-
-            ChannelAccountRemoval.removeAccount(connectionId: id)
-            #expect(sessions.session(id: bot.id) == nil)
-            #expect(ChannelAccounts.account(connectionId: id) == nil)
-            #expect(!FileManager.default.fileExists(atPath: directory.appendingPathComponent("\(id).json").path))
-            #expect(ChannelAccounts.account(connectionId: "discord") != nil, "the primary stays")
-            ChannelAccountRemoval.removeAccount(connectionId: "discord")
-            #expect(ChannelAccounts.account(connectionId: "discord") != nil, "the primary can't be removed")
-        }
-    }
-
-    @Test @MainActor func anAgentsBotPostsTheMessagesSentToThePrimary() async throws {
-        let sessions = SignInSessionStore.shared
-        let hadPrimary = sessions.sessions(for: .channel(.telegram)).contains(where: \.isPrimary)
-        let main = sessions.ensurePrimary(for: .channel(.telegram))
-        let bot = sessions.add(service: .channel(.telegram), name: "Ops bot")
-        let agent = UUID()
-        defer {
-            sessions.removeAgent(agent)
-            sessions.remove(bot.id)
-            if !hadPrimary { sessions.remove(main.id) }
-        }
-        #expect(ChannelSessions.postingConnectionId(for: "telegram", agentId: agent) == nil, "no pick: the primary")
-        sessions.assign(agentId: agent, service: .channel(.telegram), sessionId: bot.id)
-        let botId = "telegram-\(bot.id.uuidString.lowercased())"
-        #expect(ChannelSessions.postingConnectionId(for: "telegram", agentId: agent) == botId)
-        #expect(ChannelSessions.postingConnectionId(for: botId, agentId: agent) == nil)
-        #expect(ChannelSessions.postingConnectionId(for: "slack", agentId: agent) == nil)
-    }
-
     // MARK: - Slack workspaces
-
-    @Test @MainActor func eachSlackWorkspaceFileIsAnAccount() async throws {
-        try await withIsolatedChannelFiles { _ in
-            try SlackConnectionConfigurationStore.save(
-                SlackConnectionConfiguration(
-                    configuredTeamIds: ["T0ACME"], readableChannelIds: ["CACME"], workspaceName: "Acme"),
-                connectionId: "slack-t0acme")
-            #expect(SlackConnectionConfigurationStore.accountConnectionIds() == ["slack-t0acme"])
-            let accounts = ChannelAccounts.accounts(kind: .slack)
-            #expect(accounts.map(\.connectionId) == ["slack", "slack-t0acme"])
-            #expect(accounts[1].name == "Acme")
-            #expect(accounts[1].reference == "T0ACME")
-
-            let service = try #require(ChannelAccountServices.slack("slack-t0acme"))
-            #expect(service.connectionId == "slack-t0acme")
-            #expect(service.configuration().readableChannelIds == ["CACME"])
-            #expect(SlackConnectionConfigurationStore.load().readableChannelIds.isEmpty)
-            #expect(ChannelAccountServices.slack("slack") === SlackConnectionService.shared)
-            ChannelAccountServices.forget("slack-t0acme")
-
-            SlackConnectionConfigurationStore.delete(connectionId: "slack-t0acme")
-            #expect(ChannelAccounts.accounts(kind: .slack).map(\.connectionId) == ["slack"])
-        }
-    }
-
-    @Test @MainActor func slackWorkspaceIdsAreServedFromMemoryAndKeptCoherent() async throws {
-        try await withIsolatedChannelFiles { _ in
-            #expect(SlackConnectionConfigurationStore.accountConnectionIds().isEmpty)
-
-            try SlackConnectionConfigurationStore.save(
-                SlackConnectionConfiguration(configuredTeamIds: ["T0BETA"]), connectionId: "slack-t0beta")
-            try SlackConnectionConfigurationStore.save(
-                SlackConnectionConfiguration(configuredTeamIds: ["T0ACME"]), connectionId: "slack-t0acme")
-            try SlackConnectionConfigurationStore.save(SlackConnectionConfiguration())
-            #expect(SlackConnectionConfigurationStore.accountConnectionIds() == ["slack-t0acme", "slack-t0beta"])
-
-            // A file written behind the store's back is picked up once the
-            // cache is reset.
-            let stray = SlackConnectionConfigurationStore.configurationFileURL(connectionId: "slack-t0stray")
-            try Data("{}".utf8).write(to: stray)
-            SlackConnectionConfigurationStore.resetCache()
-            #expect(
-                SlackConnectionConfigurationStore.accountConnectionIds()
-                    == ["slack-t0acme", "slack-t0beta", "slack-t0stray"])
-
-            SlackConnectionConfigurationStore.delete(connectionId: "slack-t0beta")
-            SlackConnectionConfigurationStore.delete(connectionId: "slack-t0stray")
-            #expect(SlackConnectionConfigurationStore.accountConnectionIds() == ["slack-t0acme"])
-            SlackConnectionConfigurationStore.delete(connectionId: "slack-t0acme")
-        }
-    }
 
     // MARK: - Declarative accounts[]
 

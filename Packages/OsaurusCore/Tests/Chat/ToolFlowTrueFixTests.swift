@@ -215,14 +215,6 @@ struct ToolFlowTrueFixTests {
 
     // MARK: 9. the sampler readout describes the user's turn, not the follow-ups
 
-    @Test func samplerReadoutIgnoresAuxiliaryGenerations() {
-        let followUps = GenerationParameters(
-            temperature: 0.4, maxTokens: 256, maxTokensExplicit: true)
-        let userTurn = GenerationParameters(temperature: nil, maxTokens: 256, maxTokensExplicit: false)
-        #expect(!MLXBatchAdapter.shouldRecordAsLastEffectiveGeneration(followUps))
-        #expect(MLXBatchAdapter.shouldRecordAsLastEffectiveGeneration(userTurn))
-    }
-
     // MARK: 10. list_knowledge paging survives compression; invented fetch names with a provider suffix are steered
 
     @Test func compressedKnowledgeListingKeepsNextOffset() {

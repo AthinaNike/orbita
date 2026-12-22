@@ -122,8 +122,6 @@ struct ChatSessionAsyncHydrationTests {
             let windowId = manager.createWindow(agentId: Agent.defaultId, showImmediately: false)
             @MainActor func tearDownWindow() async {
                 manager.closeWindow(id: windowId)
-                await PIIModelDownloadGate.shared.unregisterPresenter()
-                await PIIModelDownloadGate.shared.resetSession()
             }
             do {
                 let panel = try #require(manager.getNSWindow(id: windowId))

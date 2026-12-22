@@ -208,7 +208,7 @@ struct WorkflowStepAgentTests {
     ) -> SetupChecker.Environment {
         var env = SetupChecker.Environment(
             registeredToolNames: [tool],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in false }, bookmarkResolves: { _ in true },
             knowledgeCollectionExists: { _ in true })
         env.defaultModel = "gpt-test"

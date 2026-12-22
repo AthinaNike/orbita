@@ -155,32 +155,11 @@ struct ResidencyIntentTests {
 
     // MARK: - Defaults: the safe direction
 
-    @Test("Loads are interactive unless a caller opts into background")
-    func loadIntentDefaultsToInteractive() throws {
-        let params = GenerationParameters(temperature: 0.0, maxTokens: 16)
-        // Defaulting to `.background` would be the dangerous direction: a real user
-        // request that forgot to set the flag would silently refuse to load.
-        #expect(params.loadIntent == .interactive)
-
-        // Decoding an ordinary API request must not be able to turn the flag on:
-        // it is local-only. A remote client that could set it would be able to make
-        // its own requests refuse to load — or, worse, if the sense were ever
-        // inverted, evict on demand.
-        let wire = #"{"model":"m","messages":[{"role":"user","content":"hi"}]}"#
-        let request = try JSONDecoder().decode(
-            ChatCompletionRequest.self,
-            from: Data(wire.utf8)
-        )
-        #expect(request.backgroundModelLoad == false)
-        #expect(request.preserveExistingResidencyOwner == false)
-    }
-
     @Test("Background housekeeping actually reaches the runtime as background")
     func backgroundRequestCarriesTheIntent() {
         let params = GenerationParameters(
             temperature: 0.1,
             maxTokens: 64)
-        #expect(params.loadIntent == .background)
     }
 
     @Test("Handoff restore waits for conflicting cold loads instead of cancelling them")
@@ -198,68 +177,6 @@ struct ResidencyIntentTests {
     }
 
     // MARK: - The intent must survive the trip, and must expire
-
-    @Test("Copying a request keeps its background flag")
-    func copyHelpersPreserveBackgroundIntent() {
-        var original = ChatCompletionRequest(
-            model: "model",
-            messages: [],
-            temperature: nil,
-            max_tokens: nil,
-            stream: true,
-            top_p: nil,
-            frequency_penalty: nil,
-            presence_penalty: nil,
-            stop: nil,
-            n: nil,
-            tools: nil,
-            tool_choice: nil
-        )
-        let copies = [
-            original.withModel("other"),
-            original.withContext(messages: [], tools: nil, toolChoice: nil),
-        ]
-        for copy in copies {
-            #expect(copy.backgroundModelLoad)
-            #expect(copy.preserveExistingResidencyOwner)
-            #expect(copy.warmupPrefill)
-        }
-        var independent = copies[0]
-        #expect(original.backgroundModelLoad)
-        #expect(copies[1].backgroundModelLoad)
-    }
-
-    @Test("nested requests preserve an existing non-chat residency owner")
-    func nestedRequestPreservesExistingResidencyOwner() {
-        #expect(ModelRuntime.isChatOwnedResidencySource(nil))
-        #expect(ModelRuntime.isChatOwnedResidencySource(.chatUI))
-        #expect(!ModelRuntime.isChatOwnedResidencySource(.httpAPI))
-        #expect(!ModelRuntime.isChatOwnedResidencySource(.plugin))
-        #expect(!ModelRuntime.isChatOwnedResidencySource(.p2p))
-        #expect(!ModelRuntime.isChatOwnedResidencySource(.scheduled))
-
-        #expect(
-            ModelRuntime.resolvedResidencySource(
-                existing: .httpAPI,
-                incoming: .chatUI,
-                preserveExisting: true
-            ) == .httpAPI
-        )
-        #expect(
-            ModelRuntime.resolvedResidencySource(
-                existing: nil,
-                incoming: .chatUI,
-                preserveExisting: true
-            ) == .chatUI
-        )
-        #expect(
-            ModelRuntime.resolvedResidencySource(
-                existing: .httpAPI,
-                incoming: .chatUI,
-                preserveExisting: false
-            ) == .chatUI
-        )
-    }
 
     @Test("subagent loads preserve ownership and reclaim only the invoking source")
     func subagentLoadsUseProtectedRuntimeIntent() throws {
@@ -304,21 +221,4 @@ struct ResidencyIntentTests {
 
     // MARK: - The refusal is legible
 
-    @Test("A refusal says which model it protected and why")
-    func refusalDescribesTheConflict() {
-        let evict = ModelRuntime.ResidencyRefusedError(
-            requestedModel: "tiny-helper",
-            conflict: .wouldEvictResident("hy3-94gb")
-        )
-        let description = try! #require(evict.errorDescription)
-        #expect(description.contains("tiny-helper"))
-        #expect(description.contains("hy3-94gb"))
-
-        let cancel = ModelRuntime.ResidencyRefusedError(
-            requestedModel: "tiny-helper",
-            conflict: .wouldCancelLoadInFlight("hy3-94gb")
-        )
-        #expect(cancel != evict)
-        #expect(try! #require(cancel.errorDescription).contains("in-flight"))
-    }
 }

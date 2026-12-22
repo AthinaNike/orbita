@@ -34,7 +34,7 @@ struct ChatTemplateEngineCarrierTests {
     func realEngineDispatchPreservesTemplateVariablesAndRequestIsolation(thinkingAlias: String) async throws {
         let capture = Capture()
         let engine = ChatEngine(services: [RecordingService(capture: capture)],
-            installedModelsProvider: { [] }, remoteServicesProvider: { [] }, source: .httpAPI)
+            remoteServicesProvider: { [] }, source: .httpAPI)
         let first: [String: OsaurusCore.JSONValue] = [
             "template": .object(["name": .string("string"), "optional": .null]),
             "examples": .array([.object(["input": .string("Ada"), "output": .null])]),

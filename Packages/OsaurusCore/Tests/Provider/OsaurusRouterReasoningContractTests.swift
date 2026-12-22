@@ -57,56 +57,7 @@ struct OsaurusRouterReasoningContractTests {
         #expect(empty.reasoning?.capabilities == nil)
     }
 
-    @Test func unlistedDefaultIsDropped() throws {
-        let model = try Self.decode(
-            Self.modelJSON(id: "m", reasoning: #"{"efforts":["low"],"default":"high","upstream":{}}"#))
-        #expect(model.reasoning?.defaultEffort == nil)
-    }
-
     // MARK: Picker and profiles
-
-    @Test func routerItemsFollowOnlyTheRouterContract() async throws {
-        await RemoteProviderTestLock.shared.run {
-            let routerId = RemoteProviderManager.osaurusRouterProviderId
-            let suffix = UUID().uuidString.prefix(8)
-            // Both ids match a static profile by name; only the router's contract may apply.
-            let withContract = "osaurus/qwen-3-8-27b-\(suffix)"
-            let withoutContract = "osaurus/deepseek-v4-1-flash-1017-\(suffix)"
-            let metadata: [String: OsaurusRouterModel] = [
-                "qwen-3-8-27b-\(suffix)": try! Self.decode(
-                    Self.modelJSON(id: "qwen-3-8-27b-\(suffix)", reasoning: Self.qwenContract)),
-                "deepseek-v4-1-flash-1017-\(suffix)": try! Self.decode(
-                    Self.modelJSON(id: "deepseek-v4-1-flash-1017-\(suffix)", reasoning: nil)),
-            ]
-            #expect(ModelProfileRegistry.profile(for: withoutContract) != nil)
-
-            let result = ModelPickerItemCache.remoteModelItems(
-                providers: [
-                    RemoteProviderManager.CachedProviderModels(
-                        providerId: routerId, providerName: "Osaurus", providerType: .osaurusRouter,
-                        host: "router.osaurus.ai", models: [withContract, withoutContract])
-                ],
-                codexMetadata: [:],
-                osaurusRouterProviderId: routerId,
-                routerMetadata: { metadata[$0] }
-            )
-            #expect(result.routerModelIds == [withContract, withoutContract])
-            #expect(result.reasoningCapabilities[withContract]?.levels.map(\.id) == ["none", "low", "medium", "xhigh"])
-            #expect(result.reasoningCapabilities[withoutContract] == nil)
-
-            let previous = RemoteReasoningCapabilityCatalog.snapshot()
-            defer { RemoteReasoningCapabilityCatalog.replaceAll(previous) }
-            RemoteReasoningCapabilityCatalog.replaceAll(
-                result.reasoningCapabilities, authoritative: result.routerModelIds)
-
-            #expect(ModelProfileRegistry.profile(for: withoutContract) == nil)
-            #expect(ModelProfileRegistry.reasoningCapabilities(for: withoutContract) == nil)
-            #expect(ModelProfileRegistry.profile(for: withContract) == nil)
-            #expect(
-                ModelProfileRegistry.reasoningCapabilities(for: withContract)?.levels.map(\.id)
-                    == ["none", "low", "medium", "xhigh"])
-        }
-    }
 
     // MARK: Request wire
 

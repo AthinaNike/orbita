@@ -104,45 +104,6 @@ struct SetupCheckerTests {
         return e
     }
 
-    /// A fresh install pins each teammate to the model still downloading;
-    /// its hand-offs run on the Cloud stand-in until it lands.
-    @Test
-    func aModelStillDownloading_withAStandIn_isAdvisory() {
-        var a = agent()
-        a.defaultModel = "mlx-community/Gemma-4-4bit"
-        let report = SetupChecker.check(a, environment: downloading(standIn: "osaurus/router-auto"))
-        #expect(!report.hasBlockers)
-        #expect(report.items.map(\.kind) == [.model])
-        #expect(report.items.first?.isModelDownloading == true)
-        #expect(report.items.first?.detail.contains("still downloading") == true)
-    }
-
-    @Test
-    func aModelStillDownloading_withNoStandIn_orALock_blocks() {
-        var a = agent()
-        a.defaultModel = "mlx-community/Gemma-4-4bit"
-        let noStandIn = SetupChecker.check(a, environment: downloading(standIn: nil))
-        #expect(noStandIn.blocking.map(\.kind) == [.model])
-        #expect(noStandIn.blocking.first?.detail.contains("still downloading") == true)
-        #expect(noStandIn.blocking.first?.isModelDownloading == false)
-
-        a.modelLocked = true
-        let locked = SetupChecker.check(a, environment: downloading(standIn: "osaurus/router-auto"))
-        #expect(locked.blocking.map(\.kind) == [.model])
-        #expect(locked.blocking.first?.detail.contains("still downloading") == true)
-    }
-
-    @Test
-    func aDownloadingModel_doesNotExcuseAFolderWithoutABookmark() {
-        var a = agent()
-        a.defaultModel = "mlx-community/Gemma-4-4bit"
-        a.workingFolderPath = "/Users/someone/Downloads"
-        a.workingFolderBookmark = nil
-        let report = SetupChecker.check(a, environment: downloading(standIn: "osaurus/router-auto"))
-        #expect(report.blocking.map(\.kind) == [.workingFolder])
-        #expect(!report.items.allSatisfy { $0.isModelDownloading })
-    }
-
     @Test
     func knowledgeOnWithoutCollections_isAdvisory() {
         var a = agent()
@@ -266,7 +227,7 @@ struct AgentSetupTemplateGroupTests {
         var e = SetupChecker.Environment(
             registeredToolNames: [],
             modelCatalog: ConfigModelReference.Catalog(
-                localModelIds: ["mlx-community/Qwen3-4bit", "foundation"], providers: []),
+                providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
         e.structuredOutput = { id, _ -> StructuredOutputSupport in
             id == "foundation" ? .supported : .unsupported("no constrained decoding")

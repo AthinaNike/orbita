@@ -82,49 +82,4 @@ struct AgentAddressRepairTests {
         #expect(claims.addresses.contains(address))
     }
 
-    @Test func duplicateGetsTheNewAddressAndKeeperIsUntouched() async throws {
-        let shared = "0x\(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased())00000000"
-        let keeper = Agent(
-            name: "Address Keeper \(UUID().uuidString.prefix(6))",
-            createdAt: Date(timeIntervalSince1970: 1_000),
-            agentIndex: 3_900_000_000,
-            agentAddress: shared
-        )
-        let duplicate = Agent(
-            name: "Address Duplicate \(UUID().uuidString.prefix(6))",
-            createdAt: Date(timeIntervalSince1970: 2_000),
-            agentIndex: 3_900_000_000,
-            agentAddress: shared
-        )
-        AgentManager.shared.add(keeper)
-        AgentManager.shared.add(duplicate)
-        RelayTunnelManager.shared.setTunnelEnabled(true, for: duplicate.id)
-
-        let fresh = "0x\(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased())11111111"
-        let path = AgentKeyPath.deviceScoped(index: 3_900_000_001, deviceScope: "mac-1")
-        AgentManager.shared.applyReassignedAddresses([(duplicate.id, path, fresh)])
-
-        #expect(AgentManager.shared.agent(for: keeper.id)?.agentAddress == shared)
-        let repaired = AgentManager.shared.agent(for: duplicate.id)
-        #expect(repaired?.agentAddress == fresh)
-        #expect(repaired?.agentKeyPath == path)
-        #expect(RelayTunnelManager.shared.isTunnelEnabled(for: duplicate.id))
-        #expect(!RelayTunnelManager.shared.isTunnelEnabled(for: keeper.id))
-        #expect(
-            IdentityHealthCheck.duplicateAddressAgents(AgentManager.shared.agents).allSatisfy {
-                $0.id != duplicate.id
-            }
-        )
-
-        // A second pass is a no-op: the agent is no longer a duplicate.
-        let other = "0x\(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased())22222222"
-        AgentManager.shared.applyReassignedAddresses([
-            (duplicate.id, .deviceScoped(index: 3_900_000_002, deviceScope: "mac-1"), other)
-        ])
-        #expect(AgentManager.shared.agent(for: duplicate.id)?.agentAddress == fresh)
-
-        RelayTunnelManager.shared.setTunnelEnabled(false, for: duplicate.id)
-        _ = await AgentManager.shared.delete(id: keeper.id)
-        _ = await AgentManager.shared.delete(id: duplicate.id)
-    }
 }

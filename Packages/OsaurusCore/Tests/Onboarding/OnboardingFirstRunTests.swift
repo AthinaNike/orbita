@@ -39,34 +39,6 @@ struct OnboardingBrainStateTests {
     }
 
     @Test
-    func eachRowOfTheBrainTable_resolves_andSaysWhereItRuns() {
-        #expect(resolve(.local(modelName: "m")) == .local(comfortable: true))
-        #expect(resolve(.local(modelName: "m"), fits: false) == .local(comfortable: false))
-        #expect(resolve(.remote(providerName: "Osaurus", isOsaurusRouter: true), pending: true) == .bridged)
-        #expect(resolve(.local(modelName: "m"), pending: true) == .downloadingLocked)
-        #expect(resolve(.remote(providerName: "Osaurus", isOsaurusRouter: true)) == .provider("Osaurus Cloud"))
-        #expect(resolve(.remote(providerName: "Anthropic", isOsaurusRouter: false)) == .provider("Anthropic"))
-        #expect(resolve(.none) == .none)
-        #expect(
-            OnboardingBrainState.resolve(.init(pendingLocalDownload: false, source: .none, cloudPending: true) { _ in true })
-                == .cloudConnecting)
-        #expect(
-            OnboardingBrainState.resolve(
-                .init(
-                    pendingLocalDownload: false, source: .remote(providerName: "Osaurus", isOsaurusRouter: true),
-                    cloudPending: true
-                ) { _ in true }) == .provider("Osaurus Cloud"), "a model in the picker wins")
-        #expect(!OnboardingBrainState.cloudConnecting.canAnswer)
-        #expect(OnboardingBrainState.cloudConnecting.holdsPersonalAsks)
-
-        #expect(OnboardingBrainState.bridged.holdsPersonalAsks)
-        #expect(!OnboardingBrainState.provider("Anthropic").holdsPersonalAsks)
-        #expect(OnboardingBrainState.provider("Anthropic").disclosedProvider == "Anthropic")
-        #expect(OnboardingBrainState.local(comfortable: true).disclosedProvider == nil)
-        #expect(!OnboardingBrainState.downloadingLocked.canAnswer)
-    }
-
-    @Test
     func runLocationLabel_matchesTheSource_andReadsOfflineWhenTheNetworkIsDown() {
         let local = OnboardingBrainState.local(comfortable: true)
         #expect(local.runLocation(offline: false) == .thisMac)
@@ -104,43 +76,6 @@ struct OnboardingOpeningTests {
     }
 
     @Test
-    func theOpening_saysWhatOsaurusDoes_inEveryState() {
-        for brain: OnboardingBrainState in [
-            .local(comfortable: true), .bridged, .downloadingLocked, .provider("Anthropic"), .cloudConnecting, .none,
-        ] {
-            #expect(OnboardingOpening.text(profile: profile, brain: brain).contains(OnboardingOpening.introLine), "\(brain)")
-        }
-    }
-
-    @Test
-    func theOpening_leavesTheMacAndTheTeam_toTheCards() {
-        for brain: OnboardingBrainState in [
-            .local(comfortable: true), .local(comfortable: false), .bridged, .downloadingLocked,
-            .provider("Anthropic"), .none,
-        ] {
-            let text = OnboardingOpening.text(profile: profile, brain: brain)
-            #expect(!text.contains("MacBook Air") && !text.contains("16 GB"), "\(brain)")
-            #expect(!team.contains { text.contains($0.name) }, "\(brain)")
-        }
-    }
-
-    @Test
-    func eachBrainState_hasItsOwnWhereLine() {
-        let lines = [
-            OnboardingBrainState.local(comfortable: true), .bridged, .downloadingLocked, .provider("Anthropic"),
-            .cloudConnecting, .none,
-        ].map(OnboardingOpening.whereLine)
-        #expect(Set(lines).count == lines.count)
-        #expect(OnboardingOpening.whereLine(.bridged).contains("Osaurus Cloud"))
-        #expect(OnboardingOpening.whereLine(.provider("Anthropic")) == "I am running on Anthropic.")
-        let none = OnboardingOpening.text(profile: profile, brain: .none)
-        #expect(none.hasSuffix(OnboardingSteps.BrainStep().fallbackLine))
-        let connecting = OnboardingOpening.text(profile: profile, brain: .cloudConnecting)
-        #expect(connecting.contains("Osaurus Cloud is still connecting"))
-        #expect(connecting.hasSuffix("You can wait a moment, or choose another model."))
-    }
-
-    @Test
     func theOpening_neverGreetsByName() {
         for brain: OnboardingBrainState in [.local(comfortable: true), .bridged, .provider("Anthropic"), .none] {
             #expect(
@@ -156,34 +91,6 @@ struct OnboardingPlanTests {
         var plan = plan
         plan.advance(OnboardingAppSnapshot(plan: plan, brain: brain))
         return plan
-    }
-
-    @Test
-    func planFromState_hidesTheBrainStep_whenAModelIsCommitted() {
-        let local = advanced(OnboardingPlan(sessionId: UUID()), .local(comfortable: true))
-        #expect(local.status(of: OnboardingSteps.brain) == .done)
-        #expect(local.current?.id == OnboardingSteps.choice)
-
-        let locked = advanced(OnboardingPlan(sessionId: UUID()), .downloadingLocked)
-        #expect(locked.current?.id == OnboardingSteps.choice, "cards still work while the model downloads")
-
-        let none = advanced(OnboardingPlan(sessionId: UUID()), .none)
-        #expect(none.current?.id == OnboardingSteps.brain)
-        #expect(none.status(of: OnboardingSteps.choice) == .pending)
-        #expect(advanced(none, .provider("Anthropic")).current?.id == OnboardingSteps.choice)
-
-        let connecting = advanced(OnboardingPlan(sessionId: UUID()), .cloudConnecting)
-        #expect(connecting.current?.id == OnboardingSteps.brain, "Choose a Model stays offered while Cloud connects")
-        #expect(advanced(connecting, .provider("Osaurus Cloud")).current?.id == OnboardingSteps.choice)
-    }
-
-    @Test
-    func zeroModelRun_reachesTheFirstTask_throughButtonsAlone() {
-        var plan = advanced(OnboardingPlan(sessionId: UUID()), .downloadingLocked)
-        plan.select(pathId: "planner")
-        plan = advanced(plan, .downloadingLocked)
-        #expect(plan.current?.id == OnboardingSteps.firstTask)
-        #expect(plan.status(of: OnboardingSteps.choice) == .done)
     }
 
     @Test
@@ -426,17 +333,6 @@ struct OnboardingPanelTests {
     }
 
     @Test
-    func heldOnTheBridge_personalAsksWait_forThePrivateModel() throws {
-        let bridged = try #require(panel(plan("planner", outcome: .granted), .bridged))
-        #expect(asks(bridged).isEmpty)
-        #expect(bridged.note?.contains("private model") == true)
-        let scout = try #require(panel(plan("scout"), .bridged))
-        #expect(asks(scout).count == 2, "web asks read nothing personal")
-        let locked = try #require(panel(plan("scout"), .downloadingLocked))
-        #expect(asks(locked).isEmpty, "nothing can answer yet")
-    }
-
-    @Test
     func onAProvider_theRequestSaysWhereTheDataGoes_first() throws {
         let request = try #require(panel(plan("courier"), .provider("Anthropic")))
         #expect(request.note?.contains("Anthropic") == true)
@@ -573,16 +469,6 @@ struct PreparedAskTests {
         #expect(!OnboardingFirstRun.firstTaskSucceeded(turns(result: ok, reply: "")))
     }
 
-    @Test
-    func runtimeNotices_coverTheBridgeHandover_only() {
-        #expect(OnboardingFirstRun.notice(from: .bridged, to: .local(comfortable: true))?.key == "onboarding.local-ready")
-        #expect(OnboardingFirstRun.notice(from: .downloadingLocked, to: .bridged)?.key == "onboarding.bridge-ready")
-        #expect(OnboardingFirstRun.notice(from: nil, to: .local(comfortable: true)) == nil)
-        #expect(
-            OnboardingFirstRun.notice(from: .cloudConnecting, to: .provider("Osaurus Cloud"))?.key
-                == "onboarding.cloud-ready")
-        #expect(OnboardingFirstRun.notice(from: .provider("A"), to: .provider("B")) == nil)
-    }
 }
 
 @Suite("Authored turn fields")

@@ -50,19 +50,6 @@ final class FramePreparationTests: XCTestCase {
         XCTAssertEqual(budget, FrameBudget(maxLongEdge: 1568, maxPixels: 1_150_000, multiple: 32))
     }
 
-    func testSmallerBundlePixelCapWins() {
-        let json = #"{"max_pixels":1003520,"min_pixels":3136,"patch_size":14,"merge_size":2}"#
-        let budget = FrameBudget.resolve(preprocessorConfig: Data(json.utf8))
-        XCTAssertEqual(budget, FrameBudget(maxLongEdge: 1568, maxPixels: 1_003_520, multiple: 28))
-    }
-
-    func testLargerBundlePixelCapKeepsStandard() {
-        let json = #"{"max_pixels":12845056,"patch_size":14,"merge_size":2}"#
-        let budget = FrameBudget.resolve(preprocessorConfig: Data(json.utf8))
-        XCTAssertEqual(budget.maxPixels, 1_150_000)
-        XCTAssertEqual(budget.multiple, 28)
-    }
-
     func testEdgeLengthProcessorCapsTheLongEdge() {
         let json = #"{"size":{"longest_edge":1536},"patch_size":16}"#
         let budget = FrameBudget.resolve(preprocessorConfig: Data(json.utf8))

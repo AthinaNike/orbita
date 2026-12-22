@@ -13,7 +13,7 @@ struct InputTokenUsageHTTPTests {
                                       stopReason: "stop", inputTokenCount: 263),
         ])
         let server = try await startChatStreamingTestServer(with: ChatEngine(
-            services: [service], installedModelsProvider: { [] }))
+            services: [service]))
         defer { Task { await server.shutdown() } }
         var body: [String: Any] = ["model": "fake", "stream": streaming, "max_tokens": 128]
         switch path {
@@ -85,7 +85,7 @@ struct InputTokenUsageHTTPTests {
             StreamingInputTokenHint.encode(257), "visible partial answer",
         ])
         let server = try await startChatStreamingTestServer(with: ChatEngine(
-            services: [service], installedModelsProvider: { [] }))
+            services: [service]))
         defer { Task { await server.shutdown() } }
         var request = URLRequest(url: URL(string: "http://\(server.host):\(server.port)/messages")!)
         request.httpMethod = "POST"

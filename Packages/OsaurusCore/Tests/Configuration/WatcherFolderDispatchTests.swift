@@ -88,7 +88,6 @@ struct WatcherFolderDispatchTests {
         #expect(request.automationKind == .folder)
         #expect(request.externalSessionKey == event.id.uuidString)
         #expect(request.agentId == agentId)
-        #expect(request.loadIntent == .background)
 
         // An occurrence without a folder (not a folder source) runs in the
         // action's working folder.

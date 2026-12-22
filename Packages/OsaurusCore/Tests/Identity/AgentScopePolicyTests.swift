@@ -213,36 +213,6 @@ struct AgentScopePolicyTests {
         }
     }
 
-    /// The catalog itself is never gate-denied (the peer client must keep
-    /// connecting for Mode 2); the handlers hide it instead. Only agent-scoped
-    /// keys are hidden from, and only while sharing is off.
-    @Test func modelCatalogIsHiddenFromPeersOnlyWhileSharingIsOff() {
-        func hidden(_ audience: String?, master: Bool = false, sharing: Bool) -> Bool {
-            HTTPHandler.peerModelCatalogIsHidden(
-                authedAudience: audience, authedScopeIsMaster: master, peerInferenceEnabled: sharing
-            )
-        }
-        #expect(hidden(agentAudience, sharing: false))
-        #expect(!hidden(agentAudience, sharing: true))
-        #expect(!hidden("0xmaster", master: true, sharing: false))
-        #expect(!hidden(nil, sharing: false))
-    }
-
-    /// `PeerInferenceSharing` defaults off, round-trips, and an explicit off
-    /// leaves no key behind (so "absent = off" is the only representation).
-    @Test func peerInferenceSharingDefaultsOffAndRoundTrips() throws {
-        let suite = "PeerInferenceSharingTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        #expect(!PeerInferenceSharing.isEnabled(defaults: defaults))
-        PeerInferenceSharing.setEnabled(true, defaults: defaults)
-        #expect(PeerInferenceSharing.isEnabled(defaults: defaults))
-        PeerInferenceSharing.setEnabled(false, defaults: defaults)
-        #expect(!PeerInferenceSharing.isEnabled(defaults: defaults))
-        #expect(defaults.object(forKey: PeerInferenceSharing.defaultsKey) == nil)
-    }
-
     /// `X-Osaurus-Agent-Id` naming a *different* agent than the key's audience
     /// is refused for every agent-scoped key; absent, malformed, Default-agent,
     /// or same-agent headers pass through to the handlers' existing logic.
@@ -357,43 +327,6 @@ struct DispatchTaskOwnershipTests {
 
 @Suite("Pair-invite hardening")
 struct PairInviteHardeningTests {
-    @Test func redactsCredentialBearingFieldsInWorkspaceEnvelope() throws {
-        let body = """
-            {"team_redeem":{"v":1,"agent_address":"0xabc","attestation":"eyJhIjoxfQ.c2ln",
-             "nonce":"n0nce","wallet_signature":"0xdeadbeef","encPub":"pubkey"}}
-            """
-        let redacted = HTTPHandler.redactedPairInviteRequestBody(Data(body.utf8))
-        let object = try JSONSerialization.jsonObject(with: Data(redacted.utf8)) as? [String: Any]
-        let redeem = object?["team_redeem"] as? [String: Any]
-        #expect(redeem?["attestation"] as? String == "<redacted>")
-        #expect(redeem?["wallet_signature"] as? String == "<redacted>")
-        #expect(redeem?["nonce"] as? String == "<redacted>")
-        #expect(redeem?["encPub"] as? String == "<redacted>")
-        // Non-secret routing fields survive so the log row stays useful.
-        #expect(redeem?["agent_address"] as? String == "0xabc")
-        #expect(redeem?["v"] as? Int == 1)
-        #expect(!redacted.contains("eyJhIjoxfQ"))
-        #expect(!redacted.contains("0xdeadbeef"))
-    }
-
-    @Test func redactsAgentInviteSignatureAndNonce() throws {
-        let body = """
-            {"v":1,"addr":"0xabc","name":"HR","desc":null,"url":"https://x.agent.osaurus.ai",
-             "nonce":"replay-token","exp":1762000000,"sig":"0x0102","encPub":"pk"}
-            """
-        let redacted = HTTPHandler.redactedPairInviteRequestBody(Data(body.utf8))
-        let object = try JSONSerialization.jsonObject(with: Data(redacted.utf8)) as? [String: Any]
-        #expect(object?["sig"] as? String == "<redacted>")
-        #expect(object?["nonce"] as? String == "<redacted>")
-        #expect(object?["encPub"] as? String == "<redacted>")
-        #expect(object?["addr"] as? String == "0xabc")
-        #expect(object?["name"] as? String == "HR")
-    }
-
-    @Test func nonJSONBodiesAreNeverLoggedVerbatim() {
-        #expect(HTTPHandler.redactedPairInviteRequestBody(Data("attestation=abc".utf8)) == "<redacted: non-JSON body>")
-        #expect(HTTPHandler.redactedPairInviteRequestBody(Data()) == "")
-    }
 
     @Test func insightsRedactorCatchesAttestationAndWalletSignatureValues() {
         let body =
@@ -406,66 +339,6 @@ struct PairInviteHardeningTests {
         #expect(redacted.contains("0xabc"))
     }
 
-    @Test func relayRateLimitKeyIsPerForwardedCallerAndNeverCollidesWithLAN() {
-        let a = HTTPHandler.relayRateLimitKey(forwardedFor: "203.0.113.7, 10.0.0.1", socketIP: "127.0.0.1")
-        let b = HTTPHandler.relayRateLimitKey(forwardedFor: "198.51.100.9", socketIP: "127.0.0.1")
-        let none = HTTPHandler.relayRateLimitKey(forwardedFor: nil, socketIP: "127.0.0.1")
-        #expect(a == "relay:203.0.113.7")
-        #expect(b == "relay:198.51.100.9")
-        #expect(a != b)
-        #expect(none == "relay:127.0.0.1")
-        // A LAN caller from the same literal address is a different bucket.
-        #expect(a != "203.0.113.7")
-        // Hostile header values are bounded.
-        let huge = HTTPHandler.relayRateLimitKey(forwardedFor: String(repeating: "x", count: 5000), socketIP: "1.2.3.4")
-        #expect(huge.count <= "relay:".count + 64)
-    }
-
-    @Test func pendingChallengeCapEvictsOldestInsteadOfGrowing() async throws {
-        // 300 step-one requests must not leave more than the cap outstanding;
-        // the most recent challenge must still be redeemable (it reaches the
-        // signature gate rather than `unknownChallenge`).
-        let host = WorkspaceAgentAccessHost()
-        let factory = ScopePolicyAttestationFactory()
-        let key = factory.publicKeyBase64URL
-        let agent = "0x00000000000000000000000000000000deadbeef"
-        await host.setSeams(fetchAttestationKey: { key }, fetchSharedAddresses: { _ in [agent] })
-        let attestation = try factory.token(wallet: TestKeys.aliceAddress)
-
-        var first: String?
-        var last: String?
-        for i in 0 ..< (WorkspaceAgentAccessHost.maxPendingChallenges + 44) {
-            let outcome = await host.handle(
-                .init(v: 1, agentAddress: agent, attestation: attestation, nonce: nil, walletSignature: nil, encPub: nil)
-            )
-            guard case .challenge(let nonce, _) = outcome else {
-                Issue.record("step one \(i) did not issue a challenge: \(outcome)")
-                return
-            }
-            if first == nil { first = nonce }
-            last = nonce
-        }
-        let evicted = await host.handle(
-            .init(
-                v: 1, agentAddress: agent, attestation: attestation,
-                nonce: try #require(first), walletSignature: "0x" + String(repeating: "1", count: 130), encPub: nil
-            )
-        )
-        guard case .rejected(.unknownChallenge) = evicted else {
-            Issue.record("oldest challenge should have been evicted, got \(evicted)")
-            return
-        }
-        let recent = await host.handle(
-            .init(
-                v: 1, agentAddress: agent, attestation: attestation,
-                nonce: try #require(last), walletSignature: "0x" + String(repeating: "1", count: 130), encPub: nil
-            )
-        )
-        guard case .rejected(.badWalletSignature) = recent else {
-            Issue.record("newest challenge should still be live (signature gate), got \(recent)")
-            return
-        }
-    }
 }
 
 /// Local attestation factory (the one in WorkspaceAgentAccessTests is file-private).

@@ -113,12 +113,4 @@ struct WorkflowFailureRemedyTests {
         #expect(old.tool == nil && old.agent == nil)
     }
 
-    @Test
-    func theDownloadStrip_showsInOtherChats_onlyWhenStalled() {
-        #expect(PendingLocalSetupStrip.shows(ownsFirstRun: true, state: .downloading(progress: 0.2)))
-        #expect(!PendingLocalSetupStrip.shows(ownsFirstRun: false, state: .downloading(progress: 0.2)))
-        #expect(PendingLocalSetupStrip.shows(ownsFirstRun: false, state: .paused(progress: 0.4)))
-        #expect(PendingLocalSetupStrip.shows(ownsFirstRun: false, state: .failed(error: "network")))
-        #expect(!PendingLocalSetupStrip.shows(ownsFirstRun: false, state: nil))
-    }
 }

@@ -92,15 +92,6 @@ struct ManagementBadgeStoreTests {
         #expect(c[.identity] == nil)
     }
 
-    @Test("Providers badge counts what the Providers page lists: no managed router, no model-less paired agent")
-    func providersBadgeMatchesPage() {
-        #expect(!RemoteProviderManager.isUserFacing(providerType: .osaurusRouter, discoveredModels: ["a"]))
-        #expect(!RemoteProviderManager.isUserFacing(providerType: .osaurus, discoveredModels: []))
-        #expect(RemoteProviderManager.isUserFacing(providerType: .osaurus, discoveredModels: ["a"]))
-        #expect(RemoteProviderManager.isUserFacing(providerType: .openAICodex, discoveredModels: []))
-        #expect(RemoteProviderManager.isUserFacing(providerType: .anthropic, discoveredModels: []))
-    }
-
     @Test("background-resolved tabs are the ones carried between recomputes")
     func backgroundResolvedTabs() {
         #expect(

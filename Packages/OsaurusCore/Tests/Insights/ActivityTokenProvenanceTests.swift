@@ -107,7 +107,7 @@ struct ActivityTokenProvenanceTests {
         let service = FakeModelService(supportedModel: model, deltas: [
             StreamingStatsHint.encode(tokenCount: 0, tokensPerSecond: 0, stopReason: "stop", inputTokenCount: 0)
         ])
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         let stream = try await engine.streamChat(request: request(model: model, stream: true))
         for try await _ in stream {}
         let captured = try await row(for: model)
@@ -120,7 +120,7 @@ struct ActivityTokenProvenanceTests {
     @Test func streamWithoutStatsDoesNotPersistBudgetEstimates() async throws {
         let model = "provenance-unavailable-\(UUID().uuidString)"
         let service = FakeModelService(supportedModel: model, deltas: ["fixture response"])
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         let stream = try await engine.streamResponses(
             request: ResponsesInferenceRequest(chatCompletion: request(model: model, stream: true)))
         for try await _ in stream {}
@@ -135,7 +135,7 @@ struct ActivityTokenProvenanceTests {
         let model = "provenance-nonstream-\(UUID().uuidString)"
         let service = FakeModelService(supportedModel: model, deltas: ["fixture response",
             StreamingStatsHint.encode(tokenCount: 4, tokensPerSecond: 8, stopReason: "stop")])
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         _ = try await engine.completeChat(request: request(model: model, stream: false))
         let captured = try await row(for: model)
         #expect(captured.inputTokenSource == .estimated)
@@ -148,7 +148,7 @@ struct ActivityTokenProvenanceTests {
         let reasoning = "fixture reasoning that is returned separately"
         let service = FakeModelService(supportedModel: model,
             deltas: [StreamingReasoningHint.encode(reasoning), "answer"])
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         let response = try await engine.completeChat(request: request(model: model, stream: false))
         let captured = try await row(for: model)
         #expect(captured.inputTokenSource == .estimated)
@@ -179,7 +179,7 @@ struct ActivityTokenProvenanceTests {
 
     @Test func streamErrorRetainsObservedInputWithoutInventingOutput() async throws {
         let probe = OneShotProbe(id: "provenance-partial-\(UUID().uuidString)", fail: true)
-        let engine = ChatEngine(services: [probe], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [probe], source: .chatUI)
         let stream = try await engine.streamChat(request: request(model: probe.id, stream: true))
         do {
             for try await _ in stream {}
@@ -226,8 +226,7 @@ struct ActivityTokenProvenanceTests {
     func rejectedToolChoiceKeepsMeasuredUsageAndError(outputTokens: Int?) async throws {
         let model = "provenance-rejected-\(UUID().uuidString)"
         let service = RejectedCompletionService(id: model, outputTokens: outputTokens)
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] },
-            remoteServicesProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], remoteServicesProvider: { [] }, source: .chatUI)
         var request = ResponsesInferenceRequest(model: model, input: [.init(role: "user", content: "fixture request")])
         request.tools = [Tool(type: "function", function: .init(name: "required_fixture", description: nil,
             parameters: .object(["type": .string("object")])))]
@@ -274,8 +273,7 @@ struct ActivityTokenProvenanceTests {
         defer { manager.finalizeTask(state.id) }
         let model = "provenance-rejected-budget-\(UUID().uuidString)"
         let service = RejectedCompletionService(id: model, outputTokens: outputTokens, outputText: outputText)
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] },
-            remoteServicesProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], remoteServicesProvider: { [] }, source: .chatUI)
         var request = ResponsesInferenceRequest(model: model, input: [.init(role: "user", content: "fixture request")])
         request.tools = [Tool(type: "function", function: .init(name: "required_fixture", description: nil,
             parameters: .object(["type": .string("object")])))]

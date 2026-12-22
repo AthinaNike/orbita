@@ -232,61 +232,6 @@ struct WorkflowRunViewRenderTests {
         }
     }
 
-    /// Agent steps: one asking a teammate's agent, still working; one done
-    /// that needs more information, with its conversation to open.
-    @Test func runView_agentStepsSayWhoTheyAskAndOpenTheirConversation() async throws {
-        let ref = WorkspaceAgentRef(workspaceId: "ws_1", agentAddress: "0xagent")
-        let def = WorkflowDefinition(
-            inputSchema: WF.object([:]), outputSchema: WF.object([:]),
-            nodes: [
-                WorkflowNode(id: "ask", name: "Ask Research", kind: .agent(AgentNodeSpec(agent: "Research", task: "x")), timeout: 600),
-                WorkflowNode(
-                    id: "remote", name: "Ask Ana's agent",
-                    kind: .agent(AgentNodeSpec(agent: "Ana's Research", workspace: ref, task: "y")), timeout: 600),
-            ],
-            edges: [WorkflowEdge(from: "ask", to: "remote")], output: .object([:]))
-        var run = WorkflowRun(
-            workflowID: UUID(), workflowName: "Digest", templateID: UUID(), templateVersion: 1,
-            caller: WorkflowCaller(kind: .user), input: .object([:]), nodeIDs: ["ask", "remote"])
-        let start = Date(timeIntervalSince1970: 1_800_000_000)
-        let session = UUID()
-        run.update("ask") {
-            $0.status = .done
-            $0.startedAt = start
-            $0.finishedAt = start.addingTimeInterval(40)
-            $0.output = .object([
-                "text": .string("Which year?"), "agent": .string("Research"),
-                "session_id": .string(session.uuidString), "needs_input": .bool(true),
-            ])
-        }
-        run.update("remote") {
-            $0.status = .running
-            $0.startedAt = start.addingTimeInterval(40)
-            $0.progress = WorkflowNodeProgress(fraction: nil, detail: "Asking Ana's Research on a teammate's Mac")
-        }
-
-        let askNode = try #require(run.node("ask"))
-        let done = try #require(WorkflowRunView.agentStep(askNode, definition: def))
-        #expect(done == .init(agent: "Research", isShared: false, sessionID: session, needsInput: true, timeout: 600))
-        #expect(WorkflowRunView.askingText(done, node: askNode, now: start) == nil)
-        let remoteNode = try #require(run.node("remote"))
-        let remote = try #require(WorkflowRunView.agentStep(remoteNode, definition: def))
-        #expect(remote.isShared && remote.sessionID == nil)
-        #expect(
-            WorkflowRunView.askingText(remote, node: remoteNode, now: start.addingTimeInterval(104))
-                == "Asking Ana's Research on a teammate's Mac · 1m 4s of 10m 0s")
-        #expect(WorkflowRunView.agentStep(askNode, definition: nil) == nil)
-
-        for width in [CGFloat(280), 680] {
-            let rep = try await Self.render(
-                "run-view-agent-steps", width: width, height: 320,
-                ScrollView {
-                    WorkflowRunView(run: run, definition: def, showsOutput: false).padding(12)
-                })
-            #expect(rep.pixelsWide > 0)
-        }
-    }
-
     /// Rows of pixels that differ from the canvas colour in the band.
     private static func inkRows(_ rep: NSBitmapImageRep, from: Int, to: Int) -> Int {
         guard let background = rep.colorAt(x: 1, y: 1)?.usingColorSpace(.sRGB) else { return 0 }

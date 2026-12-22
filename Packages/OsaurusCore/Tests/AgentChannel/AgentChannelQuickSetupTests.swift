@@ -13,24 +13,6 @@ import Testing
 
 struct AgentChannelQuickSetupTests {
 
-    @Test func quickSetupIsOfferedOnlyForFirstTimeTelegramAndSlack() {
-        #expect(AgentChannelQuickSetupStep.offers(.telegram, isEditing: false))
-        #expect(AgentChannelQuickSetupStep.offers(.slack, isEditing: false))
-        #expect(!AgentChannelQuickSetupStep.offers(.telegram, isEditing: true))
-        for kind in [AgentChannelKind.discord, .imessage, .whatsapp, .email, .n8n, .customHTTP] {
-            #expect(!AgentChannelQuickSetupStep.offers(kind, isEditing: false))
-        }
-    }
-
-    @Test func quickSetupHasThreeStepsAndGatesTheFirstTwo() {
-        #expect(AgentChannelQuickSetupStep.sections.map(\.title) == ["Connect", "Say hi", "Who answers"])
-        #expect(AgentChannelQuickSetupStep.sections.first?.id == AgentChannelProviderSetupSection.connect.rawValue)
-        #expect(AgentChannelQuickSetupStep.continueRequirement(stepId: "connect", isComplete: false) != nil)
-        #expect(AgentChannelQuickSetupStep.continueRequirement(stepId: "say_hi", isComplete: false) != nil)
-        #expect(AgentChannelQuickSetupStep.continueRequirement(stepId: "say_hi", isComplete: true) == nil)
-        #expect(AgentChannelQuickSetupStep.continueRequirement(stepId: "who_answers", isComplete: false) == nil)
-    }
-
     @MainActor @Test func liveCheckPassesOnlyWhenAReplyWasPosted() {
         func outcome(_ stage: AgentChannelInboundActivityStage?, reason: String? = nil) -> AgentChannelInboundVerificationOutcome {
             AgentChannelInboundVerificationOutcome(

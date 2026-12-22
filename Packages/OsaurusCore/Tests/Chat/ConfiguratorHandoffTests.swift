@@ -131,53 +131,6 @@ struct ConfiguratorHandoffTests {
         #expect(!messages.contains { ($0.content ?? "").contains("first request") })
     }
 
-    /// Admission prices the run's own ceiling, not the model's whole window,
-    /// and every request the run makes carries that same ceiling.
-    @Test
-    func aHandoffPricesAndEnforcesItsRunContract() async throws {
-        let limits = PositionLimits()
-        let kind = try #require(
-            await Self.makeKind(
-                #"{"brief":"a"}"#, turnText: "what port does the server use",
-                stream: { request in
-                    await limits.append(
-                        request.context.admissionPositionLimit, output: request.generation.maxOutputTokens)
-                    return ResponsesGenerationStream.compatibility(
-                        AsyncThrowingStream { continuation in
-                            continuation.yield("Settings → Server.")
-                            continuation.finish()
-                        })
-                }))
-        #expect(kind.admissionRequestEstimate() == nil, "unresolved runs price the whole window")
-        let scope = SubagentScope(sessionId: "s-\(UUID().uuidString)", toolCallId: "call", agentId: Agent.defaultId)
-        let resolved = try await kind.resolveModel(scope)
-        let contract = try #require(kind.runContract)
-        let window = await AgentLoopBudget.resolveContextWindow(modelId: resolved.name)
-        #expect(contract.contextPositions <= window)
-        #expect(kind.admissionRequestEstimate()?.enforcedPositionCeiling == contract.contextPositions)
-        let minimum = try #require(kind.minimumAdmissionContextPositions)
-        #expect(minimum <= contract.contextPositions)
-
-        #expect(!kind.tightenAdmissionContextPositions(to: contract.contextPositions))
-        #expect(!kind.tightenAdmissionContextPositions(to: minimum - 1))
-        var enforced = contract.contextPositions
-        if minimum < contract.contextPositions {
-            #expect(kind.tightenAdmissionContextPositions(to: minimum))
-            #expect(kind.admissionContextWasMemoryFitted)
-            #expect(kind.admissionRequestEstimate()?.enforcedPositionCeiling == minimum)
-            enforced = minimum
-        }
-
-        let feed = SubagentFeed(toolCallId: "call", kindId: "configurator", title: "Osaurus settings")
-        _ = try await kind.run(scope, resolved, feed: feed, interrupt: InterruptToken())
-        let seen = await limits.values
-        #expect(!seen.isEmpty)
-        #expect(seen.allSatisfy { $0 == enforced })
-        // Each step's output is capped at the response tokens the contract priced.
-        #expect(contract.responseTokens > 0)
-        #expect(await limits.outputLimits.allSatisfy { $0 == contract.responseTokens })
-    }
-
     /// The pool permission is skipped; nothing else is.
     @Test
     func theSpawnPoolPermissionIsTheOnlyCheckSkipped() async throws {

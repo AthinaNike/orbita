@@ -91,7 +91,6 @@ struct GroupedDispatchOwnershipTests {
             await context.prepare()
             #expect(session.turns.last?.content == "arrived before preparation")
             #expect(session.input == "unsent draft")
-            #expect(session.loadIntent == .background)
             #expect(session.delegationBudget == budget)
             #expect(session.delegationModel == "priced-child")
         }

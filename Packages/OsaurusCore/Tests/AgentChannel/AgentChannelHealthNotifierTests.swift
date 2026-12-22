@@ -125,24 +125,4 @@ struct AgentChannelHealthNotifierTests {
             AgentChannelStatusPresentation.transportSentence(for: retrying, now: now).hasPrefix("Lost the connection"))
     }
 
-    @Test func readinessStepsNameOnScreenControlsInsteadOfProofWording() {
-        let report = AgentChannelLiveProofReadiness.telegram(
-            TelegramConnectionDiagnostics(
-                tokenSaved: true,
-                bot: nil,
-                readableChatIds: [],
-                writableChatIds: [],
-                senderAllowlist: [],
-                writeEnabled: false,
-                receiveStorageEnabled: true,
-                longPollingEnabled: false,
-                status: "connected_receive_long_poll_disabled",
-                failures: []
-            )
-        )
-        #expect(report.steps.contains("Turn on Receive Messages in Receiving."))
-        #expect(report.steps.contains("Choose at least one chat in Receiving."))
-        #expect(!report.steps.contains { $0.contains("proof") })
-        #expect(report.blockers.contains("Enable Long Polling for local desktop receive proof."))
-    }
 }

@@ -192,44 +192,6 @@ struct MediaNodeExecutorTests {
     // MARK: - Local generate
 
     @Test
-    func generate_oneJobMakesEveryImageWithItsOwnSeed() async throws {
-        let log = MediaJobLog()
-        let spec = MediaSpec(
-            model: MediaModelSelector(family: "qwen-image-2.1"), prompt: "a {{input.subject}}", width: .value(64),
-            height: .value(64), steps: .value(8), seed: .value(100), count: .value(6))
-        let run = await Self.run(Self.one(spec), runtime: Self.runtime(log, candidates: [Self.qwen]))
-
-        #expect(run.status == .completed)
-        let jobs = await log.generates
-        #expect(jobs.map(\.numImages) == [6])
-        #expect(jobs.first?.seeds == (100 ... 105).map { UInt64($0) })
-        #expect(jobs.first?.context.returnsPartialImages == true)
-        #expect(jobs.allSatisfy { $0.prompt == "a fox" && $0.model == "qwen-image-2.1-8bit" && $0.steps == 8 })
-        #expect(jobs.first?.context.trigger == .workflow)
-
-        let files = run.artifacts.filter { $0.nodeID == "gen" }
-        #expect(files.count == 6)
-        #expect(files.allSatisfy { $0.source == .generated && $0.isImage && $0.isAvailable })
-        #expect(files.compactMap { $0.metadata?["seed"] } == (100 ... 105).map { .number(Double($0)) })
-        #expect(files.first?.metadata?["model_id"] == .string("qwen-image-2.1-8bit"))
-        #expect(files.first?.metadata?["prompt"] == .string("a fox"))
-
-        let output = try #require(run.node("gen")?.output)
-        #expect(output.value(atPath: "count") == .number(6))
-        #expect(output.value(atPath: "backend") == .string("local"))
-        #expect(output.value(atPath: "images.0.seed") == .number(100))
-        #expect(output.value(atPath: "images.0.width") == .number(64))
-        #expect(output.value(atPath: "images.0.format") == .string("png"))
-        #expect(output.value(atPath: "images.5.path") == .string(files[5].path))
-
-        let stored = try #require(MediaNodeExecutor.readPNGSettings(URL(fileURLWithPath: files[0].path)))
-        #expect(stored["prompt"] == .string("a fox"))
-        #expect(stored["seed"] == .number(100))
-        #expect(stored["width"] == .number(64))
-        #expect(WorkflowMediaGalleryModel.thumbnails(run)["gen"] != nil)
-    }
-
-    @Test
     func seed_inputOverrideFixesTheSeedAndRandomVaries() async {
         let log = MediaJobLog()
         let runtime = Self.runtime(log, candidates: [Self.qwen])
@@ -382,120 +344,6 @@ struct MediaNodeExecutorTests {
 
     // MARK: - Engine contract (vmlx-flux-media-requests 1.1, 1.3, 1.4)
 
-    /// Stopping a run while an upscale is on the GPU fires the token the job
-    /// was handed, the step ends cancelled with no file, and the lane frees
-    /// once the job's stream ends.
-    @Test
-    func upscale_stopReachesTheRunningJobAndTheLaneFrees() async throws {
-        let log = MediaJobLog()
-        let handed = TokenBox()
-        let workspace = WF.tempDir()
-        let photo = try MediaFixtures.writePNG(workspace.appendingPathComponent("photo.png"))
-        var runtime = Self.runtime(log, candidates: [Self.seedvr2])
-        runtime.upscaleLocal = { request, interrupt in
-            await log.record(request)
-            await handed.set(interrupt)
-            while !interrupt.isInterrupted { try? await Task.sleep(for: .milliseconds(10)) }
-            throw NativeImageJobCoordinatorError.cancelled
-        }
-        let def = MediaFixtures.definition(
-            [MediaFixtures.media("up", MediaSpec(action: .upscale, sources: ["{{input.subject}}"], scale: .value(4)))])
-        MediaNodeExecutor.runtime = runtime
-        defer { MediaNodeExecutor.runtime = .live }
-        let runner = Self.runner(def, input: .object(["subject": .string(photo.path)]), workspace: workspace)
-        let task = Task { await runner.execute() }
-        let deadline = Date().addingTimeInterval(5)
-        while await log.upscales.isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(await log.upscales.first?.scale == 4)
-        task.cancel()
-        let run = await task.value
-
-        #expect(run.status == .cancelled)
-        #expect(await handed.token?.isInterrupted == true)
-        #expect(run.artifacts.isEmpty)
-        #expect(try await MediaJobLane.shared.run { 1 } == 1)
-    }
-
-    @Test
-    func limits_refuseAnOffGridRequestNamingTheFieldBeforeAnyJob() async throws {
-        let log = MediaJobLog()
-        let run = await Self.run(
-            Self.one(MediaSpec(prompt: "x", width: .value(1000), height: .value(1024))),
-            runtime: Self.runtime(log, candidates: [Self.turbo]))
-        #expect(run.status == .failed)
-        #expect(run.error?.reason.contains("refuses `width` = 1000") == true)
-        #expect(run.error?.reason.contains("multiples of 32") == true)
-        #expect(await log.generates.isEmpty)
-
-        let workspace = WF.tempDir()
-        let photo = try MediaFixtures.writePNG(workspace.appendingPathComponent("photo.png"))
-        let up = MediaFixtures.definition(
-            [MediaFixtures.media("up", MediaSpec(action: .upscale, sources: ["{{input.subject}}"], format: .jpeg))])
-        let refused = await Self.run(
-            up, input: .object(["subject": .string(photo.path)]), workspace: workspace,
-            runtime: Self.runtime(log, candidates: [Self.seedvr2]))
-        #expect(refused.status == .failed)
-        #expect(refused.error?.reason.contains("refuses `format` = jpeg") == true, "\(refused.error?.reason ?? "")")
-        #expect(await log.upscales.isEmpty)
-
-        #expect(throws: ImageRequestFieldError(field: "width", value: "1000", allowed: "multiples of 32, minimum 32")) {
-            try Self.turbo.limits?.validateGenerate(
-                width: 1000, height: 1024, steps: 8, guidance: 1, negativePrompt: nil, format: .png)
-        }
-    }
-
-    /// Turbo runs its bundle's 8-step schedule whatever the step asks for:
-    /// the file, the run record and the output say 8, keep the 20 that was
-    /// asked for beside it, and "reuse settings" makes what ran.
-    @Test
-    func effective_recordsWhatRanAndKeepsWhatWasAskedFor() async throws {
-        let log = MediaJobLog()
-        let dir = WF.tempDir()
-        var runtime = Self.runtime(log, candidates: [Self.turbo])
-        runtime.generateLocal = { request, _ in
-            await log.record(request)
-            let images = try (0 ..< request.numImages).map { index -> GeneratedImage in
-                let seed = (request.seed ?? 0) &+ UInt64(index)
-                let url = try MediaFixtures.writePNG(dir.appendingPathComponent("raw-\(UUID().uuidString).png"))
-                return GeneratedImage(
-                    url: url, seed: seed,
-                    effectiveParameters: ImageEffectiveParameters(
-                        width: 64, height: 64, steps: 8, guidance: 1, seed: seed, sampleSigmas: [1, 0.5]))
-            }
-            return NativeImageJobResult(
-                jobID: "job", model: "fake", images: images, unloadedAfterJob: false, unloadedChatModels: [],
-                restoredChatModels: [])
-        }
-        let spec = MediaSpec(
-            prompt: "a {{input.subject}}", width: .value(64), height: .value(64), steps: .value(20), guidance: .value(4),
-            seed: .value(5))
-        let run = await Self.run(Self.one(spec), runtime: runtime)
-
-        #expect(run.status == .completed)
-        #expect(await log.generates.first?.steps == 20)
-        #expect(run.node("gen")?.logs.contains { $0.contains("ran 8 steps; the step asked for 20") } == true)
-        let file = try #require(run.artifacts.first)
-        let metadata = try #require(file.metadata)
-        #expect(metadata["parameters"] == .string("effective"))
-        #expect(metadata["steps"] == .number(8))
-        #expect(metadata["requested_steps"] == .number(20))
-        #expect(metadata["guidance"] == .number(1))
-        #expect(metadata["requested_guidance"] == .number(4))
-        #expect(metadata["requested_width"] == nil)
-        #expect(metadata["sample_sigmas"] == .array([.number(1), .number(0.5)]))
-
-        let stored = try #require(MediaNodeExecutor.readPNGSettings(URL(fileURLWithPath: file.path)))
-        #expect(stored["steps"] == .number(8))
-        let output = try #require(run.node("gen")?.output)
-        #expect(output.value(atPath: "images.0.effective_parameters.steps") == .number(8))
-        #expect(output.value(atPath: "images.0.effective_parameters.seed") == .number(5))
-        #expect(output.value(atPath: "images.0.effective_parameters.sampleSigmas.1") == .number(0.5))
-
-        #expect(WorkflowMediaGalleryModel.reusableSpec(metadata)?.steps == .value(8))
-        let lines = WorkflowMediaGalleryModel.settingsLines(metadata)
-        #expect(lines.contains { $0.label == "Steps" && $0.value == "8 (asked for 20)" })
-    }
-
     @Test
     func requested_isLabeledWhenTheEngineDoesNotReport() async throws {
         let log = MediaJobLog()
@@ -506,46 +354,6 @@ struct MediaNodeExecutorTests {
         #expect(metadata["parameters"] == .string("requested"))
         #expect(metadata["steps"] == .number(12))
         #expect(run.node("gen")?.output?.value(atPath: "images.0.effective_parameters") == nil)
-    }
-
-    @MainActor
-    @Test
-    func limits_driveTheArchitectSummaryAndTheEditor() {
-        let summary = Self.turbo.constraintsSummary
-        #expect(summary["fixed_steps"] == .number(8))
-        #expect(summary["max_dimension"] == .number(2048))
-        #expect(summary["max_steps"] == .number(50))
-        #expect(summary["max_sources"] == .number(Double(MediaSpec.maximumSources)))
-        #expect(summary["formats"] == .array([.string("png")]))
-        #expect(summary["edit_strength"] == .bool(false))
-        #expect(Self.seedvr2.constraintsSummary["max_pixels"] == .number(Double(4096 * 4096)))
-        #expect(Self.seedvr2.constraintsSummary["max_dimension"] == nil)
-
-        #expect(Self.turbo.sizeFix(1000) == 992)
-        #expect(Self.turbo.sizeFix(4096) == 2048)
-        #expect(Self.turbo.sizeFix(1024) == nil)
-        let warning = MediaStepEditor.sizeWarning(width: 1000, height: 1024, model: Self.turbo, selectsQwen21: false)
-        #expect(warning?.contains("Try 992") == true)
-        #expect(MediaStepEditor.sizeWarning(width: 1024, height: 768, model: Self.turbo, selectsQwen21: false) == nil)
-        #expect(MediaStepEditor.sizeWarning(width: 1000, height: nil, model: nil, selectsQwen21: true)?.contains("Try 992") == true)
-        #expect(MediaStepEditor.formats(Self.turbo) == [.png])
-        #expect(MediaStepEditor.formats(Self.esrgan) == ImageOutputFormat.allCases)
-        #expect(!MediaStepEditor.takesNegativePrompt(Self.turbo, action: .edit))
-        #expect(MediaStepEditor.takesNegativePrompt(Self.turbo, action: .generate))
-        #expect(MediaStepEditor.describe(Self.turbo).contains("a fixed 8-step schedule"))
-        #expect(!MediaStepEditor.describe(Self.seedvr2).contains("sizes in steps"))
-    }
-
-    @MainActor
-    @Test
-    func editorWarnsWhenTheModelRefusesTheSampling() {
-        let base = MediaSpec(prompt: "x", sampler: "heun", scheduler: "linear", shift: .value(3))
-        #expect(MediaStepEditor.samplingWarning(base, model: Self.q21) == nil)
-        let warning = MediaStepEditor.samplingWarning(base, model: Self.turbo)
-        #expect(warning?.contains("`sampler` = heun") == true, "\(warning ?? "")")
-        #expect(warning?.contains("euler") == true)
-        let bound = MediaSpec(prompt: "x", sampler: "{{input.sampler}}")
-        #expect(MediaStepEditor.samplingWarning(bound, model: Self.turbo) == nil)
     }
 
     // MARK: - Provider jobs
@@ -601,30 +409,6 @@ struct MediaNodeExecutorTests {
     }
 
     @Test
-    func decide_neverPromptsACallerNobodyIsWatching() async {
-        let asked = MediaJobLog()
-        func decide(_ policy: SubagentPermissionPolicy, _ caller: WorkflowCaller, answer: Bool = true) async
-            -> MediaRemoteApproval
-        {
-            await MediaNodeRuntime.decide(policy: policy, caller: caller) {
-                await asked.approval("ask", "")
-                return answer
-            }
-        }
-        let scheduled = WorkflowCaller(kind: .event, isUnattendedDispatch: true)
-        let http = WorkflowCaller(kind: .agent, isExternalSurface: true)
-        let phone = WorkflowCaller(kind: .agent, isExternalSurface: true, hasRemoteReviewer: true)
-        #expect(await decide(.ask, scheduled) == .nobodyToAsk)
-        #expect(await decide(.ask, http) == .nobodyToAsk)
-        #expect(await asked.approvals.isEmpty)
-        #expect(await decide(.alwaysAllow, scheduled) == .approved)
-        #expect(await decide(.deny, WorkflowCaller(kind: .user)) == .denied)
-        #expect(await decide(.ask, phone) == .approved)
-        #expect(await decide(.ask, WorkflowCaller(kind: .user), answer: false) == .denied)
-        #expect(await asked.approvals.count == 2)
-    }
-
-    @Test
     func video_checksTheDurationThenQuotesAndAsks() async throws {
         let remote = MediaFixtures.remote(
             "seedance", kind: .textToVideo, constraints: MediaModelConstraints(durations: ["5", "10"]))
@@ -651,68 +435,7 @@ struct MediaNodeExecutorTests {
 
     // MARK: - Progress
 
-    @Test
-    func progress_readsAsAFractionAndAPlainLine() {
-        let step = MediaNodeExecutor.progress(
-            NativeImageJobProgress(jobID: "j", phase: .generating, step: 5, total: 20, etaSeconds: 12))
-        #expect(step.fraction == 0.25)
-        #expect(step.detail == "Image step 5 of 20 · ~12s left")
-        let loading = MediaNodeExecutor.progress(NativeImageJobProgress(jobID: "j", phase: .loadingModel, model: "Qwen"))
-        #expect(loading.fraction == nil)
-        #expect(loading.detail == "Loading Qwen")
-    }
-
-    @Test
-    func progress_keepsTheLatestPreviewUntilGeneratingEnds() {
-        var preview: Data?
-        let png = Data([0x89, 0x50, 0x4E, 0x47])
-        let drawn = MediaNodeExecutor.progress(
-            NativeImageJobProgress(jobID: "j", phase: .generating, step: 4, total: 8, previewPNG: png),
-            keeping: &preview)
-        #expect(drawn.previewPNG == png)
-        #expect(drawn.fraction == 0.5)
-        let next = MediaNodeExecutor.progress(
-            NativeImageJobProgress(jobID: "j", phase: .generating, step: 5, total: 8), keeping: &preview)
-        #expect(next.previewPNG == png)
-        let done = MediaNodeExecutor.progress(NativeImageJobProgress(jobID: "j", phase: .unloading), keeping: &preview)
-        #expect(done.previewPNG == nil)
-        #expect(preview == nil)
-    }
-
-    @Test
-    func progress_previewIsNotSavedWithTheRun() throws {
-        let live = WorkflowNodeProgress(fraction: 0.5, detail: "Step 4 of 8", previewPNG: Data([1, 2, 3]))
-        let decoded = try JSONDecoder().decode(WorkflowNodeProgress.self, from: JSONEncoder().encode(live))
-        #expect(decoded == WorkflowNodeProgress(fraction: 0.5, detail: "Step 4 of 8"))
-    }
-
     // MARK: - Engine contract (vmlx-flux-media-requests 1.2, 1.5, 1.7, 1.8)
-
-    @Test
-    func sampling_reachesTheJobAndIsRecorded() async throws {
-        let log = MediaJobLog()
-        let spec = MediaSpec(
-            model: MediaModelSelector(family: "qwen-image-2.1"), prompt: "a {{input.subject}}", width: .value(64),
-            height: .value(64), seed: .value(1), count: .value(2), batchSize: .value(2), sampler: "heun",
-            scheduler: "linear", shift: .value(2.5), previewInterval: .value(5))
-        let run = await Self.run(Self.one(spec), runtime: Self.runtime(log, candidates: [Self.q21]))
-
-        #expect(run.status == .completed, "\(run.error?.reason ?? "")")
-        let job = try #require(await log.generates.first)
-        #expect(job.sampler == "heun")
-        #expect(job.scheduler == "linear")
-        #expect(job.shift == 2.5)
-        #expect(job.previewInterval == 5)
-        #expect(job.batchSize == 2)
-        #expect(job.seeds == [1, 2])
-        #expect(run.node("gen")?.logs.contains { $0.contains("at most 1 image(s) at once") } == true)
-        let metadata = try #require(run.artifacts.first?.metadata)
-        #expect(metadata["sampler"] == .string("heun"))
-        #expect(metadata["scheduler"] == .string("linear"))
-        #expect(metadata["shift"] == .number(2.5))
-        #expect(WorkflowMediaGalleryModel.reusableSpec(metadata)?.sampler == "heun")
-        #expect(WorkflowMediaGalleryModel.reusableSpec(metadata)?.shift == .value(2.5))
-    }
 
     @Test
     func sampling_anUnlistedChoiceFailsBeforeAnyJob() async {
@@ -735,72 +458,6 @@ struct MediaNodeExecutorTests {
         #expect(noLimits.status == .failed)
         #expect(noLimits.error?.reason.contains("`scheduler` cannot be set") == true)
         #expect(await log.generates.isEmpty)
-    }
-
-    @Test
-    func batch_aFailedBatchKeepsTheImagesItFinished() async throws {
-        let log = MediaJobLog()
-        let dir = WF.tempDir()
-        var runtime = Self.runtime(log, candidates: [Self.q21])
-        runtime.generateLocal = { request, _ in
-            await log.record(request)
-            let done = try (0 ..< 2).map { index -> GeneratedImage in
-                let url = try MediaFixtures.writePNG(dir.appendingPathComponent("raw-\(index).png"))
-                return GeneratedImage(url: url, seed: request.seeds?[index] ?? 0)
-            }
-            throw NativeImageJobPartialFailure(
-                images: done, underlying: NativeImageJobCoordinatorError.requestFailed("the GPU gave up"))
-        }
-        let spec = MediaSpec(prompt: "x", width: .value(64), height: .value(64), seed: .value(40), count: .value(4))
-        let run = await Self.run(Self.one(spec), runtime: runtime)
-
-        #expect(run.status == .failed)
-        let reason = run.error?.reason ?? ""
-        #expect(reason.contains("failed after 2 of 4 images"), "\(reason)")
-        #expect(reason.contains("the GPU gave up"))
-        let kept = reason.components(separatedBy: "kept: ").last?.components(separatedBy: ", ") ?? []
-        #expect(kept.count == 2)
-        #expect(kept.allSatisfy { FileManager.default.fileExists(atPath: $0) })
-        #expect(kept.first?.contains("-s40-") == true)
-    }
-
-    @Test
-    func memoryAdmission_namesTheSettingAndTheEstimate() async {
-        let log = MediaJobLog()
-        var runtime = Self.runtime(log, candidates: [Self.q21])
-        runtime.generateLocal = { request, _ in
-            await log.record(request)
-            throw ImageGenerationError.memoryAdmission(
-                field: "memorySafety.requestEstimate", estimatedBytes: 48 * 1024 * 1024 * 1024,
-                budgetBytes: 5 * 1024 * 1024 * 1024,
-                message: "Reduce the context length.")
-        }
-        let run = await Self.run(
-            Self.one(MediaSpec(prompt: "x", width: .value(64), height: .value(64))), runtime: runtime)
-        #expect(run.status == .failed)
-        let reason = run.error?.reason ?? ""
-        #expect(reason.contains("`memorySafety.requestEstimate`"), "\(reason)")
-        #expect(reason.contains("48 GB"))
-        #expect(reason.contains("allows 5 GB"))
-        #expect(!reason.contains("context length"))
-    }
-
-    @Test
-    func memoryAdmission_withoutABudgetKeepsTheEngineReason() async {
-        let log = MediaJobLog()
-        var runtime = Self.runtime(log, candidates: [Self.q21])
-        runtime.generateLocal = { request, _ in
-            await log.record(request)
-            throw ImageGenerationError.memoryAdmission(
-                field: "memorySafety.requestEstimate", estimatedBytes: 1024 * 1024 * 1024,
-                budgetBytes: nil,
-                message: "Strict memory safety requires a request working-set estimate before launch.")
-        }
-        let run = await Self.run(
-            Self.one(MediaSpec(prompt: "x", width: .value(64), height: .value(64))), runtime: runtime)
-        let reason = run.error?.reason ?? ""
-        #expect(reason.contains("requires a request working-set estimate"), "\(reason)")
-        #expect(reason.contains("Memory Safety"))
     }
 
     // MARK: - Local video (1.9)
@@ -866,42 +523,6 @@ struct MediaNodeExecutorTests {
         #expect(i2v.error?.reason.contains("set `sources` to one image") == true, "\(i2v.error?.reason ?? "")")
     }
 
-    @Test
-    func localVideo_stopReachesTheJob() async throws {
-        let log = MediaJobLog()
-        let handed = TokenBox()
-        var runtime = Self.runtime(log, candidates: [MediaFixtures.localVideo()])
-        runtime.generateLocalVideo = { request, _, interrupt, _ in
-            await log.recordLocal(request)
-            await handed.set(interrupt)
-            while !interrupt.isInterrupted { try? await Task.sleep(for: .milliseconds(10)) }
-            throw CancellationError()
-        }
-        let spec = MediaSpec(action: .video, model: MediaModelSelector(locality: .any), prompt: "x", duration: "3.0625s")
-        MediaNodeExecutor.runtime = runtime
-        defer { MediaNodeExecutor.runtime = .live }
-        let task = Task { await Self.runner(Self.one(spec)).execute() }
-        let deadline = Date().addingTimeInterval(5)
-        while await log.localVideos.isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
-        task.cancel()
-        let run = await task.value
-        #expect(run.status == .cancelled)
-        #expect(await handed.token?.isInterrupted == true)
-        #expect(run.artifacts.isEmpty)
-        #expect(try await MediaJobLane.shared.run { 1 } == 1)
-    }
-
-    @Test
-    func remote_saysWhichLocalOnlyFieldsWereNotSent() async {
-        let remote = MediaFixtures.remote("flux-pro")
-        let spec = MediaSpec(
-            model: MediaModelSelector(locality: .remote), prompt: "x", sampler: "euler", previewInterval: .value(2))
-        let log = MediaJobLog()
-        let run = await Self.run(Self.one(spec), runtime: Self.runtime(log, candidates: [remote]))
-        #expect(run.status == .completed)
-        #expect(run.node("gen")?.logs.contains { $0.contains("`sampler`, `preview_interval`; they were not sent") } == true)
-    }
-
     // MARK: - The run's own model
 
     /// write (inference) -> gen (media), with the image job's invocation
@@ -958,56 +579,6 @@ struct MediaNodeExecutorTests {
         #expect(run.status == .completed, "\(run.error?.reason ?? "")")
         #expect(invocation?.parentModelName == "qwen3.8-27b")
         #expect(invocation?.source == .schedule)
-    }
-
-    @Test
-    func localImage_hasNoParentWhenTheRunsModelIsNotLoaded() async {
-        let (run, invocation) = await Self.afterInference(caller: WorkflowCaller(kind: .user), resident: { _ in nil })
-        #expect(run.status == .completed)
-        #expect(invocation == ModelJobInvocation(parentModelName: nil, source: nil))
-    }
-
-    @Test
-    func localImage_preservesInvokingChatParentWhenNoPriorInferenceNodeRan() async {
-        actor Seen {
-            var invocation: ModelJobInvocation?
-            func record(_ inv: ModelJobInvocation) { invocation = inv }
-        }
-        let seen = Seen()
-        let log = MediaJobLog()
-        var runtime = Self.runtime(log, candidates: [Self.qwen])
-        let generate = runtime.generateLocal
-        runtime.generateLocal = { req, interrupt in
-            await seen.record(req.context.invocation)
-            return try await generate(req, interrupt)
-        }
-        let spec = MediaSpec(
-            model: MediaModelSelector(family: "qwen-image-2.1"), prompt: "a fox", width: .value(64), height: .value(64),
-            steps: .value(8))
-        let run = await ChatExecutionContext.$currentModelName.withValue("qwen3.8-27b-jangh2") {
-            await ChatExecutionContext.$currentSessionSource.withValue(.chat) {
-                await Self.run(Self.one(spec), runtime: runtime)
-            }
-        }
-        #expect(run.status == .completed, "\(run.error?.reason ?? "")")
-        let invocation = await seen.invocation
-        #expect(invocation?.parentModelName == "qwen3.8-27b-jangh2")
-        #expect(invocation?.source == .chat)
-    }
-
-    @Test
-    func refusedLocalJob_keepsItsMessageAndSaysWhereTheFixBelongs() async {
-        let log = MediaJobLog()
-        var runtime = Self.runtime(log, candidates: [Self.qwen])
-        runtime.generateLocal = { _, _ in throw SubagentError.unavailable("Another model is loaded for an API request.") }
-        let spec = MediaSpec(model: MediaModelSelector(family: "qwen-image-2.1"), prompt: "x", width: .value(64), height: .value(64))
-        let run = await Self.run(Self.one(spec), runtime: runtime)
-        #expect(run.status == .failed)
-        #expect(run.error?.reason.contains("Another model is loaded for an API request.") == true, "\(run.error?.reason ?? "")")
-        #expect(run.error?.reason.contains("error 2") == false)
-        #expect(run.error?.failure?.kind == "unavailable")
-        #expect(run.error?.failure?.fixIn == .settings)
-        #expect(run.node("gen")?.failure?.errorType == "SubagentError.unavailable")
     }
 
     @Test

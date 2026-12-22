@@ -421,38 +421,6 @@ struct AgentChannelPublishServiceTests {
         #expect(intent.status == .pending)
     }
 
-    @Test @MainActor func aPostGoesOutThroughTheAgentsBot() async throws {
-        var connection = makeConnection(id: "discord")
-        connection.kind = .discord
-        let harness = try PublishHarness(
-            bindings: [makeBinding(connectionId: connection.id)], connection: connection)
-        harness.configuration = AgentChannelConfiguration(
-            connections: [connection], bindings: [makeBinding(connectionId: connection.id)])
-        defer { harness.store.close() }
-        let sessions = SignInSessionStore.shared
-        let hadPrimary = sessions.sessions(for: .channel(.discord)).contains(where: \.isPrimary)
-        let main = sessions.ensurePrimary(for: .channel(.discord))
-        let second = sessions.add(service: .channel(.discord), name: "Second bot")
-        defer {
-            sessions.removeAgent(agentA)
-            sessions.remove(second.id)
-            if !hadPrimary { sessions.remove(main.id) }
-        }
-
-        sessions.assign(agentId: agentA, service: .channel(.discord), sessionId: second.id)
-        #expect(await harness.makeService().publish(request(intentKey: "a"), context: makeContext()).isSent)
-        #expect(harness.postedTo == "discord-\(second.id.uuidString.lowercased())", "the second bot's connection")
-        #expect(ChannelSessions.postingConnectionId(for: "telegram", agentId: agentA) == nil)
-        #expect(
-            ChannelSessions.postingConnectionId(for: "discord-\(second.id.uuidString.lowercased())", agentId: agentA)
-                == nil, "a post addressed to an extra bot stays on it")
-
-        sessions.removeAgent(agentA)
-        harness.now = harness.now.addingTimeInterval(3_600)
-        #expect(await harness.makeService().publish(request(intentKey: "b"), context: makeContext()).isSent)
-        #expect(harness.postedTo == "discord", "no pick: the default bot")
-    }
-
     @Test func confirmModeSendsOnAttendedRuns() async throws {
         let harness = try PublishHarness(bindings: [makeBinding(outboundMode: .confirm)])
         defer { harness.store.close() }

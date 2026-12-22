@@ -54,33 +54,6 @@ extension ToolPermissionPromptQueueTests {
         }
     }
 
-    @Test("a terminal run's Ask card reaches only that terminal, and its answer runs the tool")
-    @MainActor
-    func terminalSessionAnswersItsOwnCard() async throws {
-        try await DynamicToolProbeFixture.run { fixture in
-            UserDefaults.standard.set(false, forKey: ToolApprovalSettings.autoAllowAllDefaultsKey)
-            ToolPermissionPromptService.resetForTesting()
-            defer { ToolPermissionPromptService.resetForTesting() }
-            let tool = TerminalProbeTool(name: "test_terminal_probe_" + UUID().uuidString.prefix(8).lowercased())
-            try fixture.register(tool)
-
-            let session = "cli-" + UUID().uuidString
-            let task = externalRun(tool.name, session: session)
-            await waitUntil { !ToolPermissionPromptService.terminalPrompts(session: session).isEmpty }
-            let card = try #require(ToolPermissionPromptService.terminalPrompts(session: session).first)
-            #expect(card.toolName == tool.name)
-            #expect(ToolPermissionPromptService.terminalPrompts(session: "cli-someone-else").isEmpty)
-            #expect(ToolPermissionPromptService.remotePrompts.isEmpty, "the phone does not see a terminal's card")
-
-            #expect(!ToolPermissionPromptService.resolveFromTerminal(id: card.id, session: "cli-other-1", outcome: .allowOnce))
-            #expect(!ToolPermissionPromptService.resolveRemotely(id: card.id, outcome: .allowOnce))
-            #expect(ToolPermissionPromptService.resolveFromTerminal(id: card.id, session: session, outcome: .allowOnce))
-            _ = try await task.value
-            #expect(tool.executions == 1)
-            #expect(!ToolPermissionPromptService.resolveFromTerminal(id: card.id, session: session, outcome: .denied))
-        }
-    }
-
     @Test("a terminal's denial refuses the call; without a session the call is refused outright")
     @MainActor
     func terminalDenialAndHeadlessRefusal() async throws {

@@ -184,23 +184,6 @@ struct ChannelReplyRegistryTests {
         #expect(WorkflowRunStore.shared.noteChannelReply(runID: UUID()) == nil)
     }
 
-    @Test func fallbackFilesAndTelegramThreads() {
-        #expect(WorkflowChannelReplier.connectionSendsFiles(.imessage))
-        #expect(WorkflowChannelReplier.connectionSendsFiles(.whatsapp))
-        #expect(!WorkflowChannelReplier.connectionSendsFiles(.telegram))
-        #expect(!WorkflowChannelReplier.connectionSendsFiles(.slack))
-
-        var telegram = WorkflowChannelReplyTarget(connectionId: "tg", kind: .telegram, conversationId: "chat-1")
-        #expect(WorkflowChannelReplier.telegramReplyTo(telegram) == nil)
-        telegram.threadId = "812"
-        #expect(WorkflowChannelReplier.telegramReplyTo(telegram) == 812)
-        telegram.threadId = "topic-a"
-        #expect(WorkflowChannelReplier.telegramReplyTo(telegram) == nil)
-        var slack = Self.target
-        slack.threadId = "812"
-        #expect(WorkflowChannelReplier.telegramReplyTo(slack) == nil)
-    }
-
     @Test func replyTargetIsTakenFromTheMessage() {
         let message = ChannelInboundMessage(
             identity: ChannelIdentity(

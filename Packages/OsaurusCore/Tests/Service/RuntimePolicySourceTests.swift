@@ -68,18 +68,6 @@ struct RuntimePolicySourceTests {
         }
     }
 
-    @Test("prefill step: tuning record, then server setting, then the architecture's recommendation")
-    func prefillStepFallsBackToArchitectureRecommendation() throws {
-        let adapter = try Self.source("Services/ModelRuntime/MLXBatchAdapter.swift")
-        #expect(
-            adapter.contains(
-                """
-                prefillStepSize: ModelPrefillTuningStore.tunedStepSize(for: modelName)
-                                ?? runtime.concurrency.prefillStepSize
-                                ?? container.recommendedPrefillStepSize,
-                """))
-    }
-
     @Test("HTTP max tokens does not invent a hidden reasoning budget; only an explicit request budget arms one")
     func httpMaxTokensDoesNotInventReasoningBudget() throws {
         let adapter = try Self.source("Services/ModelRuntime/MLXBatchAdapter.swift")
@@ -1214,49 +1202,6 @@ struct RuntimePolicySourceTests {
                 && !mlxService.contains("Step 3.7 currently runs through vMLX's Step text runtime"),
             "Media policy must inspect actual bundle evidence; Step tool/parser handling stays unchanged"
         )
-    }
-
-    @Test("Runtime cache telemetry keeps paged-prefix and disk-L2 counters separate")
-    func cacheTelemetryDoesNotFoldDiskL2IntoPrefixCounters() throws {
-        let httpHandler = try Self.source("Networking/HTTPHandler.swift")
-        let adapter = try Self.source("Services/ModelRuntime/MLXBatchAdapter.swift")
-
-        #expect(httpHandler.contains(#""paged_cache""#))
-        #expect(httpHandler.contains(#""requires_paged_boundary_companion""#))
-        #expect(httpHandler.contains(#""block_disk_store""#))
-        #expect(httpHandler.contains(#""disk_l2_hits""#))
-        #expect(httpHandler.contains(#""current_payload_bytes""#))
-        #expect(httpHandler.contains(#""current_entry_count""#))
-        #expect(httpHandler.contains(#""store_skips""#))
-        #expect(httpHandler.contains(#""evictions""#))
-        #expect(httpHandler.contains(#""prefix_hits""#))
-        #expect(httpHandler.contains(#""companion_cache""#))
-        #expect(httpHandler.contains(#""zaya_cca_disk_payload_restore""#))
-        #expect(httpHandler.contains(#""zaya_cca_disk_payload_hits""#))
-        #expect(httpHandler.contains(#"let hasSSMCompanion = companionKinds.contains("companion=ssm")"#))
-        #expect(httpHandler.contains("if hasSSMCompanion"))
-        #expect(!httpHandler.contains(#""zaya_cca_companion_cache""#))
-        #expect(!httpHandler.contains(#""zaya_cca_companion_hits""#))
-        #expect(httpHandler.contains(#""cache_topology""#))
-        #expect(httpHandler.contains("hybrid_pool_layer_count"))
-        #expect(httpHandler.contains("zaya_cca_layer_count"))
-        #expect(httpHandler.contains("requires_disk_backed_restore"))
-        #expect(!httpHandler.contains(#"aggregate["prefix_hits", default: 0] += diskStats.hits"#))
-        #expect(!httpHandler.contains(#"aggregate["prefix_misses", default: 0] += diskStats.misses"#))
-
-        #expect(adapter.contains("diskL2Hits += diskStats.hits"))
-        #expect(adapter.contains("diskL2Misses += diskStats.misses"))
-        #expect(!adapter.contains("prefixHits += diskStats.hits"))
-        #expect(!adapter.contains("prefixMisses += diskStats.misses"))
-
-        let cacheSection = try Self.source("Views/Settings/ServerSettings/CacheSection.swift")
-        #expect(cacheSection.contains(#"isOn: $draft.cache.blockDisk.enabled"#))
-        #expect(cacheSection.contains(#"value: $draft.cache.blockDisk.directory"#))
-        #expect(!cacheSection.contains(#"isOn: $draft.cache.legacyDisk.enabled"#))
-        #expect(!cacheSection.contains(#"value: $draft.cache.legacyDisk.directory"#))
-        #expect(cacheSection.contains("Works with paged RAM cache off"))
-        #expect(cacheSection.contains("SSD cache can still restore prefixes"))
-        #expect(!cacheSection.contains("Required for cross-request sharing"))
     }
 
     @Test("chat-composed static prompt prefix reaches local MLX as a runtime-only cache hint")

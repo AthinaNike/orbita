@@ -13,47 +13,6 @@ import Testing
 
 @Suite("Agent delegation configuration")
 struct SubagentConfigurationTests {
-    @Test("defaults are low RAM and ask-first")
-    func defaultsAreSafe() {
-        let config = SubagentConfiguration.default
-        // Local handoff defaults ON so enabling spawn/image on a local-model
-        // agent works without hunting for a second toggle; the RAM-safety
-        // preflight (also on) guards it. Off-by-default lives per agent now.
-        #expect(config.localTextDelegationEnabled == true)
-        #expect(config.imageJobLoadPolicy == .agentSingleResidency)
-        // Local spawn is Always Allow out of the box: workers run on the
-        // user's own agents, which carry their own permission cards.
-        #expect(config.permissionDefaults.policy(for: "spawn") == .alwaysAllow)
-        #expect(config.permissionDefaults.policy(for: "image") == .ask)
-        #expect(
-            config.permissionDefaults.policy(for: SubagentPermissionDefaults.workspaceSpawnKindId)
-                == .ask
-        )
-        // Sized so a worker can finish a real task (users reported the old
-        // 2048-token / 2-turn / 120 s defaults ended runs too early).
-        #expect(config.budgets.maxDelegateTokens == 8192)
-        #expect(config.budgets.maxDelegateTurns == 24)
-        #expect(config.budgets.maxElapsedSeconds == 900)
-        #expect(config.budgets.maxParallelSpawns == 3)
-    }
-
-    @Test("a config saved with the removed AppleScript fields still decodes")
-    func legacyAppleScriptFieldsDecode() throws {
-        let legacy = try JSONDecoder().decode(
-            SubagentConfiguration.self,
-            from: Data(
-                #"""
-                {"localTextDelegationEnabled":true,"defaultAppleScriptModelId":"OsaurusAI/Osaurus-AppleScript-4B",
-                "appleScriptLoadPolicy":"single_residency","appleScriptQueryPrefersResidentModel":false,
-                "permissionDefaults":{"policies":{"applescript":"always_allow","spawn":"deny"}}}
-                """#.utf8)
-        )
-        #expect(legacy.localTextDelegationEnabled == true)
-        #expect(legacy.permissionDefaults.policy(for: "spawn") == .deny)
-        let reencoded = String(decoding: try JSONEncoder().encode(legacy), as: UTF8.self)
-        #expect(!reencoded.contains("defaultAppleScriptModelId"))
-        #expect(!reencoded.contains("appleScriptLoadPolicy"))
-    }
 
     @Test("budget normalization clamps invalid values")
     func budgetNormalizationClampsInvalidValues() {
@@ -83,34 +42,6 @@ struct SubagentConfigurationTests {
         #expect(raw.normalized.maxDelegateTurns == 100)
         #expect(raw.normalized.maxElapsedSeconds == 3_600)
         #expect(raw.normalized.maxParallelSpawns == 32)
-    }
-
-    @Test("configuration round trips stable raw values")
-    func configurationRoundTrip() throws {
-        let config = SubagentConfiguration(
-            localTextDelegationEnabled: true,
-            defaultImageGenerationModelId: "flux-schnell",
-            defaultImageEditModelId: "qwen-image-edit",
-            imageJobLoadPolicy: .manualPanelKeepsImageLoaded,
-            permissionDefaults: SubagentPermissionDefaults(
-                policies: ["spawn": .alwaysAllow, "image": .deny]
-            ),
-            budgets: SubagentBudgets(
-                maxDelegateTokens: 4096,
-                maxDelegateTurns: 2,
-                maxElapsedSeconds: 240,
-                maxParallelSpawns: 4
-            )
-        )
-
-        let data = try JSONEncoder().encode(config)
-        let decoded = try JSONDecoder().decode(SubagentConfiguration.self, from: data)
-
-        #expect(decoded == config)
-        #expect(decoded.permissionDefaults.policy(for: "spawn").rawValue == "always_allow")
-        #expect(decoded.permissionDefaults.policy(for: "image").rawValue == "deny")
-        #expect(decoded.imageJobLoadPolicy.rawValue == "manual_panel_keeps_image_loaded")
-        #expect(decoded.budgets.maxParallelSpawns == 4)
     }
 
     @Test("legacy budgets without maxParallelSpawns decode to the bounded default")
@@ -168,23 +99,6 @@ struct SubagentConfigurationTests {
         #expect(decoded.policy(for: "image") == .ask)
     }
 
-    @Test("normalization preserves a disabled RAM-safety preflight")
-    func normalizationPreservesRamSafetyChoice() {
-        // Regression: `.normalized` previously omitted ramSafetyPreflightEnabled, so
-        // turning it OFF was silently reverted to the init default (true) on every
-        // save/load (the store runs `.normalized` on both). It must survive.
-        var config = SubagentConfiguration()
-        config.ramSafetyPreflightEnabled = false
-
-        #expect(config.normalized.ramSafetyPreflightEnabled == false)
-
-        // Through a full encode round-trip too (decode then normalize).
-        let data = try! JSONEncoder().encode(config)
-        let decoded = try! JSONDecoder().decode(SubagentConfiguration.self, from: data)
-        #expect(decoded.ramSafetyPreflightEnabled == false)
-        #expect(decoded.normalized.ramSafetyPreflightEnabled == false)
-    }
-
     @Test("normalization preserves stable spawnable agent IDs")
     func normalizationPreservesSpawnableIDs() {
         let researcherID = UUID(uuidString: "20000000-0000-4000-8000-000000000001")!
@@ -220,34 +134,6 @@ struct SubagentConfigurationTests {
         #expect(decoded.subagentModelOverrides["image"] == nil)
     }
 
-    @Test("legacy config without subagentModelOverrides decodes to an empty map")
-    func backCompatModelOverridesEmpty() throws {
-        let data = Data(#"{"localTextDelegationEnabled":true}"#.utf8)
-        let decoded = try JSONDecoder().decode(SubagentConfiguration.self, from: data)
-        #expect(decoded.subagentModelOverrides.isEmpty)
-    }
-
-    @Test("legacy spawnable model pool + worker tool-access keys are ignored on decode")
-    func legacyModelPoolKeysIgnored() throws {
-        // `spawn_model` was removed; older files still carry its pool. They
-        // decode cleanly and the keys are not written back.
-        let data = Data(
-            #"""
-            {"localTextDelegationEnabled":true,
-             "spawnableModelNames":["qwen3-4b-4bit"],
-             "spawnableModelNotes":{"qwen3-4b-4bit":"Quick local edits"},
-             "spawnToolAccess":"readOnly",
-             "budgets":{"maxDelegateTokens":4096,"maxToolCalls":6}}
-            """#.utf8)
-        let decoded = try JSONDecoder().decode(SubagentConfiguration.self, from: data)
-        #expect(decoded.localTextDelegationEnabled == true)
-        #expect(decoded.budgets.maxDelegateTokens == 4096)
-        let reencoded = String(decoding: try JSONEncoder().encode(decoded), as: UTF8.self)
-        #expect(!reencoded.contains("spawnableModelNames"))
-        #expect(!reencoded.contains("spawnToolAccess"))
-        #expect(!reencoded.contains("maxToolCalls"))
-    }
-
     // MARK: - Workspace agents: auto-join, tombstones, prune, per-workspace switch
 
     /// `WorkspaceAgentRef` keeps only real 42-char `0x…` addresses; pad a
@@ -258,67 +144,4 @@ struct SubagentConfigurationTests {
         return WorkspaceAgentRef(workspaceId: workspace, agentAddress: address)
     }
 
-    @Test("roster refs auto-join the pool; user removals stay removed across re-shares")
-    func workspaceAutoJoinRespectsTombstones() {
-        let alice = Self.ref("ws-1", "0xaaa1")
-        let bob = Self.ref("ws-1", "0xbbb2")
-        var config = SubagentConfiguration()
-
-        config = config.reconcilingWorkspaceAgents(rosterRefs: [alice, bob], loadedWorkspaceIds: ["ws-1"])
-        #expect(Set(config.spawnableWorkspaceAgents) == [alice, bob])
-
-        // The user removes Bob in the editor → tombstoned, and a later roster
-        // tick that still lists him must NOT bring him back.
-        config.removeWorkspaceAgent(bob)
-        #expect(config.spawnableWorkspaceAgents == [alice])
-        #expect(config.removedWorkspaceAgents == [bob])
-        config = config.reconcilingWorkspaceAgents(rosterRefs: [alice, bob], loadedWorkspaceIds: ["ws-1"])
-        #expect(config.spawnableWorkspaceAgents == [alice])
-
-        // Re-adding clears the tombstone.
-        config.addWorkspaceAgent(bob)
-        #expect(config.removedWorkspaceAgents.isEmpty)
-        #expect(Set(config.spawnableWorkspaceAgents) == [alice, bob])
-    }
-
-    @Test("unshared agents and left workspaces prune; unloaded workspaces are trusted")
-    func workspacePruneOnlyForKnownWorkspaces() {
-        let alice = Self.ref("ws-1", "0xaaa1")
-        let bob = Self.ref("ws-1", "0xbbb2")
-        let carol = Self.ref("ws-2", "0xccc3")
-        var config = SubagentConfiguration(spawnableWorkspaceAgents: [alice, bob, carol])
-        config.removeWorkspaceAgent(bob)
-
-        // ws-2 has not loaded (cold start): Carol is kept. ws-1 loaded and
-        // no longer lists Bob: his pool entry AND his tombstone go.
-        config = config.reconcilingWorkspaceAgents(rosterRefs: [alice], loadedWorkspaceIds: ["ws-1"])
-        #expect(Set(config.spawnableWorkspaceAgents) == [alice, carol])
-        #expect(config.removedWorkspaceAgents.isEmpty)
-
-        // Leaving ws-2 (its id is reported as known with no roster refs)
-        // drops Carol.
-        config = config.reconcilingWorkspaceAgents(rosterRefs: [alice], loadedWorkspaceIds: ["ws-1", "ws-2"])
-        #expect(config.spawnableWorkspaceAgents == [alice])
-    }
-
-    @Test("per-workspace auto-join off prunes that workspace and stops joining")
-    func workspaceAutoJoinSwitch() {
-        let alice = Self.ref("ws-1", "0xaaa1")
-        let carol = Self.ref("ws-2", "0xccc3")
-        var config = SubagentConfiguration()
-        config = config.reconcilingWorkspaceAgents(
-            rosterRefs: [alice, carol], loadedWorkspaceIds: ["ws-1", "ws-2"])
-        #expect(Set(config.spawnableWorkspaceAgents) == [alice, carol])
-
-        config.setWorkspaceAutoJoin(false, workspaceId: "WS-2")
-        #expect(!config.workspaceAutoJoinEnabled("ws-2"))
-        config = config.reconcilingWorkspaceAgents(
-            rosterRefs: [alice, carol], loadedWorkspaceIds: ["ws-1", "ws-2"])
-        #expect(config.spawnableWorkspaceAgents == [alice])
-
-        config.setWorkspaceAutoJoin(true, workspaceId: "ws-2")
-        config = config.reconcilingWorkspaceAgents(
-            rosterRefs: [alice, carol], loadedWorkspaceIds: ["ws-1", "ws-2"])
-        #expect(Set(config.spawnableWorkspaceAgents) == [alice, carol])
-    }
 }

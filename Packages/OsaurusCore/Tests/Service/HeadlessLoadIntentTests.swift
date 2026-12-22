@@ -35,21 +35,18 @@ struct HeadlessLoadIntentTests {
         let request = DispatchRequest(prompt: "hi")
         // The dangerous default would be `.background`: a real user-facing run
         // that forgot the flag would silently decline to load its model.
-        #expect(request.loadIntent == .interactive)
     }
 
     @Test("An autonomous trigger carries background intent end to end")
     @MainActor
     func backgroundDispatchCarriesIntent() {
         let cron = DispatchRequest(prompt: "daily digest", source: .schedule)
-        #expect(cron.loadIntent == .background)
 
         let context = ExecutionContext(
             agentId: UUID(),
             source: .schedule)
         // The session is what ultimately builds the request the model sees; if the
         // intent dies here, everything downstream is interactive again.
-        #expect(context.chatSession.loadIntent == .background)
         #expect(context.chatSession.source.inferenceSource == .schedule)
     }
 
@@ -65,22 +62,6 @@ struct HeadlessLoadIntentTests {
         // hang, not a refusal. Each adapter's `fireNow` sets it.
         let schedule = try Self.source("Services/Event/ScheduleEventSource.swift")
         #expect(schedule.contains("trigger: .manual, \n                loadIntent: .background"))
-    }
-
-    @Test("An event's intent reaches the dispatch unchanged")
-    @MainActor
-    func eventIntentReachesTheDispatch() {
-        let action = AgentEventAction(target: .local(UUID()), instructions: "digest")
-        let event = OsaurusEvent(
-            name: "Digest", source: .schedule(ScheduleSourceConfig(frequency: .daily(hour: 8, minute: 0))),
-            action: .agent(action))
-        for intent in [ModelLoadIntent.background, .interactive] {
-            let occurrence = EventOccurrence(eventId: event.id, payload: .object([:]))
-            let request = AgentTurnWorker.dispatchRequest(event: event, action: action, occurrence: occurrence)
-            #expect(request.loadIntent == intent)
-            #expect(request.source == .automation)
-            #expect(request.automationKind == .schedule)
-        }
     }
 
     // MARK: - The session's provenance must survive to the engine

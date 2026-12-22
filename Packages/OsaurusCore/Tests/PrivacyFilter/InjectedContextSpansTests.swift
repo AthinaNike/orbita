@@ -44,8 +44,7 @@ struct InjectedContextSpansTests {
         let detections = try await PrivacyFilterEngine.shared.detect(
             in: text,
             map: map,
-            skipCodeBlocks: true,
-            useModel: false
+            skipCodeBlocks: true
         )
         #expect(!detections.contains { $0.original == "555-867-5309" })
         #expect(detections.contains { $0.category == .phone && $0.original == "555-123-4567" })
@@ -62,22 +61,6 @@ struct InjectedContextSpansTests {
             skipCodeBlocks: true
         )
         #expect(counts[.phone] == nil)
-    }
-
-    @Test func modelPiecesSeparateTheMessageFromEachInjectedBlock() {
-        let screen = "[Screen Context]\nDoing: In Safari\n[/Screen Context]"
-        let memory = "[Memory]\nfact\n[/Memory]"
-        let message = "My name is Alice Smith, call me on 0211238389"
-        let text = screen + "\n\n" + memory + "\n\n" + timeBlock + "\n\n" + message
-        let pieces = InjectedContextSpans.modelPieces(in: text).map { String(text[$0]) }
-        // The time block is skipped outright; blank stretches are dropped
-        // and the message is trimmed to its first and last character.
-        #expect(pieces == [screen, memory, message])
-    }
-
-    @Test func modelPiecesKeepAPlainMessageWhole() {
-        let text = "My name is Alice Smith"
-        #expect(InjectedContextSpans.modelPieces(in: text).map { String(text[$0]) } == [text])
     }
 
     @Test func leadingBlocksSplitFromTheUsersWords() throws {

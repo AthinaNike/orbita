@@ -85,7 +85,6 @@ struct BundledTeamTests {
             #expect(caps.appleApps == apps[teammate], "\(teammate)")
             #expect(caps.webSearchEnabled == (teammate == .scout), "only Scout has the web")
             #expect(caps.memoryEnabled == (teammate == .planner || teammate == .builder), "\(teammate)")
-            #expect(caps.relayEnabled == false)
             #expect(caps.selfSchedulingEnabled == false)
             #expect(caps.searchMemoryEnabled == false)
             #expect(caps.redactionToolsEnabled == false, "Keeper's redaction starts off")
@@ -335,7 +334,6 @@ struct TeamSeedingTests {
 
             let filter = try #require(PrivacyFilterStore.load())
             #expect(filter.enabled)
-            #expect(!filter.aiDetectionEnabled)
             #expect(filter.defaultReviewPolicy == .ask)
 
             let scout = try #require(first.first { $0.teammate == .scout })
@@ -346,33 +344,6 @@ struct TeamSeedingTests {
             )
             #expect(!teammates().contains { $0.teammate == .scout })
 
-            for workflow in installed { InstalledWorkflowStore.shared.delete(id: workflow.id) }
-        }
-    }
-
-    /// Add Starter Team on the Classic upgrade screen: the same team and
-    /// workflows, but an existing setup keeps its Privacy Filter as it was.
-    @Test
-    func seedClassicUpgrade_makesTheTeamAndWorkflows_marksSeeded_andLeavesThePrivacyFilterAlone() async throws {
-        try await withIsolatedTeam { folder in
-            let defaults = try #require(UserDefaults(suiteName: "team-seed-\(UUID().uuidString)"))
-            let privacy = await acquirePrivacyStoreSandbox("TeamSeeder")
-            defer { privacy.release() }
-            let before = Set(InstalledWorkflowStore.shared.workflows.map(\.id))
-
-            let created = await TeamSeeder.seedClassicUpgrade(
-                .init(developerMac: false, brainIsLocal: false), defaults: defaults)
-            #expect(created.compactMap(\.teammate) == [.planner, .courier, .keeper, .scout])
-            #expect(TeamSeeder.hasSeeded(defaults))
-
-            let installed = InstalledWorkflowStore.shared.workflows.filter { !before.contains($0.id) }
-            #expect(installed.count == 6)
-            #expect(installed.allSatisfy { $0.orchestratorVisible })
-            #expect(PrivacyFilterStore.load() == nil, "no Privacy Filter file is written for an upgrade")
-
-            #expect(
-                await TeamSeeder.seedClassicUpgrade(.init(developerMac: false, brainIsLocal: false), defaults: defaults)
-                    .isEmpty, "it runs once")
             for workflow in installed { InstalledWorkflowStore.shared.delete(id: workflow.id) }
         }
     }

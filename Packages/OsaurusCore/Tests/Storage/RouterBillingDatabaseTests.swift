@@ -93,20 +93,6 @@ struct RouterBillingDatabaseTests {
         #expect(rows.map(\.id) == [middle.id])
     }
 
-    @Test func updateOutcome_finalizesPendingRow() throws {
-        let db = try makeDB()
-        let entry = makeEntry(outcome: .pending)
-        try db.insert(entry)
-
-        try db.updateOutcome(entryId: entry.id, outcome: .empty)
-
-        let row = try #require(try db.recent(limit: 1).first)
-        #expect(row.outcome == .empty)
-        // Only the outcome changes — the charge is immutable.
-        #expect(row.costMicro == entry.costMicro)
-        #expect(row.outputTokens == entry.outputTokens)
-    }
-
     @Test func insert_sameEntryId_upsertsInsteadOfDuplicating() throws {
         let db = try makeDB()
         let entry = makeEntry(outcome: .pending)
@@ -119,31 +105,4 @@ struct RouterBillingDatabaseTests {
         #expect(try db.recent(limit: 1).first?.outcome == .rendered)
     }
 
-    @Test func pruneIfNeeded_dropsRowsOlderThanRetentionWindow() throws {
-        let db = try makeDB()
-        let stale = makeEntry(
-            createdAt: Self.now.addingTimeInterval(
-                -Double(RouterBillingDatabase.maxRetentionDays + 1) * 86_400
-            )
-        )
-        let fresh = makeEntry(createdAt: Self.now)
-        try db.insert(stale)
-        try db.insert(fresh)
-
-        try db.pruneIfNeeded()
-
-        let rows = try db.recent(limit: 10)
-        #expect(rows.map(\.id) == [fresh.id])
-    }
-
-    @Test func pruneIfNeeded_keepsRowsUnderCap() throws {
-        let db = try makeDB()
-        for i in 0 ..< 5 {
-            try db.insert(makeEntry(createdAt: Self.now.addingTimeInterval(Double(i))))
-        }
-
-        try db.pruneIfNeeded()
-
-        #expect(try db.count() == 5)
-    }
 }

@@ -35,8 +35,7 @@ struct DecouplingAndBuilderTests {
         let detections = try await PrivacyFilterEngine.shared.detect(
             in: "ping me at alice@example.com about it",
             map: map,
-            skipCodeBlocks: true,
-            useModel: false
+            skipCodeBlocks: true
         )
         #expect(detections.contains { $0.category == .email && $0.original == "alice@example.com" })
     }
@@ -49,8 +48,7 @@ struct DecouplingAndBuilderTests {
         let detections = try await PrivacyFilterEngine.shared.detect(
             in: "the quick brown fox jumps over",
             map: map,
-            skipCodeBlocks: true,
-            useModel: false
+            skipCodeBlocks: true
         )
         #expect(detections.isEmpty)
     }

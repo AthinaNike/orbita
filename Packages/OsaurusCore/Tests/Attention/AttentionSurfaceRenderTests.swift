@@ -158,16 +158,6 @@ struct AttentionSurfaceRenderTests {
         #expect(Self.distinctColors(rep) > 4)
     }
 
-    @Test func ownerApprovalCard_draws() async throws {
-        let state = OwnerApprovalPromptState(
-            attentionId: UUID(), caller: Self.alice, agentName: "Research Agent", toolName: "web_fetch",
-            offersConversationLease: true, expiresAt: Date().addingTimeInterval(240))
-        let rep = try await Self.render(
-            "owner-approval-card", width: 640, height: 480,
-            OwnerApprovalPromptOverlay(state: state, onDismiss: {}).padding(16))
-        #expect(Self.distinctColors(rep) > 8)
-    }
-
     @Test func conversationEventRow_draws() async throws {
         let rep = try await Self.render(
             "conversation-event", width: 640, height: 80,

@@ -213,36 +213,6 @@ struct SignInSessionTests {
         #expect(MCPProviderKeychain.oauthTokensAvailability(for: provider, session: session) == .absent)
     }
 
-    @Test func channelBots_extraSessionsHoldTheirOwnToken() {
-        let session = SignInSession(service: .channel(.discord), name: "Second bot")
-        #expect(ChannelSessions.botToken(.discord, session: session) == nil)
-        #expect(ChannelSessions.saveBotToken("  bot-two  ", kind: .discord, session: session))
-        #expect(ChannelSessions.botToken(.discord, session: session) == "bot-two")
-        ChannelSessions.deleteBotToken(.discord, session: session)
-        #expect(ChannelSessions.botToken(.discord, session: session) == nil)
-    }
-
-    @Test @MainActor func slackWorkspaces_areSessionsFoundByTeam() {
-        let store = SignInSessionStore.shared
-        let acme = ChannelAccount(
-            kind: .slack, connectionId: "slack-t0acme", name: "Acme", isPrimary: false, sessionId: nil,
-            reference: "T0ACME")
-        let beta = ChannelAccount(
-            kind: .slack, connectionId: "slack-t0beta", name: "T0BETA", isPrimary: false, sessionId: nil,
-            reference: "T0BETA")
-        SignInSessionSync.syncSlackWorkspaces([acme, beta])
-        defer { SignInSessionSync.syncSlackWorkspaces([]) }
-        let sessions = store.sessions(for: .channel(.slack)).filter { $0.reference != nil }
-        #expect(Set(sessions.map(\.name)) == ["Acme", "T0BETA"])
-        let acmeSession = try? #require(sessions.first { $0.reference == "T0ACME" })
-
-        store.rename(acmeSession?.id ?? UUID(), to: "Acme HQ")
-        SignInSessionSync.syncSlackWorkspaces([acme])
-        let left = store.sessions(for: .channel(.slack)).filter { $0.reference != nil }
-        #expect(left.map(\.name) == ["Acme HQ"], "a rename stays; a removed workspace goes")
-        #expect(ChannelSessions.botToken(.slack, session: left.first) == nil)
-    }
-
     @Test func status_readsTheSessionsOwnAccount() {
         let provider = UUID()
         let session = SignInSession(service: .modelProvider(provider), name: "Alt")

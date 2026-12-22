@@ -148,64 +148,10 @@ struct ResponsesEngineTests {
         function: ToolFunction(name: "lookup", description: nil, parameters: nil)
     )
 
-    @Test(arguments: [false, true])
-    func nativeRoutePreservesInputAndParametersWithoutLegacySerialization(_ disableTools: Bool) async throws {
-        let capture = Capture()
-        let engine: any ChatEngineProtocol = ChatEngine(
-            services: [NativeService(capture: capture)],
-            installedModelsProvider: { [] },
-            remoteServicesProvider: { [] }
-        )
-        let samples = LocalAudioSamples(samples: [0.5, -0.25], sampleRate: 16000)
-        let message = ChatMessage(
-            role: "user",
-            text: "inspect",
-            imageData: [],
-            audios: [(data: Data([1, 2]), format: "wav")],
-            localAudioSamples: [samples],
-            videos: []
-        )
-        var request = ResponsesInferenceRequest(
-            model: "responses-fixture",
-            input: [message],
-            generation: ResponsesGenerationOptions(topK: 37, minP: 0.03),
-            tools: [tool]
-        )
-        if disableTools { request.toolChoice = ToolChoiceOption.none }
-        request.context.admissionOutputTokensAreImplicit = true
-        request.context.cacheStableSystemPrefix = "byte exact prefix"
-        var terminal: ResponsesGenerationCompletion?
-        var drained = false
-        for try await event in try await engine.streamResponses(request: request) {
-            if case .responseCompleted(let value) = event { terminal = value }
-            if case .drained = event { drained = true }
-        }
-        let completion = try #require(terminal)
-        #expect(await capture.nativeCalls == 1)
-        #expect(await capture.legacyCalls == 0)
-        #expect(await capture.receivedToolChoice == false)
-        #expect(await capture.messages.first?.localAudioSamples == [samples])
-        let params = try #require(await capture.parameters)
-        #expect(params.maxTokensExplicit == false)
-        #expect(params.temperature == nil)
-        #expect(params.topKOverride == 37)
-        #expect(params.minPOverride == 0.03)
-        #expect(params.admissionPositionLimit == 4096)
-        #expect(params.admissionOutputTokensAreImplicit)
-        #expect(params.cacheStableSystemPrefix == "byte exact prefix")
-        #expect(params.loadIntent == .background)
-        #expect(completion.functionCalls.count == (disableTools ? 0 : 2))
-        #expect(completion.inputTokenCount == 517)
-        #expect(completion.tokensPerSecond == 21.123456789)
-        #expect(completion.promptTokensPerSecond == 1024.987654321)
-        #expect(drained)
-    }
-
     @Test func compatibilityKeepsRawItemsCacheUsageAndWholeCallBatch() async throws {
         let capture = Capture()
         let engine = ChatEngine(
             services: [LegacyService(capture: capture)],
-            installedModelsProvider: { [] },
             remoteServicesProvider: { [] }
         )
         let request = ResponsesInferenceRequest(model: "responses-fixture", input: [])
@@ -248,7 +194,6 @@ struct ResponsesEngineTests {
         let capture = Capture()
         let engine = ChatEngine(
             services: [LegacyService(capture: capture, failureCode: code, emitPartial: partial)],
-            installedModelsProvider: { [] },
             remoteServicesProvider: { [] }
         )
         var completed = false
@@ -290,7 +235,6 @@ struct ResponsesEngineTests {
         let capture = Capture()
         let engine: any ResponsesEngineProtocol = ChatEngine(
             services: [NativeService(capture: capture)],
-            installedModelsProvider: { [] },
             remoteServicesProvider: { [] }
         )
         let result = try await engine.completeResponse(

@@ -18,7 +18,6 @@ import Testing
 struct ConfigModelReferenceTests {
 
     private let catalog = ConfigModelReference.Catalog(
-        localModelIds: ["OsaurusAI/Gemma-4-QAT", "mlx-community/Qwen-Local"],
         providers: [
             .init(
                 prefix: "anthropic", name: "Anthropic",
@@ -106,7 +105,6 @@ struct ConfigModelReferenceTests {
         // A local repo id contains "/" too; local match must run first even
         // when the first segment collides with nothing provider-shaped.
         let catalog = ConfigModelReference.Catalog(
-            localModelIds: ["anthropic/local-lookalike"],
             providers: [.init(prefix: "anthropic", name: "Anthropic", models: ["claude-x"])]
         )
         #expect(

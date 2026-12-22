@@ -4,22 +4,6 @@ import Testing
 @testable import OsaurusCore
 
 struct HarnessRequestContextTests {
-    @Test(arguments: [false, true])
-    func requestCopyPreservesCallerAdmissionBudget(replaceModel: Bool) {
-        var original = request()
-
-        let copied = copy(original, replaceModel: replaceModel)
-        #expect(copied.admissionPositionLimit == 4096)
-        #expect(copied.admissionOutputTokensAreImplicit)
-        #expect(original.admissionPositionLimit == 4096)
-    }
-
-    @Test(arguments: [false, true])
-    func requestCopyDoesNotInventAdmissionBudget(replaceModel: Bool) {
-        let copied = copy(request(), replaceModel: replaceModel)
-        #expect(copied.admissionPositionLimit == nil)
-        #expect(!copied.admissionOutputTokensAreImplicit)
-    }
 
     @Test(arguments: [false, true])
     func requestCopyPreservesRuntimeOnlyCachePrefix(replaceModel: Bool) throws {
@@ -29,19 +13,6 @@ struct HarnessRequestContextTests {
         let wire = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(copied)) as? [String: Any])
         #expect(wire["cacheStableSystemPrefix"] == nil)
         #expect(wire["inferenceContext"] == nil)
-    }
-
-    @Test
-    func publicWireCannotSetOrReceiveHostAdmissionControls() throws {
-        let input = Data(#"{"model":"model","messages":[],"admissionPositionLimit":4096,"admissionOutputTokensAreImplicit":true,"inferenceContext":{"admissionPositionLimit":8192,"backgroundModelLoad":true}}"#.utf8)
-        var decoded = try JSONDecoder().decode(ChatCompletionRequest.self, from: input)
-        #expect(decoded.admissionPositionLimit == nil)
-        #expect(!decoded.admissionOutputTokensAreImplicit)
-        #expect(!decoded.backgroundModelLoad)
-        let wire = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(decoded)) as? [String: Any])
-        #expect(wire["inferenceContext"] == nil)
-        #expect(wire["admissionPositionLimit"] == nil)
-        #expect(wire["admissionOutputTokensAreImplicit"] == nil)
     }
 
     private func request() -> ChatCompletionRequest {

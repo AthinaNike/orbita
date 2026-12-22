@@ -26,7 +26,6 @@ struct AgentTemplateModelResolutionTests {
     }
 
     private let catalog = ConfigModelReference.Catalog(
-        localModelIds: ["mlx-community/Qwen3-Coder-Next-4bit"],
         providers: [
             ConfigModelReference.ProviderModels(prefix: "anthropic", name: "Anthropic", models: ["sonnet-5"])
         ])

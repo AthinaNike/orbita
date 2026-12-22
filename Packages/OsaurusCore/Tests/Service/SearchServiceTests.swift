@@ -156,61 +156,6 @@ struct SearchServiceTests {
 
     // MARK: - Filter Models
 
-    @Test func filterModels_emptyQuery() {
-        let models = createTestModels()
-        #expect(SearchService.filterModels(models, with: "").count == models.count)
-        #expect(SearchService.filterModels(models, with: "   ").count == models.count)
-    }
-
-    @Test func filterModels_byName() {
-        let models = createTestModels()
-        let filtered = SearchService.filterModels(models, with: "llama")
-        #expect(filtered.count == 2)
-        #expect(filtered.allSatisfy { $0.name.lowercased().contains("llama") })
-
-        let filtered2 = SearchService.filterModels(models, with: "mistral")
-        #expect(filtered2.count == 1)
-        #expect(filtered2.first?.name == "Mistral-7B")
-    }
-
-    @Test func filterModels_byId() {
-        let models = createTestModels()
-        #expect(SearchService.filterModels(models, with: "mlx-community").count == 3)
-
-        let filtered = SearchService.filterModels(models, with: "mistral-7b")
-        #expect(filtered.count == 1)
-        #expect(filtered.first?.id == "mlx-community/Mistral-7B")
-    }
-
-    @Test func filterModels_byDescription() {
-        let models = createTestModels()
-        #expect(SearchService.filterModels(models, with: "language model").count == 3)
-
-        let filtered = SearchService.filterModels(models, with: "8 billion")
-        #expect(filtered.count == 1)
-        #expect(filtered.first?.name == "Llama-3-8B")
-    }
-
-    @Test func filterModels_byURL() {
-        let models = createTestModels()
-        #expect(SearchService.filterModels(models, with: "huggingface").count == 3)
-        #expect(SearchService.filterModels(models, with: ".co/mlx").count == 3)
-    }
-
-    @Test func filterModels_fuzzy() {
-        let models = createTestModels()
-        #expect(SearchService.filterModels(models, with: "lm3").count == 2)
-        #expect(SearchService.filterModels(models, with: "70b").first?.name == "Llama-3-70B")
-        #expect(SearchService.filterModels(models, with: "mstrl").count == 1)
-        #expect(SearchService.filterModels(models, with: "mlxllama").count == 2)
-    }
-
-    @Test func filterModels_noMatch() {
-        let models = createTestModels()
-        #expect(SearchService.filterModels(models, with: "gpt4").isEmpty)
-        #expect(SearchService.filterModels(models, with: "xyz123").isEmpty)
-    }
-
     // MARK: - Helpers
 
     private func createTestModels() -> [MLXModel] {

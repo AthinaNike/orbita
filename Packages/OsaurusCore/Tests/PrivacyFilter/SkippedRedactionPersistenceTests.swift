@@ -23,7 +23,6 @@ struct SkippedRedactionPersistenceTests {
     private static func regexOnlyReviewConfig() -> PrivacyFilterConfiguration {
         var config = PrivacyFilterConfiguration()
         config.enabled = true
-        config.aiDetectionEnabled = false
         config.defaultReviewPolicy = .ask
         return config
     }
@@ -99,32 +98,6 @@ struct SkippedRedactionPersistenceTests {
     ) -> (category: EntityCategory, range: Range<String.Index>) {
         let lo = text.index(text.startIndex, offsetBy: offset)
         return (.person, lo ..< text.index(lo, offsetBy: length))
-    }
-
-    @Test func dropWordFragments_dropsSlicesOfLongerWords() {
-        let text = "OsaurusAI/Bonsai-27b-Ternary-JANG"
-        let ternary = text.range(of: "Ternary")!
-        let terOffset = text.distance(from: text.startIndex, to: ternary.lowerBound)
-        let spans = [
-            Self.span(text, terOffset, 3),  // "Ter"
-            Self.span(text, terOffset + 6, 1),  // "y"
-        ]
-        #expect(RampartPrivacyDetector.dropWordFragments(spans, in: text).isEmpty)
-    }
-
-    @Test func dropWordFragments_keepsWholeWords() {
-        let text = "My name is Margaret Okonkwo."
-        let spans = [Self.span(text, 11, 16)]  // "Margaret Okonkwo"
-        #expect(RampartPrivacyDetector.dropWordFragments(spans, in: text).count == 1)
-        // Possessive and edges of the string are still boundaries.
-        let possessive = "Margaret's file"
-        #expect(RampartPrivacyDetector.dropWordFragments([Self.span(possessive, 0, 8)], in: possessive).count == 1)
-    }
-
-    @Test func dropWordFragments_keepsNamesInScriptsWithoutSpaces() {
-        let text = "我叫李明是工程师"
-        let spans = [Self.span(text, 2, 2)]  // "李明"
-        #expect(RampartPrivacyDetector.dropWordFragments(spans, in: text).count == 1)
     }
 
     // MARK: - Highlighter

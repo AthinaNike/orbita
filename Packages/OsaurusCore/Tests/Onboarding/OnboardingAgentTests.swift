@@ -404,21 +404,6 @@ struct OnboardingAgentTurnTests {
     }
 
     @Test
-    func talk_withNoModel_getsTheStepsAuthoredLine() async throws {
-        try await ChatHistoryTestStorage.run {
-            let engine = CapturingEngine()
-            let (session, run, recorder) = walkthrough(engine) { _ in }
-            defer { restoreSeams(run) }
-            run.brainOverride = .downloadingLocked
-            session.send("hello")
-            await run.waitForRouting()
-            #expect(recorder.generations.isEmpty)
-            #expect(session.turns.last?.content == OnboardingSteps.ChoiceStep().fallbackLine)
-            #expect(session.turns.last?.runLocation == nil)
-        }
-    }
-
-    @Test
     func aTask_graduates_verbatim_withTheSeededState() async throws {
         try await ChatHistoryTestStorage.run {
             let engine = CapturingEngine()

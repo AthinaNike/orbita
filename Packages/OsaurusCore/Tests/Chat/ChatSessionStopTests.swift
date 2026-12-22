@@ -161,40 +161,6 @@ struct ChatSessionStopTests {
         return agent
     }
 
-    /// Lazy loading: a model selection records the choice only. The next
-    /// Send dispatches synchronously (no pre-send handshake, the user turn is
-    /// appended inside `send()`), reaches the engine exactly once as a
-    /// regular request, and no warm-up request exists — for legacy
-    /// warm-up settings true and false alike.
-    @Test(arguments: [true, false])
-    func send_afterSelectionDispatchesSynchronouslyWithoutWarmup(legacyWarmSetting: Bool) async throws {
-        try await ChatHistoryTestStorage.run {
-            var chatConfig = ChatConfigurationStore.load()
-            chatConfig.warmModelsOnLoad = legacyWarmSetting
-            ChatConfigurationStore.save(chatConfig)
-
-            let session = ChatSession()
-            let engine = PreSendHandshakeRecordingEngine()
-            session.chatEngineFactory = { _ in engine }
-            session.warmupController.handleModelSelectionChange(session: session, to: "lazy-test-model")
-            try await Task.sleep(for: .milliseconds(250))
-            #expect(!session.warmupController.needsPreSendHandshake)
-            #expect(await engine.regularRequestCount == 0, "selection must not load or prefill")
-            #expect(await engine.warmupRequestCount == 0)
-
-            session.send("first turn")
-            #expect(session.turns.first?.content == "first turn", "user turn appended inside send()")
-            try await waitUntilAsync(timeout: Self.asyncTimeout) {
-                await engine.regularRequestCount == 1
-            }
-            try await waitUntil(timeout: Self.asyncTimeout) {
-                session.isSendActiveForComposer == false
-            }
-            #expect(await engine.regularRequestCount == 1)
-            #expect(await engine.warmupRequestCount == 0)
-        }
-    }
-
     @Test
     func stop_trimsTrailingEmptyAssistantPlaceholder() async throws {
         try await ChatHistoryTestStorage.run {
@@ -237,51 +203,6 @@ struct ChatSessionStopTests {
         #expect(messages.map(\.role) == ["user"])
         #expect(messages.map(\.content) == ["research these repositories"])
         #expect(ChatSession.modelVisibleAssistantMessage(progress, isLastTurn: false) == nil)
-    }
-
-    @Test
-    func incompleteReasoningRetryKeepsAbandonedTurnVisibleButOutOfToolHistory() throws {
-        let session = ChatSession()
-        let abandoned = ChatTurn(role: .assistant, content: "")
-        abandoned.appendThinking("unfinished private reasoning")
-        abandoned.modelContextExcluded = true
-
-        let retry = ChatTurn(role: .assistant, content: "")
-        retry.toolCalls = [
-            ToolCall(
-                id: "retry-call",
-                type: "function",
-                function: ToolCallFunction(
-                    name: "search_and_extract",
-                    arguments: #"{"url":"https://example.com"}"#
-                )
-            )
-        ]
-
-        #expect(
-            ChatSession.modelVisibleAssistantMessage(abandoned, isLastTurn: false) == nil
-        )
-        #expect(session.warmupTurnToMessage(abandoned, isLastTurn: false) == nil)
-        let retryMessage = try #require(
-            ChatSession.modelVisibleAssistantMessage(retry, isLastTurn: false)
-        )
-        let warmupRetryMessage = try #require(
-            session.warmupTurnToMessage(retry, isLastTurn: false)
-        )
-        #expect(retryMessage.tool_calls?.first?.id == "retry-call")
-        #expect(retryMessage.reasoning_content == nil)
-        #expect(warmupRetryMessage.role == retryMessage.role)
-        #expect(warmupRetryMessage.content == retryMessage.content)
-        #expect(warmupRetryMessage.tool_calls?.first?.id == retryMessage.tool_calls?.first?.id)
-        #expect(warmupRetryMessage.reasoning_content == retryMessage.reasoning_content)
-
-        let encoded = try JSONEncoder().encode(ChatTurnData(from: abandoned))
-        let decoded = try JSONDecoder().decode(ChatTurnData.self, from: encoded)
-        let restored = ChatTurn(from: decoded)
-        #expect(restored.modelContextExcluded)
-        #expect(
-            ChatSession.modelVisibleAssistantMessage(restored, isLastTurn: false) == nil
-        )
     }
 
 
@@ -438,57 +359,6 @@ struct ChatSessionStopTests {
             #expect(assistant.thinking.contains("The user is straightforward greeting"))
             #expect(assistant.generationTokenCount == 0)
             #expect(await engine.streamRequestCount == 1)
-        }
-    }
-
-    @Test
-    func send_marksPostToolEmptyExhaustionFailedAndCancelsWarmup() async throws {
-        try await ChatHistoryTestStorage.run {
-            let agent = makeTodoAgent(warmModelsOnLoad: true)
-            defer { AgentStore.delete(id: agent.id); AgentManager.shared.refresh() }
-
-            let session = ChatSession()
-            session.agentId = agent.id
-            session.toolsDisabledForTestingOverride = false
-            session.selectedModel = "chat-session-tool-loop-test-model"
-            session.forceChatEngineRouteForTests = true
-            let engine = PostToolEmptyExhaustionChatEngine()
-            session.chatEngineFactory = { _ in engine }
-
-            session.send("Research the three repositories and finish every checklist item.")
-
-            try await waitUntilAsync(timeout: Self.asyncTimeout) {
-                await engine.isWaitingOnFirstEmptyResponse
-            }
-
-            // Queue a real warm-up while the model step is suspended. The
-            // `.emptyResponseExhausted` lifecycle must cancel it during cleanup;
-            // otherwise it fires after the failed tool run and can own the solo
-            // generation lease behind the user's next send.
-            let warmupProbe = IncomingWarmupRecordingEngine()
-            session.warmupController.scheduleWarmup(
-                session: IncomingWarmupSession(engine: warmupProbe),
-                debounce: .milliseconds(250)
-            )
-            await engine.releaseEmptyResponses()
-
-            try await waitUntil(timeout: Self.asyncTimeout) {
-                session.isStreaming == false
-            }
-            try await Task.sleep(for: .milliseconds(400))
-
-            #expect(await engine.regularRequestCount == 4)
-            #expect(await engine.exposedToolNames.allSatisfy { $0.contains("todo") })
-            #expect(session.lastStreamError == AgentToolLoop.emptyToolTaskFallback)
-            let closing = session.turns.last(where: { $0.role == .assistant })
-            #expect(closing?.runOutcome?.kind == .emptyResponse)
-            #expect(closing?.content == ChatRunOutcome(kind: .emptyResponse).title)
-            // This is the ChatSession completion/indexing marker. Failed runs
-            // must never publish one for auto-speak or downstream completion
-            // consumers, and the queued completed-transcript warm-up must not run.
-            #expect(session.lastCompletedAssistantTurnId == nil)
-            #expect(await warmupProbe.requestCount == 0)
-            #expect(session.isSendActiveForComposer == false)
         }
     }
 

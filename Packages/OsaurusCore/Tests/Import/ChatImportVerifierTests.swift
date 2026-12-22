@@ -383,7 +383,7 @@ struct ChatImportVerifierRulesTests {
 
     @Test
     func groundModels_keepsOnlyAvailableModels() {
-        let catalog = ConfigModelReference.Catalog(localModelIds: ["mlx-community/Qwen3-4B-4bit"], providers: [])
+        let catalog = ConfigModelReference.Catalog(providers: [])
         var items: [ChatImportItem] = ["inherit", "mlx-community/qwen3-4b-4bit", "claude-opus"].enumerated().map { index, model in
             ChatImportItem(
                 id: "agent:\(index)", kind: .agent, name: "A\(index)", detail: "", origin: "x",

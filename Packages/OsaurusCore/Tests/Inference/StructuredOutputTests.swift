@@ -242,19 +242,6 @@ struct StructuredOutputCapabilityTests {
     }
 
     @Test
-    func localMLX_dependsOnTheTokenizer() {
-        #expect(
-            StructuredOutputCapability.support(
-                for: "mlx-community/Qwen3-8B-4bit", providerType: nil, isLocalMLX: true,
-                localTokenizerSupported: true, foundationAvailable: true) == .supported)
-        #expect(
-            StructuredOutputCapability.support(
-                for: "mlx-community/gemma-4-E2B", providerType: nil, isLocalMLX: true,
-                localTokenizerSupported: false, foundationAvailable: true)
-                == .unsupported(StructuredOutputCapability.localMLXReason))
-    }
-
-    @Test
     func openMaps_areRefusedByStrictModes_andAllowedWhereGrammarsCanExpressThem() {
         let map: JSONValue = .object([
             "type": .string("object"),
@@ -306,7 +293,7 @@ struct StructuredOutputCapabilityTests {
 
         var env = SetupChecker.Environment(
             registeredToolNames: [],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: ["local/model"], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
         env.codeRuntimeAvailable = true
         var seen: [JSONValue] = []
@@ -422,56 +409,4 @@ struct StructuredOutputWireTests {
         }
     }
 
-    @Test
-    func localMLX_forwardsTheStrictWireSchemaAndSelectsNonReasoning() throws {
-        let out = try MLXService.structuredParameters(Self.params(), model: "raptor")
-        let wire = try #require(out.jsonSchema)
-        #expect(try StructuredOutputSchema.localWire(Self.schema) == wire)
-        let parsed = try #require(JSONValue.parse(wire))
-        #expect(parsed == StructuredOutputSchema.strictWire(Self.schema))
-        // Sorted keys: the same node schema always compiles the same grammar.
-        #expect(wire.hasPrefix(#"{"additionalProperties":false,"properties":{"#))
-        #expect(out.modelOptions["disableThinking"] == .bool(true))
-        #expect(out.responseSchema == Self.schema)
-    }
-
-    @Test
-    func localMLX_leavesAnExplicitReasoningChoiceAlone() throws {
-        var explicit = Self.params()
-        explicit.modelOptions["reasoningEffort"] = .string("high")
-        let out = try MLXService.structuredParameters(explicit, model: "raptor")
-        #expect(out.modelOptions["disableThinking"] == nil)
-        #expect(out.modelOptions["reasoningEffort"] == .string("high"))
-
-        var off = Self.params()
-        off.modelOptions["disableThinking"] = .bool(false)
-        #expect(try MLXService.structuredParameters(off, model: "raptor").modelOptions["disableThinking"] == .bool(false))
-    }
-
-    @Test
-    func localMLX_withoutASchemaIsUntouched() throws {
-        let plain = GenerationParameters(temperature: nil, maxTokens: 16)
-        let out = try MLXService.structuredParameters(plain, model: "raptor")
-        #expect(out.jsonSchema == nil)
-        #expect(out.modelOptions.isEmpty)
-    }
-
-    @Test
-    func localMLX_preparationFailuresBecomeTheTypedRefusal() {
-        let engine = ChatEngine.EngineError(kind: .invalidStructuredOutput("tokenizer unsupported"))
-        #expect(
-            MLXService.mapStructuredFailure(engine, model: "raptor") as? StructuredOutputError
-                == .unsupportedModel(model: "raptor", reason: "tokenizer unsupported"))
-        let preparation = GenerationFailure(stage: .preparation, cause: "active reasoning envelope")
-        #expect(
-            MLXService.mapStructuredFailure(preparation, model: "raptor") as? StructuredOutputError
-                == .unsupportedModel(model: "raptor", reason: "active reasoning envelope"))
-        // Decoding failures stay what they are so the node's retry policy applies.
-        let decoding = GenerationFailure(stage: .decoding, cause: "ended before the matcher accepted a stop token")
-        #expect(MLXService.mapStructuredFailure(decoding, model: "raptor") as? GenerationFailure == decoding)
-        #expect(WorkflowNodeError.isRetryable(decoding))
-        #expect(!WorkflowNodeError.isRetryable(MLXService.mapStructuredFailure(preparation, model: "raptor")))
-        struct Other: Error {}
-        #expect(MLXService.mapStructuredFailure(Other(), model: "raptor") is Other)
-    }
 }

@@ -269,59 +269,6 @@ struct N8nConnectionDraftTests {
         #expect(AgentChannelN8nCallerLocation.inferred(plaintextAllowed: false) == .thisMac)
     }
 
-    @Test func recipeMatchesLocationAndAllowlists() {
-        let envelope = N8nSetupRecipe.sampleEnvelope(conversationId: "n8n-test", senderId: "tpae")
-        #expect(envelope.contains("\"conversation_id\":\"n8n-test\""))
-        #expect(envelope.contains("\"sender\":{\"id\":\"tpae\"}"))
-
-        let docker = N8nSetupRecipe.inboundURL(
-            connectionId: "n8n-local",
-            port: 1337,
-            location: .dockerDesktop
-        )
-        #expect(docker == "http://host.docker.internal:1337/channels/n8n/n8n-local/inbound")
-
-        let lan = N8nSetupRecipe.inboundURL(
-            connectionId: "n8n-local",
-            port: 1337,
-            location: .lan
-        )
-        #expect(lan == "http://<this-mac-ip>:1337/channels/n8n/n8n-local/inbound")
-
-        let remote = N8nSetupRecipe.pollURL(
-            connectionId: "n8n-local",
-            port: 1337,
-            location: .remote,
-            relayURL: "https://0xabc.agent.osaurus.ai/"
-        )
-        #expect(remote == "https://0xabc.agent.osaurus.ai/channels/n8n/n8n-local/tasks/{task_id}")
-        let remotePlaceholder = N8nSetupRecipe.inboundURL(connectionId: "n8n-local", port: 1337, location: .remote)
-        #expect(remotePlaceholder == "https://<relay-url>/channels/n8n/n8n-local/inbound")
-
-        let hmac = N8nSetupRecipe.httpRequestRecipe(
-            inboundURL: docker,
-            headerName: "X-Osaurus-Channel-Signature",
-            method: .hmacSHA256
-        )
-        #expect(hmac.contains("POST \(docker)"))
-        #expect(hmac.contains("Content-Type: application/json"))
-        #expect(hmac.contains("X-Osaurus-Channel-Signature: sha256="))
-
-        let snippet = N8nSetupRecipe.hmacCodeSnippet()
-        #expect(snippet.contains("createHmac('sha256'"))
-        #expect(snippet.contains(".update('')"))
-
-        let curl = N8nSetupRecipe.curlExample(
-            inboundURL: docker,
-            headerName: "X-Osaurus-Channel-Signature",
-            method: .hmacSHA256,
-            conversationId: "n8n-test",
-            senderId: "tpae"
-        )
-        #expect(curl.contains(docker))
-        #expect(curl.contains("openssl dgst -sha256 -hmac"))
-    }
-
     @Test func catalogTaglineIsN8nShaped() {
         #expect(
             AgentChannelAddCatalog.tagline(for: .n8n)

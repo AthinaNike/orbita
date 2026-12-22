@@ -54,44 +54,4 @@ struct OnboardingUpgradeGateTests {
 
     // MARK: Classic upgrade screen
 
-    @Test
-    func classicInstall_withNoTeam_isOfferedTheUpgradeScreen() throws {
-        #expect(OnboardingService.shouldOfferClassicUpgrade(in: try defaults(completed: true, version: 3), hasTeammates: false))
-        #expect(OnboardingService.shouldOfferClassicUpgrade(in: try defaults(completed: true, version: 2), hasTeammates: false))
-    }
-
-    @Test
-    func freshInstall_getsTheNormalOnboarding_notTheUpgradeScreen() throws {
-        #expect(!OnboardingService.shouldOfferClassicUpgrade(in: try defaults(completed: nil, version: nil), hasTeammates: false))
-    }
-
-    @Test
-    func aSeededInstall_isNotOffered() throws {
-        let defaults = try defaults(completed: true, version: 3, seeded: true)
-        #expect(!OnboardingService.shouldOfferClassicUpgrade(in: defaults, hasTeammates: false))
-    }
-
-    @Test
-    func teammatesMadeOnPurpose_meanNoOffer() throws {
-        let defaults = try defaults(completed: true, version: 3)
-        #expect(!OnboardingService.shouldOfferClassicUpgrade(in: defaults, hasTeammates: true))
-    }
-
-    @Test
-    func aRecordedChoice_endsTheOffer() throws {
-        for choice in ["installed", "kept"] {
-            let defaults = try defaults(completed: true, version: 3, choice: choice)
-            #expect(!OnboardingService.shouldOfferClassicUpgrade(in: defaults, hasTeammates: false), "\(choice)")
-        }
-    }
-
-    @Test @MainActor
-    func recordingAChoice_marksOnboardingCurrent() throws {
-        let defaults = try defaults(completed: true, version: 2)
-        OnboardingService.shared.recordClassicUpgradeChoice(.kept, defaults: defaults)
-        #expect(defaults.string(forKey: OnboardingService.classicUpgradeChoiceKey) == "kept")
-        #expect(!OnboardingService.shouldShowOnboarding(in: defaults))
-        #expect(!OnboardingService.shouldOfferClassicUpgrade(in: defaults, hasTeammates: false))
-        #expect(!OnboardingService.isFreshInstall(in: defaults))
-    }
 }

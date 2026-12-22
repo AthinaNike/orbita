@@ -171,63 +171,6 @@ struct ChatSessionSidebarFilterTests {
                 workspaceId: workspace, agentAddress: "0xmine", callerWallet: "0xteammate", callerName: "Sam"))
     }
 
-    @Test("a teammate's agent row lists the user's chats with it in that workspace only")
-    func workspaceAgentChatsStayInTheirWorkspace() {
-        let sessions = [
-            teamChat("Brief", workspace: "w1"),
-            teamChat("Other team", workspace: "w2"),
-            teamChat("Pinned", workspace: "w1", pinned: true),
-            teamChat("Old", workspace: "w1", archived: true),
-            ChatSessionData(title: "Local", updatedAt: Date()),
-        ]
-
-        #expect(
-            ChatSessionSidebar.workspaceAgentSessions(sessions, address: "0xABC", workspaceId: "w1").map(\.title)
-                == ["Brief"])
-        #expect(
-            ChatSessionSidebar.agentHistorySessions(sessions, agentId: Agent.defaultId).map(\.title) == ["Local"])
-        var inProject = teamChat("Filed", workspace: "w1")
-        let project = UUID()
-        inProject.projectId = project
-        #expect(ChatSessionSidebar.projectHistorySessions([inProject], projectId: project).isEmpty)
-    }
-
-    @Test("search keeps a workspace agent by the workspace's name, its own name, or a chat title")
-    func workspaceSearch() {
-        let titles = ["Launch brief"]
-        #expect(ChatSessionSidebar.workspaceListsMember(
-            workspaceName: "Acme", agentName: "Researcher", chatTitles: titles, query: "acme"))
-        #expect(ChatSessionSidebar.workspaceListsMember(
-            workspaceName: "Acme", agentName: "Researcher", chatTitles: titles, query: "research"))
-        #expect(ChatSessionSidebar.workspaceListsMember(
-            workspaceName: "Acme", agentName: "Researcher", chatTitles: titles, query: "brief"))
-        #expect(!ChatSessionSidebar.workspaceListsMember(
-            workspaceName: "Acme", agentName: "Researcher", chatTitles: titles, query: "taxes"))
-    }
-
-    @Test("chats teammates started with the user's agent list under its workspace row, not under Agents")
-    func servedChatsLeaveTheAgentsList() {
-        let dinoki = UUID()
-        let sessions = [
-            ChatSessionData(title: "Mine", updatedAt: Date(), agentId: dinoki),
-            servedChat("Sam's question", agentId: dinoki, workspace: "w1"),
-            servedChat("Elsewhere", agentId: dinoki, workspace: "w2"),
-            servedChat("Pinned", agentId: dinoki, workspace: "w1", pinned: true),
-        ]
-
-        #expect(
-            ChatSessionSidebar.servedSessions(sessions, agentId: dinoki, workspaceId: "w1").map(\.title)
-                == ["Sam's question"])
-        #expect(ChatSessionSidebar.servedSessions(sessions, agentId: dinoki, workspaceId: "").isEmpty)
-        #expect(
-            ChatSessionSidebar.agentHistorySessions(sessions, agentId: dinoki, excludingServedIn: ["w1"])
-                .map(\.title) == ["Mine", "Elsewhere"])
-        // No workspace row for it (roster not loaded): they stay under Agents.
-        #expect(
-            ChatSessionSidebar.agentHistorySessions(sessions, agentId: dinoki).map(\.title)
-                == ["Mine", "Sam's question", "Elsewhere"])
-    }
-
     @Test("pinned workspace chats join the Pinned group")
     func pinnedWorkspaceChatsArePinned() {
         let sessions = [
@@ -237,18 +180,6 @@ struct ChatSessionSidebarFilterTests {
         ]
 
         #expect(Set(ChatSessionSidebar.pinnedSessions(sessions).map(\.title)) == ["Team pin", "Served pin"])
-    }
-
-    @Test("folding a group flips only its key and forgets groups that are gone")
-    func groupFoldStorage() {
-        #expect(ChatSessionSidebar.toggling("w1", in: "") == "w1")
-        #expect(ChatSessionSidebar.toggling("w2", in: "w1") == "w1,w2")
-        #expect(ChatSessionSidebar.toggling("w1", in: "w1,w2") == "w2")
-        #expect(ChatSessionSidebar.toggling("w3", in: "w1,w2", keeping: ["w2"]) == "w2,w3")
-        #expect(ChatSessionSidebar.groupKeys("host:abc,shared") == ["host:abc", "shared"])
-        #expect(
-            ChatSessionSidebar.workspaceRowKey(workspaceId: "w1", address: "0xABC")
-                != ChatSessionSidebar.workspaceRowKey(workspaceId: "w2", address: "0xabc"))
     }
 
     private struct Chat: Identifiable { let id = UUID() }

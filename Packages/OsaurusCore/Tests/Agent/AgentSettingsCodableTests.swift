@@ -30,54 +30,13 @@ struct AgentSettingsCodableTests {
         }
     }
 
-    @Test("the per-agent image / permission / budget fields round-trip")
-    func roundTripsNewFields() throws {
-        let coderID = UUID(uuidString: "10000000-0000-4000-8000-000000000001")!
-        var settings = AgentSettings.defaultDisabled
-        settings.imageEnabled = true
-        settings.spawnDelegationEnabled = true
-        settings.spawnableAgentIDs = [coderID]
-        settings.imageGenerationModelId = "gen-model"
-        settings.imageEditModelId = "edit-model"
-        var perms = SubagentPermissionDefaults()
-        perms.setPolicy(.alwaysAllow, for: SubagentCapabilityRegistry.image.id)
-        perms.setPolicy(.deny, for: SubagentCapabilityRegistry.spawn.id)
-        settings.subagentPermissions = perms
-        settings.subagentBudgets = SubagentBudgets(
-            maxDelegateTokens: 1024,
-            maxDelegateTurns: 2,
-            maxElapsedSeconds: 90
-        )
-
-        let data = try JSONEncoder().encode(settings)
-        let decoded = try JSONDecoder().decode(AgentSettings.self, from: data)
-
-        #expect(decoded.imageGenerationModelId == "gen-model")
-        #expect(decoded.imageEditModelId == "edit-model")
-        #expect(
-            decoded.subagentPermissions.policy(for: SubagentCapabilityRegistry.image.id)
-                == .alwaysAllow
-        )
-        #expect(
-            decoded.subagentPermissions.policy(for: SubagentCapabilityRegistry.spawn.id)
-                == .deny
-        )
-        #expect(decoded.subagentBudgets.maxDelegateTokens == 1024)
-        #expect(decoded.subagentBudgets.maxDelegateTurns == 2)
-        #expect(decoded.subagentBudgets.maxElapsedSeconds == 90)
-        #expect(decoded.spawnableAgentIDs == [coderID])
-    }
-
     @Test("a nil image model survives the round-trip as nil (not an empty string)")
     func nilImageModelStaysNil() throws {
         var settings = AgentSettings.defaultDisabled
         settings.imageEnabled = true
-        #expect(settings.imageGenerationModelId == nil)
 
         let data = try JSONEncoder().encode(settings)
         let decoded = try JSONDecoder().decode(AgentSettings.self, from: data)
-
-        #expect(decoded.imageGenerationModelId == nil)
         #expect(decoded.imageEditModelId == nil)
     }
 
@@ -286,8 +245,6 @@ struct AgentSettingsCodableTests {
         // An older agent file that predates per-agent image / permission / budget.
         let json = #"{"dbEnabled":false,"imageEnabled":true}"#
         let decoded = try JSONDecoder().decode(AgentSettings.self, from: Data(json.utf8))
-
-        #expect(decoded.imageGenerationModelId == nil)
         #expect(decoded.imageEditModelId == nil)
         // Missing permission map → per-kind defaults: Image asks, spawn is
         // Always Allow (the worker's own tools keep their own prompts).

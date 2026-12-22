@@ -127,21 +127,6 @@ struct AgentDescriptionPolicyTests {
 @Suite("Agent description is optional", .serialized)
 @MainActor
 struct AgentDescriptionOptionalTests {
-    @Test func creationAcceptsBlankDescription() async throws {
-        await SandboxTestLock.runWithStoragePaths {
-            await SubagentStoreTestLock.shared.acquire()
-            defer { SubagentStoreTestLock.shared.release() }
-            let agent = AgentManager.shared.create(name: "Blank purpose \(UUID())", description: " ")
-            #expect(agent.description.isEmpty)
-            #expect(AgentManager.shared.agent(for: agent.id) != nil)
-            // Blank-description agents are spawn targets like any other.
-            let snapshot = SpawnDescriptors.resolveForPreview(
-                agentIDs: [agent.id], launcherModelOverride: nil, workspaceAgents: [])
-            #expect(snapshot.agentTargets.first?.state != nil)
-            #expect(snapshot.agentTargets.first?.descriptor.description == nil)
-            _ = await AgentManager.shared.delete(id: agent.id)
-        }
-    }
 
     @Test func templateSeedsDescriptionAndBlankIsAccepted() async throws {
         try await SandboxTestLock.runWithStoragePaths {

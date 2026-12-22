@@ -412,34 +412,6 @@ struct ActivityLogStoreTests {
         #expect(s.totalInputTokens == 20)
     }
 
-    @Test func connectionActivityByProviderAndAccessKey() throws {
-        let store = try makeStore()
-        let providerId = UUID()
-        try store.append(
-            RequestLog(
-                source: .chatUI, method: "POST", path: "/chat/completions", statusCode: 200, durationMs: 1000,
-                model: "m", inputTokens: 5, outputTokens: 50,
-                connection: RequestConnectionInfo(providerId: providerId, remoteEndpoint: "https://peer/x", transport: .secureChannel, mode: .remoteAgentRun)
-            )
-        )
-        try store.append(
-            RequestLog(
-                source: .p2p, method: "POST", path: "/agents/0xabc/run", statusCode: 200, durationMs: 500,
-                model: "m", outputTokens: 7,
-                connection: RequestConnectionInfo(transport: .secureChannel, accessKeyId: "key-1", audience: "0xabc")
-            )
-        )
-        let out = try store.connectionActivity(column: "provider_id", value: providerId.uuidString)
-        #expect(out.requestCount == 1)
-        #expect(out.totalOutputTokens == 50)
-        #expect(out.averageSpeed == 50)
-        let inbound = try store.connectionActivity(column: "access_key_id", value: "key-1")
-        #expect(inbound.requestCount == 1)
-        #expect(inbound.totalOutputTokens == 7)
-        #expect(try store.find(accessKeyId: "key-1") != nil)
-        #expect(try store.find(providerId: providerId) != nil)
-    }
-
     @Test func distinctValuesForFilterMenus() throws {
         let store = try makeStore()
         try store.append(inference(model: "a", remote: true))

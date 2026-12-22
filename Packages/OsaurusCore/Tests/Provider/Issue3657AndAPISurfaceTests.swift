@@ -563,46 +563,6 @@ struct Issue3657AndAPISurfaceTests {
 
     // MARK: - Sentry & Migration Hardening (`ModelPrefillTuningStore` & `CalculatorEngine`)
 
-    @Test func prefillTuningStoreInvalidatesCrossChipAndOutOfRangeRecords() throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("prefill-chip-guard-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let url = dir.appendingPathComponent("prefill-tuning.json")
-
-        try ModelPrefillTuningStore.$fileURLOverrideForTests.withValue(url) {
-            try ModelPrefillTuningStore.save(
-                record: .init(
-                    prefillStepSize: 4096, chip: "Apple M5 Max",
-                    measuredAt: "2026-12-01", benchTTFTMs: 120),
-                for: "migrated-moe-model")
-            try ModelPrefillTuningStore.save(
-                record: .init(
-                    prefillStepSize: 0, chip: "Apple M1",
-                    measuredAt: "2026-12-01", benchTTFTMs: 120),
-                for: "corrupt-zero-step")
-            try ModelPrefillTuningStore.save(
-                record: .init(
-                    prefillStepSize: 65_536, chip: "Apple M1",
-                    measuredAt: "2026-12-01", benchTTFTMs: 120),
-                for: "corrupt-huge-step")
-            try ModelPrefillTuningStore.save(
-                record: .init(
-                    prefillStepSize: 512, chip: "Apple M1",
-                    measuredAt: "2026-12-01", benchTTFTMs: 340),
-                for: "native-m1-model")
-
-            ModelPrefillTuningStore.$currentChipOverrideForTests.withValue("Apple M1") {
-                #expect(ModelPrefillTuningStore.tunedStepSize(for: "migrated-moe-model") == nil)
-                #expect(ModelPrefillTuningStore.tunedStepSize(for: "corrupt-zero-step") == nil)
-                #expect(ModelPrefillTuningStore.tunedStepSize(for: "corrupt-huge-step") == nil)
-                #expect(ModelPrefillTuningStore.tunedStepSize(for: "native-m1-model") == 512)
-            }
-            ModelPrefillTuningStore.$currentChipOverrideForTests.withValue("Apple M5 Max") {
-                #expect(ModelPrefillTuningStore.tunedStepSize(for: "migrated-moe-model") == 4096)
-            }
-        }
-    }
-
     @Test func calculatorEngineRejectsZeroArgAggregatesWithoutTrapping() {
         let engine = CalculatorEngine()
         for expr in ["min()", "max()", "mean()", "avg()", "median()", "gcd()", "lcm()"] {

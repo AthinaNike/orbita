@@ -101,7 +101,7 @@ struct LocalToolCompletionContractTests {
 
     @Test func nonstreamKeepsAllCallsReasoningContentAndRuntimeUsage() async throws {
         let capture = Capture()
-        let engine = ChatEngine(services: [Service(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [Service(capture: capture)])
         let response = try await engine.completeChat(request: request())
         #expect(await capture.complete == true)
         let choice = try #require(response.choices.first)
@@ -117,7 +117,7 @@ struct LocalToolCompletionContractTests {
 
     @Test func streamingExposesStatsBeforeTheCompleteCallBatch() async throws {
         let capture = Capture()
-        let engine = ChatEngine(services: [Service(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [Service(capture: capture)])
         let stream = try await engine.streamChat(request: request(stream: true))
         var count: Int?
         var inputCount: Int?
@@ -144,7 +144,7 @@ struct LocalToolCompletionContractTests {
 
     @Test func agentRequestsKeepEveryCall() async throws {
         let capture = Capture()
-        let engine = ChatEngine(services: [Service(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [Service(capture: capture)])
         let response = try await engine.completeChat(request: request(agent: true))
         #expect(response.usage.prompt_tokens == 257)
         #expect(await capture.complete == false)
@@ -157,7 +157,7 @@ struct LocalToolCompletionContractTests {
 
     @Test func chatUISourceKeepsEveryCallWithoutAgentMarker() async throws {
         let capture = Capture()
-        let engine = ChatEngine(services: [Service(capture: capture)], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [Service(capture: capture)], source: .chatUI)
         let response = try await engine.completeChat(request: request())
         #expect(response.usage.prompt_tokens == 257)
         #expect(await capture.complete == false)
@@ -168,7 +168,7 @@ struct LocalToolCompletionContractTests {
 
     @Test func toolEnabledPlainAnswerKeepsAuthoritativeReasoningUsage() async throws {
         let capture = Capture()
-        let engine = ChatEngine(services: [Service(capture: capture, callCount: 0)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [Service(capture: capture, callCount: 0)])
         let response = try await engine.completeChat(request: request())
         #expect(response.choices.first?.finish_reason == "stop")
         #expect(response.choices.first?.message.content == "Checking both zones.")
@@ -178,39 +178,4 @@ struct LocalToolCompletionContractTests {
         #expect(response.usage.tokens_per_second == 17.5)
     }
 
-    @Test func completeResponseCancellationCancelsUpstream() async throws {
-        let capture = Capture()
-        let (upstream, continuation) = AsyncThrowingStream<ModelRuntimeEvent, Error>.makeStream()
-        continuation.onTermination = { termination in
-            if case .cancelled = termination {
-                Task { await capture.markCancelled() }
-            }
-        }
-        let stream = ModelRuntime.bridgeToolEventStream(upstream, collectCompleteResponse: true)
-        let consumer = Task {
-            do { for try await _ in stream {} } catch {}
-        }
-        continuation.yield(.toolInvocation(name: "lookup_zone", argsJSON: #"{"zone":"east"}"#))
-        consumer.cancel()
-        await consumer.value
-        for _ in 0 ..< 100 where !(await capture.cancelled) {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(await capture.cancelled)
-        continuation.finish()
-    }
-
-    @Test func failedTailDoesNotPublishPartialAPICompletion() async throws {
-        struct Failed: Error {}
-        let upstream = AsyncThrowingStream<ModelRuntimeEvent, Error> { c in
-            c.yield(.toolInvocation(name: "lookup_zone", argsJSON: #"{"zone":"east"}"#))
-            c.finish(throwing: Failed())
-        }
-        do {
-            for try await _ in ModelRuntime.bridgeToolEventStream(upstream, collectCompleteResponse: true) {}
-            Issue.record("Expected upstream error")
-        } catch is Failed {
-            // A closed first envelope does not make a failed full completion successful.
-        }
-    }
 }

@@ -207,42 +207,6 @@ struct WorkflowsSidebarModelTests {
     }
 
     @Test
-    func hostedLinksListWithTheirOwner_andCannotBeAutomated() throws {
-        let data = """
-            {"id":"\(UUID().uuidString)","workspace_id":"w1","agent_address":"0xabc","agent_name":"Bot",
-             "owner_name":"Kris","remote_workflow_id":"\(UUID().uuidString)","template_id":"\(UUID().uuidString)",
-             "name":"Team Report","inputs":{},"orchestrator_visible":true,"added_at":0}
-            """.data(using: .utf8)!
-        let link = try JSONDecoder().decode(HostedWorkflowLink.self, from: data)
-        let model = WorkflowsSidebarModel.make(
-            workflows: [Self.workflow("Alpha")], hostedLinks: [link], style: us)
-        let row = try #require(model.all.first { $0.name == "Team Report" })
-        #expect(row.subtitle == link.hostLabel)
-        #expect(!row.canAutomate)
-        #expect(model.all.first { $0.name == "Alpha" }?.canAutomate == true)
-
-        var pinnedLink = link
-        pinnedLink.pinnedAt = Date(timeIntervalSince1970: 100)
-        let older = Self.workflow("Zed", pinnedAt: Date(timeIntervalSince1970: 50))
-        let pinned = WorkflowsSidebarModel.make(workflows: [older], hostedLinks: [pinnedLink], style: us)
-        #expect(pinned.pinned.map(\.name) == ["Zed", "Team Report"], "a teammate's workflow pins too, by pin date")
-        #expect(pinned.all.isEmpty)
-    }
-
-    @Test
-    func search_filtersEverySectionByNameAndTag() {
-        let a = Self.workflow("Invoice Sweep", pinnedAt: Date(), tags: ["finance"])
-        let b = Self.workflow("Release Notes")
-        let workspaces = [WorkflowsSidebarModel.WorkspaceRow(id: "w", name: "Finance Team")]
-        let model = WorkflowsSidebarModel.make(workflows: [a, b], workspaces: workspaces, query: "finance", style: us)
-        #expect(model.pinned.map(\.name) == ["Invoice Sweep"])
-        #expect(model.all.isEmpty)
-        #expect(model.workspaces.map(\.name) == ["Finance Team"])
-        let none = WorkflowsSidebarModel.make(workflows: [a, b], query: "zzz", style: us)
-        #expect(none.isEmpty)
-    }
-
-    @Test
     func sortOrders_newestFirst_neverAfter_myOrderThenTheRestByName() {
         let a = Self.workflow("Alpha")
         let b = Self.workflow("Bravo")

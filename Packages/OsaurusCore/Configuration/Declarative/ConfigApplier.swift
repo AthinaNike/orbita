@@ -1141,10 +1141,6 @@ enum ConfigApplier {
         if let v = caps.codeModeEnabled { agent.settings.codeModeEnabled = v }
     }
 
-    /// Relay enablement lives outside the Agent record. Route through the
-    /// tunnel manager — the same path as the Agents pane toggle — so turning
-    /// it on also connects (and off also disconnects) the live tunnel.
-    @MainActor
     // MARK: - Tools
 
     @MainActor

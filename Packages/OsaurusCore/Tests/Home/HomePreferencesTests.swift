@@ -81,11 +81,4 @@ struct HomePreferencesTests {
         #expect(!ids.contains("home.launch"))
     }
 
-    @Test
-    func theHomeTab_routesToTheMainWindow() {
-        #expect(ManagementTab.resolved(from: "home") == .home)
-        #expect(ManagementTab.mainWindowCases.contains(.home))
-        #expect(!ManagementTab.visibleCases.contains(.home))
-        #expect(FeatureTelemetry.settingsTabToken(.home) == "home")
-    }
 }

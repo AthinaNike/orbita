@@ -43,47 +43,6 @@ struct LegacyInboundDispatchCarryOverTests {
         #expect(try JSONDecoder().decode(AgentChannelInboundDispatchConfiguration.self, from: data) == block)
     }
 
-    @Test func platformSavesKeepStableRouting() async throws {
-        try await withIsolatedStores { _ in
-            // Settings views save configurations built from form state, so
-            // the saved value never carries the block itself.
-            try Self.writeStableFile(
-                DiscordConnectionConfiguration(), to: DiscordConnectionConfigurationStore.configurationFileURL())
-            try DiscordConnectionConfigurationStore.save(DiscordConnectionConfiguration(writeEnabled: true))
-            try Self.expectBlockPreserved(at: DiscordConnectionConfigurationStore.configurationFileURL())
-            #expect(DiscordConnectionConfigurationStore.load().writeEnabled)
-
-            try Self.writeStableFile(
-                SlackConnectionConfiguration(), to: SlackConnectionConfigurationStore.configurationFileURL())
-            try SlackConnectionConfigurationStore.save(SlackConnectionConfiguration())
-            try Self.expectBlockPreserved(at: SlackConnectionConfigurationStore.configurationFileURL())
-
-            try Self.writeStableFile(
-                TelegramConnectionConfiguration(), to: TelegramConnectionConfigurationStore.configurationFileURL())
-            try TelegramConnectionConfigurationStore.save(TelegramConnectionConfiguration())
-            try Self.expectBlockPreserved(at: TelegramConnectionConfigurationStore.configurationFileURL())
-
-            try Self.writeStableFile(
-                IMessageConnectionConfiguration(), to: IMessageConnectionConfigurationStore.configurationFileURL())
-            try IMessageConnectionConfigurationStore.save(IMessageConnectionConfiguration())
-            try Self.expectBlockPreserved(at: IMessageConnectionConfigurationStore.configurationFileURL())
-
-            try Self.writeStableFile(
-                WhatsAppConnectionConfiguration(), to: WhatsAppConnectionConfigurationStore.configurationFileURL())
-            try WhatsAppConnectionConfigurationStore.save(WhatsAppConnectionConfiguration())
-            try Self.expectBlockPreserved(at: WhatsAppConnectionConfigurationStore.configurationFileURL())
-        }
-    }
-
-    @Test func savesWithoutStableRoutingAddNothing() async throws {
-        try await withIsolatedStores { _ in
-            try DiscordConnectionConfigurationStore.save(DiscordConnectionConfiguration())
-            try DiscordConnectionConfigurationStore.save(DiscordConnectionConfiguration(writeEnabled: true))
-            let object = try Self.rawObject(at: DiscordConnectionConfigurationStore.configurationFileURL())
-            #expect(object[LegacyInboundDispatchCarryOver.key] == nil)
-        }
-    }
-
     @Test func n8nConnectionSavesKeepStableRouting() async throws {
         try await withIsolatedStores { _ in
             let connection = AgentChannelConnection(

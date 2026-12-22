@@ -92,7 +92,7 @@ struct WorkflowToolPermissionTests {
     ) -> SetupChecker.Environment {
         var env = SetupChecker.Environment(
             registeredToolNames: tools,
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in granted }, bookmarkResolves: { _ in true },
             knowledgeCollectionExists: { _ in true })
         env.defaultModel = defaultModel

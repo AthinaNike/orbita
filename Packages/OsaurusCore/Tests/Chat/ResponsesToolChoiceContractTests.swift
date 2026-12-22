@@ -44,7 +44,7 @@ struct ResponsesToolChoiceContractTests {
         return value
     }
     private func engine(_ events: [ResponsesGenerationEvent], _ capture: Capture) -> ChatEngine {
-        ChatEngine(services: [Service(events: events, capture: capture)], installedModelsProvider: { [] }, remoteServicesProvider: { [] })
+        ChatEngine(services: [Service(events: events, capture: capture)], remoteServicesProvider: { [] })
     }
 
     @Test(arguments: [false, true])
