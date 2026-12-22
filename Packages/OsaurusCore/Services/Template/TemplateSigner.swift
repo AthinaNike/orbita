@@ -90,14 +90,4 @@ public enum TemplateSigner {
         copy.author?.signature = signature.hexEncodedString
         return copy
     }
-
-    /// Sign with the master key, so the file carries the sender's Osaurus
-    /// ID. The template domain prefix keeps this signature from being
-    /// valid for anything but a template. Reading the key may prompt for
-    /// authentication.
-    public static func signedWithMasterKey(_ template: Template, authorName: String? = nil) throws -> Template {
-        var master = try MasterKey.getPrivateKey(context: OsaurusIdentityContext.biometric())
-        defer { master.zeroOut() }
-        return try signed(template, privateKey: master, authorName: authorName)
-    }
 }

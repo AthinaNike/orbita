@@ -41,18 +41,6 @@ struct AgentChannelLiveProofReadinessReport: Equatable, Sendable {
     }
 }
 
-enum AgentChannelFeedbackSource: Equatable, Sendable {
-    case nativeAgentChannel(AgentChannelKind)
-    case legacyTelegramPlugin
-    case unknown
-}
-
-struct AgentChannelFeedbackRouting: Equatable, Sendable {
-    let source: AgentChannelFeedbackSource
-    let appliesToNativeChannels: Bool
-    let guidance: String
-}
-
 enum AgentChannelLiveProofReadiness {
     static func email(_ diagnostics: EmailChannelDiagnostics) -> AgentChannelLiveProofReadinessReport {
         var blockers: [String] = []
@@ -113,40 +101,6 @@ enum AgentChannelLiveProofReadiness {
             manualProof: manualProof,
             notes: notes
         )
-    }
-
-    static func routeFeedback(source: AgentChannelFeedbackSource) -> AgentChannelFeedbackRouting {
-        switch source {
-        case .nativeAgentChannel(let kind):
-            return AgentChannelFeedbackRouting(
-                source: source,
-                appliesToNativeChannels: true,
-                guidance: "Investigate the native \(providerName(kind)) Agent Channel path."
-            )
-        case .legacyTelegramPlugin:
-            return AgentChannelFeedbackRouting(
-                source: source,
-                appliesToNativeChannels: false,
-                guidance: "Investigate the legacy Telegram plugin separately. Do not claim the native Telegram Agent Channel fixed this path until the plugin is tested or a migration is complete."
-            )
-        case .unknown:
-            return AgentChannelFeedbackRouting(
-                source: source,
-                appliesToNativeChannels: false,
-                guidance: "Clarify whether the report came from native Agent Channels or a legacy plugin before assigning it to the channel implementation."
-            )
-        }
-    }
-
-    private static func providerName(_ kind: AgentChannelKind) -> String {
-        switch kind {
-        case .email:
-            return "Email"
-        case .n8n:
-            return "n8n"
-        case .customHTTP:
-            return "Custom HTTP"
-        }
     }
 
     private static func nonEmptyEntries(_ values: [String]) -> [String] {
