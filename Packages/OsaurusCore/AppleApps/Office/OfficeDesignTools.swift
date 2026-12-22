@@ -316,6 +316,10 @@ final class PowerPointCreateTool: OfficeDocumentTool, @unchecked Sendable {
         )
     }
 
+    override func argumentHint(_ property: String) -> String? {
+        OfficeDeck.argumentHint(property)
+    }
+
     override func run(args: [String: Any]) async throws -> AppleToolPayload {
         let name = try AppleArgs.requiredString(args, "file_name", expected: "a file name")
         let fileTitle = URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent

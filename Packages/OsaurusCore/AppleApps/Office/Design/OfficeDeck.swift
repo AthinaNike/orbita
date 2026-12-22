@@ -162,21 +162,11 @@ struct OfficeDeck: Equatable {
                 if let first = all.first { slide.table = OfficeSlide.Table(headers: first, rows: Array(all.dropFirst().prefix(30))) }
             }
             if let chart = dict["chart"], !(chart is NSNull) {
-                guard chart is [String: Any] else {
-                    throw OfficeContentError(
-                        "`\(field).chart` must be an object that holds the data: put `type`, `categories` and `series` "
-                            + "inside `chart`, and choose the design with `layout`, which is a plain string (\"chart\").",
-                        field: "slides", expected: chartSlideExample)
-                }
                 do {
                     slide.chart = try OfficeChart.parse(chart, field: "\(field).chart")
                 } catch let error as OfficeContentError {
                     throw OfficeContentError(error.message, field: "slides", expected: error.expected)
                 }
-            } else if dict["categories"] != nil || dict["series"] != nil || dict["values"] != nil {
-                warnings.append(
-                    "Slide \(index + 1): `categories`, `series` and `values` go inside `chart`, not on the slide; "
-                        + "no chart was made. Example: \(chartSlideExample)")
             }
             let requested = string(dict["layout"])
             slide.layout = layout(requested, for: slide, index: index, count: raw.count)
@@ -197,6 +187,54 @@ struct OfficeDeck: Equatable {
             throw OfficeContentError("`slides` is empty.", field: "slides")
         }
         return (OfficeDeck(theme: theme, footer: footer, slides: slides), warnings)
+    }
+
+    /// Where a misplaced `powerpoint_create` key belongs, appended to the
+    /// shared schema validator's rejection (`slides[2]: Unexpected property
+    /// `categories``). Guidance only: the call stays rejected. Observed live
+    /// (qwen3.5 9B on Ollama): chart data and layout names sent as slide keys,
+    /// then the model dropped slides after each bare "Allowed: …" rejection.
+    static func argumentHint(_ field: String) -> String? {
+        // Only a slide's own keys (`slides[2].categories`), not deeper ones.
+        let parts = field.split(separator: ".").map(String.init)
+        guard parts.count == 2, parts[0].hasPrefix("slides[") else { return nil }
+        let key = parts[1]
+        if ["chart", "categories", "series", "values", "show_values", "number_format"].contains(key) {
+            return "`\(key)` goes inside the slide's `chart` object, and `layout` is the plain string \"chart\": "
+                + chartSlideExample
+        }
+        if key == "layout" {
+            return "`layout` is a plain string, one of: "
+                + OfficeSlide.Layout.allCases.map(\.rawValue).joined(separator: ", ")
+                + ". The slide's content goes in its own keys (`items`, `chart`, `bullets`, …)."
+        }
+        // Real slide keys that share a name with a layout or alias.
+        guard !["title", "columns", "table", "quote", "image", "chart"].contains(key) else { return nil }
+        let normalized = normalizedLayout(key)
+        guard let layout = OfficeSlide.Layout(rawValue: normalized) ?? aliases[normalized] else { return nil }
+        let name = layout.rawValue
+        let example: String
+        switch layout {
+        case .stats:
+            example = "{\"layout\": \"stats\", \"title\": \"Numeri chiave\", \"items\": [{\"value\": \"+24%\", \"title\": \"Ricavi\"}]}"
+        case .cards, .process, .agenda:
+            example = "{\"layout\": \"\(name)\", \"title\": \"…\", \"items\": [{\"title\": \"…\", \"text\": \"…\"}]}"
+        case .twoColumns:
+            example = "{\"layout\": \"two_columns\", \"title\": \"…\", \"columns\": [{\"title\": \"…\", \"bullets\": [\"…\"]}]}"
+        case .table:
+            example = "{\"layout\": \"table\", \"title\": \"…\", \"table\": {\"headers\": [\"…\"], \"rows\": [[\"…\"]]}}"
+        case .chart:
+            example = chartSlideExample
+        case .quote:
+            example = "{\"layout\": \"quote\", \"quote\": \"…\", \"author\": \"…\"}"
+        case .image, .imageText:
+            example = "{\"layout\": \"\(name)\", \"title\": \"…\", \"image\": \"~/Pictures/foto.jpg\"}"
+        case .cover, .section, .closing:
+            example = "{\"layout\": \"\(name)\", \"title\": \"…\", \"subtitle\": \"…\"}"
+        case .bullets:
+            example = "{\"layout\": \"bullets\", \"title\": \"…\", \"bullets\": [\"…\"]}"
+        }
+        return "`\(key)` is a layout, not a key: send \"layout\": \"\(name)\" with its content, e.g. \(example)"
     }
 
     static let chartSlideExample =
