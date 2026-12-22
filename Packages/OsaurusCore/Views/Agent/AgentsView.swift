@@ -3325,24 +3325,24 @@ struct AgentDetailView: View {
     }
 
     /// What activating will do to the bundled agent's address. Moving an
-    /// agent between your own devices keeps its address (pairings and
-    /// shares survive); a clash with a local agent re-mints it.
+    /// agent between your own devices keeps its address (access keys
+    /// survive); a clash with a local agent re-mints it.
     @ViewBuilder
     private func bundleIdentityNote(_ note: AgentBundleService.IdentityNote) -> some View {
         let (symbol, text): (String, String) = {
             switch note {
             case .mintedOnAnotherDevice:
                 return (
-                    "laptopcomputer.and.iphone",
+                    "laptopcomputer",
                     L(
-                        "This agent's address was created on another device. It keeps that address, so existing pairings and workspace shares keep working — but if the other device is still serving it, the relay will route to whichever device connected last."
+                        "This agent's address was created on another device. It keeps that address."
                     )
                 )
             case .collidesWithLocalAgent(let name):
                 return (
                     "exclamationmark.triangle",
                     L(
-                        "Its address is already used by your agent “\(name)”. The imported copy gets a new address on activation; clients paired to the old one must pair again."
+                        "Its address is already used by your agent “\(name)”. The imported copy gets a new address on activation; access keys for the old one don't work with it."
                     )
                 )
             case .legacyV1:

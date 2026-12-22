@@ -156,13 +156,12 @@ enum ConfigExporter {
     // MARK: - Agents
 
     private static func exportAgents() -> [AgentEntry] {
-        let relay = RelayConfigurationStore.load()
         let agents = AgentManager.shared.agents
         let toolGroups = ToolRegistry.shared.portableToolGroups()
         return agents
             .filter { !$0.isBuiltIn }
             .map { agent in
-                exportAgent(agent, agents: agents, relay: relay, toolGroups: toolGroups)
+                exportAgent(agent, agents: agents, toolGroups: toolGroups)
             }
     }
 
@@ -172,12 +171,11 @@ enum ConfigExporter {
         exportAgent(
             agent,
             agents: AgentManager.shared.agents,
-            relay: RelayConfigurationStore.load(),
             toolGroups: ToolRegistry.shared.portableToolGroups())
     }
 
     private static func exportAgent(
-        _ agent: Agent, agents: [Agent], relay: RelayConfiguration,
+        _ agent: Agent, agents: [Agent],
         toolGroups: [PortableToolGroup: [String]]
     ) -> AgentEntry {
         var entry = AgentEntry(name: agent.name)
@@ -215,7 +213,6 @@ enum ConfigExporter {
         caps.clarifyEnabled = agent.settings.clarifyEnabled
         caps.artifactsEnabled = agent.settings.artifactsEnabled
         caps.codeModeEnabled = agent.codeModeOn
-        caps.relayEnabled = relay.isEnabled(for: agent.id)
         entry.capabilities = caps
         exportToolSelection(of: agent, into: &entry, groups: toolGroups)
         if let skillNames = agent.skillNames { entry.skills = .value(skillNames) }

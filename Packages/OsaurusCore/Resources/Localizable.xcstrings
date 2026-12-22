@@ -12148,7 +12148,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un comando del Terminale su questo Mac (%@) chiede di usare ORBITA. Se lo consenti, i comandi osaurus possono raggiungere questo server mentre Esponi alla rete o Richiedi chiave di accesso per le route di amministrazione locali è attivo, avviare i tuoi workflow e rispondere alle approvazioni degli strumenti per le esecuzioni di agenti che avviano. Puoi revocarlo in Impostazioni → Server → Panoramica → Accesso dello strumento da riga di comando."
+            "value" : "Un comando del Terminale su questo Mac (%@) chiede di usare ORBITA. Se lo consenti, i comandi orbita possono raggiungere questo server mentre Esponi alla rete o Richiedi chiave di accesso per le route di amministrazione locali è attivo, avviare i tuoi workflow e rispondere alle approvazioni degli strumenti per le esecuzioni di agenti che avviano. Puoi revocarlo in Impostazioni → Server → Panoramica → Accesso dello strumento da riga di comando."
           }
         },
         "ko" : {
@@ -12842,7 +12842,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avvia un workflow (solo azioni di Comandi Rapidi di ORBITA e il comando osaurus approvato)"
+            "value" : "Avvia un workflow (solo azioni di Comandi Rapidi di ORBITA e il comando orbita approvato)"
           }
         },
         "ko" : {
@@ -13140,7 +13140,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consentire lo strumento da riga di comando osaurus?"
+            "value" : "Consentire lo strumento da riga di comando orbita?"
           }
         },
         "ko" : {
@@ -13410,7 +13410,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando ORBITA chiede una chiave di accesso, il comando osaurus ti chiede prima di consentirlo qui. Se approvi, potrà chiamare questo server senza chiave."
+            "value" : "Quando ORBITA chiede una chiave di accesso, il comando orbita ti chiede prima di consentirlo qui. Se approvi, potrà chiamare questo server senza chiave."
           }
         },
         "ko" : {
@@ -13456,7 +13456,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consentito %@. Revoca per far sì che il comando osaurus chieda di nuovo."
+            "value" : "Consentito %@. Revoca per far sì che il comando orbita chieda di nuovo."
           }
         },
         "ko" : {
@@ -13502,7 +13502,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il comando osaurus non ha bisogno di una chiave: la prima volta che chiama queste route, ORBITA ti chiede di consentirlo. Puoi revocarlo in Server → Panoramica → Accesso dello strumento da riga di comando."
+            "value" : "Il comando orbita non ha bisogno di una chiave: la prima volta che chiama queste route, ORBITA ti chiede di consentirlo. Puoi revocarlo in Server → Panoramica → Accesso dello strumento da riga di comando."
           }
         },
         "ko" : {
@@ -169037,7 +169037,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installa la CLI `osaurus` nel tuo PATH per l'accesso da terminale."
+            "value" : "Installa la CLI `orbita` nel tuo PATH per l'accesso da terminale."
           }
         }
       }
@@ -169055,7 +169055,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installa la CLI `osaurus` nel PATH per usarla dal terminale. Se è installata in ~/.local/bin, assicurati che quella cartella sia nel PATH."
+            "value" : "Installa la CLI `orbita` nel PATH per usarla dal terminale. Se è installata in ~/.local/bin, assicurati che quella cartella sia nel PATH."
           }
         },
         "ko" : {
@@ -172887,16 +172887,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I suoi %lld passaggi sono a destra."
-          }
-        }
-      }
-    },
-    "Its address is already used by your agent “%@”. The imported copy gets a new address on activation; clients paired to the old one must pair again." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il suo indirizzo è già usato dal tuo agente “%@”. La copia importata riceve un nuovo indirizzo all'attivazione; i client abbinati a quello vecchio dovranno abbinarsi di nuovo."
           }
         }
       }
@@ -300285,46 +300275,6 @@
         }
       }
     },
-    "Set the relay URL as the phone number's messaging or voice webhook (HTTP POST) and paste the account's Auth Token into the automation. Twilio signs the public address, so the relay URL is required." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lege die Relay-URL als Messaging- oder Voice-Webhook (HTTP POST) der Telefonnummer fest und füge das Auth Token des Kontos in die Automatisierung ein. Twilio signiert die öffentliche Adresse, daher ist die Relay-URL erforderlich."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Imposta l'URL del relay come webhook per messaggi o voce del numero di telefono (HTTP POST) e incolla l'Auth Token dell'account nell'automazione. Twilio firma l'indirizzo pubblico, quindi l'URL del relay è necessario."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "중계 URL을 전화번호의 메시지 또는 음성 웹훅(HTTP POST)으로 설정하고 계정의 Auth Token을 자동화에 붙여 넣으세요. Twilio는 공개 주소에 서명하므로 중계 URL이 필요합니다."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Укажите URL ретранслятора как вебхук сообщений или голоса (HTTP POST) для номера и вставьте Auth Token аккаунта в автоматизацию. Twilio подписывает публичный адрес, поэтому нужен URL ретранслятора."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将中继 URL 设为该电话号码的短信或语音 Webhook（HTTP POST），并把账户的 Auth Token 粘贴到自动化中。Twilio 会对公开地址签名，因此必须使用中继 URL。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "將中繼 URL 設為該電話號碼的簡訊或語音 Webhook（HTTP POST），並把帳戶的 Auth Token 貼上到自動化中。Twilio 會對公開地址簽名，因此必須使用中繼 URL。"
-          }
-        }
-      }
-    },
     "Set the room directly if it doesn't appear in the list above." : {
       "comment" : "Hint for the room ID field.",
       "isCommentAutoGenerated" : true,
@@ -318544,52 +318494,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "向等待中的任務提交澄清回復"
-          }
-        }
-      }
-    },
-    "Subscribe the relay URL to the SNS topic over HTTPS. Osaurus confirms the subscription by itself." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abonniere das SNS-Thema per HTTPS mit der Relay-URL. ORBITA bestätigt das Abonnement selbst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subscribe the relay URL to the SNS topic over HTTPS. ORBITA confirms the subscription by itself."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iscrivi l'URL del relay al topic SNS tramite HTTPS. ORBITA conferma l'iscrizione da solo."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HTTPS로 중계 URL을 SNS 주제에 구독하세요. ORBITA가 구독을 직접 확인합니다."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подпишите URL ретранслятора на тему SNS по HTTPS. ORBITA сам подтвердит подписку."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通过 HTTPS 用中继 URL 订阅该 SNS 主题。ORBITA 会自动确认订阅。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "透過 HTTPS 用中繼 URL 訂閱該 SNS 主題。ORBITA 會自動確認訂閱。"
           }
         }
       }
@@ -337058,16 +336962,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Questo agente è stato creato con impostazioni che questo Mac non può ancora rispettare. Non funzionerà come previsto finché non verranno sistemate."
-          }
-        }
-      }
-    },
-    "This agent's address was created on another device. It keeps that address, so existing pairings and workspace shares keep working — but if the other device is still serving it, the relay will route to whichever device connected last." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'indirizzo di questo agente è stato creato su un altro dispositivo. Mantiene quell'indirizzo, quindi abbinamenti e condivisioni esistenti continuano a funzionare; ma se l'altro dispositivo lo serve ancora, il relay instraderà verso il dispositivo che si è collegato per ultimo."
           }
         }
       }
@@ -367646,52 +367540,6 @@
         }
       }
     },
-    "When a URL is called (local or relay)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wenn eine URL aufgerufen wird (lokal oder über Relay)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando viene chiamato un URL (locale o relay)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "URLが呼び出されたとき (ローカルまたはリレー)"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "URL이 호출될 때 (로컬 또는 릴레이)"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "При вызове URL (локально или через реле)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当 URL 被调用时（本地或中继）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "當 URL 被呼叫時（本機或中繼）"
-          }
-        }
-      }
-    },
     "When a workflow or automation run fails" : {
       "localizations" : {
         "de" : {
@@ -384812,7 +384660,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avvia un workflow (solo azioni di Comandi Rapidi di ORBITA e il comando osaurus approvato)"
+            "value" : "Avvia un workflow (solo azioni di Comandi Rapidi di ORBITA e il comando orbita approvato)"
           }
         },
         "ko" : {
@@ -386262,6 +386110,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informazioni su ORBITA"
+          }
+        }
+      }
+    },
+    "Set the automation's public URL as the phone number's messaging or voice webhook (HTTP POST) and paste the account's Auth Token into the automation. Twilio signs the public address, so this Mac must be reachable from the internet at that URL." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta l'URL pubblico dell'automazione come webhook per messaggi o voce del numero di telefono (HTTP POST) e incolla l'Auth Token dell'account nell'automazione. Twilio firma l'indirizzo pubblico, quindi questo Mac deve essere raggiungibile da internet a quell'URL."
+          }
+        }
+      }
+    },
+    "Subscribe the automation's public HTTPS URL to the SNS topic. Osaurus confirms the subscription by itself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iscrivi l'URL HTTPS pubblico dell'automazione al topic SNS. ORBITA conferma l'iscrizione da solo."
+          }
+        }
+      }
+    },
+    "When a URL is called" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando viene chiamato un URL"
+          }
+        }
+      }
+    },
+    "This agent's address was created on another device. It keeps that address." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'indirizzo di questo agente è stato creato su un altro dispositivo. Mantiene quell'indirizzo."
+          }
+        }
+      }
+    },
+    "Its address is already used by your agent “%@”. The imported copy gets a new address on activation; access keys for the old one don't work with it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suo indirizzo è già usato dal tuo agente “%@”. La copia importata riceve un nuovo indirizzo all'attivazione; le chiavi di accesso per quello vecchio non funzionano con la copia."
           }
         }
       }

@@ -570,8 +570,6 @@ public struct AgentCapabilitiesEntry: Codable, Equatable, Sendable {
     public var applescriptEnabled: Bool?
     public var speakEnabled: Bool?
     public var renderChartEnabled: Bool?
-    /// Whether the relay tunnel forwards to this agent (Wave 3b).
-    public var relayEnabled: Bool?
     /// Built-in Apple app tool families enabled on this agent
     /// (`AgentSettings.enabledAppleApps`): `calendar`, `reminders`,
     /// `contacts`, `notes`, `mail`, `messages`, `maps`, `music`,
@@ -622,7 +620,6 @@ public struct AgentCapabilitiesEntry: Codable, Equatable, Sendable {
         case applescriptEnabled = "applescript_enabled"
         case speakEnabled = "speak_enabled"
         case renderChartEnabled = "render_chart_enabled"
-        case relayEnabled = "relay_enabled"
         case appleApps = "apple_apps"
         case calculatorEnabled = "calculator_enabled"
         case redactionToolsEnabled = "redaction_tools_enabled"

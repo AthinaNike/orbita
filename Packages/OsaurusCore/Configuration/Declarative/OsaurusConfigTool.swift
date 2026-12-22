@@ -22,7 +22,7 @@
 //     arbitrary files.
 //   - `apply` runs under the standard `.ask` permission policy, and any
 //     plan carrying high-risk changes (auto tool policies,
-//     computer/browser use, relay exposure, channel write enables,
+//     computer/browser use, channel write enables,
 //     prune deletions, new MCP endpoints/stdio commands) forces an
 //     explicit user approval that lists those risks — even if the user
 //     set the tool to auto.

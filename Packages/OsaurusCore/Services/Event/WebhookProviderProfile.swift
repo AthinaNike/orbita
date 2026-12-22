@@ -295,13 +295,13 @@ extension WebhookProvider {
         case .shopify:
             L("In Shopify's Settings → Notifications → Webhooks, add the URL, then paste the signing key shown under the webhook list into the automation.")
         case .twilio:
-            L("Set the relay URL as the phone number's messaging or voice webhook (HTTP POST) and paste the account's Auth Token into the automation. Twilio signs the public address, so the relay URL is required.")
+            L("Set the automation's public URL as the phone number's messaging or voice webhook (HTTP POST) and paste the account's Auth Token into the automation. Twilio signs the public address, so this Mac must be reachable from the internet at that URL.")
         case .microsoftGraph:
             L("Create a Graph subscription with the URL as notificationUrl and the secret Osaurus shows as clientState. Osaurus answers Graph's validation request.")
         case .facebook:
             L("In the Meta app's Webhooks settings, use the URL as the callback URL, paste the App Secret into the automation, and enter the same App Secret as the verify token.")
         case .sns:
-            L("Subscribe the relay URL to the SNS topic over HTTPS. Osaurus confirms the subscription by itself.")
+            L("Subscribe the automation's public HTTPS URL to the SNS topic. Osaurus confirms the subscription by itself.")
         }
     }
 

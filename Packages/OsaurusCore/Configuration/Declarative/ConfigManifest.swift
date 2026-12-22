@@ -366,10 +366,6 @@ public enum ConfigManifest {
                                 comment: "Code Mode: chats start on the lean coding setup, in the folder or sandbox",
                                 moreComments: ["(default on for the Builder teammate, off otherwise)"]),
                             ConfigKeySpec(
-                                "relay_enabled", .scalar(.boolean, example: "false"),
-                                comment: "remote access: the agent relay forwards to this agent",
-                                moreComments: ["(HIGH RISK: reachable from outside)"]),
-                            ConfigKeySpec(
                                 "apple_apps", .scalarList(.string, example: ["calendar", "reminders"]),
                                 comment: "built-in Apple app tools this agent may use; list REPLACES the set",
                                 moreComments: [
@@ -475,18 +471,6 @@ public enum ConfigManifest {
                     ConfigKeySpec(
                         "claude_code", .mapping(ConfigManifest.claudeCodeKeys(includeConfigWrites: false)),
                         comment: "used when runtime is a claude_code harness"),
-                    ConfigKeySpec(
-                        "shared_tool_approval",
-                        .mapping([
-                            ConfigKeySpec(
-                                "mode", .scalar(.string, example: "deny", allowed: ["deny", "ask_owner"]),
-                                comment: "deny | ask_owner"),
-                            ConfigKeySpec(
-                                "timeout_seconds", .scalar(.integer, example: "600"),
-                                comment: "30..86400; declined when the owner doesn't answer"),
-                        ]),
-                        comment: "a teammate / remote caller hits an ask tool on this shared agent:",
-                        moreComments: ["deny fails the call; ask_owner waits for your approval"]),
                     ConfigKeySpec(
                         "tool_approvals",
                         .scalar(.string, example: "use_global", allowed: AgentToolApprovalMode.allCases.map(\.rawValue)),

@@ -572,7 +572,6 @@ enum ConfigApplier {
                     if outcome.needsUserAction {
                         SetupStateStore.shared.markNeedsSetup(agent.id)
                     }
-                    applyRelay(entry.capabilities?.relayEnabled, to: agent.id)
                     return ConfigApplyResult(
                         section: "agents", target: agent.name,
                         status: outcome.needsUserAction ? .needsUserAction : .done,
@@ -597,7 +596,6 @@ enum ConfigApplier {
                     matchedIds.insert(agent.id)
                     let outcome = patch(&agent, from: entry, options: options, preparedFolder: preparedFolder)
                     AgentManager.shared.update(agent)
-                    applyRelay(entry.capabilities?.relayEnabled, to: agent.id)
                     // New agents join the Default spawn pool on create
                     // (`AgentManager.add`), so the orchestrator can run one
                     // immediately — and same-turn: the post-apply hook stages
@@ -1147,14 +1145,6 @@ enum ConfigApplier {
     /// tunnel manager — the same path as the Agents pane toggle — so turning
     /// it on also connects (and off also disconnects) the live tunnel.
     @MainActor
-    private static func applyRelay(_ desired: Bool?, to agentId: UUID) {
-        guard let desired else { return }
-        guard desired else {
-            return
-        }
-        guard !RelayConfigurationStore.load().isEnabled(for: agentId) else { return }
-    }
-
     // MARK: - Tools
 
     @MainActor

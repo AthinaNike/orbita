@@ -80,9 +80,6 @@ enum ConfigRisk {
     static func appleAppRisks(_ agent: String, current: Set<AppleApp>, desired: Set<AppleApp>) -> [String] {
         AppleApp.sorted(desired.subtracting(current).intersection(riskyAppleApps)).map { appleApp(agent, $0) }
     }
-    static func relayEnabled(_ agent: String) -> String {
-        "Turns on remote access for agent `\(agent)` (reachable from outside this Mac)."
-    }
     static func alwaysAllowSubagent(_ kind: String) -> String {
         "Sets subagent kind `\(kind)` to always_allow — its jobs run without asking."
     }
@@ -1528,7 +1525,6 @@ enum ConfigPlanner {
                 if let caps = entry.capabilities {
                     if caps.computerUseEnabled == true { risks.append(ConfigRisk.computerUse(entry.name)) }
                     if caps.browserUseEnabled == true { risks.append(ConfigRisk.browserUse(entry.name)) }
-                    if caps.relayEnabled == true { risks.append(ConfigRisk.relayEnabled(entry.name)) }
                     if let apps = Self.appleApps(from: caps), !apps.isEmpty {
                         changes.append(
                             "apple_apps: enable " + AppleApp.sorted(apps).map(\.displayName).joined(separator: ", "))
@@ -1656,8 +1652,6 @@ enum ConfigPlanner {
         diff(
             "code_mode_enabled", desired: caps.codeModeEnabled,
             current: agent.codeModeOn, into: &changes)
-        let currentRelay = RelayConfigurationStore.load().isEnabled(for: agent.id)
-        diff("relay_enabled", desired: caps.relayEnabled, current: currentRelay, into: &changes)
         if let desiredApps = Self.appleApps(from: caps) {
             let current = agent.settings.enabledAppleApps
             if desiredApps != current {
@@ -1670,9 +1664,6 @@ enum ConfigPlanner {
         }
         if caps.browserUseEnabled == true && !agent.settings.browserUseEnabled {
             risks.append(ConfigRisk.browserUse(agent.name))
-        }
-        if caps.relayEnabled == true && !currentRelay {
-            risks.append(ConfigRisk.relayEnabled(agent.name))
         }
     }
 

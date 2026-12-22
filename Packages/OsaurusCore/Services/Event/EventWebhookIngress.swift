@@ -7,8 +7,7 @@
 //  unguessable URL token picks the event, and the event's own check (a
 //  shared-secret header, an HMAC of the raw body, or its provider's
 //  signing scheme) authenticates the caller before the body is
-//  interpreted. Reachable through the agent relay as
-//  `https://<agent-address>.agent.osaurus.ai/events/{token}`.
+//  interpreted.
 //
 //  The checks themselves live in `WebhookEventSource.receive`, driven by
 //  the event's `WebhookProviderProfile`; this type routes and answers.

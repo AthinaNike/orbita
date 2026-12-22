@@ -732,7 +732,6 @@ public enum OsaurusPaths {
     public static func notificationPreferencesFile() -> URL { config().appendingPathComponent("notifications.json") }
     public static func toolIndexDatabaseFile() -> URL { toolIndex().appendingPathComponent("tool_index.sqlite") }
     public static func memoryConfigFile() -> URL { config().appendingPathComponent("memory.json") }
-    public static func relayConfigFile() -> URL { config().appendingPathComponent("relay.json") }
 
     // MARK: - File Path Helpers
 

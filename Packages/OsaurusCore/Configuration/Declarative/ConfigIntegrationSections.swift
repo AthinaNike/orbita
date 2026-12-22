@@ -74,11 +74,6 @@ public struct KnowledgeCollectionEntry: Codable, Equatable, Sendable {
 public struct ChannelsSection: Codable, Equatable, Sendable {
     /// Global kill switch over every channel send. Re-enabling is HIGH RISK.
     public var writeEnabled: Bool?
-    public var discord: ChannelPlatformSection?
-    public var slack: ChannelPlatformSection?
-    public var telegram: ChannelPlatformSection?
-    public var imessage: ChannelPlatformSection?
-    public var whatsapp: ChannelPlatformSection?
     /// Mail accounts are added in Settings; rooms are `<account id>/<mailbox>`
     /// and senders are addresses or `@domain`.
     public var email: ChannelPlatformSection?
@@ -89,7 +84,7 @@ public struct ChannelsSection: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case writeEnabled = "write_enabled"
-        case discord, slack, telegram, imessage, whatsapp, email, connections
+        case email, connections
     }
 }
 

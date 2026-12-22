@@ -187,10 +187,9 @@ enum ConfigManifestEventKeys {
         ConfigKeySpec(
             "platform",
             .scalar(
-                .string, example: "slack",
-                allowed: ["discord", "slack", "telegram", "imessage", "whatsapp", "email", "n8n", "custom_http"]),
-            comment: "legacy channel_message (write channels.<platform>.routing):",
-            moreComments: ["discord | slack | telegram | imessage | whatsapp | email | n8n | custom_http"]),
+                .string, example: "n8n", allowed: ["email", "n8n", "custom_http"]),
+            comment: "legacy channel_message (write channels.email.routing or connections):",
+            moreComments: ["email | n8n | custom_http"]),
         ConfigKeySpec(
             "connection", .scalar(.string, example: "Ops bridge"),
             comment: "channel_message: n8n / custom_http connection name"),
