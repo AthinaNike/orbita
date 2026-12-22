@@ -7720,15 +7720,13 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             try EmbeddingService.validateAPIModel(request.model)
         } catch {
             let message = error.localizedDescription
-            let unavailable: Bool
-            if case EmbeddingService.APIModelError.unavailable = error { unavailable = true } else { unavailable = false }
             let payload: [String: Any] = ollamaFormat
                 ? ["error": message]
                 : ["error": [
                     "message": message,
-                    "type": unavailable ? "server_error" : "invalid_request_error",
+                    "type": "invalid_request_error",
                     "param": "model",
-                    "code": unavailable ? "embedding_model_unavailable" : "unsupported_embedding_model",
+                    "code": "unsupported_embedding_model",
                 ]]
             // Model IDs are caller-controlled; encode rather than interpolate
             // so quotes, newlines and backslashes remain valid JSON.
@@ -7737,7 +7735,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 ?? #"{"error":"Unsupported embedding model"}"#
             var headers = [("Content-Type", "application/json; charset=utf-8")]
             headers.append(contentsOf: stateRef.value.corsHeaders)
-            let status: HTTPResponseStatus = unavailable ? .serviceUnavailable : .badRequest
+            let status: HTTPResponseStatus = .badRequest
             sendResponse(context: context, version: head.version, status: status, headers: headers, body: json)
             logRequest(
                 method: "POST", path: logPath, userAgent: userAgent,
@@ -7805,17 +7803,16 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                     details: Self.embeddingActivityDetails(texts: texts, dimensions: embeddings.first?.count)
                 )
             } catch {
-                // Memory Safety refusals and load failures are the selected
-                // model being unavailable, not a malformed request.
-                let isProfileError = error is EmbeddingProfileError
-                let status: HTTPResponseStatus = isProfileError ? .serviceUnavailable : .internalServerError
+                // A missing or damaged bundled model, not a malformed request.
+                let isModelError = error is StaticEmbedderError
+                let status: HTTPResponseStatus = isModelError ? .serviceUnavailable : .internalServerError
                 let payload: [String: Any] =
                     ollamaFormat
                     ? ["error": error.localizedDescription]
                     : ["error": [
                         "message": error.localizedDescription,
                         "type": "server_error",
-                        "code": isProfileError ? "embedding_model_unavailable" : "embedding_failed",
+                        "code": isModelError ? "embedding_model_unavailable" : "embedding_failed",
                     ]]
                 let errorJson = (try? JSONSerialization.data(withJSONObject: payload))
                     .map { String(decoding: $0, as: UTF8.self) }

@@ -202,7 +202,7 @@ public actor MemorySearchService {
     /// yet — preserving the legacy contract that index/search calls
     /// no-op until the host opts in.
     private func ensureVectorDB(for agentId: String?) async -> VecturaKit? {
-        guard isInitialized, EmbeddingService.vectorIndexesAvailable else { return nil }
+        guard isInitialized else { return nil }
         let bucket = Self.bucketKey(for: agentId)
         if let existing = vectorDBs[bucket] { return existing }
 
@@ -254,20 +254,6 @@ public actor MemorySearchService {
             MemoryLogger.search.warning("Skipping VecturaKit \(operation); disabled by environment")
             return false
         }
-        guard EmbeddingService.vectorIndexesAvailable else {
-            MemoryLogger.search.warning(
-                "Skipping VecturaKit \(operation); embedding model unavailable, using SQL text fallback")
-            return false
-        }
-
-        let residentModels = await ModelRuntime.shared.cachedModelSummaries()
-        guard residentModels.isEmpty else {
-            let names = residentModels.map(\.name).joined(separator: ",")
-            MemoryLogger.search.warning(
-                "Skipping VecturaKit \(operation) while MLX model resident (\(names)); using SQL text fallback"
-            )
-            return false
-        }
         return true
     }
 
@@ -279,7 +265,7 @@ public actor MemorySearchService {
         else { return }
         guard let id = UUID(uuidString: fact.id) else { return }
         do {
-            _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index", role: .document) { try await db.addDocument(text: fact.content, id: id) }
+            _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index") { try await db.addDocument(text: fact.content, id: id) }
         } catch {
             MemoryLogger.search.error("indexPinnedFact failed for \(fact.id): \(error)")
             recordIndexFailure("indexPinnedFact")
@@ -293,7 +279,7 @@ public actor MemorySearchService {
         let id = TextSimilarity.deterministicUUID(from: "episode:\(episode.id)")
         do {
             let text = episode.summary + " — " + episode.topicsCSV
-            _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index", role: .document) { try await db.addDocument(text: text, id: id) }
+            _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index") { try await db.addDocument(text: text, id: id) }
             episodeKeyMap[id.uuidString] = episode.id
         } catch {
             MemoryLogger.search.error("indexEpisode failed for #\(episode.id): \(error)")
@@ -307,7 +293,7 @@ public actor MemorySearchService {
         else { return }
         let id = TextSimilarity.deterministicUUID(from: "transcript:\(turn.conversationId):\(turn.chunkIndex)")
         do {
-            _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index", role: .document) { try await db.addDocument(text: turn.content, id: id) }
+            _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index") { try await db.addDocument(text: turn.content, id: id) }
             transcriptKeyMap[id.uuidString] = (turn.conversationId, turn.chunkIndex)
         } catch {
             MemoryLogger.search.error("indexTranscriptTurn failed: \(error)")
@@ -379,7 +365,7 @@ public actor MemorySearchService {
         {
             do {
                 let fetchCount = Int(Double(topK) * Self.defaultFetchMultiplier)
-                let results = try await MediaActivityLogger.withEmbedding(purpose: "memory_search", role: .query) {
+                let results = try await MediaActivityLogger.withEmbedding(purpose: "memory_search") {
                     try await db.search(
                         query: .text(query),
                         numResults: fetchCount,
@@ -434,7 +420,7 @@ public actor MemorySearchService {
         {
             do {
                 let fetchCount = Int(Double(topK) * Self.defaultFetchMultiplier)
-                let results = try await MediaActivityLogger.withEmbedding(purpose: "memory_search", role: .query) {
+                let results = try await MediaActivityLogger.withEmbedding(purpose: "memory_search") {
                     try await db.search(
                         query: .text(query),
                         numResults: fetchCount,
@@ -513,7 +499,7 @@ public actor MemorySearchService {
         {
             do {
                 let fetchCount = Int(Double(topK) * Self.defaultFetchMultiplier)
-                let results = try await MediaActivityLogger.withEmbedding(purpose: "memory_search", role: .query) {
+                let results = try await MediaActivityLogger.withEmbedding(purpose: "memory_search") {
                     try await db.search(
                         query: .text(query),
                         numResults: fetchCount,
@@ -686,14 +672,14 @@ public actor MemorySearchService {
             guard let id = UUID(uuidString: fact.id),
                 let db = await ensureVectorDB(for: fact.agentId)
             else { continue }
-            do { _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index", role: .document) { try await db.addDocument(text: fact.content, id: id) } } catch { failures += 1 }
+            do { _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index") { try await db.addDocument(text: fact.content, id: id) } } catch { failures += 1 }
         }
 
         let allEpisodes = (try? MemoryDatabase.shared.loadEpisodes(limit: 5000)) ?? []
         for ep in allEpisodes {
             guard let db = await ensureVectorDB(for: ep.agentId) else { continue }
             let id = TextSimilarity.deterministicUUID(from: "episode:\(ep.id)")
-            do { _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index", role: .document) { try await db.addDocument(text: ep.summary + " — " + ep.topicsCSV, id: id) } } catch { failures += 1 }
+            do { _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index") { try await db.addDocument(text: ep.summary + " — " + ep.topicsCSV, id: id) } } catch { failures += 1 }
             episodeKeyMap[id.uuidString] = ep.id
         }
 
@@ -701,7 +687,7 @@ public actor MemorySearchService {
         for turn in allTranscripts {
             guard let db = await ensureVectorDB(for: turn.agentId) else { continue }
             let id = TextSimilarity.deterministicUUID(from: "transcript:\(turn.conversationId):\(turn.chunkIndex)")
-            do { _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index", role: .document) { try await db.addDocument(text: turn.content, id: id) } } catch { failures += 1 }
+            do { _ = try await MediaActivityLogger.withEmbedding(purpose: "memory_index") { try await db.addDocument(text: turn.content, id: id) } } catch { failures += 1 }
             transcriptKeyMap[id.uuidString] = (turn.conversationId, turn.chunkIndex)
         }
 

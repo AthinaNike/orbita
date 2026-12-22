@@ -173,12 +173,6 @@ public actor ToolSearchService {
 
     public func initialize() async {
         guard !isInitialized else { return }
-        guard EmbeddingService.vectorIndexesAvailable else {
-            ToolIndexLogger.search.error(
-                "Tool vector index closed: \(EmbeddingService.launchError?.localizedDescription ?? "embedding model unavailable")"
-            )
-            return
-        }
 
         let storageDir = OsaurusPaths.toolIndex().appendingPathComponent(
             EmbeddingService.indexDirectoryName, isDirectory: true)
@@ -279,7 +273,7 @@ public actor ToolSearchService {
                     description: pending.entry.description,
                     parameters: pending.parameters
                 )
-                _ = try await MediaActivityLogger.withEmbedding(purpose: "tool_index", role: .document) {
+                _ = try await MediaActivityLogger.withEmbedding(purpose: "tool_index") {
                     try await db.addDocument(text: text, id: id)
                 }
 
@@ -365,7 +359,7 @@ public actor ToolSearchService {
         guard let db = vectorDB else { return [] }
         do {
             let fetchCount = topK * 3
-            let results = try await MediaActivityLogger.withEmbedding(purpose: "tool_search", role: .query) {
+            let results = try await MediaActivityLogger.withEmbedding(purpose: "tool_search") {
                 try await db.search(
                     query: .text(query),
                     numResults: fetchCount,
@@ -864,7 +858,7 @@ public actor ToolSearchService {
                 ids.append(id)
             }
             if !texts.isEmpty {
-                _ = try await MediaActivityLogger.withEmbedding(purpose: "tool_index", role: .document) {
+                _ = try await MediaActivityLogger.withEmbedding(purpose: "tool_index") {
                     try await db.addDocuments(texts: texts, ids: ids)
                 }
             }

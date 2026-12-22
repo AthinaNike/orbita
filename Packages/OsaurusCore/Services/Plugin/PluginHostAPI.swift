@@ -2608,29 +2608,15 @@ final class PluginHostContext: @unchecked Sendable {
                 ])
             }
 
-            // Local MLX models (filtered by the per-model exposure settings)
-            for name in MLXService.getAvailableModels()
-            where exposure.isExposed(id: name, kind: .local) {
-                models.append([
-                    "id": name,
-                    "name": name,
-                    "provider": "local",
-                    "type": "chat",
-                    "capabilities": ["chat", "tool_calling"],
-                ])
-            }
-
-            // Local embedding model: the profile this launch resolved.
-            if let profile = EmbeddingService.activeProfile {
-                models.append([
-                    "id": profile.apiName,
-                    "name": EmbeddingModelCatalog.entry(for: profile.modelId)?.name ?? profile.apiName,
-                    "provider": "local",
-                    "type": "embedding",
-                    "dimensions": profile.dimension,
-                    "capabilities": ["embedding"],
-                ])
-            }
+            // The built-in embedding model.
+            models.append([
+                "id": EmbeddingService.modelName,
+                "name": EmbeddingService.modelName,
+                "provider": "local",
+                "type": "embedding",
+                "dimensions": EmbeddingService.embeddingDimension,
+                "capabilities": ["embedding"],
+            ])
 
             // Remote provider models
             let remoteModels = await MainActor.run {
