@@ -104,7 +104,6 @@ To back up your data in plaintext (for example, before reinstalling macOS), open
 | Sync session state (per-chat local state, host runs, served deliveries) | plaintext JSON | AES-GCM (`.osec`) | `~/.osaurus/sync-local/` |
 | Pre-sync chat history (read-only import source and backup) | SQLite | SQLCipher | `~/.osaurus/chat-history/history.sqlite` |
 | File history (snapshots of files agents changed) | SQLite | SQLCipher | `~/.osaurus/file-history/history.sqlite` |
-| Router billing ledger | SQLite | SQLCipher | `~/.osaurus/billing/ledger.sqlite` |
 | Memory (identity, pinned facts, episodes, transcript, FTS5 mirrors) | SQLite | SQLCipher | `~/.osaurus/memory/memory.sqlite` |
 | Knowledge index (document text) | SQLite | SQLCipher | `~/.osaurus/knowledge/knowledge.sqlite` |
 | Knowledge write log (prior content of every agent edit) | SQLite | SQLCipher | `~/.osaurus/knowledge/write_log.sqlite` |
@@ -124,8 +123,6 @@ To back up your data in plaintext (for example, before reinstalling macOS), open
 Every database here is listed in [`StorageDatabaseCatalog`](../Packages/OsaurusCore/Storage/StorageDatabaseCatalog.swift), which convergence, key rotation, plaintext export and the storage key's fail-closed guard all read. `StorageDatabaseCatalogTests` fails if an `OsaurusPaths` database helper is left out of it.
 
 **Attachment spillover.** Every `Attachment.image` or `Attachment.document` payload greater than or equal to **16 KB** is hashed (SHA-256, content-addressed so duplicates dedup) and written to its own file via [`AttachmentBlobStore`](../Packages/OsaurusCore/Storage/AttachmentBlobStore.swift). In plaintext mode the blob is written raw; in encrypted mode it is written as an AES-GCM `.osec` twin. Reads are detection-first (sniff the file, prefer the plaintext twin, fall back to `.osec`) via [`EncryptedFileStore`](../Packages/OsaurusCore/Storage/EncryptedFileStore.swift), so a posture change never strands existing blobs. The chat row stores only `{ "ref": "<sha256>", ... }`. Smaller payloads stay inline in the row.
-
-**Router billing ledger.** Osaurus Router charge diagnostics are metadata-only: request id, session id, assistant turn id, model, token counts, cost, status, app version, and rendered outcome. The ledger never stores prompt text, response text, tool arguments, or tool results, regardless of posture. See [`OSAURUS_ROUTER.md`](OSAURUS_ROUTER.md).
 
 **Always plaintext, by design.** A few artifacts stay plaintext in both modes:
 
@@ -206,7 +203,7 @@ The DEK is a 32-byte raw `SymmetricKey` persisted as a Keychain generic password
 
 ### Why not biometric?
 
-When encryption is on, every Osaurus launch — including background relaunches by `launchd`, Sparkle auto-updates, and watcher-driven wakeups — needs to open the encrypted databases without a user-facing prompt. `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` means the key is available any time the user has unlocked the Mac at least once since boot, and is never copied off the device.
+When encryption is on, every Osaurus launch — including background relaunches by `launchd` and watcher-driven wakeups — needs to open the encrypted databases without a user-facing prompt. `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` means the key is available any time the user has unlocked the Mac at least once since boot, and is never copied off the device.
 
 ### `isStorageReadyForWrites`
 
@@ -282,7 +279,6 @@ State is persisted in `~/.osaurus/.storage-maintenance.json`. The first load sta
 | `~/.osaurus/.storage-key.provisioned` | Diagnostic marker: a key was created on this install at some point. Never decides whether a new key may be minted |
 | `~/.osaurus/.storage-key.rotating` | Present only while a key rotation is staged; launch checks it before looking for a pending key, so plaintext installs never read the Keychain at startup |
 | `~/.osaurus/quarantine/` | Unreadable stores moved here by Reset recovery (never deleted) |
-| `~/.osaurus/billing/ledger.sqlite` | Router billing ledger (SQLite, or SQLCipher when encrypted) |
 | `~/.osaurus/sync/` | Conversations, in the osaurus-sync core's data directory, always encrypted with its own key (see [SYNC.md](SYNC.md)) |
 | `~/.osaurus/sync-local/` | Per-chat sync session state (plaintext JSON, or `.osec` when encrypted) and the importer ledger (always plaintext) |
 | `~/.osaurus/chat-history/history.sqlite` | Pre-sync chat database, read-only: imported into sync once and kept as a backup (SQLite, or SQLCipher when encrypted) |
@@ -310,7 +306,6 @@ Issue [#1422](https://github.com/osaurus-ai/osaurus/issues/1422) is right: the a
 |---|---|---|
 | App data | `~/.osaurus/` | `~/Library/Application Support/Osaurus/` |
 | Legacy app data | `~/Library/Application Support/com.dinoki.osaurus/` (copied/merged once into `~/.osaurus/` when the marker is missing; never deleted) | n/a — retired by `~/.osaurus/.legacy-application-support-merge.done` |
-| Model weights | `~/MLXModels/` (legacy `~/Documents/MLXModels/`, env override, or user-picked folder) | separate decision — weights are user-managed and home-visible by design |
 
 ### The audit surface
 

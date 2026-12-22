@@ -283,17 +283,11 @@ enum PluginsTab: String, CaseIterable, AnimatedTabItem {
     #Preview {
         struct PreviewWrapper: View {
             @Environment(\.theme) private var theme
-            @State private var modelTab: ModelListTab = .all
             @State private var toolsTab: ToolsTab = .all
             @State private var pluginsTab: PluginsTab = .installed
 
             var body: some View {
                 VStack(spacing: theme.space.s40) {
-                    AnimatedTabSelector(
-                        selection: $modelTab,
-                        counts: [.all: 150, .downloaded: 3]
-                    )
-
                     AnimatedTabSelector(
                         selection: $toolsTab
                     )

@@ -315,6 +315,6 @@ enum InstanceActions {
 
     private static func run(_ alert: NSAlert) -> NSApplication.ModalResponse {
         NSApp.activate(ignoringOtherApps: true)
-        return CrashReportingService.shared.withAppHangTrackingPaused { alert.runModal() }
+        return alert.runModal()
     }
 }

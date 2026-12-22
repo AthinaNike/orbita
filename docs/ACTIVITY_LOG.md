@@ -16,7 +16,7 @@ The Insights UI itself is described in [DEVELOPER_TOOLS.md](DEVELOPER_TOOLS.md).
 ## 1. Scope
 
 One **row** is one interaction Osaurus performed: a model request, a web
-search, a URL fetch, an MCP call, a channel delivery, a Router call, an
+search, a URL fetch, an MCP call, a channel delivery, an
 inbound API request, a plugin host call, an embedding batch, a
 transcription, a speech synthesis, a media generation, or a chain-of-custody
 event about the log itself.
@@ -26,7 +26,7 @@ Every row carries a **locality**:
 | Locality | Meaning                                                                                   |
 | -------- | ----------------------------------------------------------------------------------------- |
 | `local`  | No request-derived data left this Mac (local model, local MCP stdio server, local STT…). |
-| `remote` | Request-derived data crossed the network (cloud provider, hosted search, Slack, Router…). |
+| `remote` | Request-derived data crossed the network (cloud provider, hosted search, a channel…). |
 
 Locality is set by the emitter when it knows; otherwise inferred from the
 connection (remote inference / remote agent-run mode, Secure Channel or
@@ -121,7 +121,7 @@ Optional fields are **omitted** when nil.
 | `workflowRunId`, `workflowNodeId`   | UUID string?, string?      | The workflow run (and step) the row was made in. Set on `workflow_run` / `workflow_node` rows and on every model, tool, and network row emitted inside a step (read from `ChatExecutionContext.currentWorkflowRunId` / `currentWorkflowNodeId`). |
 | `taskId`                            | UUID string?               | The task the row was made in (`ChatExecutionContext.currentTaskId`): every model, tool, and network row of a background agent turn, automation run or helper. A `task` row and an `event` row carry their own task id. Omitted from the payload when nil. |
 | `pluginId`, `userAgent`, `clientIP` |                            | Inbound / plugin attribution.                                                                            |
-| `participant`                       | `ParticipantRef?`          | Who the row was done for when that isn't simply you: a workspace teammate, invite peer, remote agent, or channel sender (`kind`, `handle`, `wallet`, `agentName`, `agentAddress`, `ownerHandle`, channel identity), snapshot at write time. Read from `ChatExecutionContext.currentParticipant`, bound for a shared agent's inbound run, so every model, tool and network row of that run carries it; `interaction` rows carry the requester. Projected to the `participant_key` column (`Participant.key`: wallet, agent address, or `channel:<kind>:<sender>`). Omitted from the payload when nil, so older rows hash unchanged. |
+| `participant`                       | `ParticipantRef?`          | Who the row was done for when that isn't simply you: a channel sender or an access-key caller (`kind`, `handle`, `wallet`, `agentName`, `agentAddress`, `ownerHandle`, channel identity), snapshot at write time. Read from `ChatExecutionContext.currentParticipant`, bound for a shared agent's inbound run, so every model, tool and network row of that run carries it; `interaction` rows carry the requester. Projected to the `participant_key` column (`Participant.key`: wallet, agent address, or `channel:<kind>:<sender>`). Omitted from the payload when nil, so older rows hash unchanged. |
 
 For in-process Chat/Responses inference, `temperature` and `maxTokens` describe caller overrides. An omitted output limit stays absent in the log and appears as defaults in Insights; it is resolved by the runtime/model bundle. A dispatch placeholder is not an explicit user cap. Explicit limits, including 16,384 and 1,048,576, remain recorded exactly. Request-rate and generation-rate fields have distinct timing scopes; the request log does not by itself establish the final effective sampler or bundle limit.
 
@@ -142,14 +142,13 @@ facts (query, result count, audio seconds, media size…). Keys named
 | `url_extract`          | `/contents`; URLs fetched for readability / `search_and_extract`.                                                                                 | remote                  | `SearchReadability`, Router contents                                                         |
 | `mcp_tool_call`        | `/mcp/<provider>/<tool>`; arguments, result preview, transport.                                                                                   | local (stdio) / remote  | `MCPProviderManager`                                                                         |
 | `channel_delivery`     | `/channels/<connection>/<room>`; method `PUBLISH` (proactive post) or `REPLY` (auto-reply to an inbound message). Metadata only, plus `attachments` data class when files were sent. | remote (iMessage: local) | `ChannelActivityLogger` ← `AgentChannelPublishService`, `AgentChannelInboundRelay`           |
-| `router_control`       | Osaurus Router control plane (`/workspaces/...`, `/id/...`, `/v1/media/...`, `/health`).                                                          | remote                  | `OsaurusRouterAPIClient`                                                                     |
 | `inbound_api`          | Any inbound HTTP request not classified above (incl. paired-peer requests, which are also egress: the response goes back over the Secure Channel), and each agent change an iPhone asks for through Sync (method `SYNC`, path `/manage/<op>`, participant the iPhone; details `op`, `request_id`, `error`, never field values). | local / remote (P2P)    | `HTTPHandler`, `SyncManageFeed`                                                              |
 | `plugin_call`          | Plugin host API calls.                                                                                                                            | local                   | Plugin host                                                                                  |
 | `plugin_log`           | Plugin log lines (hidden by default; **Filter → Show plugin console logs**).                                                                      | local                   | Plugin host                                                                                  |
 | `embedding`            | One row per embedding batch (`/internal/embeddings`, or `/v1/embeddings` / `/api/embed` for API callers). Metadata only: `texts`, `chars`, `dims`, `purpose` (`memory_search`, `memory_index`, `tool_search`, `tool_index`, `skill_search`, `skill_index`, `knowledge_search`, `knowledge_index`, `method_search`, `method_index`, `plugin_embed`; absent for `/v1/embeddings`). | local                   | `MetalSafeEmbedder` (all local embedding funnels through it), `HTTPHandler`                  |
 | `audio_transcription`  | Speech-to-text: `/internal/audio_transcription` (`mode` = `live` dictation session or `file`) or `/v1/audio/transcriptions`. Transcript in `responseBody`; `audio_seconds`, `audio_bytes`, `audio_format`, `transcript_chars`. | local                   | `SpeechService`, `HTTPHandler`                                                               |
 | `speech_synthesis`     | Text-to-speech: `/internal/speech_synthesis` (local Pocket TTS) or `/v1/audio/speech` (OpenAI-compatible remote TTS). Spoken text in `requestBody`; `voice`, `chars`, `audio_seconds`, `provider`, `trigger` (`read_aloud`, `speak_tool`), `cancelled`. | local or remote         | `TTSService`                                                                                 |
-| `media_generation`     | Image / video jobs: `/internal/image_generate` (local MLX), `/v1/images/<op>` / `/v1/videos/<op>` (Venice), `/images/*`, `/videos/*` (API callers). Prompt in `requestBody`; `media_kind`, `operation` (`generate`, `edit`, `upscale`, `quote`), `count`, `size`, `steps`, `provider`/`backend`, `job_id`. Osaurus Cloud media is recorded by its `router_control` row instead. | local or remote         | `NativeImageJobCoordinator`, `MediaGenerationCoordinator`, `HTTPHandler`                     |
+| `media_generation`     | Image / video jobs: `/v1/images/<op>` / `/v1/videos/<op>` (Venice), `/images/*`, `/videos/*` (API callers). Prompt in `requestBody`; `media_kind`, `operation` (`generate`, `edit`, `upscale`, `quote`), `count`, `size`, `steps`, `provider`/`backend`, `job_id`. Osaurus Cloud media is recorded by its `router_control` row instead. | local or remote         | `NativeImageJobCoordinator`, `MediaGenerationCoordinator`, `HTTPHandler`                     |
 | `workflow_run`         | One row per finished workflow run: method `RUN`, `/workflow/<slug>`; input in `requestBody`, output in `responseBody`; `workflow`, `workflow_id`, `status`, `caller`, `steps`, `failed_step`, `test`, `folder`. Status 200 completed, 499 cancelled, 500 failed / needs setup. | local                   | `WorkflowActivityLogger` ← `WorkflowRunService`                                              |
 | `workflow_node`        | One row per finished step (done or failed): method `STEP`, `/workflow/<slug>/<node>`; step input / output, model and tokens, `toolCalls[]` for tool and agentic steps; `workflow`, `node_name`, `kind`, `status`, `attempts`, `urls` (code-step fetches), `logs`. | local (remote when a code step fetched) | `WorkflowActivityLogger` ← `WorkflowRunService`                              |
 | `task`                 | One row per finished task (see `docs/TASK_QUEUE.md`): method `TASK`, `/tasks/<queue-slug>/<work>`; `task_id`, `task_title`, `queue`, `origin`, `work` (`agent_turn`, `workflow_run`, `subagent`), `state`, `reason`, `parent_task_id`, `root_task_id`, `depth`, `attempts`, `wait_ms`, `automation_id`. Status 200 succeeded, 204 skipped, 499 stopped / interrupted, 500 failed. Filtered and duplicate deliveries are not logged. Metadata only. | local                   | `TaskActivityLogger` ← `TaskBus`                                                             |
@@ -446,13 +445,8 @@ Network traffic without rows:
   logged as `inference`; the HTTP the page itself makes is not).
 - Agent Channel polling, gateway websockets and inbound message receipt
   (deliveries *out* are logged; reads are not).
-- Workspace / Secure Channel handshake, liveness and relay keep-alives.
-- The unauthenticated Osaurus Router announcements feed (`GET /announcements`)
-  and health probe: no wallet headers, no body, no account data.
 - GitHub skill / plugin imports and plugin registry downloads.
 - Sandbox package downloads (`pip`, `npm`, `go`) inside the Linux VM.
-- Anonymous telemetry, crash reports, app updates (Sparkle) and model
-  downloads — separate consent switches under Privacy → Data Collection.
 
 Local work without rows:
 

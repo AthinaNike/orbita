@@ -790,7 +790,6 @@ final class ChatWindowState: ObservableObject {
             case .home: L("Spaces")
             case .chat: L("Chat")
             case .insights: L("Insights")
-            case .help: L("Help")
             case .newAgent: L("New Agent")
             case .settings: settingsTab.label
             case .workflows: showedWorkflowLibrary ? WorkflowsView.backTitle(to: workflowsPath.last) : L("Workflows")

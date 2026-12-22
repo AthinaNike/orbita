@@ -376,7 +376,6 @@ public enum SettingsSearchIndex {
     /// Completeness tests allow these to lack a dedicated `settingsLandingAnchor`.
     public static let tabLevelEntryIDs: Set<String> = [
         "keys.overview",
-        "models.overview",
         "modelDefaults.overview",
         "providers.overview",
         "knowledge.overview",
@@ -407,7 +406,6 @@ public enum SettingsSearchIndex {
         "server.auth",
         "server.proxy",
         "computerUse.enable",
-        "themes.appearance",
         "memory.settings",
         "identity.keys",
         "settings.agents.delegation",
@@ -416,6 +414,7 @@ public enum SettingsSearchIndex {
         "settings.agents.delegation.permission",
         "settings.agents.delegation.limits",
         "settings.agents.delegation.advanced",
+        "workflows.share",
     ]
 
     /// Every searchable setting.
@@ -1111,7 +1110,7 @@ public enum SettingsSearchIndex {
             title: "Accounts",
             keywords: [
                 "accounts", "oauth", "signed in", "sign-ins", "mcp sign in", "provider sign in", "sessions",
-                "add session", "second account", "make default", "sign out", "sign in again",                 "workflow connections",
+                "add session", "second account", "make default", "sign out", "sign in again", "workflow connections",
             ],
             subTab: "accounts",
             disambiguation:
@@ -1172,7 +1171,7 @@ public enum SettingsSearchIndex {
             section: "Notifications",
             title: "Approvals",
             keywords: [
-                "approval notifications", "tool approval",                 "notification channels", "desktop notification", "push",
+                "approval notifications", "tool approval", "notification channels", "desktop notification", "push",
             ],
             disambiguation: "General → Notifications → Approvals menu: check In the app (a toast and the Inbox badge) or Desktop (macOS notifications with Allow / Deny). Whether a tool needs approval is per tool under Tools, not here."
         ),
@@ -1570,7 +1569,7 @@ public enum SettingsSearchIndex {
             tab: .agentChannels,
             title: "Channels",
             keywords: [
-                "agent channels", "integrations", "channels",                 "email", "custom json", "custom http", "remote channel",
+                "agent channels", "integrations", "channels", "email", "custom json", "custom http", "remote channel",
             ],
             declarativeSection: "channels"
         ),
@@ -1639,7 +1638,7 @@ public enum SettingsSearchIndex {
             section: "Connect",
             title: "Name",
             keywords: [
-                "account name",                 "rename email account", "work mail",
+                "account name", "rename email account", "work mail",
             ],
             disambiguation:
                 "Top of an Email account's Connect tab. Filled in from the mail account when it connects; what you type replaces it and shows in Channels, routing rules, triggers and history.",
@@ -1676,7 +1675,7 @@ public enum SettingsSearchIndex {
             keywords: [
                 "n8n", "workflow automation", "webhook bridge", "channel secret",
                 "hmac signature", "shared secret header", "poll url", "task poll",
-                "host.docker.internal", "plaintext allowed",                 "http request", "conversation_id", "topology", "docker desktop",
+                "host.docker.internal", "plaintext allowed", "http request", "conversation_id", "topology", "docker desktop",
                 "name it", "who answers", "pair", "prove it", "display name", "connection id",
                 "who may speak", "connect n8n", "remote callers",
             ],
@@ -1702,7 +1701,7 @@ public enum SettingsSearchIndex {
             title: "Where is your n8n?",
             keywords: [
                 "where is n8n", "n8n location", "caller location", "this mac", "docker desktop on this mac",
-                "another machine on my network", "lan n8n",                                 "expose to network", "allow plaintext http",
+                "another machine on my network", "lan n8n", "expose to network", "allow plaintext http",
                 "plaintext from other machines", "remote callers", "426",
             ],
             disambiguation:
@@ -1714,7 +1713,7 @@ public enum SettingsSearchIndex {
             section: "Native Integrations",
             title: "Allow plaintext HTTP from other machines",
             keywords: [
-                "plaintext http", "remote callers", "plaintext allowed",                 "426", "trusted lan", "lan plaintext", "n8n plaintext",
+                "plaintext http", "remote callers", "plaintext allowed", "426", "trusted lan", "lan plaintext", "n8n plaintext",
             ],
             disambiguation:
                 "Shown only when Where is your n8n? is 'Another machine on my network'. Off: callers not on this Mac get 426. On: the channel secret alone is enough, so use it only on a network you trust."
@@ -1750,7 +1749,7 @@ public enum SettingsSearchIndex {
             title: "Pair with n8n",
             keywords: [
                 "pairing code", "pair n8n", "pair", "n8n node", "n8n credential", "osaurus channel credential",
-                "n8n-nodes-osaurus", "@osaurus/n8n-nodes-osaurus",                 "channel secret", "rotate secret",
+                "n8n-nodes-osaurus", "@osaurus/n8n-nodes-osaurus", "channel secret", "rotate secret",
                 "osrs-n8n", "ping", "credential test", "no pairing code yet",
             ],
             disambiguation:
@@ -1806,7 +1805,7 @@ public enum SettingsSearchIndex {
             section: "Routing",
             title: "Add Rule",
             keywords: [
-                "add rule", "add agent to channel", "let agent answer",                 "connect agent to channel", "assign agent", "answer messages",
+                "add rule", "add agent to channel", "let agent answer", "connect agent to channel", "assign agent", "answer messages",
                 "route room to agent", "run workflow on message",             ],
             disambiguation:
                 "In a channel's sheet → Routing. Pick an agent or workflow and the rooms it answers in (or Any room). Edit… on a row opens the full rule (aliases, filters, instructions, queueing).",
@@ -2169,7 +2168,7 @@ public enum SettingsSearchIndex {
             title: "Allowed subagents",
             keywords: [
                 "default agent", "built-in chat", "spawn pool", "main chat spawn",
-                "allowed agents",                 "remove agent",
+                "allowed agents", "remove agent",
             ],
             declarativeSection: "delegation"
         ),
@@ -2204,7 +2203,7 @@ public enum SettingsSearchIndex {
             title: "Permission",
             keywords: [
                 "ask before delegating", "always allow", "approval card", "spawn permission",
-                "local agents permission",                 "deny delegation", "one approval per hand-off",
+                "local agents permission", "deny delegation", "one approval per hand-off",
             ],
             disambiguation: "Whether to ask before subagents run. For every tool, see Chat → Auto-allow all tools.",
             declarativeSection: "delegation"
@@ -2216,7 +2215,7 @@ public enum SettingsSearchIndex {
             title: "Limits",
             keywords: [
                 "max output tokens per subagent", "max turns per subagent",
-                "time limit per subagent (seconds)",                 "max subagents at once", "max parallel", "parallel subagents",
+                "time limit per subagent (seconds)", "max subagents at once", "max parallel", "parallel subagents",
                 "budgets", "subagent limits", "agents end too fast",
                 "delegation limits", "max delegate tokens", "elapsed seconds",
             ],
@@ -3115,7 +3114,7 @@ public enum SettingsSearchIndex {
             title: "Workflows",
             keywords: [
                 "agent workflows", "workflow tools", "call a workflow", "enable workflow",
-                "workflow_", "workflow tool",                 "workflow access", "workflows tab",
+                "workflow_", "workflow tool", "workflow access", "workflows tab",
             ],
             subTab: "workflows",
             disambiguation:
@@ -3205,7 +3204,7 @@ public enum SettingsSearchIndex {
             section: "Channels",
             title: "On Channels",
             keywords: [
-                "agent channels", "replies", "where it can post", "answers on",                 "edit in channels", "posting places",
+                "agent channels", "replies", "where it can post", "answers on", "edit in channels", "posting places",
             ],
             subTab: "channels",
             disambiguation:
@@ -4082,7 +4081,7 @@ public enum SettingsSearchIndex {
             section: "Workflows",
             title: "Installing",
             keywords: [
-                "installing workflow", "adding workflow",                 "background install", "install progress", "installer", "minimise install", "cancel install",
+                "installing workflow", "adding workflow", "background install", "install progress", "installer", "minimise install", "cancel install",
                 "workflow needs a model", "set up workflow automatically",
             ],
             subTab: "workflows",

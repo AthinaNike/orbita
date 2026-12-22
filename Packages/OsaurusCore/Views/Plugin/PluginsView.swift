@@ -833,6 +833,11 @@ struct PluginsView: View {
     // characters almost always appear in order somewhere in a description,
     // so subsequence matching there surfaced completely unrelated plugins.
 
+    /// Repository plugins hidden from the Browse tab's discovery list (but
+    /// not superseded — an installed copy still loads and keeps its
+    /// Installed-tab card). ORBITA has no Telegram channel.
+    nonisolated static let hiddenFromBrowsePluginIds: Set<String> = ["osaurus.telegram"]
+
     nonisolated private static func pluginMatchesQuery(_ plugin: PluginState, query: String) -> Bool {
         guard !query.isEmpty else { return true }
         let prepared = SearchService.PreparedQuery(query)

@@ -8,7 +8,7 @@ Osaurus includes built-in developer tools for debugging, monitoring, and testing
 
 **Insights** is the activity log: one row for every interaction Osaurus
 performs — local model requests, cloud provider calls, web searches, URL
-fetches, MCP tool calls, channel deliveries, Router calls, inbound API
+fetches, MCP tool calls, channel deliveries, inbound API
 requests, plugin host calls, embeddings, transcriptions, speech synthesis,
 media generation — plus chain-of-custody events about the log itself. Each
 row is marked **Local** (data stayed on this Mac) or **Cloud** (data left

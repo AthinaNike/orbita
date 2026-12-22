@@ -425,26 +425,6 @@ struct OnboardingAgentTurnTests {
     }
 
     @Test
-    func aTypedPersonalTask_waitsOnTheBridge_andAnOrdinaryTaskStillGraduates() async throws {
-        try await ChatHistoryTestStorage.run {
-            let engine = CapturingEngine()
-            let (session, run, recorder) = walkthrough(engine) { $0.select(pathId: "planner") }
-            defer { restoreSeams(run) }
-            run.brainOverride = .bridged
-            session.send("What is on my calendar today")
-            await run.waitForRouting()
-            #expect(recorder.orchestrator.isEmpty, "nothing reads the calendar on the bridge")
-            #expect(session.turns.last?.content.contains("private model") == true)
-            #expect(run.plan?.finishReason == nil, "the walkthrough stays")
-
-            session.send("Draft a packing list for a weekend in Lisbon")
-            await run.waitForRouting()
-            #expect(recorder.orchestrator == ["Draft a packing list for a weekend in Lisbon"])
-            #expect(run.plan?.finishReason == .firstTask)
-        }
-    }
-
-    @Test
     func aTypedPersonalTask_graduates_onTheLocalModel() async throws {
         try await ChatHistoryTestStorage.run {
             let engine = CapturingEngine()

@@ -6,7 +6,7 @@ This guide explains how to use the API endpoints in Osaurus, including OpenAI-co
 
 ### 1. List Models - `GET /models` (also available at `GET /v1/models`)
 
-Returns a list of available models that are currently downloaded and ready to use.
+Returns a list of available models from your connected providers (Ollama, LM Studio, and any account you added).
 
 ```bash
 curl http://127.0.0.1:1337/models
@@ -55,7 +55,6 @@ curl http://127.0.0.1:1337/v1/chat/completions \
     ],
     "session_id": "my-session-1",
     // Optional: groups history + session tool state across turns
-    // (KV cache reuse is automatic and content-addressed)
     "temperature": 0.7,
     "max_tokens": 150
   }'
@@ -255,8 +254,7 @@ When you want Osaurus to execute tools on your behalf (manage the iteration budg
 - Independent tool calls within a single model turn run **in parallel**.
 - The loop runs up to 30 iterations by default (Chat → Advanced → **Max Tool Attempts**, clamped to 120); if the budget is exhausted while still requesting tools, a notice is appended to the stream so the client sees a clear reason rather than a silent stop.
 - Honors client-supplied `tools` (merged with the agent's always-loaded set) and `tool_choice` (defaults to `"auto"` when tools are present).
-- Tools whose policy is **Ask** are declined (with a `rejected` envelope the model can explain) because no one can click an approval card for an HTTP caller. Two exceptions answer the card instead: your iPhone, and the approved `osaurus` command on this Mac when it sends `X-Osaurus-CLI-Approval-Session: <id>` (8–64 letters, digits, `-` or `_`). Such a run's cards still show in the app, and are also returned by `GET /approvals?session=<id>` and answered with `POST /approvals/{id}` (body `{"decision": "allow_once" | "allow_for_run" | "always_allow" | "deny", "session": "<id>"}`). Both need the command's `X-Osaurus-CLI-Token`; without it they answer `403 cli_only`. `osaurus agent run` uses this.
-- **Authenticated remote callers** (Osaurus [Secure Channel](SECURE_CHANNEL.md), agent-scoped) that drive an agent whose owner granted a **host workspace folder** also get host file tools (`file_read` / `file_write` / `file_edit`) confined to that folder. `shell_run` / `git_commit` / `file_undo` stay denied (see the deny list below), and loopback callers never mount it.
+- Tools whose policy is **Ask** are declined (with a `rejected` envelope the model can explain) because no one can click an approval card for an HTTP caller. One exception answers the card instead: the approved `osaurus` command on this Mac when it sends `X-Osaurus-CLI-Approval-Session: <id>` (8–64 letters, digits, `-` or `_`). Such a run's cards still show in the app, and are also returned by `GET /approvals?session=<id>` and answered with `POST /approvals/{id}` (body `{"decision": "allow_once" | "allow_for_run" | "always_allow" | "deny", "session": "<id>"}`). Both need the command's `X-Osaurus-CLI-Token`; without it they answer `403 cli_only`. `osaurus agent run` uses this.
 
 ### Aggregating Osaurus tools through MCP
 
@@ -271,7 +269,7 @@ For a stdio MCP client, `osaurus mcp` proxies the same tools, and `osaurus mcp -
 
 ### Workflows — `GET /workflows`, `POST /workflows/{id}/run`
 
-Owner-only routes (this Mac, or the owner over the Secure Channel):
+Owner-only routes (this Mac):
 
 - `GET /workflows` — installed workflows: `id`, `name`, `summary`, `tool_name`, `input_schema`, `needs_setup`, and `setup_summary` when it does.
 - `POST /workflows/{id}/run` — body `{"input": {...}}`. Only Osaurus's own Shortcuts actions and the approved `osaurus` command may start a run; anyone else gets `403 app_only`. Returns the run, including `run_id` and `status`.
@@ -287,14 +285,12 @@ Folder write and shell tools are **denied to external surfaces by default** — 
 
 The same deny list covers the knowledge/skill mutation tools (`write_knowledge`, `edit_knowledge`, `delete_knowledge`, `update_skill`), every `agent_channel_*` tool, and every built-in Apple app tool (`calendar_*`, `reminders_*`, `contacts_*`, `notes_*`, `mail_*`, `messages_*`, `location_*`, `maps_*`, `music_*`, `shortcuts_*`). The Apple tools are per-agent, approval-gated, and backed by the user's TCC grants, none of which an external caller can be shown; drive them through an agent in the app instead. See [APPLE_APPS.md](APPLE_APPS.md).
 
-**One narrow exception — per-agent host workspace.** When an **authenticated remote** caller (Osaurus [Secure Channel](SECURE_CHANNEL.md), agent-scoped key — never loopback, plaintext, `/mcp/call`, or a cross-agent key) drives an agent that has a **working folder** (Agent → Abilities → Overview → Working Folder, or picked with the chat Folder chip), the `/agents/{id}/run` loop may execute `file_write` and `file_edit`, confined to that folder by the folder tools' own root. `file_read` is always permitted; `shell_run`, `git_commit`, and `file_undo` stay denied even then. The folder root is bound (as a task-local) only after the secure-transport, built-in, and agent-scope gates pass, so the relaxation is unreachable from any untrusted surface.
-
 ### Session Grouping (`session_id`)
 
-Provide a `session_id` to group requests into one logical conversation. It is **not** a cache key — KV cache reuse is automatic and content-addressed (see the next section). What `session_id` does control:
+Provide a `session_id` to group requests into one logical conversation. What `session_id` controls:
 
 - Persisted conversation history for agent-backed requests.
-- Per-session tool state: the system-prompt prefix (manifest, SOUL, always-loaded tool names) is frozen on the first compose for a session, and tools loaded mid-session via `capabilities_load` are re-included on later requests with the same `session_id`. This keeps the prompt prefix byte-stable, which is what lets the content-addressed cache hit.
+- Per-session tool state: the system-prompt prefix (manifest, SOUL, always-loaded tool names) is frozen on the first compose for a session, and tools loaded mid-session via `capabilities_load` are re-included on later requests with the same `session_id`. This keeps the prompt prefix byte-stable, which is what lets the backend's own prompt cache hit.
 
 Example follow-up turn using the same `session_id`:
 
@@ -310,19 +306,17 @@ curl http://127.0.0.1:1337/v1/chat/completions \
   }'
 ```
 
-Keep `session_id` stable per conversation and per model. Omitting it never disables KV reuse — identical prompt prefixes still share cached blocks — but session tool bookkeeping (frozen prefix, `capabilities_load` persistence) won't apply.
+Keep `session_id` stable per conversation and per model. Without it, session tool bookkeeping (frozen prefix, `capabilities_load` persistence) won't apply.
 
-### Prefix Caching and `prefix_hash`
+### `prefix_hash`
 
-KV cache reuse across requests is **automatic and content-addressed** — Osaurus delegates prefix cache management to vmlx-swift's `CacheCoordinator`. Two requests that share the same prefix tokens (system prompt, tools, prior turns) automatically share the cached KV blocks. There is no client-side opt-in or cache key to manage.
-
-For visibility, every response carries a `prefix_hash` field — a stable hash of the system prompt + canonical tool schemas that produced this generation. Clients can use it to detect when the system prefix changed across requests:
+Prompt caching belongs to the backend that runs the model (Ollama, LM Studio, or the provider). For visibility, every response carries a `prefix_hash` field — a stable hash of the system prompt + canonical tool schemas that produced this generation. Clients can use it to detect when the system prefix changed across requests:
 
 ```json
 { "prefix_hash": "a1b2c3d4e5f67890..." }
 ```
 
-`prefix_hash` is informational only — passing it back to the server has no effect. Keep `session_id` stable per conversation so session tool bookkeeping groups correctly; cache reuse itself does not depend on it.
+`prefix_hash` is informational only — passing it back to the server has no effect. 
 
 ### Thinking Budget
 
@@ -344,7 +338,7 @@ curl http://127.0.0.1:1337/v1/chat/completions \
   }'
 ```
 
-The budget must be a positive integer; `0` or a negative value returns `400`. When the budget is spent, the runtime requires the model's reasoning close token once and stops the block from reopening. Until then, sampling is untouched. `max_tokens` / `max_output_tokens` remain the total output cap and are never turned into a thinking budget. API requests do not inherit the in-app chat's thinking settings, so no budget applies unless the request sends one.
+The budget must be a positive integer; `0` or a negative value returns `400`. `max_tokens` / `max_output_tokens` remain the total output cap and are never turned into a thinking budget. API requests do not inherit the in-app chat's thinking settings, so no budget applies unless the request sends one.
 
 Every response to a request that carried a budget says whether it was applied:
 
@@ -356,31 +350,13 @@ Every response to a request that carried a budget says whether it was applied:
 "reasoning_budget": { "requested_tokens": 300, "applied": true }
 ```
 
-`applied: false` means the request was accepted and ran without a cap. This happens when:
+`applied: false` means the request was accepted and ran without a cap: the budget is not forwarded to the provider that runs the model.
 
-- the model is not a local reasoning-tag model (its tokenizer has no recognized reasoning close tag such as `</think>`);
-- the prompt does not open a reasoning block and the vocabulary has no open tag the model could emit;
-- the request is routed to a remote provider (the budget is not forwarded upstream).
-
-One exception: a streaming `/responses` request served by a remote provider's native Responses stream forwards that provider's events unchanged, so its terminal event has no `reasoning_budget` key. Requests without a budget get no `reasoning_budget` key. While a budget is active, speculative decoding (native MTP, DFlash, and other drafters) falls back to plain autoregressive decode for that request, so tokens per second may drop. A process-level `VMLX_REASONING_BUDGET` environment variable, if set, overrides the request value.
-
-### Chat Templates
-
-Osaurus defers chat templating to MLX `ChatSession`, which uses the model's configuration to format prompts. System messages are combined and passed as `instructions`; user content is supplied as the prompt to `respond/streamResponse`.
+Requests without a budget get no `reasoning_budget` key.
 
 ## Model Naming
 
-Models are automatically named based on their display names in ModelManager. The API converts the model names to lowercase and replaces spaces with hyphens. For example:
-
-| Downloaded Model                 | API Model Name                     |
-| -------------------------------- | ---------------------------------- |
-| Gemma 4 E2B it 4bit              | gemma-4-e2b-it-4bit                |
-| Gemma 4 E4B it 4bit              | gemma-4-e4b-it-4bit                |
-| Gemma 4 26B A4B it JANG 2L       | gemma-4-26b-a4b-it-jang_2l         |
-| Gemma 4 31B it JANG 4M           | gemma-4-31b-it-jang_4m             |
-| Qwen3.5 35B A3B JANG 2S          | qwen3.5-35b-a3b-jang_2s            |
-| Qwen3.5 122B A10B JANG 4K        | qwen3.5-122b-a10b-jang_4k          |
-| gpt oss 20b MLX 8bit             | gpt-oss-20b-mlx-8bit               |
+Model ids are the provider's prefix plus the id that provider reports, for example `ollama/qwen3:8b`. `GET /v1/models` lists every id you can use.
 
 ## Usage with OpenAI Python Library
 
@@ -393,7 +369,7 @@ from openai import OpenAI
 client = OpenAI(
     base_url="http://127.0.0.1:1337/v1",  # Use /v1 for OpenAI client compatibility
     # Local-only loopback accepts a placeholder. Use a real Settings access key
-    # when network exposure or relay access is enabled.
+    # when network exposure is enabled.
     api_key="osaurus-local"
 )
 
@@ -767,38 +743,10 @@ Example response:
 
 ---
 
-## Credits API
-
-### Credit Balance — `GET /credits/balance` (also available at `GET /v1/credits/balance`)
-
-Read-only Osaurus Router credit balance for local tools. Requires a valid master access key (`Authorization: Bearer <key>`), or "Allow local API access without a key" enabled on the Credits screen. Agent-scoped keys are refused, and requests with an `Origin` header (browsers) always need a key.
-
-```bash
-curl http://127.0.0.1:1337/v1/credits/balance -H "Authorization: Bearer $OSAURUS_KEY"
-```
-
-```json
-{
-  "balance_credits": "72500.00",
-  "balance_micro": "7250000",
-  "frozen": false,
-  "fetched_at": "2026-09-21T10:00:00Z",
-  "stale": false
-}
-```
-
-The balance is cached for 30 seconds and always reflects a value fetched from the Router. `stale: true` means the refresh failed and the last known value was returned. Errors: `403 credits_access_not_authorized`, `409 router_disabled`, `409 no_account`, `503 router_unavailable`, `502 router_error`.
-
----
-
 ## Notes
 
-1. **Model Availability**: Only models that have been downloaded through the Osaurus UI will be available via the API.
+1. **Model availability**: the API offers the models of the providers connected in ORBITA. Start Ollama or LM Studio (or add an account) and they appear in `GET /v1/models`.
 
-2. **Performance**: The first request to a model loads it; subsequent requests skip this step. Concurrent same-model requests share a single forward pass via vmlx-swift's `BatchEngine` continuous batching. Multi-turn KV cache reuse is automatic and content-addressed via vmlx's `CacheCoordinator` — repeated prefixes (system prompt, tools, prior turns) are matched without any client opt-in. The `prefix_hash` response field is informational; `session_id` groups history but is not a cache key.
+2. **Loading and memory**: the backend that runs the model decides when to load and unload it. With Ollama, see its `keep_alive` setting.
 
-3. **Memory Management**: Models are loaded into memory on demand and governed by Server → Server Settings → Model Memory. **Eviction Policy** controls strict one-model versus flexible multi-model residency; **Unload Model** (Automatic by default) controls idle unload timing after the final request/window lease drops. Under Automatic, models used through the API stay loaded until memory pressure or eviction (the Idle Limit does not apply to them); chat models unload when their last window closes or after the Idle Limit. To release an API-loaded model sooner, use **Unload** in the menu bar panel, or choose a fixed Unload Model wait, which applies to API models too. Idle unload releases weights and runtime buffers only — downloaded models and disk KV cache entries remain intact. `/health` keeps `loaded`, `current_model`, and `inflight`, and adds `resident_models[]` entries with `idle_unload_at` and `idle_seconds_remaining`. KV cache geometry (paged for global attention, rotating for sliding-window, SSM state for hybrid models) is owned by vmlx-swift's `CacheCoordinator`, which sizes each tier per model.
-
-4. **GPU Acceleration**: MLX uses Apple Silicon unified memory for GPU-accelerated inference.
-
-5. **Context Length**: Each model has its own architectural context limit (the engine respects per-layer sliding windows, e.g. Gemma-4's 1024-position windows, automatically). Osaurus does not expose a user-facing global KV cache cap any more — vmlx-swift picks model-aware defaults per release.
+3. **Context length**: each model has its own limit, as reported by its provider.

@@ -36,7 +36,6 @@ outside an agent turn has no agent.
 | MCP header | `mcp:<uuid>:header:NAME` | `<SERVER>_<HEADER>` |
 | MCP bearer token | `mcp:<uuid>:token` | `<SERVER>_TOKEN` |
 | Plugin secret | `plugin:<id>:<spec>` | `spec` when upper snake case, else `<PLUGIN>_<SPEC>` (`osaurus.tavily` → `TAVILY`) |
-| Native channel | `channel:<slack|discord|telegram>:<field>` | `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_SIGNING_SECRET`, `DISCORD_BOT_TOKEN`, `TELEGRAM_BOT_TOKEN` |
 | Custom JSON / n8n channel | `channel:agent-channel.<conn>:<secret>` | `<CONN>_<SECRET>` |
 | Workflow | `workflow:<uuid>:<KEY>` | `KEY` (upper-snake-cased) |
 
@@ -82,11 +81,11 @@ tasks must capture `CredentialStore.current` and re-bind it.
 | Sandbox | `SandboxCredentials` | Env vars are the global keys with exposure on, overlaid by the agent's own keys. `sandbox_secret_set` saves an agent-scoped key; `sandbox_secret_check` reports presence. The agent page's **Sandbox** row lists what the agent sees, with **Open Vault**. |
 | Plugins | `PluginCredentials` | Declared secrets (`manifest.secrets`, sandbox plugin `secrets`) resolve through the Vault for tool payload injection, `config_get`, and initial config. `config_set` of a declared secret saves the calling agent's value. Undeclared config and runtime state (`tunnel_url`) stay in `ToolSecretsKeychain`. |
 | MCP | `MCPCredentials` | Env vars, secret headers, and the bearer token. A server with no agent-specific values shares one client; an agent whose values differ from the shared ones gets a variant client keyed by `(providerId, agentId)`, reused while its credential fingerprint matches, swept after 10 idle minutes, at most 8 per server (least recently used closed first). An agent whose own value equals the shared value uses the shared client. |
-| Channels | `ChannelCredentials` | Slack, Discord, Telegram tokens, and custom JSON / n8n connection secrets. |
+| Channels | `ChannelCredentials` | Custom JSON / n8n connection secrets. |
 | Workflows | `WorkflowCredentials` | Code and HTTP steps read secrets for the calling agent (`request.caller.agentID`). OAuth and saved connections stay in `WorkflowConnections`. |
 | Config documents | `ConfigSecretRef` | `credential:KEY` points at a global key. |
 
-Model provider, web search, TTS, Hugging Face, and GitHub keys are not agent
+Model provider, web search, TTS, and GitHub keys are not agent
 usable and stay in their own stores. The Vault page lists them on its **App
 Keys** tab and edits them in place through `AppKeys.save`. OAuth sign-ins stay
 with their MCP server or provider and are listed on the **Accounts** tab. The

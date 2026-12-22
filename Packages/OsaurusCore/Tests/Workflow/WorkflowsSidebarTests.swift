@@ -240,13 +240,6 @@ struct WorkflowsSidebarModelTests {
         #expect(WorkflowCardGridColumns.count(0, fit: 3) == 1)
     }
 
-    @Test
-    func published_isMarked() {
-        let a = Self.workflow("Shared")
-        let model = WorkflowsSidebarModel.make(workflows: [a], publishedTemplateIDs: [a.templateID], style: us)
-        #expect(model.all.first?.isPublished == true)
-    }
-
     @MainActor
     @Test
     func pin_persistsAndStaysOutOfTheTemplate() throws {

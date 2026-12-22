@@ -34,17 +34,17 @@ struct ConfigToolDisplayTests {
         #expect(
             ToolDisplayName.friendly(
                 for: "osaurus_config", running: false, arguments: #"{"action": "export"}"#)
-                == L("Exported Osaurus configuration"))
+                == L("Exported ORBITA configuration"))
     }
 
     @Test("osaurus_config chip label degrades cleanly without arguments")
     func configLabelWithoutAction() {
         #expect(
             ToolDisplayName.friendly(for: "osaurus_config", running: true)
-                == L("Configuring Osaurus"))
+                == L("Configuring ORBITA"))
         #expect(
             ToolDisplayName.friendly(for: "osaurus_config", running: false, arguments: "not json")
-                == L("Configured Osaurus"))
+                == L("Configured ORBITA"))
     }
 
     @Test("osaurus_inspect chip label follows the action argument")
@@ -52,18 +52,18 @@ struct ConfigToolDisplayTests {
         #expect(
             ToolDisplayName.friendly(
                 for: "osaurus_inspect", running: true, arguments: #"{"action": "status"}"#)
-                == L("Checking Osaurus status"))
+                == L("Checking ORBITA status"))
         #expect(
             ToolDisplayName.friendly(
                 for: "osaurus_inspect", running: false, arguments: #"{"action": "list"}"#)
-                == L("Listed Osaurus items"))
+                == L("Listed ORBITA items"))
         #expect(
             ToolDisplayName.friendly(
                 for: "osaurus_inspect", running: false, arguments: #"{"action": "describe"}"#)
-                == L("Inspected an Osaurus item"))
+                == L("Inspected an ORBITA item"))
         #expect(
             ToolDisplayName.friendly(for: "osaurus_inspect", running: true)
-                == L("Inspecting Osaurus"))
+                == L("Inspecting ORBITA"))
     }
 
     @Test("failed completed config call still reads as a failure")

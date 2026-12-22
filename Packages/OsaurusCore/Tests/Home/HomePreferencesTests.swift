@@ -36,7 +36,6 @@ struct HomePreferencesTests {
         let relaunched = HomePreferences(defaults: store)
         #expect(!relaunched.isShown(.lessons))
         #expect(!relaunched.isShown(.board))
-        #expect(relaunched.isShown(.fromTeam) == !HomePreferences.hiddenByDefault.contains(.fromTeam))
         #expect(store.object(forKey: "home.section.lessons") as? Bool == false)
     }
 

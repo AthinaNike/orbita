@@ -362,7 +362,6 @@ struct SettingsSearchSelfFindProbe {
             ("Try a workflow", "workflows.getStarted"),
             ("Let one run on its own", "workflows.getStarted"),
             ("Describe your own", "workflows.getStarted"),
-            ("Find more in the Store", "workflows.getStarted"),
             ("You're all set", "workflows.getStarted"),
             ("Your Workflows", "workflows.yourWorkflows"),
             ("Not run yet", "workflows.yourWorkflows"),
@@ -388,7 +387,6 @@ struct SettingsSearchSelfFindProbe {
             ("export workflow", "workflows.importExport"),
             ("Share", "workflows.share"),
             ("Save as a file", "workflows.share"),
-            ("Resubmit for Review", "workflows.shareAfterSave"),
             ("Add to My Workflows", "workflows.shareAfterSave"),
             ("Share…", "workflows.shareAfterSave"),
             // Agents → Templates: a card's … menu and the share sheet.
@@ -603,15 +601,12 @@ struct SettingsSearchSelfFindProbe {
             // Settings → Agents → Delegation controls.
             ("allowed subagents", "settings.agents.delegation.mainChat"),
             ("allowed agents", "settings.agents.delegation.mainChat"),
-            ("shared workspace agents", "settings.agents.delegation.mainChat"),
             ("create starter agents", "settings.agents.delegation.starterAgents"),
             ("Add all agents", "settings.agents.delegation.addAllAgents"),
             ("spawn pool empty", "settings.agents.delegation.addAllAgents"),
-            ("permission for shared", "settings.agents.delegation.permission"),
             ("max output tokens per subagent", "settings.agents.delegation.limits"),
             ("max turns per subagent", "settings.agents.delegation.limits"),
-            ("max local subagents at once", "settings.agents.delegation.limits"),
-            ("max remote subagents at once", "settings.agents.delegation.limits"),
+            ("max subagents at once", "settings.agents.delegation.limits"),
             ("time limit per subagent", "settings.agents.delegation.limits"),
             ("agent-target model override", "settings.agents.delegation.advanced"),
             // Workspaces → Shared Agents: the per-workspace auto-join switch.

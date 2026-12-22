@@ -60,8 +60,7 @@ struct CancelStampSurvivesTrimTests {
 
         // `stop(preservesCancelledMarker:)`: the default (true) is the user's
         // Stop button; lifecycle stops pass false and get the historical
-        // clean trim instead of a ghost marker (model unload was the case
-        // that caught this — see explicitModelUnloadPreparationUsesStopLifecycle).
+        // clean trim instead of a ghost marker.
         let stopStart = try #require(
             chatView.range(of: "func stop(preservesCancelledMarker: Bool = true) {"))
         let stopWindow = String(

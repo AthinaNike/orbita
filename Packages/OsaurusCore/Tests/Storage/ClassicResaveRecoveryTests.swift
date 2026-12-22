@@ -23,7 +23,6 @@ struct ClassicResaveRecoveryTests {
 
             let loaded = try AgentStore.loadPersisted(id: agent.id)
             #expect(loaded.name == "Builder (edited in Classic)")
-            #expect(loaded.sharedToolApproval == agent.sharedToolApproval)
             #expect(loaded.pluginId == agent.pluginId)
             #expect(loaded.autonomousExec?.hostServicesEnabled == true)
             #expect(loaded.settings.enabledWorkflowIDs == agent.settings.enabledWorkflowIDs)

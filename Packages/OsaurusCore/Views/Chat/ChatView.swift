@@ -10144,7 +10144,6 @@ struct ChatView: View {
         }
         .onAppear {
             setupKeyMonitor()
-            observedSession.notifySessionBecameActive()
             // Window-only from here: the close callback.
             guard !isEmbedded else { return }
 
