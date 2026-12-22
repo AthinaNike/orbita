@@ -198,7 +198,7 @@ enum AgentLoopModelStep {
     ///   forward — see osaurus#2327, where Ornith reasons "I have a tool called
     ///   get_current_time… Let me call it." and then emits `<|im_end|>`.
     ///   `requiresVisibleFinalResponse` cannot cover that case: it is
-    ///   `hasStructuredToolWork || isRemoteAgentTarget`, both false on the very
+    ///   `hasStructuredToolWork`, both false on the very
     ///   first turn, which is exactly when this happens.
     /// - Parameter content: the rendered visible content, used only to tell an
     ///   answer apart from a bare announcement of an un-made tool call. Pass
@@ -425,7 +425,7 @@ enum AgentLoopVisibleResponsePolicy {
         hasStructuredToolWork: Bool,
         isRemoteAgentTarget: Bool
     ) -> Bool {
-        hasStructuredToolWork || isRemoteAgentTarget
+        hasStructuredToolWork
     }
 }
 

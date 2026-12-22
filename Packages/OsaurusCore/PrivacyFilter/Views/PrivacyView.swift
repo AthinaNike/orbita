@@ -833,9 +833,6 @@ private struct PrivacyOverviewTab: View {
     }
 
     private func providerDescription(_ provider: RemoteProvider) -> String {
-        if provider.providerType == .osaurusRouter {
-            return L("Osaurus Cloud — the managed models behind Architect and other built-in agents.")
-        }
         let host = provider.host.isEmpty ? provider.providerType.rawValue : provider.host
         return String(format: L("privacy.providers.row.subtitle %@"), host)
     }

@@ -13,7 +13,6 @@ extension ChatSession {
     /// The harness this chat's agent runs on, or nil for the built-in loop.
     /// A remote agent target always runs on its host.
     var harnessSelection: HarnessSelection? {
-        guard !isRemoteAgentTarget else { return nil }
         return AgentManager.shared.effectiveHarness(for: agentId ?? Agent.defaultId)
     }
 

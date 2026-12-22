@@ -1278,7 +1278,7 @@ struct RuntimePolicySourceTests {
         #expect(chatEngine.contains("cacheStableSystemPrefix: request.context.cacheStableSystemPrefix"))
         #expect(chatView.contains("req.context.cacheStableSystemPrefix ="))
         #expect(chatView.contains("finalReq.context.cacheStableSystemPrefix ="))
-        #expect(chatView.contains("self.isRemoteAgentTarget ? nil : context.staticPrefix"))
+        #expect(chatView.contains("context.staticPrefix"))
         // Lazy loading: no chat warm-up request exists any more; the real
         // send (above) is the only chat producer of the stable-prefix hint.
         #expect(!chatWarmup.contains("cacheStableSystemPrefix"))

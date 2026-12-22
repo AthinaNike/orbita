@@ -829,7 +829,7 @@ public actor CoreModelService {
             // conversation text. Remote calls get a wire probe so the row
             // shows the exact payload and privacy-filter outcome.
             let connection = ChatEngine.remoteConnectionInfo(
-                for: service, runAsRemoteAgent: false, model: effectiveModel)?.info
+                for: service, model: effectiveModel)?.info
             let probe: WireTransportProbe? = connection != nil ? WireTransportProbe() : nil
             let startedAt = Date()
             do {

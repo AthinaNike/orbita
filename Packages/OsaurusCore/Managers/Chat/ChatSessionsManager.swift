@@ -186,7 +186,7 @@ final class ChatSessionsManager: ObservableObject {
         // Chats another Mac hosts or served list under that Mac's agent instead.
         let me: String? = nil
         let local = sessions.filter {
-            !$0.isWorkspaceAgentChat && ($0.hostDevice == nil || $0.hostDevice == me) && $0.servedElsewhere(me: me) == nil
+            ($0.hostDevice == nil || $0.hostDevice == me) && $0.servedElsewhere(me: me) == nil
         }
         // When Default agent is selected, show ALL sessions
         if agentId == nil || agentId == Agent.defaultId {

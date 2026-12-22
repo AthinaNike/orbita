@@ -80,8 +80,6 @@ enum ConfigProviderPresets {
     static func exportId(for provider: RemoteProvider) -> String {
         switch provider.providerType {
         case .openAICodex: return "codex_oauth"
-        case .osaurus: return "osaurus_agent"
-        case .osaurusRouter: return "osaurus_agent"
         case .anthropic: return "anthropic"
         case .azureOpenAI: return "azure_openai"
         case .gemini: return "google"

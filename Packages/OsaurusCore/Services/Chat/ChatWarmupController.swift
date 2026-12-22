@@ -308,7 +308,6 @@ final class ChatWarmupController: ObservableObject {
         guard !isShutDown, typingLoad == nil, typingLoadEnabled(), memoryPressureIsNormal() else { return }
         guard let model = session.selectedModel, !model.isEmpty,
             session.selectedModelIsLocal,
-            !session.isRemoteAgentTarget,
             !session.isStreaming,
             !session.isImageGenerationModel(model)
         else { return }

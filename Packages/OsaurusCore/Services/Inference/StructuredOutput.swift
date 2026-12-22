@@ -338,12 +338,10 @@ public enum StructuredOutputCapability {
         }
         if let providerType {
             switch providerType {
-            case .openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex, .osaurusRouter:
+            case .openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex:
                 return needsOpenMap ? .unsupported(openMapReason("its strict JSON schema mode")) : .supported
             case .gemini:
                 return .supported
-            case .osaurus:
-                return .unsupported("a remote Osaurus agent runs its own loop and does not accept a response schema.")
             }
         }
         if lowered.hasPrefix("claude-code/") || lowered == "claude-code" {

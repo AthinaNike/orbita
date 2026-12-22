@@ -105,7 +105,7 @@ struct RemoteProviderReorderSheet: View {
         // inference. `reorder(orderedIds:)` appends omitted providers, so
         // hidden ones keep their relative order.
         let incoming = manager.configuration.providers.filter {
-            $0.providerType != .osaurusRouter && manager.exposesModelsForInference($0)
+            manager.exposesModelsForInference($0)
         }
         let existingIds = Set(orderedProviders.map(\.id))
         let incomingIds = Set(incoming.map(\.id))

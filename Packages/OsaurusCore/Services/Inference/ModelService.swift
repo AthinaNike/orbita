@@ -149,7 +149,7 @@ struct GenerationParameters: Sendable {
         alignmentRepairModel == modelID && requestSource == .chatUI
             && activitySource == .chatUI && loadIntent == .interactive
             && !auxiliaryCacheIntent && !warmupPrefill && !suppressProgressUI
-            && !runAsRemoteAgent && !preserveExistingResidencyOwner
+            && !preserveExistingResidencyOwner
     }
 
     /// Preserve a non-nil residency owner when this request reuses an already

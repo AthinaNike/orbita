@@ -117,7 +117,6 @@ final class PrivacyReviewService {
         guard let providerId,
             let provider = RemoteProviderManager.shared.configuration.providers.first(where: { $0.id == providerId })
         else { return nil }
-        if provider.providerType == .osaurusRouter { return L("Osaurus Cloud") }
         return provider.name
     }
 
