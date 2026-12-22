@@ -4837,12 +4837,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         }
     }
 
-    /// `/agents/{id}/workflows/{workflowId}/run` (POST),
-    /// `/agents/{id}/workflows/runs/{ticket}` (GET) and
-    /// `/agents/{id}/workflows/runs/{ticket}/cancel` (POST).
-
-    }
-
     /// The workflow id in `/workflows/{id}/run`, or nil for any other path.
     static func localWorkflowRunID(_ path: String) -> UUID? {
         let components = path.split(separator: "/").map(String.init)

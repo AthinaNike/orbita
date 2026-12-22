@@ -26,8 +26,6 @@ extension EnvironmentValues {
 
 /// Why a chat's model chip is a fixed label instead of a picker.
 enum ModelPinReason: Equatable {
-    /// Mode 2: the remote agent runs on its owner's model.
-    case remoteAgent
     /// The agent is locked to its model (`Agent.modelLocked`).
     case agentLocked
 }
@@ -64,25 +62,6 @@ struct FloatingInputCard: View {
     let appliesAgentReasoningDefault: Bool
     /// Per-category breakdown of context token usage
     var contextBreakdown: ContextBreakdown = .zero
-    /// Total micro-USD spent on the Osaurus Router this session.
-    var sessionSpendMicro: Int = 0
-    /// "N cached · P%" label for this session's router prompt-cache hits
-    /// (see `OsaurusRouter.formatCachedInputLabel`); nil hides the line.
-    var sessionCachedInputLabel: String? = nil
-    /// True when this session's spend is billed via the Osaurus Router (the
-    /// managed cloud provider is the selected model). Drives the credits chip's
-    /// low/empty escalation and the wallet panel's session-spend row; the chip
-    /// itself is shown in every session where the router is usable.
-    var isRouterBilledSession: Bool = false
-    /// Workspace name when this tab chats with a teammate's shared agent. The
-    /// run is billed to that workspace's pool (relayed by the host), so the
-    /// composer shows a dedicated "Workspace pool" spend chip that ticks live
-    /// instead of attributing the charge to the personal wallet.
-    var workspacePoolLabel: String? = nil
-    /// Router id of that workspace, so the chip opens *this* workspace's
-    /// detail (its pool lives on Overview) rather than the workspace list.
-    var workspacePoolId: String?
-    @Binding var imageComposerSettings: ImageComposerSettings
     let onSend: (String?) -> Void
     let onStop: () -> Void
     var placeholderIdeas: [String] = []
@@ -128,9 +107,6 @@ struct FloatingInputCard: View {
     /// any size go straight into the composer as text.
     @AppStorage(ComposerPasteCollapseSetting.defaultsKey)
     private var collapseLongPastes: Bool = ComposerPasteCollapseSetting.defaultValue
-    /// Settings ▸ Privacy ▸ Encrypted Chat, so the lock follows the switch.
-    @AppStorage(OsaurusRouter.encryptedChatDefaultsKey)
-    private var encryptedChatEnabled: Bool = OsaurusRouter.encryptedChatDefault
     /// Set after a manual model change in a non-empty conversation. The
     /// warning is advisory: the user may keep the selected model or start a
     /// clean chat whose first prefix is built for it.
@@ -157,9 +133,6 @@ struct FloatingInputCard: View {
     var onSendNow: (() -> Void)?
     /// Discard the queued send without sending it. Called by the chip's ×.
     var onCancelQueued: (() -> Void)?
-    /// Invoked by the wallet panel's "Add Credits" button (opens the top-up sheet).
-    var onAddCredits: (() -> Void)?
-    /// Why the user must not change this chat's model: a Mode 2 remote agent
     /// run (the remote agent's own model) or an agent locked to its model.
     /// Renders the model chip as a non-interactive label (no chevron /
     /// popover), drops the harness columns, and disables `/model`.
@@ -174,27 +147,9 @@ struct FloatingInputCard: View {
     /// device model that isn't the agent's. When nil, falls back to the
     /// selected picker item's display name.
     var pinnedModelLabel: String? = nil
-    /// Mode 2: true while the selected remote agent's connect + model pin are
-    /// still in flight. Gates `canSend` so the first message can't race the
-    /// async connect and fail with a misleading "model not found"; the parent
-    /// shows a "connecting" notice for the duration.
-    var remoteConnectionPending: Bool = false
-    /// Why the composer refuses input right now (workspace team agent offline
-    /// / unpaired / connecting, or a host-side read-only copy of a teammate's
-    /// conversation). Non-nil makes the text view read-only and disables
-    /// send, attachments, voice, and slash commands; the card keeps its
-    /// shape so the layout doesn't jump. The parent renders the explanation
-    /// and any Retry action above the card.
-    var composerLock: ComposerLock? = nil
     /// Typing stays open but nothing sends: another of the user's devices is
     /// replying in this chat. The parent explains above the card.
     var sendBlocked: Bool = false
-    /// Mode 2 (remote agent run): the conversation targets a discovered remote
-    /// agent that executes its own tool loop, system prompt, and generation
-    /// config server-side. Hides the composer's local-only affordances —
-    /// sandbox, working folder, screen-context, and the thinking / model-option
-    /// chips — because none of them are sent to (or honored by) the remote peer.
-    var isRemoteAgentRun: Bool = false
     /// Terminal-style input history (Up/Down arrows recall previously sent
     /// messages). Returns the current conversation's sent inputs, newest
     /// first; nil disables the feature.
@@ -235,11 +190,6 @@ struct FloatingInputCard: View {
         estimatedContextTokens: Int,
         appliesAgentReasoningDefault: Bool = false,
         contextBreakdown: ContextBreakdown = .zero,
-        sessionSpendMicro: Int = 0,
-        sessionCachedInputLabel: String? = nil,
-        isRouterBilledSession: Bool = false,
-        workspacePoolLabel: String? = nil,
-        workspacePoolId: String? = nil,
         imageComposerSettings: Binding<ImageComposerSettings> = .constant(ImageComposerSettings()),
         onSend: @escaping (String?) -> Void,
         onStop: @escaping () -> Void,
@@ -261,14 +211,10 @@ struct FloatingInputCard: View {
         queuedSend: Binding<QueuedSend?> = .constant(nil),
         onSendNow: (() -> Void)? = nil,
         onCancelQueued: (() -> Void)? = nil,
-        onAddCredits: (() -> Void)? = nil,
         modelPin: ModelPinReason? = nil,
         isPinnedModelUnavailable: Bool = false,
         pinnedModelLabel: String? = nil,
-        remoteConnectionPending: Bool = false,
-        composerLock: ComposerLock? = nil,
         sendBlocked: Bool = false,
-        isRemoteAgentRun: Bool = false,
         inputHistoryProvider: (() -> [String])? = nil,
         inputHistoryKey: UUID? = nil,
         compactionState: ContextCompactionUIState = .idle,
@@ -299,11 +245,6 @@ struct FloatingInputCard: View {
         self.estimatedContextTokens = estimatedContextTokens
         self.appliesAgentReasoningDefault = appliesAgentReasoningDefault
         self.contextBreakdown = contextBreakdown
-        self.sessionSpendMicro = sessionSpendMicro
-        self.sessionCachedInputLabel = sessionCachedInputLabel
-        self.isRouterBilledSession = isRouterBilledSession
-        self.workspacePoolLabel = workspacePoolLabel
-        self.workspacePoolId = workspacePoolId
         self._imageComposerSettings = imageComposerSettings
         self.onSend = onSend
         self.onStop = onStop
@@ -325,14 +266,10 @@ struct FloatingInputCard: View {
         self._queuedSend = queuedSend
         self.onSendNow = onSendNow
         self.onCancelQueued = onCancelQueued
-        self.onAddCredits = onAddCredits
         self.modelPin = modelPin
         self.isPinnedModelUnavailable = isPinnedModelUnavailable
         self.pinnedModelLabel = pinnedModelLabel
-        self.remoteConnectionPending = remoteConnectionPending
-        self.composerLock = composerLock
         self.sendBlocked = sendBlocked
-        self.isRemoteAgentRun = isRemoteAgentRun
         self.inputHistoryProvider = inputHistoryProvider
         self.inputHistoryKey = inputHistoryKey
         self.compactionState = compactionState
@@ -368,12 +305,6 @@ struct FloatingInputCard: View {
     private let sandboxState = SandboxManager.State.shared
     private var clipboardService = ClipboardService.shared
     @ObservedObject private var appConfig = AppConfiguration.shared
-    /// Drives the composer credits chip (balance + low-balance tinting) and the
-    /// wallet panel's recent-activity list.
-    @ObservedObject private var accountService = OsaurusRouterAccountService.shared
-    /// Master-switch mirror for the Osaurus Router; the credits chip shows in
-    /// every session while the router is usable (switch on + identity present).
-    @ObservedObject private var remoteProviders = RemoteProviderManager.shared
     // Frontmost-app + Accessibility observation for the read-only
     // screen-context row lives inside `ScreenContextIndicator`, and the
     // warm-up progress observation lives inside `ModelWarmupHelp` — both
@@ -517,14 +448,11 @@ struct FloatingInputCard: View {
     @Environment(\.theme) private var theme
     @Environment(\.isEnabled) private var componentEnabled
     private var composerTheme: any ThemeProtocol {
-        theme.catalogFamily(21, enabled: componentEnabled && composerLock == nil)
+        theme.catalogFamily(21, enabled: componentEnabled)
     }
     private var composerRadius: CGFloat { composerTheme.catalogMetric("radius", fallback: theme.radius.bubble) }
-    private var composerOpacity: Double {
-        1
-    }
     private var composerEditable: Bool {
-        componentEnabled && composerLock == nil
+        componentEnabled
     }
     @Environment(\.colorScheme) private var colorScheme
     @State private var isDragOver = false
@@ -532,7 +460,6 @@ struct FloatingInputCard: View {
     @State private var showWorkflowPicker = false
     @State private var workflowPickerHeight: CGFloat = 144
     @State private var modelPickerCardSize = CGSize(width: 532, height: 280)
-    @State private var showCloudModelBrowser = false
     @ObservedObject private var chatModelFavorites = FavoriteModelsStore.shared
     @State private var showImageSizePicker = false
     @State private var showMediaOptionsPopover = false
@@ -544,10 +471,6 @@ struct FloatingInputCard: View {
     /// is what keeps the sidebar collapse/expand animation smooth; the earlier
     /// `ViewThatFits` rebuilt three candidate clusters every frame instead.
     @State private var chipRegionWidth: CGFloat = 0
-    /// Full width of the selector row. Drives `metaCompact` so the right-edge
-    /// meta cluster (credits CTA + token readout) also sheds its non-essential
-    /// bits when the window is tiled narrow — not just when the sidebar is open.
-    @State private var selectorRowWidth: CGFloat = 0
     // Cache picker items to prevent popover refresh during streaming
     @State private var cachedPickerItems: [ModelPickerItem] = []
     /// Models the engine reports as carrying a native MTP head. The depth row
@@ -650,11 +573,9 @@ struct FloatingInputCard: View {
         // Remote-agent (Mode 2) connect + model pin still resolving: block the
         // send so the first message can't race the async connect and fail with
         // a misleading "model not found". The parent shows a connecting notice.
-        guard !remoteConnectionPending else { return false }
 
         // Locked composer (offline team agent, read-only teammate chat):
         // nothing sends until the lock clears.
-        guard composerLock == nil else { return false }
         guard !sendBlocked else { return false }
 
         // Context estimates drive the chip's warning, never send admission.
@@ -807,40 +728,8 @@ struct FloatingInputCard: View {
     /// Whether the model / sandbox / clipboard / folder selector row has
     /// anything to show. The screen-context indicator now lives on its own
     /// row above this one, so it is no longer part of this gate.
-    ///
-    /// In a Mode 2 remote-agent run the context-budget chip is hidden, so the
-    /// pinned-model chip (`isModelPinned`) is what keeps the row visible.
     private var showSelectorRow: Bool {
-        // Hide the whole selector row (pinned model chip + balance) while a
-        // remote agent is still connecting — the chat isn't usable yet — then
-        // ease it back in on connect with the resolved pinned-model chip.
-        guard !remoteConnectionPending, composerLock == nil else { return false }
-        if isMediaComposerActive && !isHarnessAgent {
-            return workspacePoolLabel != nil
-        }
-        return visibleToggleChipCount > 0 || workspacePoolLabel != nil
-    }
-
-    /// Whether the credits chip (and its wallet panel) is available at all:
-    /// the router master switch is on, a signing identity exists, and the
-    /// device is online — the balance is spent on cloud services only, so an
-    /// offline composer shows no wallet at all. This gate (without the fetched
-    /// balance below) also keys the balance-refresh task in `body`, so the
-    /// first fetch can run while the chip is still hidden.
-    private var creditsChipAvailable: Bool {
-        remoteProviders.isOsaurusRouterEnabled
-            && !remoteProviders.isOffline
-            && OsaurusIdentity.existsCached()
-    }
-
-    /// Visibility gate for the credits chip. On top of availability, a balance
-    /// must have actually been fetched: with no server-confirmed balance
-    /// (offline at fetch time, router outage, auth failure) the chip's $0 /
-    /// "Add Credits" states would be lies, so it stays hidden entirely. Shown
-    /// in every session (not just router-billed ones) because credits are the
-    /// account-level wallet other routed services will draw from too.
-    private var showCreditsChip: Bool {
-        creditsChipAvailable && accountService.balance != nil
+        !(isMediaComposerActive && !isHarnessAgent) && visibleToggleChipCount > 0
     }
 
     private var mainContent: some View {
@@ -914,21 +803,16 @@ struct FloatingInputCard: View {
                 // `EditableTextView.isEditable`), quietly dimmed. The card
                 // keeps its full size so the notice above it doesn't shove
                 // the transcript around when the lock toggles.
-                .disabled(composerLock != nil)
-                .opacity(composerOpacity)
             }
         }
         .animation(theme.motion.springAnimation, value: showVoiceOverlay)
         // Smoothly collapse/reveal the selector row (model chip + balance) as
         // the remote-agent connection resolves, so the composer doesn't snap.
-        .animation(theme.motion.springAnimation, value: remoteConnectionPending)
-        .animation(theme.motion.springAnimation, value: composerLock == nil)
     }
 
     private var inputCardWithAnchoredMenus: some View {
         inputCard
         // Seasonal snow settles on this card's top edge (see `WrappedSnowPile`).
-        .wrappedSnowPileSurface(cornerRadius: composerRadius)
         .lessonAnchor("lessons.composer", radius: composerRadius)
         .anchoredCard(isPresented: $showWorkflowPicker, size: CGSize(width: 640, height: workflowPickerHeight),
                       alignment: .leading, constrainToWindow: true, takesFocus: true,
@@ -1005,20 +889,6 @@ struct FloatingInputCard: View {
     @ViewBuilder private var normalBody: some View {
         let _ = ChatPerfTrace.shared.count("body.FloatingInputCard")
         mainContent
-            // Refresh the router balance whenever the wallet becomes available
-            // (router on + identity + online). Keyed on availability rather
-            // than chip visibility because the chip stays hidden until a
-            // balance has been fetched — this task is what performs that
-            // first fetch, and it re-fires on the connectivity-recovery edge.
-            // Passive chrome: a balance fetched in the last five minutes is
-            // kept (the billed-summary frames keep it current between
-            // fetches), and every composer mounting at once shares one
-            // request.
-            .task(id: creditsChipAvailable) {
-                if creditsChipAvailable {
-                    await accountService.refreshBalance(ifOlderThan: 300)
-                }
-            }
             // Float the configuration-context error ABOVE the card as an
             // overlay so it never reflows the input/selector layout when it
             // appears or clears. Anchored to the card's top edge and shifted
@@ -2577,8 +2447,7 @@ extension FloatingInputCard {
     /// remain autoregressive when the bundle is missing verified tuning.
     private func nativeMTPOption(for model: String) -> ModelOptionDefinition? {
         let identity = Self.mtpIdentity(model)
-        guard !isRemoteAgentRun,
-            nativeMTPCapableModels.contains(identity)
+        guard nativeMTPCapableModels.contains(identity)
         else { return nil }
         let manuallyBlocked = nativeMTPManuallyBlockedModels.contains(identity)
         return ModelOptionDefinition(
@@ -2621,7 +2490,7 @@ extension FloatingInputCard {
     }
 
     private func updateChatModelControls(_ update: (inout ChatModelControls) -> Void) {
-        guard let model = selectedModel, !isRemoteAgentRun else { return }
+        guard let model = selectedModel else { return }
         var controls = currentChatModelControls
         update(&controls)
         var values = modelControls
@@ -2644,7 +2513,7 @@ extension FloatingInputCard {
         nativeMTPSelection = Self.nativeMTPSegment(
             ServerController.runtimeSettingsForConfigureTool().settings.mtp
         )
-        let activeSelection = (isSelectedModelLocal && !isRemoteAgentRun) ? selectedModel : nil
+        let activeSelection = (isSelectedModelLocal) ? selectedModel : nil
         Task { @MainActor in
             let summaries = await ModelRuntime.shared.cachedModelSummaries()
             // UNION, not replace: capability is a property of the bundle, and
@@ -2771,8 +2640,7 @@ extension FloatingInputCard {
 
     private var reasoningSelectionNeedsChoice: Bool {
         _ = reasoningCapabilityRevision
-        guard let model = selectedModel, !isRemoteAgentRun,
-            let settings = effectiveGenerationSettings,
+        guard let model = selectedModel, let settings = effectiveGenerationSettings,
             settings.hasReasoningOverride
         else { return false }
         let capability: LocalReasoningCapability.Capability
@@ -2790,7 +2658,7 @@ extension FloatingInputCard {
     }
 
     private func refreshReasoningSelectionCapability() async {
-        guard let model = selectedModel, isSelectedModelLocal, !isRemoteAgentRun else { return }
+        guard let model = selectedModel, isSelectedModelLocal else { return }
         _ = await LocalReasoningCapability.resolveForDispatch(modelId: model)
         guard !Task.isCancelled, selectedModel == model else { return }
         // Cold local selections need a repaint once template/effort capabilities land.
@@ -2822,7 +2690,6 @@ extension FloatingInputCard {
     /// server-side, so a local state readout would mislead.
     private var inlineThinkingEnabled: Bool? {
         guard let model = selectedModel,
-            !isRemoteAgentRun,
             !reasoningSelectionNeedsChoice,
             inlineReasoningSuffix == nil,
             let option = ModelProfileRegistry.profile(for: model)?.thinkingOption,
@@ -2833,7 +2700,7 @@ extension FloatingInputCard {
     }
 
     private var inlineThinkingUsesNativeDefault: Bool {
-        guard let model = selectedModel, !isRemoteAgentRun else { return false }
+        guard let model = selectedModel else { return false }
         return LocalReasoningCapability.capability(forModelId: model).preservesOmittedThinking
             && ModelProfileRegistry.thinkingEnabled(for: model, values: effectiveReasoningOptions) == nil
     }
@@ -2857,65 +2724,28 @@ extension FloatingInputCard {
 
     private var selectorRow: some View {
         HStack(spacing: theme.space.s6) {
-            // Image/video models keep their compact controls inside `buttonBar`
-            // on the composer card surface; above the card, only the passive
-            // right-aligned meta cluster (if any) needs to appear.
-            if isMediaComposerActive && !isHarnessAgent {
-                Spacer(minLength: 0)
-                metaCluster
-            } else {
-                // The interactive toggle chips collapse to icon-only when the
-                // chat area is too narrow to show every label (e.g. the sidebar
-                // is open) — `chipsCompact`, derived from the measured region
-                // width below, drives that. The primary Thinking control and
-                // chips carrying live state (folder name, sandbox download %)
-                // keep their text regardless; every
-                // collapsed chip still names itself on hover via help(). The
-                // ScrollView is the no-wrap safety net: it fills the space
-                // between the model chip and the meta cluster (so the meta
-                // cluster stays right-aligned, just like a Spacer would), and
-                // guarantees the labels never wrap character-by-character even
-                // at the minimum window width. We measure this region rather
-                // than probe layout candidates so the sidebar animation, which
-                // changes this width every frame, only triggers one cheap
-                // cluster build per frame instead of ViewThatFits's three.
-                ScrollView(.horizontal, showsIndicators: false) {
-                    toggleChipCluster(compact: chipsCompact)
-                        .padding(.vertical, theme.space.s2)
-                }
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.width
-                } action: { width in
-                    chipRegionWidth = width
-                }
-
-                // Right-aligned "meta" cluster: balance + token usage.
-                metaCluster
+            // The interactive toggle chips collapse to icon-only when the
+            // chat area is too narrow to show every label (e.g. the sidebar
+            // is open) — `chipsCompact`, derived from the measured region
+            // width below, drives that. The primary Thinking control and
+            // chips carrying live state (folder name, sandbox download %)
+            // keep their text regardless; every
+            // collapsed chip still names itself on hover via help(). The
+            // ScrollView is the no-wrap safety net: it guarantees the labels never wrap character-by-character even
+            // at the minimum window width. We measure this region rather
+            // than probe layout candidates so the sidebar animation, which
+            // changes this width every frame, only triggers one cheap
+            // cluster build per frame instead of ViewThatFits's three.
+            ScrollView(.horizontal, showsIndicators: false) {
+                toggleChipCluster(compact: chipsCompact)
+                    .padding(.vertical, theme.space.s2)
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width
+            } action: { width in
+                chipRegionWidth = width
             }
         }
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { width in
-            selectorRowWidth = width
-        }
-    }
-
-    /// Whether the right-edge meta cluster should shed its non-essential bits
-    /// (the credits icon, the "tokens" caption). True when the caller asked for
-    /// compact (sidebar open) OR the row itself is narrow — the latter is what
-    /// was missing: tiling the window narrow with the sidebar closed left the
-    /// meta cluster at full width and crowded the chips off the row.
-    private var metaCompact: Bool {
-        isCompact || (selectorRowWidth > 0 && selectorRowWidth < 620)
-    }
-
-    /// A tighter tier for genuinely tiny rows (e.g. minimum window width *with*
-    /// the sidebar open, which leaves the chat pane only ~260pt). Here the meta
-    /// cluster gives up its lowest-priority pieces so the toggle chips still fit
-    /// without being clipped mid-icon: the token readout is dropped and the
-    /// credits CTA shrinks to its glyph (click opens the wallet).
-    private var metaUltraCompact: Bool {
-        selectorRowWidth > 0 && selectorRowWidth < 430
     }
 
     /// Whether the toggle chips should collapse to icon-only. True once the
@@ -2937,9 +2767,9 @@ extension FloatingInputCard {
         var count = 0
         if autoSpeakAssistant { count += 1 }
         if isSandboxLeaseBlocked { count += 1 }
-        if !isRemoteAgentRun, ToolApprovalResolver.chatSkipReason(agentId: effectiveAgentId) != nil { count += 1 }
+        if ToolApprovalResolver.chatSkipReason(agentId: effectiveAgentId) != nil { count += 1 }
         // Configuration chip, or the folder chip once a folder is active.
-        if !isRemoteAgentRun, folderState.hasActiveFolder { count += 1 }
+        if folderState.hasActiveFolder { count += 1 }
         return count
     }
 
@@ -2962,60 +2792,27 @@ extension FloatingInputCard {
                 sandboxToggleChip(compact: compact)
             }
 
-            if !isRemoteAgentRun {
-                ToolApprovalsChip(agentId: effectiveAgentId, compact: compact)
-            }
+            ToolApprovalsChip(agentId: effectiveAgentId, compact: compact)
 
             // Folder selection lives in the + attach menu now, so the chip
             // only appears once a folder is active (it still carries the
             // change/refresh/clear affordances). The Default (configuration)
             // agent keeps its quiet indicator. Hidden in Mode 2.
-            if !isRemoteAgentRun {
-                if folderState.hasActiveFolder {
-                    folderContextChip(compact: compact)
-                }
+            if folderState.hasActiveFolder {
+                folderContextChip(compact: compact)
             }
 
         }
     }
 
-    /// Passive status group for the right edge of the selector row: the Osaurus
-    /// Router balance and the context/token indicator, joined by a hairline only
-    /// when both are present. Rendered as muted text (the balance chip adds its
-    /// own pill only in the low/empty attention states) so it never competes
-    /// with the interactive chips on the left.
-    @ViewBuilder
-    private var metaCluster: some View {
-        // Hide the balance/credits chip while a remote agent is connecting —
-        // it's not actionable yet and competes with the connect affordance.
-        // A remote agent's run (workspace or directly shared) never draws
-        // from this Mac's wallet, so the personal balance is noise there.
-        // Pool-billed chat — a teammate's agent (billed by its host, relayed
-        // live) or one of this Mac's own shared agents with "Bill the
-        // workspace pool" on: show that spend explicitly rather than the
-        // personal wallet, which this session never draws from.
-        if let workspacePoolLabel, !remoteConnectionPending {
-            FloatingWorkspacePoolChip(
-                workspaceName: workspacePoolLabel,
-                workspaceId: workspacePoolId,
-                spendMicro: sessionSpendMicro,
-                metaCompact: metaCompact,
-                metaUltraCompact: metaUltraCompact
-            )
-        }
-    }
-
     /// Context budget as a circular progress ring in the button bar, left of
-    /// the voice button. Mode 2 hides it entirely: a remote agent composes
-    /// its own system prompt / tools server-side, so a local token breakdown
-    /// doesn't reflect what actually runs and would mislead about the remote
-    /// agent's budget.
+    /// the voice button.
     @ViewBuilder
     private var contextBudgetRing: some View {
         // Bound once: every field below comes from this single pass, so the
         // chip costs one window resolution and one breakdown per render.
         let budget = contextBudget
-        if budget.displayTokens > 0 && !isRemoteAgentRun && !isHarnessAgent {
+        if budget.displayTokens > 0 && !isHarnessAgent {
             FloatingContextChip(
                 displayTokens: budget.displayTokens,
                 usableTokens: budget.usableTokens,
@@ -3054,14 +2851,6 @@ extension FloatingInputCard {
     private var selectedPickerItem: ModelPickerItem? {
         guard let id = selectedModel else { return nil }
         return pickerItems.first { $0.id == id }
-    }
-
-    /// The selected model when its turns go end-to-end encrypted.
-    private var selectedEncryptedItem: ModelPickerItem? {
-        guard !isRemoteAgentRun, !isHarnessAgent,
-            let item = selectedPickerItem, item.goesEncrypted(enabled: encryptedChatEnabled)
-        else { return nil }
-        return item
     }
 
     private var selectedImagePickerItem: ModelPickerItem? {
@@ -3107,22 +2896,19 @@ extension FloatingInputCard {
     }
 
     nonisolated static func localBundleAdvisoriesApply(
-        isSelectedModelLocal: Bool,
-        isRemoteAgentRun: Bool
+        isSelectedModelLocal: Bool
     ) -> Bool {
-        isSelectedModelLocal && !isRemoteAgentRun
+        isSelectedModelLocal
     }
 
     private var localBundleAdvisoriesApplyToSelectedModel: Bool {
         Self.localBundleAdvisoriesApply(
-            isSelectedModelLocal: isSelectedModelLocal,
-            isRemoteAgentRun: isRemoteAgentRun
+            isSelectedModelLocal: isSelectedModelLocal
         )
     }
 
     private var showsTypingLoadSpinner: Bool {
-        isSelectedModelLocal && !isRemoteAgentRun
-            && warmupController.isLoadingForTyping && !warmupController.selectedModelResident
+        isSelectedModelLocal && warmupController.isLoadingForTyping && !warmupController.selectedModelResident
     }
 
     /// Residency tooltip for the model chip, applied as a modifier so only
@@ -3130,7 +2916,7 @@ extension FloatingInputCard {
     /// and prefill progress is the ordinary inference progress UI
     /// (`InferenceProgressManager`); the tooltip states residency only.
     private struct ModelWarmupHelp: ViewModifier {
-        /// `isSelectedModelLocal && !isRemoteAgentRun` — a local model whose
+        /// `isSelectedModelLocal` — a local model whose
         /// load state is knowable.
         let isLocalModelRun: Bool
         let selectedModel: String?
@@ -3246,7 +3032,7 @@ extension FloatingInputCard {
     /// Runtimes offered as picker columns. A remote agent run is pinned to
     /// the remote agent's own model, so it offers none.
     private var pickerHarnessRuntimes: [HarnessRuntime] {
-        guard !isRemoteAgentRun, !isModelPinned else { return [] }
+        guard !isModelPinned else { return [] }
         return harnessRuntimeStore.all()
     }
 
@@ -3289,20 +3075,14 @@ extension FloatingInputCard {
         harnessConfigRevision &+= 1
     }
 
-    /// Non-interactive model label for Mode 2 (remote agent run). The model is
-    /// pinned to the remote agent's own model — no chevron, no popover, just the
-    /// model name and a lock glyph. Styled to match the resting `SelectorChip`.
+    /// Non-interactive model label for an agent locked to its model: no
+    /// chevron, no popover, just the model name and a lock glyph. Styled to match the resting `SelectorChip`.
     private var pinnedModelChip: some View {
         SharedChipContent(spacing: theme.assignedMetric("component.library.23.gap", fallback: theme.space.s6)) {
             if isPinnedModelUnavailable {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .glyphSize(.micro)
                     .foregroundStyle(theme.status.warning.foreground)
-            } else if selectedEncryptedItem != nil {
-                Image(systemName: "lock.fill")
-                    .glyphSize(.micro)
-                    .foregroundStyle(theme.status.success.foreground)
-                    .accessibilityLabel(EncryptedChatCopy.badge)
             } else {
                 Image(systemName: "lock.fill")
                     .glyphSize(.micro)
@@ -3324,21 +3104,15 @@ extension FloatingInputCard {
             return L("This agent is locked to this model, which isn't available. Repair it or change it in the agent's settings.")
         case .agentLocked:
             return L("This agent is locked to its model. Change it in the agent's settings.")
-        case .remoteAgent, nil:
-            return L("This chat runs on the remote agent's own model — chosen by the agent's owner and not changeable here.")
+        case nil:
+            return ""
         }
     }
 
-    /// `/model` and a lesson's Show Me. Ignored while pinned: a remote
-    /// agent's model is its owner's, and a locked agent's model changes
-    /// only in its settings.
+    /// `/model` and a lesson's Show Me. Ignored while pinned: a locked
+    /// agent's model changes only in its settings.
     private func requestModelPicker() {
         switch modelPin {
-        case .remoteAgent:
-            ToastManager.shared.infoLocalized(
-                "Model Pinned",
-                message: "This chat runs on the remote agent's own model, set by its owner."
-            )
         case .agentLocked:
             ToastManager.shared.infoLocalized(
                 "Model Locked",
@@ -3400,7 +3174,7 @@ extension FloatingInputCard {
                 builtInModelChipLabel
             }
         }
-        .task(id: "\(selectedModel ?? "")|\(isSelectedModelLocal)|\(isRemoteAgentRun)|\(hasEffectiveReasoningOverride)") {
+        .task(id: "\(selectedModel ?? "")|\(isSelectedModelLocal)|\(hasEffectiveReasoningOverride)") {
             await refreshReasoningSelectionCapability()
         }
         .accessibilityValue(Text(verbatim: details))
@@ -3408,7 +3182,7 @@ extension FloatingInputCard {
         // Chip-wide hover target: the 6px dot alone is too small to hover.
         .modifier(
             ModelWarmupHelp(
-                isLocalModelRun: isSelectedModelLocal && !isRemoteAgentRun,
+                isLocalModelRun: isSelectedModelLocal,
                 selectedModel: selectedModel,
                 modelDetails: details,
                 harnessHelp: harnessChipHelp,
@@ -3434,7 +3208,7 @@ extension FloatingInputCard {
                 },
                 onExploreCloud: {
                     dismissModelPicker()
-                    DispatchQueue.main.async { showCloudModelBrowser = true }
+                    AppDelegate.shared?.showManagementWindow(initialTab: .models)
                 },
                 onSizeChange: { modelPickerCardSize = $0 }
             )
@@ -3453,18 +3227,6 @@ extension FloatingInputCard {
                 presentation: .sheet
             )
             .frame(width: SettingsSheetWidth.regular, height: 560)
-            .environment(\.theme, theme)
-        }
-        .sheet(isPresented: $showCloudModelBrowser) {
-            CloudModelBrowserDialog(
-                options: cloudPickerItems,
-                selectedModel: $selectedModel,
-                onDismiss: { showCloudModelBrowser = false },
-                onManageCloud: {
-                    showCloudModelBrowser = false
-                    AppDelegate.shared?.showManagementWindow(initialTab: .credits)
-                }
-            )
             .environment(\.theme, theme)
         }
         .onChange(of: showModelPicker) { _, isShowing in
@@ -3501,12 +3263,6 @@ extension FloatingInputCard {
                 SettingsSpinner(size: .mini)
                     .accessibilityLabel(Text("Loading model…", bundle: .module))
             }
-            if selectedEncryptedItem != nil {
-                Image(systemName: "lock.fill")
-                    .glyphSize(.micro)
-                    .foregroundStyle(theme.status.success.foreground)
-                    .accessibilityLabel(EncryptedChatCopy.badge)
-            }
             Text(selectedPickerItem?.displayName ?? L("Select Model"))
                 .composerChipTextStyle(.caption)
                 .composerChipInk("foreground", fallback: theme.text.secondary)
@@ -3521,15 +3277,6 @@ extension FloatingInputCard {
 
     /// Past this the model name truncates; below it the chip hugs the name.
     static let modelChipMaxLabelWidth: CGFloat = 200
-
-    private var cloudPickerItems: [ModelPickerItem] {
-        pickerItems.filter {
-            if case .remote(_, let providerID) = $0.source {
-                return providerID == RemoteProviderManager.osaurusRouterProviderId
-            }
-            return false
-        }
-    }
 
     private var chatPickerProviders: [ChatModelPickerProvider] {
         let shortlist = Set(cachedPickerItems.filter {
@@ -3688,7 +3435,7 @@ extension FloatingInputCard {
         thinking: ModelPickerThinkingControl?,
         builtInEffort: String?
     ) -> ModelPickerReasoningDefault? {
-        guard !isRemoteAgentRun, !reasoningSelectionNeedsChoice else { return nil }
+        guard !reasoningSelectionNeedsChoice else { return nil }
         let agentOwnsReasoning = agentManager.effectiveGenerationSettings(for: effectiveAgentId)?
             .hasReasoningOverride == true
         let capability = LocalReasoningCapability.capability(forModelId: model)
@@ -3778,7 +3525,7 @@ extension FloatingInputCard {
     }
 
     private func saveReasoningAsDefault(for model: String) {
-        guard selectedModel == model, !isRemoteAgentRun else { return }
+        guard selectedModel == model else { return }
         let target: ChatReasoningDefault.Target
         do {
             target = try ChatReasoningDefault.save(
@@ -3797,7 +3544,7 @@ extension FloatingInputCard {
     }
 
     private func restoreBuiltInReasoningDefault(for model: String) {
-        guard selectedModel == model, !isRemoteAgentRun else { return }
+        guard selectedModel == model else { return }
         ModelOptionsSnapshot.clearReasoningDefault(model: model)
         activeModelOptions = ModelOptionsStore.shared.loadOptions(for: model) ?? [:]
     }
@@ -3811,8 +3558,7 @@ extension FloatingInputCard {
     /// remote-agent runs: the remote agent owns its generation config
     /// server-side, so a local toggle wouldn't reach it.
     private func modelPickerThinkingControl(for model: String) -> ModelPickerThinkingControl? {
-        guard !isRemoteAgentRun,
-            let option = ModelProfileRegistry.profile(for: model)?.thinkingOption,
+        guard let option = ModelProfileRegistry.profile(for: model)?.thinkingOption,
             activeProfileOptions.contains(where: { $0.id == option.id }),
             thinkingPresentationIsReady(for: model)
         else { return nil }
@@ -3900,7 +3646,7 @@ extension FloatingInputCard {
     /// when the selected model's window is too small (e.g. Foundation at
     /// 4K), configuration genuinely can't run and the send is blocked.
     private var configContextTooSmall: Bool {
-        guard isDefaultConfigAgent, !isRemoteAgentRun, !isHarnessAgent, let model = selectedModel else { return false }
+        guard isDefaultConfigAgent, !isHarnessAgent, let model = selectedModel else { return false }
         return ContextSizeResolver.resolve(modelId: model).sizeClass.disablesTools
     }
 
@@ -3956,7 +3702,7 @@ extension FloatingInputCard {
     /// is per user, so every sandbox chat is blocked, not just the agent the
     /// registrar last published for.
     private var isSandboxLeaseBlocked: Bool {
-        !isRemoteAgentRun && !isDefaultConfigAgent && isSandboxEnabled && sandboxFailure?.leaseOwner != nil
+        !isDefaultConfigAgent && isSandboxEnabled && sandboxFailure?.leaseOwner != nil
     }
 
     /// True when the sandbox is on but outbound network is turned off for
@@ -4033,7 +3779,6 @@ extension FloatingInputCard {
     private func selectFolder() {
         // Defensive: the menu row is disabled for remote runs, but no folder
         // context can reach a host-executed agent, so never open the picker.
-        guard !isRemoteAgentRun else { return }
         confirmingHarnessFolderChange { performSelectFolder() }
     }
 
@@ -4086,7 +3831,6 @@ extension FloatingInputCard {
     /// sticky folder stay consistent with a panel pick. A folder that no
     /// longer resolves is dropped from the list and reported.
     private func applyRecentFolder(_ entry: RecentFoldersStore.Entry) {
-        guard !isRemoteAgentRun else { return }
         confirmingHarnessFolderChange { performApplyRecentFolder(entry) }
     }
 
@@ -4121,18 +3865,8 @@ extension FloatingInputCard {
         }
     }
 
-    /// Whether this composer's folder picks/clears should write through to
-    /// the agent's sticky working folder (the Orchestrator's lands in
-    /// `DefaultAgentConfiguration`). False for a remote teammate run (the
-    /// folder belongs to the remote host's agent, not the local hosting
-    /// agent — same rule `ChatSession` applies to model pins).
-    private var persistsWorkingFolderToAgent: Bool {
-        !isRemoteAgentRun
-    }
-
     /// Write the chip's current folder onto the agent.
     private func persistWorkingFolderToAgent() {
-        guard persistsWorkingFolderToAgent else { return }
         agentManager.updateWorkingFolder(
             for: effectiveAgentId,
             bookmark: folderState.persistedBookmark,
@@ -4142,7 +3876,6 @@ extension FloatingInputCard {
 
     /// Forget the agent's working folder (chip Clear).
     private func forgetAgentWorkingFolder() {
-        guard persistsWorkingFolderToAgent else { return }
         agentManager.clearWorkingFolder(for: effectiveAgentId)
     }
 
@@ -4162,14 +3895,14 @@ extension FloatingInputCard {
     /// The harness this composer's agent runs on, when it resolves.
     private var harnessRuntime: HarnessRuntime? {
         _ = harnessConfigRevision
-        guard !isRemoteAgentRun, case .resolved(let runtime)? = agentManager.effectiveHarness(for: effectiveAgentId)
+        guard case .resolved(let runtime)? = agentManager.effectiveHarness(for: effectiveAgentId)
         else { return nil }
         return runtime
     }
 
     private var isHarnessAgent: Bool {
         _ = harnessConfigRevision
-        return !isRemoteAgentRun && agentManager.effectiveHarness(for: effectiveAgentId) != nil
+        return agentManager.effectiveHarness(for: effectiveAgentId) != nil
     }
 
     /// A harness's working directory is fixed when its process starts, and a
@@ -4600,8 +4333,7 @@ extension FloatingInputCard {
     private var screenContextMayShow: Bool {
         // Mode 2 never injects local screen context (the remote agent runs its
         // own context server-side), so don't promise a snapshot we won't send.
-        !isRemoteAgentRun
-            && agentManager.effectiveCapabilities(for: effectiveAgentId).screenContextEnabled
+        agentManager.effectiveCapabilities(for: effectiveAgentId).screenContextEnabled
             && isEmptyChat
     }
 
@@ -5660,7 +5392,7 @@ extension FloatingInputCard {
             return LCached("Describe the image...")
         }
         // A teammate's or another Mac's agent is not the local agent id.
-        if !isRemoteAgentRun, let name = agentManager.agent(for: effectiveAgentId)?.displayName, !name.isEmpty {
+        if let name = agentManager.agent(for: effectiveAgentId)?.displayName, !name.isEmpty {
             return String(format: LCached("Message %@..."), name)
         }
         return LCached("Message or attach files...")
@@ -6268,19 +6000,6 @@ extension FloatingInputCard {
                 }
             }
 
-            if media.target.backend == .osaurusCloud, let minimum = media.pricing?.minimumUSD {
-                ThemeHairlineDivider()
-                HStack(spacing: theme.space.s6) {
-                    Text("Estimated cost", bundle: .module)
-                        .font(SettingsFont.rowDescription)
-                        .foregroundStyle(theme.text.tertiary)
-                    Spacer(minLength: 0)
-                    Text("From \(OsaurusRouter.formatUSDAsCredits(minimum))", bundle: .module)
-                        .font(SettingsFont.rowDescription)
-                        .monospacedDigit()
-                        .foregroundStyle(theme.text.secondary)
-                }
-            }
         }
         .padding(PickerCardMetrics.padding)
         .frame(width: 336)
@@ -6945,19 +6664,12 @@ extension FloatingInputCard {
 
     private var mediaMenuItems: [InputActionMenuButton.Item] {
         var items: [InputActionMenuButton.Item] = [
-                // Mode 2 (remote agent run): the turn executes on the host's
-                // machine and no local system prompt or tools are sent, so a
-                // folder picked here would never reach the agent. Keep the row
-                // visible but disabled so the flow fails loudly instead of
-                // silently accepting a folder that is then dropped.
                 .init(
                     icon: "folder",
                     title: Text("Add folder", bundle: .module),
-                    disabledReason: isRemoteAgentRun
-                        ? Text("Shared agents can't use folders on this Mac.", bundle: .module)
-                        : folderLockedByHarnessTurn
-                            ? Text("The folder can change after this reply finishes.", bundle: .module)
-                            : nil
+                    disabledReason: folderLockedByHarnessTurn
+                        ? Text("The folder can change after this reply finishes.", bundle: .module)
+                        : nil
                 ) {
                     selectFolder()
                 },
@@ -8215,354 +7927,6 @@ private struct BudgetDisclosureRow<Label: View>: View {
 
 // MARK: - Wallet Popover
 
-/// The composer wallet panel, presented in the same arrowless, themed card
-/// as the model picker, aligned to the trailing edge of its credits chip.
-/// Opens from the credits chip on click as an interactive
-/// panel: balance hero, per-session router spend, recent account activity
-/// (model requests + ledger transactions), and Add credits / View all actions.
-/// This is the surface agent-initiated credit transactions will land in — new
-/// ledger `entry_type`s render here via `WalletActivityProjector` without UI
-/// rework.
-private struct WalletPopover: View {
-    /// This session's router spend; nil outside router-billed sessions.
-    let sessionSpend: String?
-    /// "N cached · P%" for the session's router prompt-cache hits. Shown under
-    /// the spend row so users can see the discount they got; nil hides it.
-    let sessionCachedInputLabel: String?
-    /// True when a low/empty balance should tint amber (router-billed sessions
-    /// only — a $0 wallet doesn't block a local-model chat).
-    let isAttention: Bool
-    let onAddCredits: () -> Void
-    let onViewAll: () -> Void
-    let onHeightChange: (CGFloat) -> Void
-
-    @ObservedObject private var accountService = OsaurusRouterAccountService.shared
-    @Environment(\.theme) private var theme
-    @Environment(\.anchoredCardMetrics) private var cardMetrics
-
-    private var subduedTextColor: Color { theme.isDark ? theme.text.tertiary : theme.text.secondary }
-
-    /// Shared so each row doesn't allocate a formatter; relative labels like
-    /// "3h ago" only need minute resolution.
-    private static let relativeFormatter: RelativeDateTimeFormatter = {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter
-    }()
-
-    private var rows: [WalletActivityRow] {
-        WalletActivityProjector().rows(
-            usageItems: accountService.usage,
-            transactions: accountService.transactions,
-            webUsageItems: accountService.webUsage
-        )
-    }
-
-    var body: some View {
-        ScrollView {
-            walletContent
-                .padding(PickerCardMetrics.padding)
-                .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { geometry in
-                    ceil(geometry.size.height)
-                } action: { height in
-                    onHeightChange(height)
-                }
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(
-            width: cardMetrics?.visibleSize.width ?? PickerCardMetrics.infoCardWidth,
-            height: cardMetrics?.visibleSize.height
-        )
-        .pickerCardSurface()
-        .task {
-            await accountService.refreshBalance()
-            await accountService.refreshUsage(reset: true)
-            await accountService.refreshTransactions(reset: true)
-            await accountService.refreshWebUsage(reset: true)
-            await accountService.refreshWebSettings()
-        }
-        // A billed turn settled while the popover is open: refetch the
-        // activity rows. Only fires while this view is mounted, so a closed
-        // wallet costs nothing per turn.
-        .onChange(of: accountService.usageRevision) { _, _ in
-            Task { await accountService.refreshUsage(reset: true) }
-        }
-    }
-
-    private var walletContent: some View {
-        let searchGrant = accountService.webSettings?.grants?.search
-        let showsSearchCredits = (searchGrant?.includedTotal ?? 0) > 0
-        return VStack(alignment: .leading, spacing: theme.space.s8) {
-            PickerCardHeading(title: L("Credits")) {
-                if accountService.isFrozen {
-                    Text("Paused", bundle: .module)
-                        .textStyle(.label)
-                        .foregroundStyle(theme.status.warning.foreground)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: PickerCardMetrics.infoSectionSpacing) {
-                header
-
-                if sessionSpend != nil || showsSearchCredits {
-                    VStack(alignment: .leading, spacing: PickerCardMetrics.rowSpacing) {
-                        if let sessionSpend {
-                            sessionSpendRow(sessionSpend, cachedLabel: sessionCachedInputLabel)
-                        }
-                        if let searchGrant, showsSearchCredits {
-                            webSearchCreditsRow(searchGrant)
-                        }
-                    }
-                }
-
-                if accountService.webSearchNeedsTopUp {
-                    webSearchFallbackNotice
-                }
-
-                activitySection
-                footerActions
-            }
-        }
-    }
-
-    // MARK: Sections
-
-    /// Hero balance at the top of the wallet.
-    private var header: some View {
-        VStack(alignment: .leading, spacing: theme.space.s2) {
-            // Hero figure only; "credits" rides along as a caption so large
-            // balances don't truncate the oversized figure.
-            HStack(alignment: .firstTextBaseline, spacing: theme.space.s4) {
-                Text(verbatim: accountService.formattedBalanceValue)
-                    .textStyle(.title)
-                    .monospacedDigit()
-                    .foregroundStyle(
-                        (isAttention || accountService.isFrozen)
-                            ? theme.status.warning.foreground : theme.text.primary
-                    )
-                    .contentTransition(.numericText())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text("credits available", bundle: .module)
-                    .textStyle(.bodySmall)
-                    .foregroundStyle(theme.text.secondary)
-                    .lineLimit(1)
-            }
-
-            if accountService.isFrozen {
-                Text("Account paused - add credits to resume.", bundle: .module)
-                    .textStyle(.footnote)
-                    .foregroundStyle(theme.status.warning.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, PickerCardMetrics.rowInset)
-    }
-
-    /// Read-only label/value row in the picker's row geometry.
-    private func valueRow(
-        icon: String,
-        iconColor: Color? = nil,
-        label: LocalizedStringKey,
-        value: String,
-        valueColor: Color? = nil
-    ) -> some View {
-        HStack(spacing: theme.space.s8) {
-            Image(systemName: icon)
-                .glyphSize(.footnote)
-                .foregroundStyle(iconColor ?? theme.text.tertiary)
-                .frame(width: 16)
-            Text(label, bundle: .module)
-                .textStyle(.bodySmall)
-                .foregroundStyle(theme.text.primary)
-                .lineLimit(1)
-            Spacer(minLength: 6)
-            Text(verbatim: value)
-                .textStyle(.bodySmall)
-                .monospacedDigit()
-                .foregroundStyle(valueColor ?? theme.text.primary)
-                .contentTransition(.numericText())
-        }
-        .pickerCardRowChrome(highlighted: false, minHeight: PickerCardMetrics.valueRowHeight)
-    }
-
-    @ViewBuilder
-    private func sessionSpendRow(_ spend: String, cachedLabel: String?) -> some View {
-        valueRow(icon: "chart.bar.fill", label: "This session", value: spend)
-        // Prompt-cache hits: input the router billed at the cached rate.
-        // Only rendered when the router echoed a non-zero split.
-        if let cachedLabel {
-            valueRow(
-                icon: "bolt.fill",
-                label: "Prompt cache",
-                value: cachedLabel,
-                valueColor: theme.text.secondary
-            )
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                Text("Prompt cache: \(cachedLabel) input tokens served from cache", bundle: .module)
-            )
-        }
-    }
-
-    /// The account's search credit balance, mirrored from the Credits tab so
-    /// the balance the user actually spends on web search is visible where
-    /// they check their wallet. Reads like the dollar balance above it — a
-    /// single remaining count, amber once spent (searches then bill the
-    /// shared balance or fall back to the built-in sources).
-    private func webSearchCreditsRow(_ grant: OsaurusRouterWebAllowance) -> some View {
-        let exhausted = grant.remainingTotal <= 0
-        return valueRow(
-            icon: "magnifyingglass",
-            iconColor: exhausted ? theme.status.warning.foreground : nil,
-            label: "Search credits",
-            value: "\(grant.remainingTotal)",
-            valueColor: exhausted ? theme.status.warning.foreground : nil
-        )
-    }
-
-    /// Premium web search ran out of credits and is quietly using the
-    /// built-in sources — the graceful-fallback state made visible where the
-    /// user checks their wallet, per spec: billing outcomes reach the UI even
-    /// when the search itself succeeded via fallback.
-    private var webSearchFallbackNotice: some View {
-        HStack(alignment: .firstTextBaseline, spacing: theme.space.s8) {
-            Image(systemName: "magnifyingglass")
-                .glyphSize(.footnote)
-                .foregroundStyle(theme.status.warning.foreground)
-                .frame(width: 16)
-            Text("Premium search is paused - add credits to resume.", bundle: .module)
-                .textStyle(.footnote)
-                .foregroundStyle(theme.text.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, PickerCardMetrics.rowInset)
-    }
-
-    private var activitySection: some View {
-        VStack(alignment: .leading, spacing: theme.space.s0) {
-            PickerCardSectionTitle(L("Recent activity"))
-
-            if rows.isEmpty {
-                PickerCardFootnote(text: L("No activity yet"), color: subduedTextColor)
-                    .padding(.vertical, theme.space.s6)
-            } else {
-                VStack(alignment: .leading, spacing: PickerCardMetrics.rowSpacing) {
-                    ForEach(rows) { row in
-                        activityRow(row)
-                    }
-                }
-            }
-        }
-    }
-
-    private func activityRow(_ row: WalletActivityRow) -> some View {
-        HStack(alignment: .center, spacing: theme.space.s8) {
-            Image(systemName: iconName(for: row))
-                .glyphSize(.footnote, weight: .medium)
-                .foregroundStyle(badgeTint(for: row))
-                .frame(width: 16)
-
-            VStack(alignment: .leading, spacing: theme.space.s2) {
-                // Transaction and web-usage titles are the projector's fixed
-                // vocabulary ("Credits added", "Web search", ...) and localize
-                // via key lookup. Model-usage titles are model/provider ids
-                // and must render verbatim — LocalizedStringKey would treat
-                // underscores in ids as markdown emphasis.
-                Group {
-                    if row.kind == .usage {
-                        Text(verbatim: Self.modelName(row.title))
-                            .help(Text(verbatim: row.title))
-                    } else {
-                        Text(LocalizedStringKey(row.title), bundle: .module)
-                    }
-                }
-                .textStyle(.bodySmall)
-                .foregroundStyle(theme.text.primary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                if let timeLabel = timeLabel(for: row) {
-                    Text(verbatim: timeLabel)
-                        .textStyle(.footnote)
-                        .foregroundStyle(subduedTextColor)
-                }
-            }
-
-            Spacer(minLength: 8)
-
-            Text(verbatim: row.amountLabel)
-                .textStyle(.bodySmall)
-                .monospacedDigit()
-                .foregroundStyle(row.isCredit ? theme.status.success.foreground : theme.text.secondary)
-                .lineLimit(1)
-                .fixedSize()
-        }
-        .padding(.vertical, theme.space.s4)
-        .pickerCardRowChrome(highlighted: false)
-    }
-
-    /// Two quiet actions side by side: the primary one tinted, the
-    /// navigation one neutral.
-    private var footerActions: some View {
-        HStack(spacing: theme.space.s0) {
-            PickerCardTextLink(
-                title: L("Add Credits"),
-                icon: "plus",
-                tint: theme.text.link,
-                fillsWidth: false,
-                action: onAddCredits
-            )
-            Spacer(minLength: 8)
-            PickerCardTextLink(title: L("View all"), icon: "arrow.forward", fillsWidth: false, action: onViewAll)
-                .localizedHelp("Open the Credits tab for full usage and transaction history.")
-        }
-    }
-
-    /// `provider/model` → `model`; the full id stays in the row's tooltip.
-    fileprivate static func modelName(_ identifier: String) -> String {
-        identifier.split(separator: "/", maxSplits: 1).last.map(String.init) ?? identifier
-    }
-
-    // MARK: Row styling
-
-    private func iconName(for row: WalletActivityRow) -> String {
-        switch row.kind {
-        case .transaction:
-            return row.isCredit ? "arrow.down.left" : "arrow.up.right"
-        case .usage:
-            return "sparkles"
-        case .webUsage:
-            return "magnifyingglass"
-        }
-    }
-
-    /// Badge + icon tint. Money-in reads green; spends stay neutral unless the
-    /// request itself needs attention (stopped/error states from the ledger).
-    /// Hosted web searches render in the premium (accent) family — a touch
-    /// stronger when the request used a search credit.
-    private func badgeTint(for row: WalletActivityRow) -> Color {
-        if row.isCredit { return theme.status.success.foreground }
-        switch row.stateKind {
-        case .warning: return theme.status.warning.foreground
-        case .error: return theme.status.error.foreground
-        case .success, .secondary:
-            if row.kind == .webUsage {
-                return row.isIncludedWebRequest
-                    ? theme.status.info.foreground : theme.status.info.foreground
-            }
-            return theme.text.secondary
-        }
-    }
-
-    private func timeLabel(for row: WalletActivityRow) -> String? {
-        guard let date = row.date else { return nil }
-        return Self.relativeFormatter.localizedString(for: date, relativeTo: Date())
-    }
-}
-
 // MARK: - Context Budget Segment Widths
 
 /// Pre-allocates pixel widths for the Context Budget stacked bar so the
@@ -9055,426 +8419,6 @@ private struct SendNowButton: View {
 
 // MARK: - Meta Cluster Chips
 
-/// Balance indicator shown in every session where the router is usable.
-/// Extracted from `FloatingInputCard` so wallet-panel hover/pin state and
-/// Pool chip for a chat with a teammate's shared agent. Mirrors the personal
-/// credits chip: the number is what the workspace has LEFT to spend (the
-/// pool balance from `WorkspacesService.poolBalances`), because a spend
-/// figure beside a teammate's agent read as "this workspace has 0 credits".
-/// The run is drawn from that pool, not this device's wallet; the host
-/// relays each billed step over the run stream, which refreshes the balance
-/// so it ticks down live. Session spend stays in the tooltip. Passive
-/// status in the meta cluster (same `SelectorChip` chrome as the credits
-/// chip); clicking opens Workspaces.
-private struct FloatingWorkspacePoolChip: View {
-    let workspaceName: String
-    /// nil only when the tab's workspace is unknown; the click then falls
-    /// back to the workspace list and no balance can be shown.
-    let workspaceId: String?
-    /// Total micro-USD billed to the pool by this session's turns.
-    let spendMicro: Int
-    let metaCompact: Bool
-    let metaUltraCompact: Bool
-
-    @ObservedObject private var workspaces = WorkspacesService.shared
-    @Environment(\.theme) private var theme
-
-    private var balance: OsaurusRouterWorkspacePoolBalance? {
-        workspaceId.flatMap { workspaces.poolBalances[$0] }
-    }
-
-    /// Balance for the chip; abbreviated when the cluster is squeezed.
-    /// nil until the first fetch lands (or when the workspace is unknown),
-    /// so the chip never shows a fabricated "0 credits".
-    private var balanceDisplay: String? {
-        guard let micro = balance?.balanceMicro else { return nil }
-        return metaCompact
-            ? OsaurusRouter.formatMicroAsCreditsCompact(micro)
-            : OsaurusRouter.formatMicroAsCredits(micro)
-    }
-
-    private var spendDisplay: String {
-        OsaurusRouter.formatMicroAsCredits(String(spendMicro))
-    }
-
-    private var isFrozen: Bool { balance?.frozen == true }
-
-    private var balanceColor: Color {
-        if isFrozen { return theme.status.warning.foreground }
-        guard let micro = balance.flatMap({ Int64($0.balanceMicro) }) else { return theme.text.primary }
-        return micro <= 0 ? theme.status.warning.foreground : theme.text.primary
-    }
-
-    /// Names the workspace, not a generic "Workspace pool": a bare number
-    /// beside a teammate's agent read as *your* balance. The name is the
-    /// context that makes the number legible, so it survives compact
-    /// (truncated) and only ultra-compact drops it.
-    var body: some View {
-        SelectorChip(isActive: false) {
-            if let workspaceId {
-                WorkspacesService.shared.openInSettings(workspaceId: workspaceId, tab: .overview)
-            } else {
-                AppDelegate.shared?.showManagementWindow(initialTab: .workspaces)
-            }
-        } content: {
-            HStack(spacing: theme.catalogLayoutMetric("component.library.23.elements.layout.floatingWorkspacePoolChip.body.horizontalGap", inheriting: theme.assignedMetric("component.library.23.gap", fallback: theme.space.s4))) {
-                Image(systemName: "person.2.fill")
-                    .glyphSize(.micro)
-                    .composerChipInk("secondary", fallback: theme.text.tertiary)
-                if !metaUltraCompact {
-                    Text(verbatim: workspaceName)
-                        .composerChipTextStyle(.footnote, weight: 500)
-                        .composerChipOriginalWeight(.medium)
-                        .composerChipInk("foreground", fallback: theme.text.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(maxWidth: metaCompact ? 96 : 160, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !metaCompact {
-                        Text("pool", bundle: .module)
-                            .composerChipTextStyle(.footnote, weight: 500)
-                            .composerChipOriginalWeight(.medium)
-                            .composerChipInk("secondary", fallback: theme.text.tertiary)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    if let balanceDisplay {
-                        Text(verbatim: "·")
-                            .composerChipTextStyle(.footnote)
-                            .composerChipInk("secondary", fallback: theme.text.tertiary)
-                        Text(verbatim: balanceDisplay)
-                            .composerChipTextStyle(.footnote, monospacedDigit: true, weight: 500, family: .code, property: "text")
-                            .composerChipOriginalWeight(.medium)
-                            .composerChipInk("foreground", fallback: balanceColor)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .contentTransition(.numericText())
-                    }
-                }
-            }.catalogLayoutTarget("component.library.23.elements.layout.floatingWorkspacePoolChip.body.horizontalGap")
-        }
-        .help(Text(verbatim: helpText))
-        .accessibilityLabel(Text(verbatim: accessibilityText))
-        .animation(theme.motion.quick, value: balance?.balanceMicro)
-        // First paint and every workspace change: read the pool once. Billed
-        // steps refresh it through `WorkspacesService.noteWorkspaceBilled`.
-        .task(id: workspaceId) {
-            guard let workspaceId else { return }
-            await workspaces.refreshPoolBalance(workspaceId: workspaceId)
-        }
-    }
-
-    private var helpText: String {
-        let spend = String(
-            format: L("%@ spent from this pool this session — billed to the workspace, not your wallet."),
-            spendDisplay
-        )
-        let balanceLine: String
-        if isFrozen {
-            balanceLine = String(format: L("%@'s pool is frozen."), workspaceName)
-        } else if let full = balance.map({ OsaurusRouter.formatMicroAsCredits($0.balanceMicro) }) {
-            balanceLine = String(format: L("%@ left in %@'s pool."), full, workspaceName)
-        } else {
-            balanceLine = String(format: L("%@'s pool balance is still loading."), workspaceName)
-        }
-        return "\(balanceLine) \(spend) \(String(format: L("Click to open %@."), workspaceName))"
-    }
-
-    private var accessibilityText: String {
-        if let full = balance.map({ OsaurusRouter.formatMicroAsCredits($0.balanceMicro) }) {
-            return String(
-                format: L("%@ left in %@'s workspace pool. %@ spent this session."),
-                full,
-                workspaceName,
-                spendDisplay
-            )
-        }
-        return String(format: L("%@'s workspace pool. %@ spent this session."), workspaceName, spendDisplay)
-    }
-}
-
-/// account-service updates re-render only this chip, never the whole card.
-/// Clicking opens the wallet panel so its actions
-/// (Add credits → top-up sheet, View all → Credits tab) are reachable.
-/// Quiet plain text normally, escalating to an amber pill / "Add Credits"
-/// CTA as the balance runs low or hits zero — router-billed sessions only.
-private struct FloatingCreditsChip: View {
-    let isRouterBilledSession: Bool
-    /// Total micro-USD spent on the Osaurus Router this session (popover row).
-    let sessionSpendMicro: Int
-    /// Session prompt-cache hit label for the popover's spend row; nil hides it.
-    let sessionCachedInputLabel: String?
-    let metaCompact: Bool
-    let metaUltraCompact: Bool
-    let onAddCredits: (() -> Void)?
-
-    var inspectionBalance: Int? = nil
-
-    @ObservedObject private var accountService = OsaurusRouterAccountService.shared
-    @Environment(\.theme) private var theme
-
-    /// Wallet panel presentation, activated by clicking the chip.
-    @State private var showWalletPanel = false
-    /// Open panels remain until explicit dismissal, outside-click or an action.
-    @State private var walletPanelPinned = false
-    /// Measured before the first presentation, then updated as activity loads.
-    @State private var walletPanelHeight: CGFloat = 0
-
-    /// Urgency tiers for the balance indicator. Healthy stays quiet (plain muted
-    /// text that blends into the meta cluster); low and empty escalate to an
-    /// amber pill so a top-up is easy to notice. Empty/frozen reads as an "Add
-    /// credits" call to action — deliberately amber, never error-red, so it
-    /// invites action instead of looking like a failure. The escalation only
-    /// applies to router-billed sessions; see `creditsStyle(for:)`.
-    private enum BalanceLevel {
-        case healthy
-        case low
-        case empty
-    }
-
-    private var balanceLevel: BalanceLevel {
-        let lowMicro = CreditsAttentionState.lowBalanceMicro
-        if let value = inspectionBalance { return value <= 0 ? .empty : Int64(value) < lowMicro ? .low : .healthy }
-        let micro = accountService.balanceMicroValue
-        if micro <= 0 || accountService.isFrozen {
-            return .empty
-        }
-        if micro < lowMicro {
-            return .low
-        }
-        return .healthy
-    }
-
-    /// Resolved visual tokens for one `BalanceLevel` so the body can render
-    /// declaratively instead of re-deriving each property from the level inline.
-    private struct CreditsChipStyle {
-        let iconName: String
-        let iconColor: Color
-        let textColor: Color
-        let weight: Font.Weight
-        /// Pill fill/stroke; `nil` keeps the chip chrome-free (healthy state).
-        let pill: (fill: Color, stroke: Color)?
-        /// Lifts the chip off the composer to draw the eye to the CTA.
-        let raised: Bool
-        /// When false, the chip shows the "Add Credits" CTA instead of an amount.
-        let showsAmount: Bool
-    }
-
-    private func creditsStyle(for level: BalanceLevel) -> CreditsChipStyle {
-        let amber = theme.status.warning.foreground
-        // Outside router-billed sessions the chip never escalates: the balance
-        // doesn't block the current session, so a $0/unknown wallet reads as
-        // quiet muted "Add Credits" text instead of an amber call to action.
-        guard isRouterBilledSession else {
-            return CreditsChipStyle(
-                iconName: "cloud",
-                iconColor: theme.text.tertiary,
-                textColor: theme.text.secondary,
-                weight: .medium,
-                pill: nil,
-                raised: false,
-                showsAmount: level != .empty
-            )
-        }
-        switch level {
-        case .healthy:
-            return CreditsChipStyle(
-                iconName: "cloud",
-                iconColor: theme.text.tertiary,
-                textColor: theme.text.secondary,
-                weight: .medium,
-                pill: nil,
-                raised: false,
-                showsAmount: true
-            )
-        case .low:
-            // The chip shows the router balance, so a low balance escalates the
-            // chip itself to amber text (no pill) — a gentle nudge that stops
-            // short of the empty-state "Add Credits" call to action.
-            return CreditsChipStyle(
-                iconName: "cloud",
-                iconColor: amber,
-                textColor: amber,
-                weight: .semibold,
-                pill: nil,
-                raised: false,
-                showsAmount: true
-            )
-        case .empty:
-            return CreditsChipStyle(
-                iconName: "plus.circle.fill",
-                iconColor: amber,
-                textColor: amber,
-                weight: .semibold,
-                pill: (theme.status.warning.background, theme.status.warning.border),
-                raised: true,
-                showsAmount: false
-            )
-        }
-    }
-
-    /// This session's Router spend, formatted for the wallet panel. The chip
-    /// surfaces the account balance; spend is shown only in the popover.
-    private var sessionSpendDisplay: String {
-        OsaurusRouter.formatMicroAsCredits(String(sessionSpendMicro))
-    }
-
-    /// Accessibility text for the credits chip. Describes the router balance the
-    /// chip shows and the tap action; session spend lives in the wallet panel.
-    private var creditsHelpText: Text {
-        if accountService.isFrozen {
-            return Text("Account paused - add credits to resume.", bundle: .module)
-        }
-        return Text("\(accountService.formattedBalance) router balance. Click to open the wallet.", bundle: .module)
-    }
-
-    var body: some View {
-        let level = balanceLevel
-        let style = creditsStyle(for: level)
-        let caption = theme.pointSize(.caption)
-        // Hide the icon in compact mode to save width, except the empty-state
-        // plus glyph, which signals the chip is actionable. In the ultra-compact
-        // tier we always keep the icon, since it becomes the whole chip.
-        let showIcon = !metaCompact || level == .empty || metaUltraCompact
-        // At the tightest width the chip is icon-only (glyph carries the state,
-        // click opens the wallet) so the row's toggle chips aren't clipped.
-        let showLabel = !metaUltraCompact
-
-        Group {
-            if style.pill == nil {
-                // Balance states: the same pill chrome as the model selector
-                // chip (`SelectorChip`) so the meta cluster's interactive
-                // chips read as one family.
-                SelectorChip(isActive: showWalletPanel && walletPanelPinned) {
-                    handleChipTap(level: level)
-                } content: {
-                    chipLabel(style: style, caption: caption, showIcon: showIcon, showLabel: showLabel)
-                }
-            } else {
-                // Empty state keeps its own amber "Add Credits" CTA pill.
-                Button {
-                    handleChipTap(level: level)
-                } label: {
-                    chipLabel(style: style, caption: caption, showIcon: showIcon, showLabel: showLabel)
-                        .composerChipSurface()
-                        .themeElevation(style.raised ? theme.elevation.raised : .none)
-                        .contentShape(Capsule())
-                }
-                .composerChipButtonStyle()
-                .pointingHandCursor()
-            }
-        }
-        .accessibilityLabel(creditsHelpText)
-
-        .anchoredCard(
-            isPresented: $showWalletPanel,
-            size: theme.assignedPickerCardSize(CGSize(width: PickerCardMetrics.infoCardWidth, height: walletPanelHeight)),
-            alignment: .trailing,
-            constrainToWindow: true,
-            takesFocus: walletPanelPinned,
-            accessibilityLabel: L("Credits")
-        ) {
-            WalletPopover(
-                sessionSpend: isRouterBilledSession ? sessionSpendDisplay : nil,
-                sessionCachedInputLabel: isRouterBilledSession ? sessionCachedInputLabel : nil,
-                isAttention: isRouterBilledSession && balanceLevel != .healthy,
-                onAddCredits: {
-                    closeWalletPanel()
-                    onAddCredits?()
-                },
-                onViewAll: {
-                    closeWalletPanel()
-                    AppDelegate.shared?.showManagementWindow(initialTab: .credits)
-                },
-                onHeightChange: { walletPanelHeight = $0 }
-            )
-            .contentShape(Rectangle())
-
-        }
-        .onChange(of: showWalletPanel) { _, isShown in
-            // Outside-click dismissal resets the next explicit activation.
-            if !isShown {
-                walletPanelPinned = false
-                walletPanelHeight = 0
-            }
-        }
-    }
-
-    private var chipBalanceDisplay: String {
-        if let value = inspectionBalance { return OsaurusRouter.formatMicroAsCreditsCompact(String(value)) }
-        return accountService.compactFormattedBalance
-    }
-
-    /// The chip's icon + amount/CTA line, shared by the `SelectorChip`
-    /// (balance states) and the amber CTA pill (empty state).
-    @ViewBuilder
-    private func chipLabel(
-        style: CreditsChipStyle,
-        caption: CGFloat,
-        showIcon: Bool,
-        showLabel: Bool
-    ) -> some View {
-        HStack(spacing: theme.catalogLayoutMetric("component.library.23.elements.layout.floatingCreditsChip.content.horizontalGap", inheriting: theme.assignedMetric("component.library.23.gap", fallback: theme.space.s4))) {
-            if showIcon {
-                Image(systemName: style.iconName)
-                    .glyphSize(.micro)
-                    .composerChipInk("accent", fallback: style.iconColor)
-                    .contentTransition(.symbolEffect(.replace))
-            }
-
-            if showLabel {
-                if style.showsAmount {
-                    // Composer shows the overall router balance; this session's
-                    // spend is surfaced in the wallet panel. Abbreviated
-                    // ("212.1K credits") so six-figure balances don't crowd
-                    // the meta cluster.
-                    Text(verbatim: chipBalanceDisplay)
-                        .composerChipTextStyle(.footnote, monospacedDigit: true, family: .code, property: "text")
-                        .composerChipOriginalWeight(style.weight)
-                        .composerChipInk("foreground", fallback: style.textColor)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                } else {
-                    Text("Add Credits", bundle: .module)
-                        .composerChipTextStyle(.footnote)
-                        .composerChipOriginalWeight(style.weight)
-                        .composerChipInk("foreground", fallback: style.textColor)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-            }
-        }.catalogLayoutTarget("component.library.23.elements.layout.floatingCreditsChip.content.horizontalGap")
-    }
-
-    private func handleChipTap(level: BalanceLevel) {
-        // Empty state: the chip IS the "Add Credits" call to action, so a
-        // click opens the top-up sheet directly — routing it through the
-        // wallet panel just to click a second "Add Credits" there was an
-        // extra hop with no information gain.
-        if level == .empty, let onAddCredits {
-            showWalletPanel = false
-            walletPanelPinned = false
-            onAddCredits()
-            return
-        }
-        // Otherwise click pins the wallet panel (rather than jumping straight
-        // to the top-up sheet) so its actions stay reachable; a second click
-        // while pinned closes it.
-        if showWalletPanel && walletPanelPinned {
-            showWalletPanel = false
-            walletPanelPinned = false
-        } else {
-            walletPanelPinned = true
-            showWalletPanel = true
-        }
-    }
-
-    private func closeWalletPanel() {
-        showWalletPanel = false
-        walletPanelPinned = false
-    }
-}
-
 /// Context/token indicator on the right edge of the selector row. Extracted
 /// from `FloatingInputCard` so popover presentation state re-renders only this
 /// chip. All budget math stays in the parent (it also gates sending); this
@@ -9946,209 +8890,4 @@ private extension View {
     @ViewBuilder func composerPlaceholderTypography(theme: any ThemeProtocol) -> some View {
         assignedTypography("component.library.21.text", fallback: SettingsFont.rowDescription)
     }
-}
-
-/// Account usage opens on click from either main destination.
-/// Outside-click, Escape, the trigger or an action closes the panel.
-struct NavigationUsageButton: View {
-    @ObservedObject private var account = OsaurusRouterAccountService.shared
-    @ObservedObject private var attention = CreditsAttentionTracker.shared
-    @ObservedObject private var remoteProviders = RemoteProviderManager.shared
-    @Environment(\.theme) private var environmentTheme
-    private var theme: any ThemeProtocol { environmentTheme }
-    @State private var interaction = ClickMenuInteraction()
-    private var usesPreviewData: Bool { false }
-    private var walletAvailable: Bool {
-        remoteProviders.isOsaurusRouterEnabled && !remoteProviders.isOffline && OsaurusIdentity.existsCached()
-    }
-    private var balanceTitle: String {
-        if usesPreviewData { return "138,376 credits · Preview" }
-        if account.balance == nil {
-            return account.isLoadingBalance ? L("Loading usage…") : L("Usage unavailable")
-        }
-        return account.formattedBalanceValue + " " + L("credits")
-    }
-    private var attentionReason: CreditsAttentionReason? {
-        guard !usesPreviewData, let balance = account.balance else { return nil }
-        return CreditsAttentionSnapshot(
-            balanceMicro: Int64(balance.balanceMicro) ?? 0,
-            frozen: balance.frozen,
-            webSearchNeedsTopUp: account.webSearchNeedsTopUp
-        ).reason
-    }
-    private var indicator: CreditsAttentionIndicator { usesPreviewData ? .none : attention.indicator }
-    @State private var showTopUp = false
-
-    private var rows: [WalletActivityRow] {
-        if usesPreviewData {
-            return [
-                WalletActivityRow(id: "preview-grant", kind: .transaction, title: "Credits grant", amountLabel: "+100,000 credits", isCredit: true, stateKind: .success, date: nil),
-                WalletActivityRow(id: "preview-model-1", kind: .usage, title: "deepseek-v4-1-flash", amountLabel: "−13 credits", isCredit: false, stateKind: .secondary, date: nil),
-                WalletActivityRow(id: "preview-added", kind: .transaction, title: "Credits added", amountLabel: "+50,000 credits", isCredit: true, stateKind: .success, date: nil),
-                WalletActivityRow(id: "preview-model-2", kind: .usage, title: "Claude Sonnet", amountLabel: "−11,200 credits", isCredit: false, stateKind: .secondary, date: nil),
-                WalletActivityRow(id: "preview-web", kind: .webUsage, title: "Web search", amountLabel: "−411 credits", isCredit: false, stateKind: .secondary, date: nil)
-            ]
-        }
-        return WalletActivityProjector().rows(usageItems: account.usage, transactions: account.transactions,
-                                      webUsageItems: account.webUsage, limit: 5)
-    }
-
-    var body: some View {
-        SettingsIconButton("cloud", help: "Usage", size: .regular, isActive: interaction.isPresented, role: .tertiary) {
-
-            interaction.clickTrigger()
-        }
-        .frame(width: 32, height: 32)
-        .overlay(alignment: .topTrailing) {
-            if let dotColor {
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: theme.space.s8, height: theme.space.s8)
-                    .overlay(Circle().strokeBorder(theme.surface.canvas, lineWidth: theme.stroke.default))
-                    .padding(theme.space.s2)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-            }
-        }
-        .animation(theme.motion.quick, value: indicator)
-        .accessibilityValue(accessibilityValue)
-        .task(id: walletAvailable) {
-            if walletAvailable, !usesPreviewData {
-                await account.refreshBalance(ifOlderThan: 300)
-            }
-        }
-        .anchoredCard(isPresented: $interaction.isPresented,
-                      size: CGSize(width: 240, height: attentionReason == nil ? 217 : 245),
-                      alignment: .leading, besideAnchor: true, constrainToWindow: true, takesFocus: interaction.takesFocus,
-                      shadowPadding: 18, accessibilityLabel: L("Usage")) {
-            VStack(spacing: theme.space.s12) {
-                Text(balanceTitle)
-                    .textStyle(.body)
-                    .foregroundStyle(theme.text.primary)
-                    .frame(maxWidth: .infinity, minHeight: 30)
-                    .background(theme.surface.subtle, in: RoundedRectangle(cornerRadius: theme.radius.small))
-                if let attentionReason {
-                    Label {
-                        Text(attentionMessage(attentionReason)).lineLimit(1).truncationMode(.tail)
-                    } icon: {
-                        Image(systemName: "exclamationmark.circle.fill")
-                    }
-                    .textStyle(.caption)
-                    .foregroundStyle(theme.status.warning.foreground)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, theme.space.s8)
-                    .help(attentionMessage(attentionReason))
-                }
-                if rows.isEmpty {
-                    Text(verbatim: emptyMessage)
-                        .componentInspectionText(51, role: .caption, fallback: .caption, theme: theme)
-                        .foregroundStyle(theme.text.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    VStack(spacing: theme.space.s8) {
-                        ForEach(rows) { row in
-                            HStack(spacing: theme.space.s8) {
-                                rowTitle(row).lineLimit(1).truncationMode(.middle)
-                                Spacer(minLength: 4)
-                                Text(verbatim: row.amountLabel.replacingOccurrences(of: " credits", with: ""))
-                                    .monospacedDigit().fixedSize()
-                                    .foregroundStyle(row.isCredit ? theme.status.success.foreground : theme.text.tertiary)
-                            }
-                            .textStyle(.caption)
-                            .foregroundStyle(row.isCredit ? theme.status.success.foreground : theme.text.secondary)
-                        }
-                    }.padding(.horizontal, theme.space.s8)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                }
-                Rectangle().fill(theme.surface.overlay).frame(height: theme.stroke.default)
-                HStack {
-                    SettingsButton(.tertiary, "Add Credits", icon: "plus", size: .extraSmall) {
-                        interaction.didDismiss(); showTopUp = true
-                    }
-                    Spacer()
-                    Button {
-                        interaction.didDismiss()
-                        AppDelegate.shared?.showManagementWindow(initialTab: .credits)
-                    } label: {
-                        HStack(spacing: theme.space.s4) {
-                            Text("Manage", bundle: .module)
-                            Image(systemName: "arrow.right")
-                        }
-                    }.buttonStyle(.settings(.tertiary, size: .extraSmall))
-                }
-            }
-            .padding(theme.space.s6 + theme.stroke.default)
-            .chatContextMenuSurface()
-            .themeElevation(theme.elevation.overlay)
-
-            .task(id: usesPreviewData) {
-                guard !usesPreviewData else { return }
-                await account.refreshBalance()
-                await account.refreshUsage(reset: true)
-                await account.refreshTransactions(reset: true)
-                await account.refreshWebUsage(reset: true)
-            }
-            .onChange(of: account.usageRevision) { _, _ in
-                guard !usesPreviewData else { return }
-                Task { await account.refreshUsage(reset: true) }
-            }
-        }
-        .onChange(of: interaction.isPresented) { _, shown in
-            if shown {
-                if !usesPreviewData { attention.acknowledge() }
-            } else {
-                interaction.didDismiss()
-            }
-        }
-        .onChange(of: attention.indicator) { _, _ in
-            if interaction.isPresented, !usesPreviewData { attention.acknowledge() }
-        }
-        .onDisappear { interaction.didDismiss() }
-        .sheet(isPresented: $showTopUp) { CreditsTopUpSheet() }
-    }
-
-    private var dotColor: Color? {
-        switch indicator {
-        case .none: return nil
-        case .newCredits: return theme.action.primary.default.background
-        case .attention: return theme.status.warning.foreground
-        }
-    }
-
-    private var accessibilityValue: Text {
-        switch indicator {
-        case .none: return Text(verbatim: "")
-        case .newCredits: return Text("New credits", bundle: .module)
-        case .attention: return Text("Needs attention", bundle: .module)
-        }
-    }
-
-    private var emptyMessage: String {
-        if account.balance == nil {
-            return account.isLoadingBalance ? "" : L("Connect to view your usage")
-        }
-        let loading = account.isLoadingUsage || account.isLoadingTransactions || account.isLoadingWebUsage
-        return loading ? "" : L("No activity yet")
-    }
-
-    private func attentionMessage(_ reason: CreditsAttentionReason) -> String {
-        switch reason {
-        case .lowBalance: return L("Low balance")
-        case .outOfCredits: return L("Out of credits")
-        case .frozen: return L("Account paused - add credits to resume.")
-        case .webSearchNeedsTopUp: return L("Web search paused. Add credits to resume.")
-        }
-    }
-
-    @ViewBuilder private func rowTitle(_ row: WalletActivityRow) -> some View {
-        // Model ids render verbatim: LocalizedStringKey would read underscores
-        // as markdown emphasis.
-        if row.kind == .usage {
-            Text(verbatim: WalletPopover.modelName(row.title)).help(Text(verbatim: row.title))
-        } else {
-            Text(LocalizedStringKey(row.title), bundle: .module)
-        }
-    }
-
 }
