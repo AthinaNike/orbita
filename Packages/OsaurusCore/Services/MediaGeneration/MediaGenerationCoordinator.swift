@@ -7,57 +7,16 @@ import Foundation
 
 extension Notification.Name {
     static let mediaJobChanged = Notification.Name("MediaJobChanged")
-    static let cloudMediaCatalogChanged = Notification.Name("CloudMediaCatalogChanged")
 }
 
 actor MediaGenerationCoordinator {
     static let shared = MediaGenerationCoordinator()
 
     private let jobs: MediaJobStore
-    private var cloudModels: [MediaModelInfo] = []
-    private var cloudSupported = false
     private var recoveryTasks: [UUID: Task<Void, Never>] = [:]
-    private let isRouterEnabled: @Sendable () -> Bool
 
-    init(
-        jobs: MediaJobStore = .shared,
-        cloud: OsaurusCloudMediaClient = OsaurusCloudMediaClient(),
-    ) {
+    init(jobs: MediaJobStore = .shared) {
         self.jobs = jobs
-        self.isRouterEnabled = isRouterEnabled
-    }
-
-    /// With the Osaurus Router turned off this makes no request and clears
-    /// any cached Cloud choices; turning it back on posts
-    /// `.remoteProviderStatusChanged`, which triggers a fresh refresh.
-    func refreshCloudCatalog() async {
-        if isRouterEnabled() {
-            do {
-                // The switch can flip while the request is in flight.
-                if isRouterEnabled(), case .available(let models) = availability {
-                    cloudModels = models
-                    cloudSupported = true
-                } else {
-                    cloudModels = []
-                    cloudSupported = false
-                }
-            } catch {
-                // Fail closed: transient/error responses never expose stale Cloud
-                // choices and never redirect work to direct Venice.
-                cloudModels = []
-                cloudSupported = false
-            }
-        } else {
-            cloudModels = []
-            cloudSupported = false
-        }
-        await MainActor.run {
-            NotificationCenter.default.post(name: .cloudMediaCatalogChanged, object: nil)
-        }
-    }
-
-    func cachedCloudModels() -> [MediaModelInfo] {
-        cloudSupported ? cloudModels : []
     }
 
     func generateImage(_ request: MediaImageGenerationRequest) async throws -> [GeneratedMedia] {
@@ -114,13 +73,6 @@ actor MediaGenerationCoordinator {
                 activity?.finish(producedCount: 0, error: error.localizedDescription)
                 throw error
             }
-        case .osaurusCloud:
-            guard cloudSupported else {
-                throw MediaGenerationError.unsupported("Osaurus Cloud media is not available.")
-            }
-            // Router cloud media is logged by `OsaurusRouterAPIClient` as a
-            // Router row; no second row here.
-            return try await cloud.generateImage(request)
         }
     }
 
@@ -196,14 +148,6 @@ actor MediaGenerationCoordinator {
                 activity?.finish(producedCount: 0, error: error.localizedDescription)
                 throw error
             }
-        case .osaurusCloud:
-            guard cloudSupported else {
-                throw MediaGenerationError.unsupported("Osaurus Cloud media is not available.")
-            }
-            guard let micro = Decimal(string: quote.quoteMicroUSD) else {
-                throw MediaGenerationError.invalidResponse
-            }
-            return MediaVideoQuote(usd: NSDecimalNumber(decimal: micro / 1_000_000).doubleValue)
         }
     }
 
@@ -240,8 +184,6 @@ actor MediaGenerationCoordinator {
                     client: VeniceMediaClient(provider: provider),
                     progress: progress
                 )
-            case .osaurusCloud:
-                return try await retrieveCloud(job: job, progress: progress)
             case .local:
                 throw MediaGenerationError.unsupported("Local video generation is not available.")
             }
@@ -369,37 +311,6 @@ actor MediaGenerationCoordinator {
             )
             try await jobs.upsert(job)
             return job
-        case .osaurusCloud:
-            guard cloudSupported else {
-                throw MediaGenerationError.unsupported("Osaurus Cloud media is not available.")
-            }
-            guard let micro = Decimal(string: quote.quoteMicroUSD) else {
-                throw MediaGenerationError.invalidResponse
-            }
-            let current = MediaVideoQuote(
-                usd: NSDecimalNumber(decimal: micro / 1_000_000).doubleValue
-            )
-            try Self.requireApprovedQuote(approvedQuote, current: current)
-            try Task.checkCancellation()
-            let idempotencyKey = UUID().uuidString.lowercased()
-            let job = DurableMediaJob(
-                id: UUID(),
-                backend: .osaurusCloud,
-                providerID: nil,
-                modelID: request.target.modelID,
-                kind: request.sourceImage == nil ? .textToVideo : .imageToVideo,
-                queueID: queued.jobID,
-                downloadURL: nil,
-                quoteUSD: current.usd,
-                state: .queued,
-                outputURL: nil,
-                errorMessage: nil,
-                cleanupPending: true,
-                createdAt: Date(),
-                updatedAt: Date()
-            )
-            try await jobs.upsert(job)
-            return job
         }
     }
 
@@ -425,8 +336,6 @@ actor MediaGenerationCoordinator {
                     } else {
                         cleaned = false
                     }
-                case .osaurusCloud:
-                    cleaned = await self.cloud.cleanupVideo(jobID: job.queueID)
                 case .local:
                     cleaned = true
                 }
@@ -449,8 +358,6 @@ actor MediaGenerationCoordinator {
                     guard let provider else { throw MediaGenerationError.providerUnavailable }
                     let client = try VeniceMediaClient(provider: provider)
                     _ = try await self.retrieveVenice(job: job, client: client, progress: { _ in })
-                case .osaurusCloud:
-                    _ = try await self.retrieveCloud(job: job, progress: { _ in })
                 case .local:
                     throw MediaGenerationError.unsupported("Local video generation was interrupted by an app restart. Submit the job again.")
                 }
@@ -532,29 +439,6 @@ actor MediaGenerationCoordinator {
                     await notifyJobChanged()
                     return media
                 }
-            } catch let error as MediaGenerationError where Self.isTransient(error) {
-                progress(.running(progress: nil, etaSeconds: nil))
-                retryDelay = min(30, retryDelay * 2)
-            }
-            try await Task.sleep(for: .seconds(retryDelay))
-        }
-    }
-
-    private func retrieveCloud(
-        job: DurableMediaJob,
-        progress: @escaping @Sendable (MediaGenerationEvent) -> Void
-    ) async throws -> GeneratedMedia {
-        try await jobs.update(id: job.id, state: .retrieving)
-        var retryDelay = 3.0
-        while true {
-            try Task.checkCancellation()
-            guard Date().timeIntervalSince(job.createdAt) < 26 * 60 * 60 else {
-                throw MediaGenerationError.server(
-                    status: 410,
-                    message: "The video job expired before the provider returned a result."
-                )
-            }
-            do {
             } catch let error as MediaGenerationError where Self.isTransient(error) {
                 progress(.running(progress: nil, etaSeconds: nil))
                 retryDelay = min(30, retryDelay * 2)
@@ -730,11 +614,6 @@ actor MediaGenerationCoordinator {
             model = await MainActor.run {
                 RemoteProviderManager.shared.mediaModel(for: target)
             }
-        case .osaurusCloud:
-            model =
-                cloudSupported
-                ? cloudModels.first { $0.target == target }
-                : nil
         }
         guard let model, model.isAvailable else {
             throw MediaGenerationError.modelUnavailable(target.modelID)

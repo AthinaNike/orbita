@@ -367,16 +367,6 @@ struct ModelPickerView: View {
         )
     }
 
-    /// "Encrypted" when turns to the model go end-to-end encrypted, "TEE" when
-    /// an attested enclave runs it but the router still reads the prompt.
-    static func chatPrivacyLabel(
-        _ model: ModelPickerItem,
-        encryptedChatEnabled: Bool = OsaurusRouter.isEncryptedChatEnabled
-    ) -> String? {
-        if model.goesEncrypted(enabled: encryptedChatEnabled) { return L("Encrypted") }
-        return model.privacyLevel == .tee ? L("TEE") : nil
-    }
-
     static func mediaPrivacyLabel(_ value: String) -> String {
         value
             .replacingOccurrences(of: "_", with: " ")

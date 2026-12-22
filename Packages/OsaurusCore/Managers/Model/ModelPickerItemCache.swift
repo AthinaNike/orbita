@@ -107,6 +107,7 @@ final class ModelPickerItemCache: ObservableObject {
         for name: Notification.Name in [
             .localModelsChanged,
             .remoteProviderModelsChanged,
+            .remoteProviderStatusChanged,
             // The `foundation` entry is gated on live Apple Intelligence
             // availability, which `AppConfiguration` re-probes on activation.
             .foundationModelAvailabilityChanged,
@@ -122,20 +123,6 @@ final class ModelPickerItemCache: ObservableObject {
                     // (e.g. ChatView.init) could observe an empty list. The
                     // serialized rebuild below atomically replaces `items`
                     // when finished and coalesces concurrent requests.
-                    await self?.buildModelPickerItems()
-                }
-            }
-        }
-        for name: Notification.Name in [
-            .remoteProviderStatusChanged,
-        ] {
-            NotificationCenter.default.addObserver(
-                forName: name,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    await MediaGenerationCoordinator.shared.refreshCloudCatalog()
                     await self?.buildModelPickerItems()
                 }
             }
@@ -344,19 +331,13 @@ final class ModelPickerItemCache: ObservableObject {
                 }
             )
         }
-        options.append(
-            contentsOf: await MediaGenerationCoordinator.shared.cachedCloudModels().map {
-                .fromMediaModel($0, providerId: RemoteProviderManager.osaurusRouterProviderId)
-            }
-        )
 
         // Atomically replace the dynamic reasoning option catalog BEFORE the
         // rebuilt items are published, so the option normalizer/UI never see
         // an item advertising capabilities the catalog can't validate.
         // Full replacement also clears entries for removed/disconnected
-        // providers. Router models follow only the router's own contract.
-        RemoteReasoningCapabilityCatalog.replaceAll(
-            remote.reasoningCapabilities, authoritative: remote.routerModelIds)
+        // providers.
+        RemoteReasoningCapabilityCatalog.replaceAll(remote.reasoningCapabilities)
 
         return options
     }

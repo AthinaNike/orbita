@@ -43,7 +43,6 @@ enum MediaGenerationKind: String, Codable, Sendable, Hashable {
 public enum MediaGenerationBackend: Sendable, Hashable {
     case local
     case remoteProvider(UUID)
-    case osaurusCloud
 }
 
 extension MediaGenerationBackend: Codable {
@@ -55,7 +54,6 @@ extension MediaGenerationBackend: Codable {
     private enum Kind: String, Codable {
         case local
         case remoteProvider = "remote_provider"
-        case osaurusCloud = "osaurus_cloud"
     }
 
     public init(from decoder: Decoder) throws {
@@ -65,8 +63,6 @@ extension MediaGenerationBackend: Codable {
             self = .local
         case .remoteProvider:
             self = .remoteProvider(try container.decode(UUID.self, forKey: .providerID))
-        case .osaurusCloud:
-            self = .osaurusCloud
         }
     }
 
@@ -78,8 +74,6 @@ extension MediaGenerationBackend: Codable {
         case .remoteProvider(let providerID):
             try container.encode(Kind.remoteProvider, forKey: .kind)
             try container.encode(providerID, forKey: .providerID)
-        case .osaurusCloud:
-            try container.encode(Kind.osaurusCloud, forKey: .kind)
         }
     }
 }
@@ -406,8 +400,6 @@ struct MediaModelInfo: Codable, Identifiable, Sendable, Hashable {
             return "local:\(target.modelID)"
         case .remoteProvider(let providerID):
             return "provider:\(providerID.uuidString):\(target.modelID)"
-        case .osaurusCloud:
-            return "cloud:\(target.modelID)"
         }
     }
 

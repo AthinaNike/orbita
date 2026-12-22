@@ -471,8 +471,6 @@ final class ImageSubagentKind: SubagentKind, @unchecked Sendable {
             return "Local"
         case .remoteProvider:
             return model.providerName
-        case .osaurusCloud:
-            return "Osaurus Cloud"
         }
     }
 

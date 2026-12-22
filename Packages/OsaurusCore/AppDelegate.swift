@@ -525,7 +525,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             // Tools/ scan runs off-main). Shows the one-time notice. No
             // Keychain involved.
             await AppleAppsPluginMigration.migrateIfNeededAtLaunch()
-            await MediaGenerationCoordinator.shared.refreshCloudCatalog()
             await MediaGenerationCoordinator.shared.resumePendingJobs()
             await ModelPickerItemCache.shared.prewarmModelCache()
         }

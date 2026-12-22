@@ -371,8 +371,7 @@ enum PrivacyFilterPipeline {
         sessionId: String?,
         providerId: UUID,
         requestSource: RequestSource = .httpAPI,
-        reviewMode: PrivacyReviewMode = .interactive,
-        confidential: Bool = false
+        reviewMode: PrivacyReviewMode = .interactive
     ) async throws -> OutboundResult {
         let config = PrivacyFilterStore.snapshot()
         guard config.isEnabled(forProviderId: providerId) else {
@@ -388,14 +387,6 @@ enum PrivacyFilterPipeline {
             )
             return OutboundResult(messages: messages, map: nil, filterApplied: false)
         }
-        // The owner turned the filter off for their phone call.
-        if ChatExecutionContext.voiceCallPrivacy == .off {
-            print("[PrivacyFilter] Bypass: turned off for this voice call by the owner.")
-            Logger(subsystem: "ai.osaurus", category: "privacy.filter").notice(
-                "Privacy Filter bypassed: turned off for this voice call"
-            )
-            return OutboundResult(messages: messages, map: nil, filterApplied: false)
-        }
         let scopeId = ChatExecutionContext.privacyScopeId ?? sessionId ?? Self.fallbackSessionId(for: messages)
         let store = SessionRedactionStore.shared
         // The user turned the filter off for this conversation. Checked
@@ -405,23 +396,6 @@ enum PrivacyFilterPipeline {
             print("[PrivacyFilter] Bypass: turned off for this conversation (scope \(scopeId)).")
             return OutboundResult(messages: messages, map: await store.get(scopeId), filterApplied: false)
         }
-        if ChatExecutionContext.voiceCallPrivacy == .auto {
-            Logger(subsystem: "ai.osaurus", category: "privacy.filter").notice(
-                "Privacy Filter review set to auto-accept for this voice call"
-            )
-        }
-        // `confidential`: this exact payload goes end-to-end encrypted to an
-        // attested enclave. A plaintext fallback re-runs with it false.
-        let confidentialPolicy = confidential ? config.confidentialModelPolicy : nil
-        if confidential, config.passesEncryptedTurnsUnfiltered {
-            print("[PrivacyFilter] Bypass: end-to-end encrypted turn (confidential policy off).")
-            return OutboundResult(messages: messages, map: await store.get(scopeId), filterApplied: false)
-        }
-        let relaxed = confidentialPolicy == .relaxed
-        // Every detection redacted, unasked, when the call chose so or the
-        // turn is relaxed (what is left to redact is never asked about).
-        let reviewMode =
-            ChatExecutionContext.voiceCallPrivacy == .auto || relaxed ? .autoScrub : reviewMode
         // Decouple the on-device AI model from the deterministic regex
         // layer. When the user has AI detection OFF we never load the
         // bundle and never fail-closed on a missing model — the regex
@@ -526,8 +500,7 @@ enum PrivacyFilterPipeline {
                 useModel: useModel,
                 backend: backend,
                 requestSource: requestSource,
-                reviewMode: reviewMode,
-                relaxed: relaxed
+                reviewMode: reviewMode
             )
             await store.releaseReviewLock(scopeId)
             return result
@@ -558,24 +531,6 @@ enum PrivacyFilterPipeline {
         }
     }
 
-    /// Values the user's own presets and custom rules match anywhere in
-    /// `messages`. A relaxed encrypted turn still redacts these.
-    static func userRuleOriginals(
-        in messages: [ChatMessage],
-        ruleset: RegexEntityDetector.EffectiveRuleSet
-    ) -> Set<String> {
-        let userRules = RegexEntityDetector.EffectiveRuleSet(
-            builtins: [], presets: ruleset.presets, customs: ruleset.customs)
-        guard !userRules.isEmpty else { return [] }
-        var originals = Set<String>()
-        for segment in messages.originSegments() {
-            for match in RegexEntityDetector.detect(in: segment.text, ruleset: userRules) {
-                originals.insert(match.original)
-            }
-        }
-        return originals
-    }
-
     private static func detectReviewAndScrub(
         messages: [ChatMessage],
         scopeId: String,
@@ -585,8 +540,7 @@ enum PrivacyFilterPipeline {
         useModel: Bool,
         backend: PrivacyAIBackend,
         requestSource: RequestSource,
-        reviewMode: PrivacyReviewMode,
-        relaxed: Bool = false
+        reviewMode: PrivacyReviewMode
     ) async throws -> OutboundResult {
         let store = SessionRedactionStore.shared
         let sid = scopeId
@@ -599,11 +553,8 @@ enum PrivacyFilterPipeline {
         let categoryDecisions = await store.categoryDecisions(sid)
         // Never Redact list + conversation-wide "never redact this
         // category": dropped before review, exempt from the leak scan.
-        let userRuleOriginals = relaxed ? Self.userRuleOriginals(in: messages, ruleset: ruleset) : []
         let isExempt: @Sendable (String, EntityCategory) -> Bool = { original, category in
             categoryDecisions[category] == .neverRedact || config.isNeverRedacted(original)
-                || (relaxed && PrivacyFilterConfiguration.confidentialRelaxedCategories.contains(category)
-                    && !userRuleOriginals.contains(original))
         }
 
         // Per-message detection scope: the latest user turn (plus any

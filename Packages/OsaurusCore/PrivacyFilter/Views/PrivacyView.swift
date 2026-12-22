@@ -406,12 +406,6 @@ private struct PrivacyOverviewTab: View {
 
     @State private var showsNeverRedactEditor = false
 
-    /// Usage-analytics consent. Mirrors `TelemetryService.shared.isEnabled`
-    /// (opt-in: true only once granted). Applied immediately on change.
-    @State private var telemetryEnabled = false
-    /// Crash-reporting consent. Mirrors `CrashReportingService.shared.isEnabled`
-    /// (opt-out: defaults on). Applied immediately on change.
-    @State private var crashReportingEnabled = true
     /// Persisted activity-log policy (retention + content). Read live from
     /// the Insights facade so the picker reflects what the logger enforces.
     @ObservedObject private var insights = InsightsService.shared
@@ -420,15 +414,10 @@ private struct PrivacyOverviewTab: View {
         VStack(alignment: .leading, spacing: theme.settingsSectionGap) {
             switch part {
             case .collection:
-                dataCollectionSection
-                activityLogSection
+                    activityLogSection
             case .filter:
                 filterSections
             }
-        }
-        .onAppear {
-            telemetryEnabled = TelemetryService.shared.isEnabled
-            crashReportingEnabled = CrashReportingService.shared.isEnabled
         }
     }
 
@@ -507,8 +496,6 @@ private struct PrivacyOverviewTab: View {
                 )
 
             }
-
-            encryptedModelsSection
 
             if configuration.enabled {
                 reviewSection
@@ -605,41 +592,6 @@ private struct PrivacyOverviewTab: View {
         }
     }
 
-    // MARK: - End-to-End Encryption
-
-    /// The transport switch, and how the filter treats turns it encrypts.
-    private var encryptedModelsSection: some View {
-        SettingsSection(title: "End-to-End Encryption", anchorId: "privacy.filter.encrypted") {
-            SettingsToggle(
-                title: "Encrypt Chats With Attested Models",
-                description: L(
-                    "Osaurus Router models marked Encrypted run in a verified hardware enclave. Osaurus checks the enclave first, encrypts the conversation so only it can read it, then checks its signed receipt. Turns that can't be encrypted use the normal route."
-                ),
-                anchorId: "privacy.filter.encryptedChat",
-                isOn: $encryptedChatEnabled
-            )
-
-            if configuration.enabled, encryptedChatEnabled {
-                SettingsPickerRow(
-                    title: "Filtering for Encrypted Turns",
-                    description: L(
-                        "Off (the default) sends encrypted turns as written, since only the enclave can read them. Relaxed skips the review sheet and sends names, emails, phone numbers, addresses, dates and links as written, but still redacts secrets, account numbers, presets and your custom rules. Turns that fall back to the normal route always get the full filter."
-                    ),
-                    anchorId: "privacy.filter.confidentialPolicy",
-                    style: .menu,
-                    selection: Binding(
-                        get: { configuration.confidentialModelPolicy },
-                        set: { newValue in
-                            configuration.confidentialModelPolicy = newValue
-                            save()
-                        }
-                    ),
-                    options: ConfidentialModelPolicy.allCases.map { .init($0, $0.title) }
-                )
-            }
-        }
-    }
-
     // MARK: - Never Redact
 
     private var neverRedactSection: some View {
@@ -679,36 +631,6 @@ private struct PrivacyOverviewTab: View {
                 onCancel: { showsNeverRedactEditor = false }
             )
             .environment(\.theme, theme)
-        }
-    }
-
-    // MARK: - Data collection
-
-    /// Anonymous usage-analytics + crash-reporting consent. Lives at the top
-    /// of the Privacy overview so the app's data-collection switches sit with
-    /// the rest of the privacy controls. Both apply immediately on change.
-    private var dataCollectionSection: some View {
-        SettingsSection(title: "Data Collection") {
-            SettingsToggle(
-                title: "Share Anonymous Usage Data",
-                description:
-                    "Send anonymous, aggregated usage analytics to help improve Osaurus. Never includes your chats, prompts, files, or keys. Turn off any time.",
-                anchorId: "settings.privacy.usage",
-                isOn: $telemetryEnabled
-            )
-            .onChange(of: telemetryEnabled) { _, newValue in
-                TelemetryService.shared.setEnabled(newValue)
-            }
-
-            SettingsToggle(
-                title: "Send Crash Reports",
-                description:
-                    "Send anonymous crash and freeze reports so we can fix what breaks. Never includes your chats, prompts, files, or keys. Turn off any time.",
-                anchorId: "settings.privacy.crash",
-                isOn: $crashReportingEnabled
-            )
-            .onChange(of: crashReportingEnabled) { _, newValue in
-            }
         }
     }
 
@@ -1294,31 +1216,3 @@ private struct CustomRuleEditorContext: Identifiable {
     }
 #endif
 
-extension ConfidentialModelPolicy {
-    var title: String {
-        switch self {
-        case .relaxed: return L("Relaxed")
-        case .sameAsCloud: return L("Same as cloud models")
-        case .off: return L("Off")
-        }
-    }
-
-    /// One line for the composer's privacy menu.
-    var summary: String {
-        switch self {
-        case .relaxed: return L("Personal details go as written; secrets and your rules are still redacted.")
-        case .sameAsCloud: return L("Filtered like any cloud model.")
-        case .off: return L("Not filtered.")
-        }
-    }
-
-    /// One line for the composer's encrypted-chat card.
-    var encryptedCardLine: String {
-        switch self {
-        case .relaxed:
-            return L("Privacy Filter still hides secrets and your own rules; personal details go as written.")
-        case .sameAsCloud: return L("Privacy Filter still checks these messages like any cloud model.")
-        case .off: return L("Privacy Filter is off for encrypted chats, so messages go as written.")
-        }
-    }
-}

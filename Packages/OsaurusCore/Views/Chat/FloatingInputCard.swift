@@ -460,7 +460,6 @@ struct FloatingInputCard: View {
     @State private var showWorkflowPicker = false
     @State private var workflowPickerHeight: CGFloat = 144
     @State private var modelPickerCardSize = CGSize(width: 532, height: 280)
-    @ObservedObject private var chatModelFavorites = FavoriteModelsStore.shared
     @State private var showImageSizePicker = false
     @State private var showMediaOptionsPopover = false
     @State private var buttonBarWidth: CGFloat = 0
@@ -3279,12 +3278,8 @@ extension FloatingInputCard {
     static let modelChipMaxLabelWidth: CGFloat = 200
 
     private var chatPickerProviders: [ChatModelPickerProvider] {
-        let shortlist = Set(cachedPickerItems.filter {
-            chatModelFavorites.isFavorite($0.favoriteKey) || $0.id == selectedModel
-        }.map(\.id))
         return ChatModelPickerProvider.groups(
             from: cachedPickerItems,
-            cloudModelIDs: shortlist,
             harnesses: pickerHarnessProviders
         )
     }

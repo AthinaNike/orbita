@@ -27,8 +27,6 @@ struct MediaTargetRequestDTO: Decodable, Sendable {
         case "remote_provider":
             guard let provider_id else { return nil }
             return MediaModelTarget(backend: .remoteProvider(provider_id), modelID: value)
-        case "osaurus_cloud":
-            return MediaModelTarget(backend: .osaurusCloud, modelID: value)
         default:
             return nil
         }

@@ -279,13 +279,7 @@ enum LessonControl: Codable, Equatable, Sendable {
 enum LessonModelChoice: String, Codable, CaseIterable, Sendable {
     /// The largest chat model downloaded on this Mac.
     case largestLocal
-    /// The Osaurus Cloud model first run picks.
-    case osaurusCloud
-    /// The default end-to-end encrypted Osaurus Cloud model; none while
-    /// encryption is off or no encrypted model is in the catalog.
-    case encryptedCloud
-    /// The largest chat model on this Mac with Effort levels, else the
-    /// Osaurus Cloud model when it has them.
+    /// The largest chat model on this Mac with Effort levels.
     case effortModel
 }
 
@@ -296,9 +290,6 @@ enum LessonModelKind: String, Codable, CaseIterable, Sendable {
     /// A local model under four billion parameters.
     case smallLocal
     case remote
-    case osaurusCloud
-    /// An Osaurus Cloud model whose turns go end-to-end encrypted.
-    case encrypted
     case foundation
     /// A model whose catalog says it can't call tools.
     case noTools

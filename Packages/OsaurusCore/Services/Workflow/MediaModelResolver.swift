@@ -282,7 +282,6 @@ enum MediaModelResolver {
                 switch target.backend {
                 case .local: return target.modelID
                 case .remoteProvider(let id): return "provider:\(id.uuidString):\(target.modelID)"
-                case .osaurusCloud: return "cloud:\(target.modelID)"
                 }
             }
             return config.defaultImageGenerationModelId

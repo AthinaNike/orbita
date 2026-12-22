@@ -17,14 +17,14 @@
           "when": { "model": "none" },
           "tone": "warning",
           "text": "No model is picked yet. Choose one in the model picker to start chatting.",
-          "offer": "osaurusCloud"
+          "offer": "largestLocal"
         }
       ]
     },
     {
       "id": "provider",
       "title": "Choose where the AI runs",
-      "body": "**Local** models run on this Mac. They're private, work offline and cost nothing per message, but your Mac's memory limits how big they can be. **Osaurus Cloud** and services you connect run bigger models online, so they can be smarter, but your messages leave this Mac.",
+      "body": "**Local** models run on this Mac. They're private, work offline and cost nothing per message, but your Mac's memory limits how big they can be. Services you connect run bigger models online, so they can be smarter, but your messages leave this Mac.",
       "go": "chat",
       "highlight": "lessons.modelPicker.provider",
       "reveal": "modelPicker",
@@ -35,17 +35,7 @@
           "text": "This chat runs on this Mac, so your messages never leave it."
         },
         {
-          "when": { "all": [{ "model": "osaurusCloud" }, { "not": { "model": "encrypted" } }] },
-          "tone": "info",
-          "text": "This chat runs in Osaurus Cloud. It's powerful, and your messages are sent online to be answered."
-        },
-        {
-          "when": { "model": "encrypted" },
-          "tone": "info",
-          "text": "This chat runs in Osaurus Cloud, encrypted, so only you can read it."
-        },
-        {
-          "when": { "all": [{ "model": "remote" }, { "not": { "model": "osaurusCloud" } }] },
+          "when": { "model": "remote" },
           "tone": "info",
           "text": "This chat uses a service you connected. Your messages go to that company to be answered."
         }
@@ -69,7 +59,7 @@
           "when": { "model": "foundation" },
           "tone": "info",
           "text": "This is Apple's built-in model. It's private and quick, but small, so it can miss details on longer tasks.",
-          "offer": "osaurusCloud"
+          "offer": "largestLocal"
         }
       ]
     },

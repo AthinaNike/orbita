@@ -487,8 +487,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
     /// the cancel came from the review sheet or from `Task.cancel()`.
     private func applyPrivacyOutbound(
         messages: [ChatMessage],
-        parameters: GenerationParameters,
-        confidential: Bool = false
+        parameters: GenerationParameters
     ) async throws -> (messages: [ChatMessage], map: RedactionMap?) {
         do {
             let scrubbed = try await PrivacyFilterPipeline.applyOutboundDetailed(
@@ -496,8 +495,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                 sessionId: parameters.sessionId,
                 providerId: provider.id,
                 requestSource: parameters.requestSource,
-                reviewMode: parameters.privacyReviewMode,
-                confidential: confidential
+                reviewMode: parameters.privacyReviewMode
             )
             // Every remote request funnels through here, so this is the one
             // place attached images get sized for the wire (oversized Retina

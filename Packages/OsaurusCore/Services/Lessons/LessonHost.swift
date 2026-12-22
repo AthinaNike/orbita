@@ -256,8 +256,6 @@ final class LiveLessonHost: LessonHost {
     static func pick(_ choice: LessonModelChoice, in items: [ModelPickerItem]) -> ModelPickerItem? {
         switch choice {
         case .largestLocal: return LessonModelReading.largestLocal(in: items)
-        case .osaurusCloud: return ChatSession.osaurusRouterValueCandidate(in: items)
-        case .encryptedCloud: return RemoteProviderManager.defaultEncryptedOsaurusModel(in: items)
         case .effortModel:
             func hasLevels(_ item: ModelPickerItem) -> Bool {
                 LessonModelReading.effortKinds(
@@ -268,8 +266,7 @@ final class LiveLessonHost: LessonHost {
                 guard case .local = $0.source else { return false }
                 return $0.isMLXFormat && $0.isLikelyChatCapable && hasLevels($0)
             }
-            if let largest = LessonModelReading.largestLocal(in: local) { return largest }
-            return ChatSession.osaurusRouterValueCandidate(in: items).flatMap { hasLevels($0) ? $0 : nil }
+            return LessonModelReading.largestLocal(in: local)
         }
     }
 

@@ -120,19 +120,6 @@ public struct NeverRedactEntry: Codable, Equatable, Hashable, Sendable, Identifi
 /// Decoder is hand-rolled (rather than synthesised) so new fields
 /// can land with safe defaults instead of failing the whole decode
 /// when an older on-disk config file is missing them.
-/// How the filter treats a turn sent end-to-end encrypted to an attested
-/// enclave (only the enclave can read it; see `TEEChatTransport`).
-public enum ConfidentialModelPolicy: String, Codable, CaseIterable, Sendable {
-    /// No filtering for encrypted turns.
-    case off
-    /// No review sheet. Personal details (names, emails, phones, addresses,
-    /// dates, links) go as written; secrets, account numbers, presets and
-    /// custom rules are still redacted.
-    case relaxed
-    /// The same filtering as any cloud model.
-    case sameAsCloud
-}
-
 public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     /// Schema version of the on-disk JSON. Today the decoder still
     /// uses `decodeIfPresent`-with-defaults for forward compat —
@@ -158,8 +145,7 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     ///   `defaultReviewPolicy`; `toolResultPolicy`, `modelOutputPolicy`
     ///   and `neverRedact` added. A legacy `true` decodes as
     ///   `.autoRedact`.
-    /// - 4: `confidentialModelPolicy` defaults to `.off`. A stored
-    ///   `.relaxed` (the old default) decodes as `.off` once.
+    /// - 4: policy for encrypted cloud models, since removed with them.
     public static let currentSchemaVersion: Int = 4
 
     /// Schema version that produced this in-memory value. Defaults
@@ -274,20 +260,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     /// rule that no longer compiles can't crash the pipeline.
     public var customRules: [PrivacyRule]
 
-    /// Applies only when the turn actually goes end-to-end encrypted; a
-    /// turn that falls back to the plaintext route gets the full filter.
-    public var confidentialModelPolicy: ConfidentialModelPolicy
-
-    /// Whether an end-to-end encrypted turn goes out as written, with no
-    /// filtering or review.
-    public var passesEncryptedTurnsUnfiltered: Bool { confidentialModelPolicy == .off }
-
-    /// Categories `relaxed` lets through when a built-in pattern or the AI
-    /// model found them. A preset or custom rule match stays redacted.
-    public static let confidentialRelaxedCategories: Set<EntityCategory> = [
-        .person, .email, .phone, .address, .date, .url,
-    ]
-
     public init(
         enabled: Bool = false,
         aiDetectionEnabled: Bool = false,
@@ -302,8 +274,7 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         builtinPatternEnabled: [EntityCategory: Bool] = Self.defaultBuiltinPatternEnabled,
         presetRules: [String: Bool] = [:],
         homeRegions: [String] = [],
-        customRules: [PrivacyRule] = [],
-        confidentialModelPolicy: ConfidentialModelPolicy = .off
+        customRules: [PrivacyRule] = []
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.enabled = enabled
@@ -320,7 +291,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         self.presetRules = presetRules
         self.homeRegions = homeRegions
         self.customRules = customRules
-        self.confidentialModelPolicy = confidentialModelPolicy
     }
 
     /// The configuration a brand-new install starts from: master
@@ -440,7 +410,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         case presetRules
         case homeRegions
         case customRules
-        case confidentialModelPolicy
     }
 
     public init(from decoder: Decoder) throws {
@@ -524,10 +493,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         // An unknown future value reads as the default rather than failing
         // the whole decode. Before schema 4, `.relaxed` was the default and
         // can't be told apart from a deliberate choice.
-        let storedConfidentialPolicy =
-            (try? c.decodeIfPresent(ConfidentialModelPolicy.self, forKey: .confidentialModelPolicy)) ?? .off
-        self.confidentialModelPolicy =
-            schemaVersion < 4 && storedConfidentialPolicy == .relaxed ? .off : storedConfidentialPolicy
 
         // Schema < 2: US SSN was part of the `accountNumber` built-in.
         // Keep it detecting for users who had that built-in on by
@@ -576,7 +541,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         try c.encode(presetRules, forKey: .presetRules)
         try c.encode(homeRegions, forKey: .homeRegions)
         try c.encode(customRules, forKey: .customRules)
-        try c.encode(confidentialModelPolicy, forKey: .confidentialModelPolicy)
     }
 
     // MARK: - Per-provider lookup

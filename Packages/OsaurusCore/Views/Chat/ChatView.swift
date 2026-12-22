@@ -3253,7 +3253,6 @@ final class ChatSession: ObservableObject {
         PrivacyComposerContext(
             scopeId: sessionId?.uuidString,
             providerId: selectedRemoteProviderId,
-            encryptedChat: selectedPickerItem?.goesEncrypted() == true,
             ensureScopeId: { [weak self] in self?.ensurePrivacyScopeId() },
             forget: { [weak self] in self?.forgetRedactionsInThisConversation() }
         )
@@ -6583,8 +6582,6 @@ final class ChatSession: ObservableObject {
             return "Local"
         case .remoteProvider:
             return model.providerName
-        case .osaurusCloud:
-            return "Osaurus Cloud"
         }
     }
 
