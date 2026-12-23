@@ -2,11 +2,10 @@
 //  OrbitaHomeHUD.swift
 //  osaurus
 //
-//  ORBITA's Home header, after the "Home HUD" board of the ORBITA mockup:
-//  a system line, the greeting, the local-only status chips (LM Studio,
-//  Ollama, RAM), VEGA's nebula with a command field, the agent squad, and
-//  the active-access panel beside the projects. Everything shown is live
-//  state; nothing here reaches past this Mac.
+//  ORBITA's Home, after the "Plancia" boards: the greeting, the projects
+//  and the active accesses, the agents in orbit around VEGA with the
+//  command box, and the instruments (memory, speed, local servers).
+//  Everything shown is live state; nothing here reaches past this Mac.
 //
 
 import SwiftUI
@@ -17,115 +16,27 @@ enum OrbitaHUDFont {
     static let mono = Font.system(size: 11, weight: .medium, design: .monospaced)
     static let monoSmall = Font.system(size: 10, weight: .medium, design: .monospaced)
     static let label = Font.system(size: 11, weight: .semibold, design: .monospaced)
-    static let title = Font.system(size: 30, weight: .semibold, design: .default)
-    static let panelTitle = Font.system(size: 13, weight: .semibold, design: .monospaced)
+    /// Dates, paths and model names.
+    static let stamp = Font.system(size: 12, design: .monospaced)
+    static let heading = Font.system(size: 12, weight: .semibold, design: .monospaced)
+    static let title = Font.system(size: 28, weight: .semibold, design: .default)
     static let body = Font.system(size: 13, weight: .regular)
-    static let bodyStrong = Font.system(size: 13, weight: .semibold)
 }
 
-enum OrbitaHUDColor {
-    static let ok = Color(red: 0x6B / 255, green: 0xE3 / 255, blue: 0xA2 / 255)
-    static let busy = Color(red: 1, green: 0xB5 / 255, blue: 0x47 / 255)
-    static let idle = Color(red: 0x6F / 255, green: 0x87 / 255, blue: 0x98 / 255)
-    static let amber = Color(red: 1, green: 0xB5 / 255, blue: 0x47 / 255)
-}
-
-// MARK: - Panel chrome
-
-/// A HUD panel: dark glass, a thin cyan line, corner brackets, and an
-/// uppercase monospaced title.
-struct OrbitaHUDPanel<Content: View, Accessory: View>: View {
-    let title: String
-    @ViewBuilder var accessory: () -> Accessory
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: title.uppercased())
-                    .font(OrbitaHUDFont.panelTitle)
-                    .tracking(1.6)
-                    .foregroundStyle(OrbitaPalette.cyan)
-                Spacer(minLength: 8)
-                accessory()
-            }
-            content()
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(OrbitaPalette.panel.opacity(0.82))
-        .overlay(Rectangle().stroke(OrbitaPalette.line, lineWidth: 1))
-        .overlay(OrbitaCornerBrackets().stroke(OrbitaPalette.cyan.opacity(0.8), lineWidth: 1.5))
-    }
-}
-
-extension OrbitaHUDPanel where Accessory == EmptyView {
-    init(title: String, @ViewBuilder content: @escaping () -> Content) {
-        self.title = title
-        self.accessory = { EmptyView() }
-        self.content = content
-    }
-}
-
-/// Short L-shaped marks at the four corners of a panel.
-struct OrbitaCornerBrackets: Shape {
-    var length: CGFloat = 10
-
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        let l = min(length, rect.width / 3, rect.height / 3)
-        p.move(to: CGPoint(x: rect.minX, y: rect.minY + l))
-        p.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.minX + l, y: rect.minY))
-        p.move(to: CGPoint(x: rect.maxX - l, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + l))
-        p.move(to: CGPoint(x: rect.maxX, y: rect.maxY - l))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.maxX - l, y: rect.maxY))
-        p.move(to: CGPoint(x: rect.minX + l, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - l))
-        return p
-    }
-}
-
-/// A small outlined status chip: a colored dot and monospaced text.
-struct OrbitaStatusChip: View {
-    let text: String
-    var dot: Color? = nil
-    var tint: Color = OrbitaPalette.textMuted
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if let dot {
-                Circle().fill(dot).frame(width: 6, height: 6)
-                    .shadow(color: dot.opacity(0.8), radius: 3)
-            }
-            Text(verbatim: text)
-                .font(OrbitaHUDFont.mono)
-                .foregroundStyle(tint)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(OrbitaPalette.space.opacity(0.6))
-        .overlay(Rectangle().stroke(OrbitaPalette.line, lineWidth: 1))
-    }
-}
-
-/// A HUD text button: uppercase monospaced label in cyan.
+/// A HUD text button: uppercase monospaced label in the accent.
 struct OrbitaHUDLinkButton: View {
     let title: String
     let action: () -> Void
+    @Environment(\.theme) private var theme
     @State private var hovering = false
 
     var body: some View {
+        let palette = PlanciaPalette(theme)
         Button(action: action) {
             Text(verbatim: title.uppercased())
                 .font(OrbitaHUDFont.label)
                 .tracking(1.2)
-                .foregroundStyle(hovering ? OrbitaPalette.text : OrbitaPalette.cyan)
+                .foregroundStyle(hovering ? palette.text : palette.accent)
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
@@ -232,83 +143,38 @@ final class OrbitaLocalServersMonitor: ObservableObject {
     }
 }
 
-// MARK: - VEGA nebula
+// MARK: - Home
 
-/// VEGA's mark: a three-armed point-cloud nebula that turns slowly.
-struct VegaNebulaView: View {
-    let size: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private struct Star {
-        let radius: Double
-        let angle: Double
-        let size: Double
-        let alpha: Double
-        let warm: Bool
-    }
-
-    private static let stars: [Star] = {
-        var state: UInt64 = 0x5EED_0F_4E6A
-        func next() -> Double {
-            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Double(state >> 11) / Double(1 << 53)
-        }
-        var stars: [Star] = []
-        for _ in 0..<320 {
-            let t = pow(next(), 0.7)
-            let arm = Double(Int(next() * 3))
-            let angle = arm * 2 * .pi / 3 + t * 3.6 + (next() - 0.5) * 0.55 * (1 - t * 0.4)
-            let radius = t * 0.92 + (next() - 0.5) * 0.06
-            stars.append(
-                Star(
-                    radius: radius, angle: angle,
-                    size: max(0.008, (1 - t) * 0.022 * next() + 0.006),
-                    alpha: 0.35 + 0.65 * (1 - t) * next() + 0.15,
-                    warm: next() < 0.12))
-        }
-        return stars
-    }()
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
-            let spin = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate * 0.08
-            Canvas { context, canvasSize in
-                let c = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
-                let unit = min(canvasSize.width, canvasSize.height) / 2
-                let glow = CGRect(x: c.x - unit, y: c.y - unit, width: unit * 2, height: unit * 2)
-                context.fill(
-                    Path(ellipseIn: glow),
-                    with: .radialGradient(
-                        Gradient(colors: [
-                            OrbitaPalette.cyan.opacity(0.32), OrbitaPalette.cyan.opacity(0.06), .clear,
-                        ]),
-                        center: c, startRadius: 0, endRadius: unit))
-                for star in Self.stars {
-                    let a = star.angle + spin * (1.2 - star.radius * 0.5)
-                    let p = CGPoint(
-                        x: c.x + cos(a) * star.radius * unit,
-                        y: c.y + sin(a) * star.radius * unit * 0.78)
-                    let s = star.size * unit
-                    context.fill(
-                        Path(ellipseIn: CGRect(x: p.x - s, y: p.y - s, width: s * 2, height: s * 2)),
-                        with: .color((star.warm ? OrbitaHUDColor.amber : OrbitaPalette.cyan).opacity(min(1, star.alpha))))
-                }
-                let core = unit * 0.2
-                context.fill(
-                    Path(ellipseIn: CGRect(x: c.x - core, y: c.y - core, width: core * 2, height: core * 2)),
-                    with: .radialGradient(
-                        Gradient(colors: [.white, OrbitaPalette.cyan.opacity(0.7), .clear]),
-                        center: c, startRadius: 0, endRadius: core))
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
-// MARK: - HUD
-
+/// ORBITA's Home, the "Plancia" board: projects and accesses on the left,
+/// the agents in orbit around VEGA with the command box under them, and the
+/// instruments on the right. Narrower windows put the side columns below.
 struct OrbitaHomeHUD: View {
+    /// How the three parts share the width they get.
+    enum Arrangement: Equatable {
+        /// Side columns on both sides of the orbit.
+        case threeColumns
+        /// The orbit on top, the side columns next to each other below it.
+        case stacked
+
+        static let sideWidth: CGFloat = 236
+        static let instrumentsWidth: CGFloat = 176
+        static let gap: CGFloat = 24
+
+        static func fitting(_ width: CGFloat) -> Arrangement {
+            width >= 980 ? .threeColumns : .stacked
+        }
+
+        /// The square the orbit is drawn in, never wider than its design.
+        func orbitSide(in width: CGFloat) -> CGFloat {
+            let room = self == .threeColumns
+                ? width - Self.sideWidth - Self.instrumentsWidth - 2 * Self.gap : width
+            return min(max(room, 280), 620)
+        }
+    }
+
+    /// The three columns at their design width.
+    static let maxWidth: CGFloat = 1160
+
     let windowState: ChatWindowState
     var onCustomize: () -> Void = {}
 
@@ -316,27 +182,50 @@ struct OrbitaHomeHUD: View {
     @ObservedObject private var providerManager = RemoteProviderManager.shared
     @ObservedObject private var agentManager = AgentManager.shared
     @ObservedObject private var projects = ProjectManager.shared
-    @ObservedObject private var needsYou = HomeNeedsYouModel.shared
+    @Environment(\.theme) private var theme
     @State private var command = ""
     @FocusState private var commandFocused: Bool
+    @State private var width: CGFloat = 1100
+
+    private var palette: PlanciaPalette { PlanciaPalette(theme) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            header
-            statusRow
-            HStack(alignment: .top, spacing: 16) {
-                VStack(alignment: .leading, spacing: 16) {
-                    vegaPanel
-                    squadPanel
+        let arrangement = Arrangement.fitting(width)
+        let side = arrangement.orbitSide(in: width)
+        Group {
+            switch arrangement {
+            case .threeColumns:
+                HStack(alignment: .top, spacing: Arrangement.gap) {
+                    VStack(alignment: .leading, spacing: 32) {
+                        header
+                        projectsSection
+                        OrbitaAccessPanel(windowState: windowState)
+                    }
+                    .frame(width: Arrangement.sideWidth, alignment: .topLeading)
+                    centre(side: side)
+                        .frame(maxWidth: .infinity)
+                    instruments
+                        .frame(width: Arrangement.instrumentsWidth)
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                VStack(alignment: .leading, spacing: 16) {
-                    OrbitaAccessPanel(windowState: windowState)
-                    projectsPanel
+            case .stacked:
+                VStack(alignment: .leading, spacing: 32) {
+                    header
+                    centre(side: side)
+                        .frame(maxWidth: .infinity)
+                    HStack(alignment: .top, spacing: 32) {
+                        VStack(alignment: .leading, spacing: 32) {
+                            projectsSection
+                            OrbitaAccessPanel(windowState: windowState)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        instruments
+                            .frame(width: Arrangement.instrumentsWidth)
+                    }
                 }
-                .frame(width: 300, alignment: .topLeading)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onAppear { servers.start() }
         .onDisappear { servers.stop() }
     }
@@ -344,30 +233,22 @@ struct OrbitaHomeHUD: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(alignment: .bottom) {
+        VStack(alignment: .leading, spacing: 10) {
             TimelineView(.everyMinute) { context in
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: "SYS // HOME · \(Self.stamp(context.date))")
-                        .font(OrbitaHUDFont.mono)
-                        .tracking(1.4)
-                        .foregroundStyle(OrbitaPalette.cyan.opacity(0.85))
+                    Text(verbatim: Self.stamp(context.date))
+                        .font(OrbitaHUDFont.stamp)
+                        .foregroundStyle(palette.accentSoft)
                     Text(verbatim: Self.greeting(context.date))
                         .font(OrbitaHUDFont.title)
-                        .foregroundStyle(OrbitaPalette.text)
+                        .foregroundStyle(palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
             }
             .settingsLandingAnchor("home.overview")
-            Spacer(minLength: 16)
-            HStack(spacing: 16) {
-                if !needsYou.rows.isEmpty {
-                    OrbitaStatusChip(
-                        text: "\(needsYou.rows.count) RICHIEDONO ATTENZIONE", dot: OrbitaHUDColor.busy,
-                        tint: OrbitaHUDColor.busy)
-                }
-                OrbitaHUDLinkButton(title: "Personalizza") { onCustomize() }
-                    .settingsLandingAnchor("home.customize")
-            }
+            OrbitaHUDLinkButton(title: "Personalizza") { onCustomize() }
+                .settingsLandingAnchor("home.customize")
         }
     }
 
@@ -390,102 +271,82 @@ struct OrbitaHomeHUD: View {
         return first.isEmpty ? salute : "\(salute), \(first)"
     }
 
-    // MARK: Status
+    // MARK: Orbit and command
 
-    private var statusRow: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { statusChips }
-            VStack(alignment: .leading, spacing: 8) { statusChips }
-        }
-    }
-
-    @ViewBuilder
-    private var statusChips: some View {
-        OrbitaStatusChip(text: "100% LOCALE · NESSUN CLOUD", dot: OrbitaHUDColor.ok, tint: OrbitaHUDColor.ok)
-        serverChip(servers.lmStudio)
-        serverChip(servers.ollama)
-        OrbitaMemoryChip()
-    }
-
-    private func serverChip(_ server: OrbitaLocalServersMonitor.Server) -> some View {
-        let detail: String
-        if !server.online {
-            detail = "spento"
-        } else if let first = server.models.first {
-            detail = server.models.count > 1 ? "\(first) +\(server.models.count - 1)" : first
-        } else {
-            detail = "in linea"
-        }
-        let linked = OrbitaLocalServersMonitor.isLinked(
-            server, providers: providerManager.configuration.providers)
-        return HStack(spacing: 8) {
-            OrbitaStatusChip(
-                text: "\(server.name.uppercased()) :\(server.port) · \(detail)",
-                dot: server.online ? OrbitaHUDColor.ok : OrbitaHUDColor.idle,
-                tint: server.online ? OrbitaPalette.text : OrbitaPalette.textMuted)
-            if server.online && !linked {
-                OrbitaHUDLinkButton(title: "Collega") {
-                    OrbitaLocalServersMonitor.link(server)
-                }
-                .help(Text(verbatim: "Aggiunge \(server.name) ai provider: i suoi modelli compaiono nel selettore della chat."))
-            }
-        }
-    }
-
-    // MARK: VEGA
-
-    private var vegaPanel: some View {
-        HStack(alignment: .center, spacing: 20) {
-            VegaNebulaView(size: 150)
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    Circle().fill(OrbitaHUDColor.ok).frame(width: 7, height: 7)
-                        .shadow(color: OrbitaHUDColor.ok, radius: 4)
-                    Text(verbatim: "VEGA · in ascolto")
-                        .font(OrbitaHUDFont.panelTitle)
-                        .tracking(1.4)
-                        .foregroundStyle(OrbitaPalette.text)
-                }
-                Text(verbatim: "Chiedi qualcosa o dai un compito: VEGA lo esegue o lo passa allo squadrone.")
+    private func centre(side: CGFloat) -> some View {
+        VStack(spacing: 20) {
+            PlanciaOrbit(
+                vega: agentManager.agent(for: Agent.defaultId) ?? .default,
+                squad: squad,
+                side: side,
+                onOpen: { agent in
+                    windowState.showMainSurface(.chat)
+                    windowState.startNewChat(with: agent.id)
+                },
+                onShowAll: { windowState.showSettings(tab: .agents) },
+                onCreate: { windowState.showMainSurface(.newAgent) })
+            VStack(spacing: 12) {
+                commandBox
+                Text(verbatim: squad.isEmpty
+                    ? "Crea il primo agente, oppure parla con \(OrbitaBranding.orchestratorName)."
+                    : "Scegli un agente sull\u{2019}orbita, oppure parla con \(OrbitaBranding.orchestratorName).")
                     .font(OrbitaHUDFont.body)
-                    .foregroundStyle(OrbitaPalette.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 0) {
-                    Text(verbatim: "›")
-                        .font(OrbitaHUDFont.panelTitle)
-                        .foregroundStyle(OrbitaPalette.cyan)
-                        .padding(.leading, 10)
-                    TextField(text: $command) {
-                        Text(verbatim: "COMANDO").foregroundStyle(OrbitaPalette.textMuted)
-                    }
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 13, design: .monospaced))
-                    .foregroundStyle(OrbitaPalette.text)
-                    .focused($commandFocused)
-                    .onSubmit(runCommand)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 9)
-                    Button(action: runCommand) {
-                        Text(verbatim: "ESEGUI")
-                            .font(OrbitaHUDFont.label)
-                            .tracking(1.2)
-                            .foregroundStyle(OrbitaPalette.space)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .background(OrbitaPalette.cyan)
-                    }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(.return, modifiers: [.command])
+                    .foregroundStyle(palette.textMuted)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: 640)
+        }
+    }
+
+    private var commandBox: some View {
+        let shape = RoundedRectangle(cornerRadius: PlanciaComposer.radius, style: .continuous)
+        return VStack(alignment: .leading, spacing: 10) {
+            TextField(text: $command, axis: .vertical) {
+                Text(verbatim: "Chiedi qualcosa a \(OrbitaBranding.orchestratorName) o dai un compito")
+                    .foregroundStyle(palette.textMuted)
+            }
+            .textFieldStyle(.plain)
+            .lineLimit(1...5)
+            .font(.system(size: 16))
+            .foregroundStyle(palette.text)
+            .focused($commandFocused)
+            .onSubmit(runCommand)
+            .frame(minHeight: 32)
+            .accessibilityLabel(Text(verbatim: "Comando per \(OrbitaBranding.orchestratorName)"))
+            HStack(spacing: 14) {
+                Button(action: continueInChat) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 17))
+                        .foregroundStyle(palette.textSoft)
+                        .frame(width: 32, height: 44)
+                        .contentShape(Rectangle())
                 }
-                .background(OrbitaPalette.space.opacity(0.7))
-                .overlay(Rectangle().stroke(commandFocused ? OrbitaPalette.cyan : OrbitaPalette.line, lineWidth: 1))
+                .buttonStyle(.plain)
+                .help(Text(verbatim: "Continua in chat per aggiungere file, cartelle o workflow"))
+                .accessibilityLabel(Text(verbatim: "Continua in chat per aggiungere file, cartelle o workflow"))
+                if let model = Self.shortModelName(agentManager.effectiveModel(for: Agent.defaultId)) {
+                    Text(verbatim: model)
+                        .font(OrbitaHUDFont.body)
+                        .foregroundStyle(palette.textSoft)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer(minLength: 8)
+                Button(action: runCommand) { Image(systemName: "arrow.up") }
+                    .buttonStyle(PlanciaRoundButtonStyle())
+                    .keyboardShortcut(.return, modifiers: [.command])
+                    .accessibilityLabel(Text("Send", bundle: .module))
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(OrbitaPalette.panel.opacity(0.82))
-        .overlay(Rectangle().stroke(OrbitaPalette.line, lineWidth: 1))
-        .overlay(OrbitaCornerBrackets(length: 14).stroke(OrbitaPalette.cyan, lineWidth: 1.5))
+        .padding(EdgeInsets(top: 14, leading: 18, bottom: 12, trailing: 14))
+        .background(palette.panel, in: shape)
+        .overlay(shape.strokeBorder(PlanciaPalette.chatLine, lineWidth: PlanciaComposer.lineWidth))
+    }
+
+    /// The model's own name, without the provider in front of it.
+    static func shortModelName(_ id: String?) -> String? {
+        guard let name = id?.split(separator: "/").last, !name.isEmpty else { return nil }
+        return String(name)
     }
 
     private func runCommand() {
@@ -502,135 +363,97 @@ struct OrbitaHomeHUD: View {
         }
     }
 
-    // MARK: Squad
+    /// Carries the draft into a new VEGA chat, where the full composer is.
+    private func continueInChat() {
+        let draft = command
+        windowState.showMainSurface(.chat)
+        windowState.startNewChat(with: Agent.defaultId)
+        command = ""
+        DispatchQueue.main.async {
+            if !draft.isEmpty { windowState.session.input = draft }
+            windowState.focusComposer()
+        }
+    }
 
     private var squad: [Agent] {
         agentManager.agents.filter { $0.id != Agent.defaultId }
     }
 
-    private var squadPanel: some View {
-        OrbitaHUDPanel(
-            title: "Squadrone di agenti",
-            accessory: {
-                OrbitaHUDLinkButton(title: "+ Nuovo agente") { windowState.showMainSurface(.newAgent) }
-            },
-            content: {
-                if squad.isEmpty {
-                    Text(verbatim: "Nessun agente ancora. Creane uno, o chiedi a VEGA di farlo per te.")
-                        .font(OrbitaHUDFont.body)
-                        .foregroundStyle(OrbitaPalette.textMuted)
-                } else {
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 10)],
-                        alignment: .leading, spacing: 10
-                    ) {
-                        ForEach(squad) { agent in
-                            OrbitaAgentTile(agent: agent) {
-                                windowState.showMainSurface(.chat)
-                                windowState.startNewChat(with: agent.id)
-                            }
-                        }
-                    }
-                }
-            })
-    }
-
     // MARK: Projects
 
-    private var projectsPanel: some View {
-        OrbitaHUDPanel(title: "Progetti attivi") {
-            OrbitaHUDLinkButton(title: "Tutti i progetti ›") { windowState.showSettings(tab: .projects) }
-        } content: {
-            let active = Array(projects.projects.prefix(6))
+    private var projectsSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            PlanciaHeading("Progetti")
+            let active = Array(projects.projects.prefix(5))
             if active.isEmpty {
-                Text(verbatim: "Nessun progetto. Aprili con \u{201C}Tutti i progetti\u{201D} qui sopra e crea il primo.")
+                Text(verbatim: "Nessun progetto ancora.")
                     .font(OrbitaHUDFont.body)
-                    .foregroundStyle(OrbitaPalette.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(active) { project in
-                        Button {
-                            windowState.showMainSurface(.chat)
-                            windowState.startNewChat(in: project)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: project.name)
-                                    .font(OrbitaHUDFont.bodyStrong)
-                                    .foregroundStyle(OrbitaPalette.text)
-                                    .lineLimit(1)
-                                if let path = project.folderPath, !path.isEmpty {
-                                    Text(verbatim: (path as NSString).abbreviatingWithTildeInPath)
-                                        .font(OrbitaHUDFont.monoSmall)
-                                        .foregroundStyle(OrbitaPalette.textMuted)
-                                        .lineLimit(1)
-                                        .truncationMode(.middle)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                    .foregroundStyle(palette.textMuted)
+            }
+            ForEach(active) { project in
+                Button {
+                    windowState.showMainSurface(.chat)
+                    windowState.startNewChat(in: project)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: project.name)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(palette.text)
+                            .lineLimit(1)
+                        if let path = project.folderPath, !path.isEmpty {
+                            Text(verbatim: (path as NSString).abbreviatingWithTildeInPath)
+                                .font(OrbitaHUDFont.stamp)
+                                .foregroundStyle(palette.textMuted)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
+            OrbitaHUDLinkButton(title: "Tutti i progetti \u{203A}") { windowState.showSettings(tab: .projects) }
         }
     }
-}
 
-/// RAM in use over total, from the system monitor. Kept in its own view so
-/// its two-second updates redraw only this chip.
-private struct OrbitaMemoryChip: View {
-    @ObservedObject private var monitor = SystemMonitorService.shared
+    // MARK: Instruments
 
-    var body: some View {
-        OrbitaStatusChip(
-            text: String(format: "RAM %.1f / %.0f GB", monitor.usedMemoryGB, monitor.totalMemoryGB),
-            tint: OrbitaPalette.textMuted)
-    }
-}
-
-/// One agent of the squad: emblem, name, what it does, and its state.
-private struct OrbitaAgentTile: View {
-    let agent: Agent
-    let action: () -> Void
-    @Environment(\.theme) private var theme
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                AgentAvatarView(
-                    mascotId: agent.avatar,
-                    name: agent.displayName,
-                    tint: theme.dataInk(seed: agent.name),
-                    diameter: 36,
-                    customImageURL: agent.customAvatarURL,
-                    monogramFontSize: 14
-                )
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: agent.displayName)
-                        .font(OrbitaHUDFont.bodyStrong)
-                        .foregroundStyle(OrbitaPalette.text)
-                        .lineLimit(1)
-                    Text(verbatim: agent.description)
-                        .font(.system(size: 11))
-                        .foregroundStyle(OrbitaPalette.textMuted)
-                        .lineLimit(1)
-                    Text(verbatim: "● pronto")
-                        .font(OrbitaHUDFont.monoSmall)
-                        .foregroundStyle(OrbitaHUDColor.ok)
-                }
-                Spacer(minLength: 0)
+    private var instruments: some View {
+        VStack(spacing: 22) {
+            PlanciaHeading("Strumenti")
+            PlanciaMemoryDial()
+            PlanciaSpeedDial()
+            VStack(spacing: 12) {
+                serverStatus(servers.ollama)
+                if servers.lmStudio.online { serverStatus(servers.lmStudio) }
             }
-            .padding(10)
-            .background(hovering ? OrbitaPalette.cyan.opacity(0.08) : OrbitaPalette.space.opacity(0.55))
-            .overlay(Rectangle().stroke(hovering ? OrbitaPalette.cyan.opacity(0.7) : OrbitaPalette.line, lineWidth: 1))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .help(agent.description)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func serverStatus(_ server: OrbitaLocalServersMonitor.Server) -> some View {
+        let linked = OrbitaLocalServersMonitor.isLinked(
+            server, providers: providerManager.configuration.providers)
+        return VStack(spacing: 4) {
+            HStack(spacing: 7) {
+                PlanciaLamp(isOn: server.online)
+                Text(verbatim: "\(server.name) \(server.online ? "acceso" : "spento")")
+                    .font(OrbitaHUDFont.body)
+                    .foregroundStyle(palette.textSoft)
+            }
+            if server.online, let first = server.models.first {
+                Text(verbatim: server.models.count > 1 ? "\(first) e altri \(server.models.count - 1)" : first)
+                    .font(OrbitaHUDFont.stamp)
+                    .foregroundStyle(palette.textMuted)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
+            if server.online && !linked {
+                OrbitaHUDLinkButton(title: "Collega") { OrbitaLocalServersMonitor.link(server) }
+                    .help(Text(verbatim: "Aggiunge \(server.name) ai provider: i suoi modelli compaiono nel selettore della chat."))
+            }
+        }
     }
 }
 
@@ -643,6 +466,7 @@ struct OrbitaAccessPanel: View {
     let windowState: ChatWindowState
     @ObservedObject private var permissions = SystemPermissionService.shared
     @ObservedObject private var log = OrbitaAccessLog.shared
+    @Environment(\.theme) private var theme
 
     static let shown: [SystemPermission] = [
         .calendar, .reminders, .contacts, .automationMail, .disk, .microphone, .screenRecording,
@@ -650,50 +474,47 @@ struct OrbitaAccessPanel: View {
     ]
 
     var body: some View {
-        OrbitaHUDPanel(
-            title: "Accessi attivi",
-            accessory: {
-                OrbitaHUDLinkButton(title: "Gestisci ›") { windowState.showSettings(tab: .permissions) }
-            },
-            content: {
-                VStack(alignment: .leading, spacing: 7) {
-                    ForEach(Self.shown, id: \.self) { permission in
-                        let granted = permissions.isGranted(permission)
-                        HStack(spacing: 8) {
-                            Circle()
-                                .fill(granted ? OrbitaHUDColor.ok : Color.clear)
-                                .overlay(Circle().stroke(granted ? OrbitaHUDColor.ok : OrbitaHUDColor.idle, lineWidth: 1.2))
-                                .frame(width: 8, height: 8)
-                            Text(verbatim: Self.name(permission))
-                                .font(OrbitaHUDFont.body)
-                                .foregroundStyle(granted ? OrbitaPalette.text : OrbitaPalette.textMuted)
-                            Spacer(minLength: 4)
-                            Text(verbatim: granted ? "ATTIVO" : "spento")
-                                .font(OrbitaHUDFont.monoSmall)
-                                .foregroundStyle(granted ? OrbitaHUDColor.ok : OrbitaHUDColor.idle)
-                        }
-                    }
-                    if !log.entries.isEmpty {
-                        Rectangle().fill(OrbitaPalette.line).frame(height: 1).padding(.vertical, 4)
-                        Text(verbatim: "ULTIME RICHIESTE")
+        let palette = PlanciaPalette(theme)
+        VStack(alignment: .leading, spacing: 9) {
+            PlanciaHeading("Accessi")
+                .padding(.bottom, 5)
+            ForEach(Self.shown, id: \.self) { permission in
+                let granted = permissions.isGranted(permission)
+                HStack(spacing: 10) {
+                    PlanciaLamp(isOn: granted)
+                    Text(verbatim: Self.name(permission))
+                        .font(.system(size: 14))
+                        .foregroundStyle(granted ? palette.text : palette.textMuted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Spacer(minLength: 4)
+                    Text(verbatim: granted ? "attivo" : "spento")
+                        .font(OrbitaHUDFont.stamp)
+                        .foregroundStyle(granted ? palette.ok : palette.textMuted)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if !log.entries.isEmpty {
+                Text(verbatim: "Ultime richieste")
+                    .font(OrbitaHUDFont.stamp)
+                    .foregroundStyle(palette.textMuted)
+                    .padding(.top, 8)
+                ForEach(log.entries.prefix(5)) { entry in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: "\(Self.time(entry.date)) \(entry.requester) \u{203A} \(entry.subject)")
                             .font(OrbitaHUDFont.monoSmall)
-                            .tracking(1.2)
-                            .foregroundStyle(OrbitaPalette.textMuted)
-                        ForEach(log.entries.prefix(5)) { entry in
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(verbatim: "\(Self.time(entry.date)) \(entry.requester) › \(entry.subject)")
-                                    .font(OrbitaHUDFont.monoSmall)
-                                    .foregroundStyle(OrbitaPalette.text)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                Text(verbatim: entry.outcome)
-                                    .font(OrbitaHUDFont.monoSmall)
-                                    .foregroundStyle(entry.granted ? OrbitaHUDColor.ok : OrbitaHUDColor.busy)
-                            }
-                        }
+                            .foregroundStyle(palette.text)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Text(verbatim: entry.outcome)
+                            .font(OrbitaHUDFont.monoSmall)
+                            .foregroundStyle(entry.granted ? palette.ok : palette.second)
                     }
                 }
-            })
+            }
+            OrbitaHUDLinkButton(title: "Gestisci \u{203A}") { windowState.showSettings(tab: .permissions) }
+                .padding(.top, 5)
+        }
     }
 
     static func time(_ date: Date) -> String {

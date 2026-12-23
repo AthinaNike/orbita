@@ -227,6 +227,7 @@ struct EventsView: View {
     private var list: some View {
         ScrollView {
             SettingsPageContent {
+                PlanciaDayPanel(events: triggerEvents)
                 ForEach(EventSourceRegistry.listKinds, id: \.self) { kind in
                     let group = EventSourceRegistry.descriptor(for: kind)
                     let events = filteredEvents.filter { $0.sourceKind == kind }

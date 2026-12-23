@@ -134,7 +134,7 @@ struct PromptReplyField: View {
 
     @ViewBuilder
     private var submitButton: some View {
-        let button = SendButton(canSend: canSubmit, action: onSubmit)
+        let button = SendButton(canSend: canSubmit, diameter: 32, action: onSubmit)
             .help(Text(submitHelp, bundle: .module))
             .accessibilityLabel(Text(submitHelp, bundle: .module))
             .accessibilityIdentifier(submitIdentifier)

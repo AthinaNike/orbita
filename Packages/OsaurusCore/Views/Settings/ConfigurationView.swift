@@ -158,6 +158,8 @@ struct ConfigurationView: View {
 
     private var appearanceSection: some View {
         SettingsSection(title: "Appearance") {
+            PlanciaThemePicker()
+
             SettingsNavigationRow(
                 icon: "paintpalette",
                 title: "Theme",

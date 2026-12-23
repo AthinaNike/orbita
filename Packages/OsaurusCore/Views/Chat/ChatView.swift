@@ -2921,16 +2921,21 @@ final class ChatSession: ObservableObject {
     /// Estimated fraction of the usable (effective) budget the next send
     /// occupies — the same denominator the runtime trims against.
     private var contextUsageFractionEstimate: Double? {
+        guard let gauge = contextGauge, gauge.used > 0 else { return nil }
+        return Double(gauge.used) / Double(gauge.usable)
+    }
+
+    /// Tokens the next send occupies and the most it may, for the context
+    /// dial: the same estimate and denominator as the composer's ring.
+    var contextGauge: (used: Int, usable: Int)? {
         guard let model = selectedModel else { return nil }
         let agentCap = AgentManager.shared.effectiveGenerationSettings(
             for: agentId ?? Agent.defaultId)?.contextLengthCap
         let window = AgentLoopBudget.resolveContextWindowSync(
             modelId: model, agentContextLengthCap: agentCap)
-        let effective = ContextBudgetManager(contextLength: window).effectiveBudget
-        guard effective > 0 else { return nil }
-        let total = estimatedContextBreakdown.total
-        guard total > 0 else { return nil }
-        return Double(total) / Double(effective)
+        let usable = ContextBudgetManager(contextLength: window).effectiveBudget
+        guard usable > 0 else { return nil }
+        return (estimatedContextBreakdown.total, usable)
     }
 
     /// Popover-button gate: there's an uncovered older span a summary could
@@ -5450,6 +5455,7 @@ final class ChatSession: ObservableObject {
             // not.
             currentTurn.generationTokensPerSecond =
                 rollingRate.finalRate(authoritativeTokensPerSecond: engineTokensPerSecond)
+            PlanciaSpeedometer.shared.record(currentTurn.generationTokensPerSecond)
             // Token count: prefer vmlx's authoritative count (already
             // assigned in the stats sentinel branch above) — only fall back
             // to our chars/4 estimate if the stats sentinel never fired
@@ -9279,9 +9285,10 @@ struct ChatView: View {
             // Wide windows set a column aside for the File Changes card so
             // the conversation re-centers beside it; narrower windows let
             // the card float over the content (`floatingContextCard`).
-            contextRequested: isChat && contextPane != nil
+            contextRequested: isChat && (contextPane != nil || showsInstrumentsPanel)
                 && ChatShellLayout.contextReservesColumn(breakpoint),
-            preferredContextWidth: ChatShellLayout.reservedContextWidth,
+            preferredContextWidth: contextPane != nil
+                ? ChatShellLayout.reservedContextWidth : ChatShellLayout.instrumentsWidth,
             railWidth: railWidth
         )
     }
@@ -9294,6 +9301,13 @@ struct ChatView: View {
     /// in the sidebar, Workflows is a rail destination and the Architect's
     /// draft lives in the Workflows split, so none of them opens here.
     private var contextPane: ChatInspectorPane? { windowState.contextPane }
+
+    /// The instruments beside the chat (`PlanciaChatPanel`), in a wide window
+    /// on a conversation that is not creating a workflow or an agent.
+    private var showsInstrumentsPanel: Bool {
+        !isEmbedded && windowState.showsInstruments && windowState.mainSurface == .chat
+            && !isCreationLayout && activeWorkflowTab == nil
+    }
 
     private func contextPanel(
         pane: ChatInspectorPane, width: CGFloat, maxHeight: CGFloat, isDocked: Bool
@@ -9317,7 +9331,15 @@ struct ChatView: View {
     /// instead of fading over the conversation.
     private func dockedContextColumn(width: CGFloat, paneWidth: CGFloat, mounted: Bool) -> some View {
         ZStack(alignment: .topLeading) {
-            if mounted {
+            // The instruments share the column; File Changes covers them.
+            if width > 0, contextPane == nil, showsInstrumentsPanel {
+                PlanciaChatPanel(session: session)
+                    .frame(width: ChatShellLayout.instrumentsWidth)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, topInset)
+                    .transition(.opacity)
+            }
+            if mounted, contextPane != nil || !showsInstrumentsPanel {
                 contextPanel(pane: .fileChanges, width: paneWidth, maxHeight: .infinity, isDocked: true)
                     .padding(.top, topInset)
             }
@@ -9954,9 +9976,9 @@ struct ChatView: View {
             }
                 .padding(.top, topInset)
 
-            // ORBITA: deep space behind the new-chat greeting.
-            if isSnowyGreeting && theme.isDark {
-                OrbitaSpaceBackdrop(pulled: false, pointer: nil)
+            // ORBITA: the theme's sky behind the new-chat greeting.
+            if isSnowyGreeting {
+                OrbitaSpaceBackdrop(pulled: false, pointer: nil, theme: theme)
                     .opacity(0.85)
                     .padding(.top, topInset)
                     .transition(.opacity)
@@ -10044,6 +10066,8 @@ struct ChatView: View {
     /// The rail beside the sidebar, the chat and the File Changes column.
     private func shellColumns(_ metrics: ContentMetrics, windowWidth: CGFloat) -> some View {
         let railWidth: CGFloat = isEmbedded ? 0 : ChatShellLayout.railWidth
+        // File Changes keeps its own width while the narrower instruments
+        // have the column.
         let paneWidth: CGFloat = ChatShellLayout.dockedContextWidth(
             available: max(0, windowWidth - railWidth),
             sidebarWidth: metrics.sidebarWidth, preferred: ChatShellLayout.reservedContextWidth)
@@ -11514,57 +11538,3 @@ extension ChatView {
 
 // MARK: - Shared Header Components
 // HeaderActionButton, CloseButton, PinButton are now in SharedHeaderComponents.swift
-
-
-/// Main destinations stay separate from the agent/conversation navigator.
-private struct MainNavigationRail: View {
-    @ObservedObject var windowState: ChatWindowState
-    @ObservedObject private var needsYou = HomeNeedsYouModel.shared
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        VStack(spacing: theme.space.s8) {
-            homeDestination
-            destination(.chat, symbol: "message", label: "Chat")
-            destination(.workflows, symbol: "point.forward.to.point.capsulepath", label: "Workflows")
-            Spacer(minLength: 8)
-            LessonsRailButton()
-            destination(.insights, symbol: "chart.bar.doc.horizontal", label: "Insights")
-            destination(.settings, symbol: "gearshape", label: "Settings")
-        }
-        .padding(.horizontal, theme.space.s6).padding(.vertical, theme.space.s8)
-        .frame(width: 44)
-        .frame(maxHeight: .infinity)
-        .background(Color.clear)
-    }
-
-    private func destination(_ surface: ChatWindowState.MainSurface, symbol: String, label: String) -> some View {
-        let isSelected = windowState.mainSurface == surface
-        return SettingsIconButton(symbol, help: label, size: .regular, isActive: isSelected, role: .tertiary) {
-            windowState.showMainSurfaceFromRail(surface)
-        }
-        .frame(width: 32, height: 32)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    /// Spaces (Home and the person's own boards), with a dot while
-    /// something waits on the person. The dot never carries the meaning
-    /// alone: VoiceOver reads the count.
-    private var homeDestination: some View {
-        let count = needsYou.rows.count
-        return destination(.home, symbol: "square.grid.2x2", label: "Spaces")
-            .overlay(alignment: .topTrailing) {
-                if count > 0 {
-                    Circle()
-                        .fill(theme.action.primary.default.background)
-                        .frame(width: theme.space.s8, height: theme.space.s8)
-                        .overlay(Circle().strokeBorder(theme.surface.canvas, lineWidth: theme.stroke.default))
-                        .padding(theme.space.s2)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                        .transition(.opacity)
-                }
-            }
-            .animation(theme.motion.quick, value: count > 0)
-    }
-}

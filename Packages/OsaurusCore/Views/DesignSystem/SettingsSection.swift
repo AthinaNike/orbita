@@ -203,8 +203,9 @@ struct SettingsSectionHeader<Accessory: View>: View {
                             .accessibilityHidden(true)
                     }
                     titleText
-                        .assignedTypography("component.library.\(resolvedFamily).heading", fallback: SettingsFont.sectionTitle)
-                        .foregroundColor(theme.text.primary)
+                        .assignedTypography("component.library.\(resolvedFamily).heading", fallback: SettingsFont.sectionHeading)
+                        .textCase(.uppercase)
+                        .foregroundColor(theme.text.link)
                         .accessibilityAddTraits(.isHeader)
                     if let caption, !caption.isEmpty {
                         Text(verbatim: caption)

@@ -1087,6 +1087,21 @@ final class ChatWindowState: ObservableObject {
         didSet { if let inspectorPane { lastInspectorPane = inspectorPane } }
     }
 
+    /// Whether a wide window shows the instruments (context, speed, route)
+    /// beside the chat. File Changes takes the same column while it is open.
+    /// One choice for every window, kept across launches.
+    static let instrumentsHiddenKey = "orbitaChatInstrumentsHidden"
+    @Published var showsInstruments = !UserDefaults.standard.bool(forKey: instrumentsHiddenKey) {
+        didSet { UserDefaults.standard.set(!showsInstruments, forKey: Self.instrumentsHiddenKey) }
+    }
+
+    /// Whether the instruments have a column to sit in: a wide window, on a
+    /// conversation of the person's own agents.
+    var hasInstrumentsPanel: Bool {
+        mainSurface == .chat && !isArchitect && ChatShellLayout.contextReservesColumn(shellBreakpoint)
+            && activeTab?.workflowID == nil
+    }
+
     /// The pane the inspector reopens on.
     @Published private(set) var lastInspectorPane: ChatInspectorPane = .fileChanges
 

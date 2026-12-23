@@ -28,19 +28,22 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: theme.space.s32) {
-                // ORBITA: the HUD header from the mockup in place of the
-                // Osaurus greeting.
+            VStack(alignment: .leading, spacing: theme.space.s0) {
+                // ORBITA: the Plancia in place of the Osaurus greeting. It
+                // is wider than the reading column the sections keep.
                 OrbitaHomeHUD(windowState: windowState, onCustomize: { customizing = true })
                     .homeDimmed(editingBoard)
+                    .frame(maxWidth: OrbitaHomeHUD.maxWidth)
+                    .padding(.horizontal, MainPageLayout.horizontalInset(theme))
+                    .padding(.top, MainPageLayout.topInset(theme))
+                    .frame(maxWidth: .infinity, alignment: .top)
                 sections
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                    .mainPageColumn(theme)
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .mainPageColumn(theme)
         }
         .scrollIndicators(.automatic)
-        .background(OrbitaSpaceBackdrop(pulled: false, pointer: nil))
+        .background(OrbitaSpaceBackdrop(pulled: false, pointer: nil, theme: theme))
         .sheet(isPresented: $customizing) {
             CustomizeHomeSheet { customizing = false }
                 .environment(\.theme, theme)

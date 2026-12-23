@@ -765,13 +765,15 @@ private struct AgentCard: View {
             hasAppeared: hasAppeared,
             action: onSelect
         ) {
-            AgentAvatarView(
-                mascotId: agent.avatar,
-                name: agent.name,
-                tint: agentColor,
-                diameter: 36,
-                customImageURL: agent.customAvatarURL
-            )
+            PlanciaContextRing(agent: agent, delay: animationDelay) {
+                AgentAvatarView(
+                    mascotId: agent.avatar,
+                    name: agent.name,
+                    tint: agentColor,
+                    diameter: 36,
+                    customImageURL: agent.customAvatarURL
+                )
+            }
         } badges: {
             if isActive {
                 StatusChip(L("Active"), tone: .success)

@@ -345,6 +345,16 @@
         }
       }
     },
+    "Create a series of actions ORBITA repeats for you, or improve the ones you already have." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea una serie di azioni che ORBITA ripete per te, o migliora quelle che hai già."
+          }
+        }
+      }
+    },
     "Create an agent in the Agents tab, then turn Browser Use on for it here." : {
       "localizations" : {
         "it" : {
@@ -515,6 +525,16 @@
         }
       }
     },
+    "Hide Instruments" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi strumenti"
+          }
+        }
+      }
+    },
     "If the server is slow or fails, the turn continues with built-in memory" : {
       "localizations" : {
         "de" : {
@@ -571,6 +591,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opzioni immagine"
+          }
+        }
+      }
+    },
+    "Instruments" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti"
           }
         }
       }
@@ -1294,6 +1324,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restituisce un'anteprima PNG insieme a un file SVG a livelli."
+          }
+        }
+      }
+    },
+    "Show Instruments" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra strumenti"
           }
         }
       }

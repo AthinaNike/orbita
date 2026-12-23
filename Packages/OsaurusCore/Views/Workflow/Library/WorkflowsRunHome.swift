@@ -41,6 +41,13 @@ extension WorkflowsView {
                 .settingsLandingAnchor("workflows.architect")
                 homeMenu
             }
+            Text(
+                "Create a series of actions ORBITA repeats for you, or improve the ones you already have.",
+                bundle: .module
+            )
+            .font(SettingsFont.body)
+            .foregroundStyle(theme.text.primary)
+            .fixedSize(horizontal: false, vertical: true)
             WorkflowsHomeSubtitle(overview: windowState.workflowsOverview)
         }
     }

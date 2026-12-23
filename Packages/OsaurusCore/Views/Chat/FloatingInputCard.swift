@@ -427,7 +427,8 @@ struct FloatingInputCard: View {
     private var composerTheme: any ThemeProtocol {
         theme.catalogFamily(21, enabled: componentEnabled)
     }
-    private var composerRadius: CGFloat { composerTheme.catalogMetric("radius", fallback: theme.radius.bubble) }
+    /// ORBITA's message box is round in every theme.
+    private var composerRadius: CGFloat { PlanciaComposer.radius }
     private var composerEditable: Bool {
         componentEnabled
     }
@@ -3877,7 +3878,7 @@ extension FloatingInputCard {
             RoundedRectangle(cornerRadius: composerRadius, style: .continuous)
                 .strokeBorder(
                     effectiveBorderStyle,
-                    lineWidth: composerTheme.catalogMetric("borderWidth", fallback: (isDragOver || isFocused) ? theme.stroke.focus : theme.stroke.default)
+                    lineWidth: isDragOver ? theme.stroke.focus : PlanciaComposer.lineWidth
                 )
         )
         // The Figma composer has one surface and border, without an extra shadow.
@@ -5249,7 +5250,8 @@ extension FloatingInputCard {
         if isDragOver {
             return AnyShapeStyle(composerTheme.border.focus)
         }
-        return AnyShapeStyle(composerTheme.border.default)
+        // The amber line is ORBITA's own mark and stays in every theme.
+        return AnyShapeStyle(PlanciaPalette.chatLine)
     }
 
 }
@@ -6707,25 +6709,18 @@ private struct InputActionMenuButton: View {
 
 // MARK: - Send Button
 
-/// Shared Send/Stop icon button. Stop retains the Send footprint and uses
-/// the library primary action; Send retains the saved brand action. Also
-/// the submit of `PromptReplyField`.
+/// Shared Send/Stop icon button: ORBITA's round amber button in every
+/// theme. Stop retains the Send footprint. Also the submit of
+/// `PromptReplyField`, which passes a smaller `diameter`.
 struct SendButton: View {
     let canSend: Bool
     var isStopping = false
+    var diameter: CGFloat = PlanciaComposer.sendDiameter
     let action: () -> Void
-
-    @State private var isHovered = false
-    @Environment(\.theme) private var theme
-
-    private var state: ThemeActionState<Color> {
-        guard canSend else { return theme.action.primary.disabled }
-        return isHovered ? theme.action.primary.hover : theme.action.primary.default
-    }
 
     var body: some View {
         Button(action: action) { Image(systemName: isStopping ? "stop.fill" : "arrow.up") }
-            .assignedSettingsIconButtonStyle(size: .small, role: isStopping ? .primary : .brand)
+            .buttonStyle(PlanciaRoundButtonStyle(diameter: diameter))
             .disabled(!canSend)
             .accessibilityLabel(Text(isStopping ? "Stop" : "Send", bundle: .module))
     }
@@ -6747,21 +6742,17 @@ struct StopButton: View {
 
 /// Used while a run is streaming and the queue is empty. Pressing it
 /// stores the current input as a single-slot pending send (handled by
-/// the parent). Shares the exact 32×32 circular footprint of
-/// `SendButton`; the only visual delta is a muted gray fill (instead of
-/// the accent gradient) plus a hover tooltip that explains the queue
-/// semantics. The icon stays `arrow.up` so users still read it as
+/// the parent). Shares the exact circular footprint of `SendButton`; the
+/// only visual delta is a muted fill (instead of the amber) plus a hover
+/// tooltip that explains the queue semantics. The icon stays `arrow.up` so users still read it as
 /// "send".
 private struct SendQueueButton: View {
     let canSend: Bool
     let action: () -> Void
 
-    @State private var isHovered = false
-    @Environment(\.theme) private var theme
-
     var body: some View {
         Button(action: action) { Image(systemName: "arrow.up") }
-            .assignedSettingsIconButtonStyle(size: .small, role: .secondary)
+            .buttonStyle(PlanciaRoundButtonStyle(isQuiet: true))
             .disabled(!canSend)
             .localizedHelp("Queue message · sent when current run finishes")
             .accessibilityLabel(Text("Queue message", bundle: .module))
@@ -6773,17 +6764,14 @@ private struct SendQueueButton: View {
 
 /// Accent-tinted variant that stops the active run and dispatches the
 /// queued send immediately. Visible only when a queued message exists.
-/// Same 32×32 circular footprint as `SendButton`; differentiated by a
+/// Same circular footprint as `SendButton`; differentiated by a
 /// `bolt.fill` icon (signals "urgent / now") and a hover tooltip.
 private struct SendNowButton: View {
     let action: () -> Void
 
-    @State private var isHovered = false
-    @Environment(\.theme) private var theme
-
     var body: some View {
         Button(action: action) { Image(systemName: "bolt.fill") }
-            .assignedSettingsIconButtonStyle(size: .small, role: .brand)
+            .buttonStyle(PlanciaRoundButtonStyle())
             .localizedHelp("Send now · interrupts current run")
             .accessibilityLabel(Text("Send now", bundle: .module))
             .transition(.opacity.combined(with: .scale(scale: 0.95)))

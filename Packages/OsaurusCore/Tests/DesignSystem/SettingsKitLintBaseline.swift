@@ -56,7 +56,14 @@ enum SettingsKitLintBaseline {
         "Views/Common/CategoryPalettes.swift": ["namedColor"],  // brand, category, mascot, model-family and chart-series palettes
         // ORBITA's own HUD look (dark HUD, cyan #4FD8FF, amber #FFB547): a fixed-look
         // branded surface like onboarding, drawn the same on every theme.
-        "Views/Home/OrbitaHomeHUD.swift": ["rawTextInput", "uppercaseTitle", "rawTextFont", "rawPadding", "rawFixedWidth", "rawSystemFont", "namedColor", "rawLineWidth", "handShadow"],
+        "Views/Home/OrbitaHomeHUD.swift": ["rawTextInput", "uppercaseTitle", "rawTextFont", "rawPadding", "rawFixedWidth", "rawSystemFont", "namedColor", "rawLineWidth"],
+        // The Plancia instruments the HUD is built from: dials, orbit and rail icons drawn to scale.
+        "Views/Plancia/PlanciaChatPanel.swift": ["rawTextFont", "rawPadding", "rawFixedWidth", "rawSystemFont", "rawLineWidth"],
+        "Views/Plancia/PlanciaKit.swift": ["uppercaseTitle", "rawTextFont", "rawSystemFont", "namedColor", "rawLineWidth"],
+        "Views/Plancia/PlanciaOrbit.swift": ["rawTextFont", "rawPadding", "rawFixedWidth", "rawSystemFont", "rawLineWidth", "handAnimation", "handShadow"],
+        "Views/Plancia/PlanciaPages.swift": ["rawTextFont", "rawPadding", "rawSystemFont", "rawLineWidth"],
+        "Views/Plancia/PlanciaRail.swift": ["rawTextFont", "rawPadding", "rawRadius", "rawFixedWidth", "rawSystemFont", "rawLineWidth", "literalRadius"],
+        "Views/Plancia/PlanciaThemePicker.swift": ["rawRadius", "rawLineWidth", "literalRadius"],
         "Views/Plugin/OrbitaAccessRequestFrame.swift": ["uppercaseTitle", "rawTextFont", "rawPadding", "rawRadius", "rawSystemFont", "namedColor", "rawLineWidth", "handAnimation", "literalRadius"],
         "Views/Project/ProjectOrbitaSections.swift": ["rawTextFont", "rawPadding", "rawRadius", "rawSystemFont", "rawLineWidth", "literalRadius"],
         "Views/Onboarding/DesignSystem/OrbitaVisuals.swift": ["namedColor", "rawLineWidth"],

@@ -2120,6 +2120,22 @@ private struct ChatToolbarTrailingView: View {
 
     var body: some View {
         HStack(spacing: theme.space.s0) {
+            if windowState.hasInstrumentsPanel, !windowState.isContextPanelOpen {
+                HeaderActionButton(
+                    icon: "gauge.with.dots.needle.50percent",
+                    help: windowState.showsInstruments ? "Hide Instruments" : "Show Instruments",
+                    isActive: windowState.showsInstruments,
+                    glyph: .medium,
+                    flushTrailing: !windowState.hasContextPanel
+                ) {
+                    withAnimation(windowState.theme.motion.quick) {
+                        windowState.showsInstruments.toggle()
+                    }
+                }
+                .accessibilityLabel(
+                    windowState.showsInstruments
+                        ? Text("Hide Instruments", bundle: .module) : Text("Show Instruments", bundle: .module))
+            }
             if windowState.mainSurface == .chat, windowState.hasContextPanel {
                 HeaderActionButton(
                     icon: "sidebar.right",

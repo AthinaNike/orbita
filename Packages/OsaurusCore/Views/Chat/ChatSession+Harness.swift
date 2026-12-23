@@ -188,6 +188,7 @@ extension ChatSession {
             turn.timeToFirstToken = max(0, firstOutputAt.timeIntervalSince(streamStart))
         }
         turn.generationTokensPerSecond = rollingRate.finalRate(authoritativeTokensPerSecond: authoritativeRate)
+        PlanciaSpeedometer.shared.record(turn.generationTokensPerSecond)
         if turn.generationTokenCount == nil, rollingRate.totalTokens > 0 {
             turn.generationTokenCount = rollingRate.totalTokens
         }

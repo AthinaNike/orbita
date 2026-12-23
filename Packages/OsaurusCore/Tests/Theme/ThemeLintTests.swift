@@ -66,6 +66,8 @@ struct ThemeLintTests {
         // the Home HUD, the amber access-request frame, the project panels
         // and the onboarding visuals, like the SettingsKit allowlist.
         "Views/Home/OrbitaHomeHUD.swift",
+        // The Plancia instruments: dials, orbit and rail icons drawn to scale.
+        "Views/Plancia/",
         "Views/Plugin/OrbitaAccessRequestFrame.swift",
         "Views/Project/ProjectOrbitaSections.swift",
         "Views/Onboarding/DesignSystem/OrbitaVisuals.swift",

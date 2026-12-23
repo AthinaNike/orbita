@@ -432,10 +432,12 @@ public enum SettingsSearchIndex {
             title: "Theme",
             keywords: [
                 "themes", "custom theme", "color theme", "colour theme", "accent color", "palette", "skin",
-                "graphite", "nord", "paper", "terminal",
+                "graphite", "nord", "paper", "terminal", "orbita", "eclissi", "abisso", "tramonto", "alba",
+                "tema giorno", "tema chiaro",
             ],
             disambiguation:
-                "Which theme paints every window: colors, fonts and readability. Light or dark is Appearance; "
+                "Which theme paints every window: colors, fonts and readability. Five cards above it pick ORBITA's own "
+                + "themes (Orbita, Eclissi, Abisso, Tramonto, and Alba, the light one). Light or dark is Appearance; "
                 + "text zoom is Text Size. Also in View → Theme."
         ),
         .init(
@@ -4692,7 +4694,7 @@ public enum SettingsSearchIndex {
                 "welcome", "orbita://home", "spaces", "default space", "start here", "lessons",
             ],
             disambiguation:
-                "Main window ▸ Spaces (the grid at the top of the window's left rail) ▸ Home is not in Settings. Home is the default Space, first in the Spaces sidebar, and can't be renamed or deleted. Under a greeting and one status line it shows Needs you (pending decisions and workflows that could not run), Start here (Get a Learning Plan and Set Up an Agent, a Workflow and a Space, or Go to Your Agents, Workflows and Spaces once you have them), Lessons (how many you've finished and the next lessons to take), Widgets (the workflow widgets you pick, each with its latest result). Customize in its header picks the sections. ORBITA always opens to Home at launch. Setup ends on Home with a welcome in place of the status line; while you work through the lessons, a line under the status says how many you've finished; a notice above Needs you says when no model is ready."
+                "Main window ▸ Spaces (Home, the orbit at the top of the window's left rail) ▸ Home is not in Settings. Home is the default Space, first in the Spaces sidebar, and can't be renamed or deleted. Under a greeting and one status line it shows Needs you (pending decisions and workflows that could not run), Start here (Get a Learning Plan and Set Up an Agent, a Workflow and a Space, or Go to Your Agents, Workflows and Spaces once you have them), Lessons (how many you've finished and the next lessons to take), Widgets (the workflow widgets you pick, each with its latest result). Customize in its header picks the sections. ORBITA always opens to Home at launch. Setup ends on Home with a welcome in place of the status line; while you work through the lessons, a line under the status says how many you've finished; a notice above Needs you says when no model is ready."
         ),
         .init(
             id: "home.customize",

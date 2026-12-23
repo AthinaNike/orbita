@@ -167,6 +167,10 @@ struct ProjectArchiveSection: View {
     @State private var targeted = false
     @State private var filed: [String] = []
     @State private var lastError: String?
+    @State private var kinds: [PlanciaArchiveCount.Kind] = []
+    @State private var countIsPartial = false
+    /// Bumps after each filing, to count again.
+    @State private var filings = 0
 
     private var project: Project? { projectManager.project(for: projectId) }
 
@@ -185,7 +189,7 @@ struct ProjectArchiveSection: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
                     Image(systemName: "externaldrive")
-                        .foregroundStyle(OrbitaPalette.cyan)
+                        .foregroundStyle(PlanciaPalette(theme).accent)
                     Text(verbatim: folderPath.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? "Nessuna cartella: sceglila in Working Folder")
                         .font(.system(size: 12, design: .monospaced))
                         .foregroundStyle(folderPath == nil ? theme.text.tertiary : theme.text.primary)
@@ -200,6 +204,10 @@ struct ProjectArchiveSection: View {
                     }
                 }
 
+                if !kinds.isEmpty {
+                    PlanciaArchiveCounts(kinds: kinds, isPartial: countIsPartial)
+                }
+
                 dropZone
                     .settingsLandingAnchor("projects.addDocument")
 
@@ -211,21 +219,43 @@ struct ProjectArchiveSection: View {
                 if !filed.isEmpty {
                     VStack(alignment: .leading, spacing: 3) {
                         ForEach(filed, id: \.self) { line in
-                            Text(verbatim: "filed: \(line)")
+                            Text(verbatim: "Archiviato: \(line)")
                                 .font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(OrbitaPalette.cyanSoft)
+                                .foregroundStyle(PlanciaPalette(theme).accentSoft)
                         }
                     }
                 }
             }
+            .task(id: "\(folderPath ?? "")#\(filings)") { await count() }
         }
+    }
+
+    /// Counts off the main actor: a folder can hold thousands of files.
+    private func count() async {
+        guard let folder = resolveFolder() else {
+            kinds = []
+            return
+        }
+        let counting = Task.detached(priority: .utility) {
+            let scoped = folder.startAccessingSecurityScopedResource()
+            defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+            return PlanciaArchiveCount.kinds(in: folder)
+        }
+        let result = await withTaskCancellationHandler {
+            await counting.value
+        } onCancel: {
+            counting.cancel()
+        }
+        guard !Task.isCancelled else { return }
+        kinds = result.kinds
+        countIsPartial = result.isPartial
     }
 
     private var dropZone: some View {
         VStack(spacing: 6) {
             Image(systemName: "tray.and.arrow.down")
                 .font(.system(size: 22, weight: .light))
-                .foregroundStyle(OrbitaPalette.cyan)
+                .foregroundStyle(PlanciaPalette(theme).accent)
             Text(verbatim: "Aggiungi un documento a questo progetto")
                 .font(SettingsFont.rowTitle)
                 .foregroundStyle(theme.text.primary)
@@ -237,11 +267,11 @@ struct ProjectArchiveSection: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 22)
-        .background(targeted ? OrbitaPalette.cyan.opacity(0.10) : Color.clear)
+        .background(targeted ? PlanciaPalette(theme).accent.opacity(0.10) : Color.clear)
         .overlay(
             RoundedRectangle(cornerRadius: 6)
                 .strokeBorder(
-                    targeted ? OrbitaPalette.cyan : theme.border.default,
+                    targeted ? PlanciaPalette(theme).accent : theme.border.default,
                     style: StrokeStyle(lineWidth: 1.2, dash: [6, 5]))
         )
         .contentShape(Rectangle())
@@ -296,6 +326,7 @@ struct ProjectArchiveSection: View {
             }
         }
         if filed.count > 8 { filed = Array(filed.prefix(8)) }
+        filings += 1
     }
 
     private func resolveFolder() -> URL? {

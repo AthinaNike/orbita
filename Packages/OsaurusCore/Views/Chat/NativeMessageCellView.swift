@@ -3117,6 +3117,11 @@ final class NativeMessageCellView: NSTableCellView {
             let bubbleColor = NSColor(theme.chat.userBackground)
 
             container.layer?.cornerRadius = radius
+            // The corner beside the composer's edge stays square, so the
+            // bubble reads as coming from the person writing.
+            container.layer?.maskedCorners = container.isFlipped
+                ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner]
+                : [.layerMinXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
             container.layer?.backgroundColor = bubbleColor.cgColor
             container.layer?.masksToBounds = true
             container.catalogAssignmentTarget(["background", "radius", "padding", "height"].map { UserMessageInspectionStyle.key + $0 } + ["border", "borderWidth"].map { MessageBubbleInspectionStyle.key(28, $0) }, name: "User message bubble", theme: theme)
