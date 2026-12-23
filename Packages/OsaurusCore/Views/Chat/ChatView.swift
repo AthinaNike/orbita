@@ -10149,11 +10149,6 @@ struct ChatView: View {
             .onChange(of: session.promptQueue.current?.id) { _, id in
                 if id != nil && metrics.workflowStacked { workflowCreationPane = .chat }
             }
-            // Share opens on the draft half; bring it forward so it can.
-            .onReceive(WorkflowDraftStore.shared.$shareRequest) { request in
-                guard metrics.workflowStacked, let request, request.draftID == architectDraft?.id else { return }
-                workflowCreationPane = .workflow
-            }
             .onChange(of: session.sessionId, initial: true) { _, _ in
                 workflowCreationPane = .opening(
                     hasChat: session.hasVisibleThreadMessages,
