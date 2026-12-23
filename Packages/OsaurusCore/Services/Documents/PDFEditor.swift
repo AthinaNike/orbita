@@ -59,16 +59,16 @@ final class PDFEditor {
     }
 
     func data() throws -> Data {
-        guard let data = document.dataRepresentation() else {
+        guard var data = document.dataRepresentation() else {
             throw DocumentEditError("PDFKit couldn't serialize the edited PDF.")
         }
+        if filledFormFields > 0 { data = try dataWithButtonStates(data) }
         if hasSignatureField {
             warnings.append(
                 "This PDF has a digital signature field; saving an edited copy invalidates any existing signatures. Keep the original if the signed version matters.")
         }
         if filledFormFields > 0 {
-            // PDFKit regenerates each filled widget's appearance stream and
-            // sets /NeedAppearances so Acrobat/Preview/Chrome redraw the
+            // /NeedAppearances makes Acrobat/Preview/Chrome redraw the
             // values. Verify rather than assume: a save that lacks the flag
             // may show stale (empty) boxes in viewers that trust /AP only.
             if data.range(of: Data("/NeedAppearances".utf8)) == nil {
@@ -78,6 +78,33 @@ final class PDFEditor {
         }
         warnings.append("The PDF was re-saved as a whole by PDFKit; earlier saved revisions embedded in the file aren't kept.")
         return data
+    }
+
+    /// `saved` with the chosen checkboxes and radio options written in, which
+    /// PDFKit can't do itself (see `PDFFormStateWriter`). A choice that can't
+    /// be written fails the edit; text alone is saved without the redraw flag.
+    private func dataWithButtonStates(_ saved: Data) throws -> Data {
+        var buttons: [PDFFormStateWriter.ButtonState] = []
+        var widgetCounts: [Int: Int] = [:]
+        for (page, entries) in Dictionary(grouping: widgets(), by: \.page) {
+            widgetCounts[page] = entries.count
+            for (index, entry) in entries.enumerated() {
+                guard let isOn = buttonStates[ObjectIdentifier(entry.annotation)]?.isOn else { continue }
+                buttons.append(
+                    .init(page: page, widget: index, onState: entry.annotation.buttonWidgetStateString, isOn: isOn))
+            }
+        }
+        do {
+            let data = try PDFFormStateWriter.apply(buttons, widgetCounts: widgetCounts, to: saved)
+            guard PDFDocument(data: data)?.pageCount == pageCount else {
+                throw PDFFormStateWriter.Failure(reason: "the file can't be reopened")
+            }
+            return data
+        } catch let failure as PDFFormStateWriter.Failure {
+            guard !buttons.isEmpty else { return saved }
+            throw DocumentEditError(
+                "The checkboxes and options of this form couldn't be saved (\(failure.reason)). Nothing was written.")
+        }
     }
 
     /// Any `/Sig` widget, filled or not.
@@ -379,12 +406,12 @@ final class PDFEditor {
             case .checkbox:
                 let onName = field.onStates.first
                 let on = try Self.truthy(raw, onState: onName, field: field, op: op)
-                for entry in field.widgets { entry.annotation.buttonWidgetState = on ? .onState : .offState }
+                for entry in field.widgets { setButton(entry.annotation, on: on) }
                 filled.append("\(field.shortName)=\(on ? (onName ?? "on") : "off")")
             case .radio:
                 let options = field.onStates
                 if raw is NSNull || (raw as? Bool) == false || ("\(raw)".isEmpty) {
-                    for entry in field.widgets { entry.annotation.buttonWidgetState = .offState }
+                    for entry in field.widgets { setButton(entry.annotation, on: false) }
                     filled.append("\(field.shortName)=off")
                     continue
                 }
@@ -395,7 +422,7 @@ final class PDFEditor {
                     throw op.fail("\"\(wanted)\" isn't an option for radio group \"\(field.name)\". Options: \(options.joined(separator: ", ")).")
                 }
                 for entry in field.widgets {
-                    entry.annotation.buttonWidgetState = entry.annotation.buttonWidgetStateString == choice ? .onState : .offState
+                    setButton(entry.annotation, on: entry.annotation.buttonWidgetStateString == choice)
                 }
                 filled.append("\(field.shortName)=\(choice)")
             case .choice:
@@ -432,6 +459,14 @@ final class PDFEditor {
     }
 
     private var filledFormFields = 0
+
+    /// The buttons to set when the file is saved. PDFKit damages a button
+    /// widget it changes, so the annotation itself is never touched.
+    private var buttonStates: [ObjectIdentifier: (annotation: PDFAnnotation, isOn: Bool)] = [:]
+
+    private func setButton(_ annotation: PDFAnnotation, on isOn: Bool) {
+        buttonStates[ObjectIdentifier(annotation)] = (annotation, isOn)
+    }
 
     private static func truthy(_ raw: Any, onState: String?, field: FormField, op: DocumentOperation) throws -> Bool {
         switch raw {

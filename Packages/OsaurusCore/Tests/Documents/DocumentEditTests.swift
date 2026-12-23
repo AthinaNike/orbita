@@ -1555,6 +1555,9 @@ struct DocumentEditTests {
         let bytes = try Data(contentsOf: url)
         #expect(bytes.range(of: Data("/NeedAppearances".utf8)) != nil)
         #expect(bytes.range(of: Data("/V /Pro".utf8)) != nil || bytes.range(of: Data("/V/Pro".utf8)) != nil)
+        // The states other readers go by, which PDFKit's own save leaves off.
+        #expect(bytes.range(of: Data("/AS /Pro".utf8)) != nil)
+        #expect(bytes.range(of: Data("/AS /Yes".utf8)) != nil)
         // The push button was left alone.
         #expect(widgets["Submit"]?.count == 1)
 
