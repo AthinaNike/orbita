@@ -9835,30 +9835,216 @@ struct ChatView: View {
         }
     }
 
-    /// Chat mode content - the original ChatView implementation
-    @ViewBuilder
-    private var chatModeContent: some View {
+    /// What the shell geometry and the creation state decide for one layout pass.
+    private struct ContentMetrics {
+        let layout: ChatShellLayout
+        let sidebarDocked: Bool
+        let sidebarWidth: CGFloat
+        let inspectorWidth: CGFloat
+        let architectBlank: Bool
+        let agentBlank: Bool
+        let workflowSplit: Bool
+        let workflowChatWidth: CGFloat?
+        let workflowStacked: Bool
+        let promptPlacement: PromptOverlayPlacement
+        let workflowChatRange: ClosedRange<CGFloat>?
+        let effectiveContentWidth: CGFloat
+    }
+
+    private func contentMetrics(windowWidth: CGFloat) -> ContentMetrics {
+        let layout = shellLayout(windowWidth: windowWidth)
+        let sidebarDocked = layout.sidebarMode == .docked
+        let sidebarWidth: CGFloat = sidebarDocked ? layout.sidebarWidth : 0
+        let inspectorWidth: CGFloat = layout.contextMode == .docked ? layout.contextWidth : 0
+        let architectBlank = architectStartsBlank
+        let agentBlank = agentCreatorStartsBlank
+        let workflowSplit = (isWorkflowCreation && !architectBlank) || (isAgentCreation && !agentBlank)
+        let creationContentWidth = layout.contentWidth - 2 * theme.space.s16
+        let workflowChatWidth = !workflowSplit ? nil
+            : ChatShellLayout.workflowCreationChatWidth(
+                contentWidth: creationContentWidth, spacing: theme.space.s24,
+                preferred: preferredCreationChatWidth)
+        let workflowStacked = workflowSplit && workflowChatWidth == nil
+        let promptPlacement = PromptOverlayPlacement.forLayout(isSplit: workflowSplit, isStacked: workflowStacked)
+        let workflowChatRange = !workflowSplit ? nil
+            : ChatShellLayout.workflowCreationChatRange(contentWidth: creationContentWidth, spacing: theme.space.s24)
+        let effectiveContentWidth = isCreationLayout
+            ? (workflowChatWidth ?? layout.contentWidth - 2 * theme.space.s16) - 2 * theme.space.s16
+            : layout.threadContentWidth
+        return ContentMetrics(
+            layout: layout,
+            sidebarDocked: sidebarDocked,
+            sidebarWidth: sidebarWidth,
+            inspectorWidth: inspectorWidth,
+            architectBlank: architectBlank,
+            agentBlank: agentBlank,
+            workflowSplit: workflowSplit,
+            workflowChatWidth: workflowChatWidth,
+            workflowStacked: workflowStacked,
+            promptPlacement: promptPlacement,
+            workflowChatRange: workflowChatRange,
+            effectiveContentWidth: effectiveContentWidth)
+    }
+
+    /// The chat column: header, conversation and composer.
+    private func chatPane(_ metrics: ContentMetrics) -> some View {
+        VStack(spacing: theme.space.s0) {
+            // Header
+            if !isCreationLayout {
+                chatHeader(contentLeadingX: ChatShellLayout.railWidth + metrics.sidebarWidth,
+                           trailingPaneWidth: metrics.inspectorWidth)
+            }
+
+            conversationColumn(layout: metrics.layout, agentBlank: metrics.agentBlank, contentWidth: metrics.effectiveContentWidth)
+        }
+        .animation(
+            theme.motion.springAnimation(responseMultiplier: 0.9),
+            value: session.hasVisibleThreadMessages
+        )
+        .modifier(
+            WorkflowCreationChatFrame(isActive: isCreationLayout && !metrics.agentBlank, width: metrics.workflowChatWidth))
+        // Prompt cards belong to the conversation they ask about:
+        // scoped to this column, never over the sidebar. Beside a
+        // draft they cover the whole split instead (below).
+        .overlay {
+            if metrics.promptPlacement == .composer { promptOverlayLayer }
+        }
+        .overlay(alignment: .trailing) {
+            if let width = metrics.workflowChatWidth, let range = metrics.workflowChatRange {
+                creationChatResizeHandle(width: width, range: range)
+            }
+        }
+    }
+
+    /// The chat, beside or stacked with the draft it is creating.
+    private func creationSplit(_ metrics: ContentMetrics) -> some View {
+        VStack(spacing: theme.space.s12) {
+            if metrics.workflowStacked {
+                workflowCreationPanePicker
+            }
+            HStack(alignment: .top, spacing: isCreationLayout ? theme.space.s24 : 0) {
+                if !metrics.workflowStacked || workflowCreationPane == .chat {
+                    chatPane(metrics)
+                }
+                if metrics.workflowSplit && (!metrics.workflowStacked || workflowCreationPane == .workflow) {
+                    // A centered prompt card overlaps the draft. Its
+                    // scroll view is AppKit-backed and would take the
+                    // card's clicks, like the thread's (see above).
+                    creationDraftPanel
+                        .allowsHitTesting(!(metrics.promptPlacement == .centered && isPromptOverlayActive))
+                }
+            }
+        }
+    }
+
+    /// The canvas with the chat on it and the page shown over the chat.
+    private func mainContent(_ metrics: ContentMetrics, windowWidth: CGFloat) -> some View {
+        ZStack {
+            // Keep the titlebar over the window material, outside the chat canvas.
+            // A docked File Changes pane gets the same rounded
+            // corner the canvas shows the sidebar.
+            Group {
+                if windowState.workflowsShowsGrid || isAgentCreation { WorkflowCanvasGrid() }
+                else {
+                    UnevenRoundedRectangle(
+                        topTrailingRadius: min(theme.radius.xlarge, metrics.inspectorWidth), style: .continuous
+                    )
+                    .fill(theme.surface.canvas)
+                }
+            }
+                .padding(.top, topInset)
+
+            // ORBITA: deep space behind the new-chat greeting.
+            if isSnowyGreeting && theme.isDark {
+                OrbitaSpaceBackdrop(pulled: false, pointer: nil)
+                    .opacity(0.85)
+                    .padding(.top, topInset)
+                    .transition(.opacity)
+            }
+
+            // Paper's creation split reuses the same live thread and
+            // composer, with the existing draft editor to its right.
+            creationSplit(metrics)
+                // A question while the chat sits beside its draft pauses
+                // both: one scrim over the split, the card centered on it.
+                .overlay {
+                    if metrics.promptPlacement == .centered {
+                        promptOverlayLayer
+                            .environment(\.promptOverlayPlacement, .centered)
+                            .clipShape(RoundedRectangle(cornerRadius: theme.radius.xlarge, style: .continuous))
+                    }
+                }
+                .padding(.horizontal, isCreationLayout ? theme.space.s16 : 0)
+                .padding(.top, isCreationLayout ? topInset + theme.space.s16 : 0)
+                .padding(.bottom, isCreationLayout ? theme.space.s16 : 0)
+                .animation(animatesShellLayout ? theme.motion.standard : nil, value: isCreationLayout)
+                .animation(animatesShellLayout ? theme.motion.springAnimation : nil, value: metrics.architectBlank)
+                .animation(animatesShellLayout ? theme.motion.springAnimation : nil, value: metrics.agentBlank)
+                .opacity(isChatContentCovered ? 0 : 1)
+                .animation(isChatContentCovered ? nil : theme.motion.quick, value: isChatContentCovered)
+                .allowsHitTesting(!isChatContentCovered)
+                .accessibilityHidden(isChatContentCovered)
+                .lessonCoachCovered(isChatContentCovered)
+
+            ZStack {
+                mainSurfacePage(windowWidth: windowWidth)
+            }
+            .collectsSettingsBackInTitleBar { windowState.setPageBack($0) }
+            .zIndex(2)
+        }
+        .environment(\.workflowSharedGrid, windowState.workflowsShowsGrid)
+        // Seasonal snow settling on the composer's top edge; it
+        // winds down with the background snow.
+        // Shaken-off snow stays off for this chat only: it returns once the
+        // chat gets messages or a different or new chat opens, but not
+        // when another page covers this one for a while.
+        .onChange(of: session.hasVisibleThreadMessages) { _, has in
+            if has { snowShakenOff = false }
+        }
+        .onChange(of: session.sessionId) { _, _ in snowShakenOff = false }
+        .onChange(of: session.freshChatCount) { _, _ in snowShakenOff = false }
+        // Computer Use gated-action confirmations. Process-wide queue so
+        // the in-tool loop (which has no ChatSession handle) can park a
+        // request the user resolves; rendered above the input bar like the
+        // other prompt cards, inside the content column.
+        .overlay { ComputerUseConfirmOverlay() }
+        // Compact windows: the sidebar floats over the content
+        // instead of squeezing it.
+        .overlay { compactSidebarOverlay(layout: metrics.layout) }
+    }
+
+    /// The sidebar docked beside the content.
+    private func sidebarColumn(_ metrics: ContentMetrics) -> some View {
+        // Stays mounted at its own width while hidden: opening and
+        // closing only animates the clipped column it slides through,
+        // so the rail is neither rebuilt nor re-laid out per frame.
+        let keepsSidebarMounted = metrics.layout.breakpoint != .compact
+            && (windowState.mainSurface == .chat || windowState.mainSurface == .newAgent) && !isEmbedded
+        let railWidth = metrics.sidebarDocked ? metrics.sidebarWidth : clampedSidebarWidth
+        return VStack(alignment: .leading, spacing: theme.space.s0) {
+            if metrics.sidebarDocked || keepsSidebarMounted {
+                navigatorRail(width: railWidth)
+                    .padding(.top, topInset)
+                    .frame(width: railWidth)
+            }
+        }
+        .frame(width: metrics.sidebarWidth, alignment: .topTrailing)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .clipped()
+        .allowsHitTesting(metrics.sidebarDocked)
+        .accessibilityHidden(!metrics.sidebarDocked)
+        .overlay(alignment: .trailing) {
+            if metrics.sidebarDocked {
+                sidebarResizeHandle.padding(.top, topInset)
+            }
+        }
+        .zIndex(1)
+    }
+
+    /// The rail, sidebar, chat and File Changes column at the window's size.
+    private var chatShell: some View {
         GeometryReader { proxy in
-            let layout = shellLayout(windowWidth: proxy.size.width)
-            let sidebarDocked = layout.sidebarMode == .docked
-            let sidebarWidth: CGFloat = sidebarDocked ? layout.sidebarWidth : 0
-            let inspectorWidth: CGFloat = layout.contextMode == .docked ? layout.contextWidth : 0
-            let sidebarAutoHidden = layout.sidebarStepsAside
-            let architectBlank = architectStartsBlank
-            let agentBlank = agentCreatorStartsBlank
-            let workflowSplit = (isWorkflowCreation && !architectBlank) || (isAgentCreation && !agentBlank)
-            let creationContentWidth = layout.contentWidth - 2 * theme.space.s16
-            let workflowChatWidth = !workflowSplit ? nil
-                : ChatShellLayout.workflowCreationChatWidth(
-                    contentWidth: creationContentWidth, spacing: theme.space.s24,
-                    preferred: preferredCreationChatWidth)
-            let workflowStacked = workflowSplit && workflowChatWidth == nil
-            let promptPlacement = PromptOverlayPlacement.forLayout(isSplit: workflowSplit, isStacked: workflowStacked)
-            let workflowChatRange = !workflowSplit ? nil
-                : ChatShellLayout.workflowCreationChatRange(contentWidth: creationContentWidth, spacing: theme.space.s24)
-            let effectiveContentWidth = isCreationLayout
-                ? (workflowChatWidth ?? layout.contentWidth - 2 * theme.space.s16) - 2 * theme.space.s16
-                : layout.threadContentWidth
+            let metrics = contentMetrics(windowWidth: proxy.size.width)
 
             HStack(alignment: .top, spacing: theme.space.s0) {
                 if !isEmbedded {
@@ -9866,161 +10052,19 @@ struct ChatView: View {
                         .padding(.top, topInset)
                 }
                 HStack(alignment: .top, spacing: theme.space.s0) {
-                // Sidebar, docked beside the content (regular and wide).
-                // Stays mounted at its own width while hidden: opening and
-                // closing only animates the clipped column it slides through,
-                // so the rail is neither rebuilt nor re-laid out per frame.
-                let keepsSidebarMounted = layout.breakpoint != .compact
-                    && (windowState.mainSurface == .chat || windowState.mainSurface == .newAgent) && !isEmbedded
-                let railWidth = sidebarDocked ? sidebarWidth : clampedSidebarWidth
-                VStack(alignment: .leading, spacing: theme.space.s0) {
-                    if sidebarDocked || keepsSidebarMounted {
-                        navigatorRail(width: railWidth)
-                            .padding(.top, topInset)
-                            .frame(width: railWidth)
-                    }
-                }
-                .frame(width: sidebarWidth, alignment: .topTrailing)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .clipped()
-                .allowsHitTesting(sidebarDocked)
-                .accessibilityHidden(!sidebarDocked)
-                .overlay(alignment: .trailing) {
-                    if sidebarDocked {
-                        sidebarResizeHandle.padding(.top, topInset)
-                    }
-                }
-                .zIndex(1)
+                sidebarColumn(metrics)
 
-                // Main chat area
-                ZStack {
-                    // Keep the titlebar over the window material, outside the chat canvas.
-                    // A docked File Changes pane gets the same rounded
-                    // corner the canvas shows the sidebar.
-                    Group {
-                        if windowState.workflowsShowsGrid || isAgentCreation { WorkflowCanvasGrid() }
-                        else {
-                            UnevenRoundedRectangle(
-                                topTrailingRadius: min(theme.radius.xlarge, inspectorWidth), style: .continuous
-                            )
-                            .fill(theme.surface.canvas)
-                        }
-                    }
-                        .padding(.top, topInset)
-
-                    // Seasonal snow behind the new-chat greeting; winds down
-                    // once the chat has messages.
-                    // ORBITA: deep space behind the new-chat greeting.
-                    if isSnowyGreeting && theme.isDark {
-                        OrbitaSpaceBackdrop(pulled: false, pointer: nil)
-                            .opacity(0.85)
-                            .padding(.top, topInset)
-                            .transition(.opacity)
-                    }
-
-                    // Paper's creation split reuses the same live thread and
-                    // composer, with the existing draft editor to its right.
-                    VStack(spacing: theme.space.s12) {
-                    if workflowStacked {
-                        workflowCreationPanePicker
-                    }
-                    HStack(alignment: .top, spacing: isCreationLayout ? theme.space.s24 : 0) {
-                    if !workflowStacked || workflowCreationPane == .chat {
-                    VStack(spacing: theme.space.s0) {
-                        // Header
-                        if !isCreationLayout {
-                            chatHeader(contentLeadingX: ChatShellLayout.railWidth + sidebarWidth,
-                                       trailingPaneWidth: inspectorWidth)
-                        }
-
-
-                        conversationColumn(layout: layout, agentBlank: agentBlank, contentWidth: effectiveContentWidth)
-                    }
-                    .animation(
-                        theme.motion.springAnimation(responseMultiplier: 0.9),
-                        value: session.hasVisibleThreadMessages
-                    )
-                    .modifier(
-                        WorkflowCreationChatFrame(isActive: isCreationLayout && !agentBlank, width: workflowChatWidth))
-                    // Prompt cards belong to the conversation they ask about:
-                    // scoped to this column, never over the sidebar. Beside a
-                    // draft they cover the whole split instead (below).
-                    .overlay {
-                        if promptPlacement == .composer { promptOverlayLayer }
-                    }
-                    .overlay(alignment: .trailing) {
-                        if let width = workflowChatWidth, let range = workflowChatRange {
-                            creationChatResizeHandle(width: width, range: range)
-                        }
-                    }
-                    }
-                    if workflowSplit && (!workflowStacked || workflowCreationPane == .workflow) {
-                        // A centered prompt card overlaps the draft. Its
-                        // scroll view is AppKit-backed and would take the
-                        // card's clicks, like the thread's (see above).
-                        Group {
-                            creationDraftPanel
-                        }
-                        .allowsHitTesting(!(promptPlacement == .centered && isPromptOverlayActive))
-                    }
-                    }
-                    }
-                    // A question while the chat sits beside its draft pauses
-                    // both: one scrim over the split, the card centered on it.
-                    .overlay {
-                        if promptPlacement == .centered {
-                            promptOverlayLayer
-                                .environment(\.promptOverlayPlacement, .centered)
-                                .clipShape(RoundedRectangle(cornerRadius: theme.radius.xlarge, style: .continuous))
-                        }
-                    }
-                    .padding(.horizontal, isCreationLayout ? theme.space.s16 : 0)
-                    .padding(.top, isCreationLayout ? topInset + theme.space.s16 : 0)
-                    .padding(.bottom, isCreationLayout ? theme.space.s16 : 0)
-                    .animation(animatesShellLayout ? theme.motion.standard : nil, value: isCreationLayout)
-                    .animation(animatesShellLayout ? theme.motion.springAnimation : nil, value: architectBlank)
-                    .animation(animatesShellLayout ? theme.motion.springAnimation : nil, value: agentBlank)
-                    .opacity(isChatContentCovered ? 0 : 1)
-                    .animation(isChatContentCovered ? nil : theme.motion.quick, value: isChatContentCovered)
-                    .allowsHitTesting(!isChatContentCovered)
-                    .accessibilityHidden(isChatContentCovered)
-                    .lessonCoachCovered(isChatContentCovered)
-
-                    ZStack {
-                        mainSurfacePage(windowWidth: proxy.size.width)
-                    }
-                    .collectsSettingsBackInTitleBar { windowState.setPageBack($0) }
-                    .zIndex(2)
-                }
-                .environment(\.workflowSharedGrid, windowState.workflowsShowsGrid)
-                // Seasonal snow settling on the composer's top edge; it
-                // winds down with the background snow.
-                // Shaken-off snow stays off for this chat only: it returns once the
-                // chat gets messages or a different or new chat opens, but not
-                // when another page covers this one for a while.
-                .onChange(of: session.hasVisibleThreadMessages) { _, has in
-                    if has { snowShakenOff = false }
-                }
-                .onChange(of: session.sessionId) { _, _ in snowShakenOff = false }
-                .onChange(of: session.freshChatCount) { _, _ in snowShakenOff = false }
-                // Computer Use gated-action confirmations. Process-wide queue so
-                // the in-tool loop (which has no ChatSession handle) can park a
-                // request the user resolves; rendered above the input bar like the
-                // other prompt cards, inside the content column.
-                .overlay { ComputerUseConfirmOverlay() }
-                // Compact windows: the sidebar floats over the content
-                // instead of squeezing it.
-                .overlay { compactSidebarOverlay(layout: layout) }
+                mainContent(metrics, windowWidth: proxy.size.width)
 
                 // The column a wide window sets aside for File Changes,
                 // on the window material like the sidebar.
                 dockedContextColumn(
-                    width: inspectorWidth,
+                    width: metrics.inspectorWidth,
                     paneWidth: ChatShellLayout.dockedContextWidth(
                         available: max(0, proxy.size.width - (isEmbedded ? 0 : ChatShellLayout.railWidth)),
-                        sidebarWidth: sidebarWidth, preferred: ChatShellLayout.reservedContextWidth),
+                        sidebarWidth: metrics.sidebarWidth, preferred: ChatShellLayout.reservedContextWidth),
                     mounted: !isEmbedded && windowState.mainSurface == .chat && windowState.hasContextPanel
-                        && ChatShellLayout.contextReservesColumn(layout.breakpoint))
+                        && ChatShellLayout.contextReservesColumn(metrics.layout.breakpoint))
                 }
                 // Everything beside the rail meets it with one rounded
                 // corner, whichever surface or sidebar is first. Leave the
@@ -10037,30 +10081,30 @@ struct ChatView: View {
             .overlay {
                 if !isEmbedded {
                     floatingContextCard(
-                        contentWidth: layout.contentWidth, reservedWidth: inspectorWidth, height: proxy.size.height)
+                        contentWidth: metrics.layout.contentWidth, reservedWidth: metrics.inspectorWidth, height: proxy.size.height)
                 }
             }
-            .animation(animatesShellLayout ? theme.motion.standard : nil, value: inspectorWidth)
-            .animation(animatesShellLayout ? theme.motion.quick : nil, value: layout.breakpoint)
+            .animation(animatesShellLayout ? theme.motion.standard : nil, value: metrics.inspectorWidth)
+            .animation(animatesShellLayout ? theme.motion.quick : nil, value: metrics.layout.breakpoint)
             .onAppear { DispatchQueue.main.async { animatesShellLayout = true } }
             // Publish the geometry-driven step-aside so the toolbar toggle
             // and tab strip describe the sidebar actually on screen.
-            .onChange(of: sidebarAutoHidden, initial: true) { _, hidden in
+            .onChange(of: metrics.layout.sidebarStepsAside, initial: true) { _, hidden in
                 if windowState.isSidebarAutoHidden != hidden {
                     windowState.isSidebarAutoHidden = hidden
                 }
             }
-            .onChange(of: layout.breakpoint, initial: true) { _, breakpoint in
+            .onChange(of: metrics.layout.breakpoint, initial: true) { _, breakpoint in
                 windowState.updateShellBreakpoint(breakpoint)
             }
             // A question from the Architect needs the chat: in the stacked
             // workflow-creation layout, bring the Chat half forward.
             .onChange(of: session.promptQueue.current?.id) { _, id in
-                if id != nil && workflowStacked { workflowCreationPane = .chat }
+                if id != nil && metrics.workflowStacked { workflowCreationPane = .chat }
             }
             // Share opens on the draft half; bring it forward so it can.
             .onReceive(WorkflowDraftStore.shared.$shareRequest) { request in
-                guard workflowStacked, let request, request.draftID == architectDraft?.id else { return }
+                guard metrics.workflowStacked, let request, request.draftID == architectDraft?.id else { return }
                 workflowCreationPane = .workflow
             }
             .onChange(of: session.sessionId, initial: true) { _, _ in
@@ -10073,7 +10117,7 @@ struct ChatView: View {
             // column. `sidebarWidth` is already 0 while hidden or stepped
             // aside and live during a resize drag (the persisted default
             // only updates on release), so the strip never lags the rail.
-            .onChange(of: sidebarWidth, initial: true) { _, width in
+            .onChange(of: metrics.sidebarWidth, initial: true) { _, width in
                 if windowState.sidebarColumnWidth != width {
                     windowState.sidebarColumnWidth = width
                 }
@@ -10082,11 +10126,11 @@ struct ChatView: View {
             // when the layout disagrees (the rail stepping aside for the
             // inspector) the width above may not change, so correct it here.
             .onChange(of: windowState.showSidebar) { _, _ in
-                if !isEmbedded, windowState.sidebarColumnWidth != sidebarWidth {
-                    windowState.sidebarColumnWidth = sidebarWidth
+                if !isEmbedded, windowState.sidebarColumnWidth != metrics.sidebarWidth {
+                    windowState.sidebarColumnWidth = metrics.sidebarWidth
                 }
             }
-            .onChange(of: inspectorWidth, initial: true) { _, width in
+            .onChange(of: metrics.inspectorWidth, initial: true) { _, width in
                 if windowState.inspectorColumnWidth != width {
                     windowState.inspectorColumnWidth = width
                 }
@@ -10101,6 +10145,12 @@ struct ChatView: View {
             // width next changed. The replacement instance republishes the
             // real geometry, and a window that closes takes its state with it.
         }
+    }
+
+    /// Chat mode content - the original ChatView implementation
+    @ViewBuilder
+    private var chatModeContent: some View {
+        chatShell
         .background(chatBackground)
         // Allow the window to narrow down to the shell's compact minimum so it
         // tiles beside other windows. Below the regular breakpoint the sidebar
