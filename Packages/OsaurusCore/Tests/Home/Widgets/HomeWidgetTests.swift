@@ -391,9 +391,12 @@ struct HomeWidgetTests {
     @Test func textPreviewSaysWhatThePersonSees() throws {
         let widget = try WidgetFixtures.widget("stock-ticker")
         let lines = WidgetTextPreview.lines(widget, output: widget.sample)
-        let price = WidgetResolver(output: widget.sample).formatCurrency(231.42, code: "USD")
-        #expect(lines.contains("Stat: AAPL · \(price) · change 1.24%"), "\(lines)")
-        #expect(lines.contains("Chart line: 5 points from `/history`; close 226.1–231.42"), "\(lines)")
+        let resolver = WidgetResolver(output: widget.sample)
+        let price = resolver.formatCurrency(231.42, code: "USD")
+        let change = resolver.formatNumber(0.0124, style: "percent", digits: 2)
+        #expect(lines.contains("Stat: AAPL · \(price) · change \(change)"), "\(lines)")
+        let range = "\(resolver.formatNumber(226.1))–\(resolver.formatNumber(231.42))"
+        #expect(lines.contains("Chart line: 5 points from `/history`; close \(range)"), "\(lines)")
         var broken = widget
         broken.components[1].properties["label"] = .string("/symbol")
         #expect(WidgetTextPreview.lines(broken, output: widget.sample).contains { $0.contains("/symbol") })
@@ -453,7 +456,7 @@ struct HomeWidgetTests {
         ])
         let lines = WidgetTextPreview.lines(widget, output: sample)
         #expect(lines.first?.hasSuffix("This month") == true, "\(lines)")
-        #expect(lines.contains { $0.contains("182.55") }, "\(lines)")
+        #expect(lines.contains { $0.contains(WidgetResolver(output: sample).formatNumber(182.55)) }, "\(lines)")
         #expect(throws: WidgetPreset.Failure.self) {
             try WidgetPreset.expand([
                 "id": .string("go"), "title": .string("Go"), "preset": .string("quick_action"),

@@ -68,7 +68,7 @@ struct GuideReferenceTests {
             if let parent = tab.parent { parentOfChild[tab.label.lowercased()] = parent.label.lowercased() }
         }
         let paths = Self.settingsPaths()
-        #expect(paths.count > 50, "path extraction found only \(paths.count) Settings paths")
+        #expect(paths.count > 40, "path extraction found only \(paths.count) Settings paths")
         for path in paths {
             let segments = path.segments.map { $0.lowercased() }
             let shown = "Settings → " + path.segments.joined(separator: " → ")

@@ -65,10 +65,9 @@
     },
     {
       "id": "download",
-      "title": "Download a model for this Mac",
-      "body": "A model on this Mac works offline and keeps everything private. In **Models**, a star marks the best fit for your Mac. Click **Download** on one, or click **Skip** to keep using the cloud.",
+      "title": "Add a model on this Mac",
+      "body": "A model on this Mac works offline and keeps everything private. Download one in Ollama or LM Studio, then click **Add Provider** and choose that app. If you'd rather keep the models you have, click **Skip**.",
       "go": "models",
-      "highlight": "lessons.recommendedModel",
       "completeWhen": { "has": "localModels" }
     },
     {

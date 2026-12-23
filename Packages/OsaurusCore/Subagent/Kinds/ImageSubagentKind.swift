@@ -181,7 +181,9 @@ final class ImageSubagentKind: SubagentKind, @unchecked Sendable {
             settings: settings
         )
         guard policy != .deny else {
-            return .denied("Image generation is denied by this agent's permission settings.")
+            return .denied(
+                "\(params.isEdit ? "Image edit" : "Image generation") is denied by this agent's permission settings."
+            )
         }
         // Every call is billable and sends the prompt off this Mac, so it asks
         // each time whatever the stored policy.

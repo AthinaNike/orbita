@@ -48,7 +48,7 @@ enum ConfigProviderPresets {
     static let canonicalIds: [String] = [
         "anthropic", "openai", "codex_oauth", "azure_openai", "google",
         "xai", "deepseek", "openrouter", "ollama",
-        "custom", "osaurus_agent",
+        "custom",
     ]
 
     static func resolve(_ value: String?) -> ProviderToolResolution? {

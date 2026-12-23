@@ -133,14 +133,16 @@ struct ActivityEmitterTests {
     // MARK: - Channels
 
     @Test func channelDeliveryIsMetadataOnly() {
-        let connection = AgentChannelConnection(id: "slack", name: "Team Slack", kind: .customHTTP)
+        let connection = AgentChannelConnection(
+            id: "ops-hook", name: "Ops Hook", kind: .customHTTP,
+            customHTTP: AgentChannelCustomHTTPConfiguration(baseURL: "https://hooks.example.com/v1"))
         let binding = AgentChannelBinding(
-            id: "ops", agentId: UUID(), connectionId: "slack", roomId: "C123", threadId: "171.1", label: "Ops")
+            id: "ops", agentId: UUID(), connectionId: "ops-hook", roomId: "C123", threadId: "171.1", label: "Ops")
         let egress = AgentChannelPublishService.channelDeliveryEgress(
             connection: connection, binding: binding, contentLength: 42, intentId: "intent-1",
             runSource: "schedule", outcome: "sent", providerMessageId: "msg-9", error: nil)
-        #expect(egress.destinationHost == "slack.com")
-        #expect(egress.destinationLabel == "Slack")
+        #expect(egress.destinationHost == "hooks.example.com")
+        #expect(egress.destinationLabel == "Ops Hook")
         #expect(egress.bytesSent == 42)
         #expect(egress.dataClasses == ["channel_message"])
         #expect(egress.details["room"] == "C123")
@@ -454,7 +456,9 @@ struct ActivityEmitterTests {
     // MARK: - Channel auto-reply
 
     @Test func channelAutoReplyIsReplyMethodWithAttachmentsClass() async throws {
-        let connection = AgentChannelConnection(id: "tg", name: "Family Telegram", kind: .customHTTP)
+        let connection = AgentChannelConnection(
+            id: "tg", name: "Family Chat", kind: .customHTTP,
+            customHTTP: AgentChannelCustomHTTPConfiguration(baseURL: "https://chat.example.com"))
         let egress = ChannelActivityLogger.egress(
             connection: connection, connectionId: "tg", roomId: "-100", threadId: nil, contentLength: 12,
             outcome: "replied", trigger: .autoReply, extraDetails: ["artifacts_sent": "2"])
@@ -475,6 +479,6 @@ struct ActivityEmitterTests {
         #expect(row.source == .channel)
         #expect(row.statusCode == 200)
         #expect(row.requestBody == nil)  // message text never stored
-        #expect(row.egress?.destinationHost == "api.telegram.org")
+        #expect(row.egress?.destinationHost == "chat.example.com")
     }
 }

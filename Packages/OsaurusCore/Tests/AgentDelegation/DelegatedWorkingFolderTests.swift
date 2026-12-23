@@ -215,7 +215,7 @@ struct DelegatedWorkingFolderTests {
         #expect(source.contains("AgentManager.shared.workingFolder(for: agentId)"))
         #expect(source.contains("launcherFolder: launcherWorkingFolder"))
         #expect(source.contains("workingFolderPath: childFolder.folder?.path"))
-        #expect(source.contains("folderPath: target.isWorkspace ? nil : childFolder.folder?.path"))
+        #expect(source.contains("folderPath: childFolder.folder?.path"))
         // Never the caller's live task-local root (that is the Orchestrator's
         // own read-only view, not a folder the child may write to).
         #expect(!source.contains("ChatExecutionContext.currentFolderRoot"))

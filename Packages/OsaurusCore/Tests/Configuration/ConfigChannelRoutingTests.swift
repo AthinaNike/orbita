@@ -130,7 +130,7 @@ struct ConfigChannelRoutingTests {
             let webhookRule = EventManager.shared.create(
                 OsaurusEvent(
                     name: "Prune http \(UUID().uuidString.prefix(6))", isEnabled: false,
-                    source: .channelMessage(ChannelMessageSourceConfig(kind: .email)),
+                    source: .channelMessage(ChannelMessageSourceConfig(kind: .n8n, connectionId: "n8n-probe")),
                     action: .agent(AgentEventAction(target: .local(agent.id), instructions: ""))))
             defer {
                 _ = EventManager.shared.delete(id: emailRule.id)

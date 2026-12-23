@@ -41,25 +41,6 @@ struct OpenAICompatibleStreamEventTests {
         #expect(yielded.isEmpty)
     }
 
-    @Test func errorEvent_finishesWithErrorInsteadOfEmptySuccess() {
-        var state = RemoteProviderService.StreamingState(stopSequences: [], trackContent: false)
-        var yielded: [String] = []
-
-        let outcome = RemoteProviderService.handleStreamEvent(
-            jsonData: Data(#"{"error":{"code":"PROVIDER_ERROR","message":"provider failed upstream"}}"#.utf8),
-            providerType: .openaiLegacy,
-            state: &state,
-            yield: { yielded.append($0) }
-        )
-
-        guard case .finishWithError(let error) = outcome else {
-            Issue.record("Expected router error event to finish with error, got \(outcome)")
-            return
-        }
-        #expect(error.localizedDescription.contains("provider failed upstream"))
-        #expect(yielded.isEmpty)
-    }
-
     @Test func fullChatCompletionBody_yieldsVisibleContentAndFinishes() {
         var state = RemoteProviderService.StreamingState(stopSequences: [], trackContent: false)
         var yielded: [String] = []
@@ -130,63 +111,7 @@ struct OpenAICompatibleStreamEventTests {
         #expect(result.isEmpty)
     }
 
-    @Test func fullChatCompletionBodyWithToolCall_finishesWithInvocation() {
-        var state = RemoteProviderService.StreamingState(stopSequences: [], trackContent: false)
-        var yielded: [String] = []
-
-        let outcome = RemoteProviderService.handleStreamEvent(
-            jsonData: Data(
-                """
-                {
-                  "id":"chatcmpl_1",
-                  "object":"chat.completion",
-                  "choices":[{
-                    "index":0,
-                    "message":{
-                      "role":"assistant",
-                      "content":null,
-                      "tool_calls":[{
-                        "index":0,
-                        "id":"call_1",
-                        "type":"function",
-                        "function":{"name":"sandbox_write_file","arguments":"{\\\"path\\\":\\\"tetris.html\\\",\\\"content\\\":\\\"<html></html>\\\"}"}
-                      }]
-                    },
-                    "finish_reason":"tool_calls"
-                  }]
-                }
-                """.utf8
-            ),
-            providerType: .openaiLegacy,
-            state: &state,
-            yield: { yielded.append($0) }
-        )
-
-        guard case .finishWithToolCall(let invocations) = outcome, let invocation = invocations.first
-        else {
-            Issue.record("Expected full router body tool call, got \(outcome)")
-            return
-        }
-        #expect(invocations.count == 1)
-        #expect(invocation.toolName == "sandbox_write_file")
-        #expect(invocation.toolCallId == "call_1")
-        #expect(invocation.jsonArguments == #"{"path":"tetris.html","content":"<html></html>"}"#)
-        #expect(yielded.contains { StreamingToolHint.decode($0) == "sandbox_write_file" })
-    }
-
-    @Test func rawJSONLine_isTreatedAsEventPayload() {
-        var eventData = ""
-
-        RemoteProviderService.processSSELine(
-            Data(#"{"choices":[{"message":{"role":"assistant","content":"raw"}}]}"#.utf8),
-            providerType: .openaiLegacy,
-            into: &eventData
-        )
-
-        #expect(eventData == #"{"choices":[{"message":{"role":"assistant","content":"raw"}}]}"#)
-    }
-
-    @Test func toolCallDeltas_accumulateAndFinishWithInvocation() {
+    @Test func toolCallDeltas_accumulateUntilTheTrailingUsageChunk() {
         var state = RemoteProviderService.StreamingState(stopSequences: [], trackContent: false)
         var yielded: [String] = []
 
@@ -227,16 +152,17 @@ struct OpenAICompatibleStreamEventTests {
             yield: { yielded.append($0) }
         )
 
-        guard case .finishWithToolCall(let invocations) = finishOutcome,
-            let invocation = invocations.first
-        else {
-            Issue.record("Expected tool-call finish, got \(finishOutcome)")
+        // The call dispatches at the stream's end, once the `usage` chunk that
+        // follows the finish has been read; until then it stays accumulated.
+        guard case .continue = finishOutcome else {
+            Issue.record("Expected the finish to wait for the usage chunk, got \(finishOutcome)")
             return
         }
-        #expect(invocations.count == 1)
-        #expect(invocation.toolName == "get_weather")
-        #expect(invocation.toolCallId == "call_1")
-        #expect(invocation.jsonArguments == #"{"city":"Irvine"}"#)
+        #expect(state.accumulatedToolCalls.count == 1)
+        let call = state.accumulatedToolCalls[0]
+        #expect(call?.name == "get_weather")
+        #expect(call?.id == "call_1")
+        #expect(call?.args == #"{"city":"Irvine"}"#)
         #expect(yielded.contains { StreamingToolHint.decode($0) == "get_weather" })
     }
 

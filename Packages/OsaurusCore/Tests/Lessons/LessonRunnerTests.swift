@@ -555,7 +555,7 @@ struct LessonRunnerTests {
         #expect(
             plan(["goal": ["day"], "experience": ["daily"], "where": ["cloud"], "team": ["agents"]])
                 == [
-                    "picking-a-model", "choosing-effort", "create-an-agent", "private-cloud-chats",
+                    "picking-a-model", "choosing-effort", "create-an-agent",
                     "connect-to-calendar", "connect-to-email", "connect-to-data", "creating-a-workflow",
                     "scheduling-work", "creating-a-space",
                 ])

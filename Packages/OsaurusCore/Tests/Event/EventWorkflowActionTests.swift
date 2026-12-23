@@ -367,7 +367,7 @@ struct EventWorkflowActionTests {
         let event = manager.create(
             OsaurusEvent(
                 name: "Triage",
-                source: .channelMessage(ChannelMessageSourceConfig(kind: .customHTTP, connectionId: "native")),
+                source: .channelMessage(ChannelMessageSourceConfig(kind: .email, connectionId: "native")),
                 action: .workflow(WorkflowEventAction(workflowID: installed.id)),
                 reply: EventReplyPolicy(replyWithWorkflowOutput: true)))
 
@@ -409,7 +409,7 @@ struct EventWorkflowActionTests {
         let event = manager.create(
             OsaurusEvent(
                 name: "Triage",
-                source: .channelMessage(ChannelMessageSourceConfig(kind: .customHTTP, connectionId: "native")),
+                source: .channelMessage(ChannelMessageSourceConfig(kind: .email, connectionId: "native")),
                 action: .workflow(WorkflowEventAction(workflowID: installed.id)),
                 reply: EventReplyPolicy(replyWithWorkflowOutput: true)))
 
@@ -470,7 +470,7 @@ struct EventWorkflowActionTests {
         let event = manager.create(
             OsaurusEvent(
                 name: "Triage",
-                source: .channelMessage(ChannelMessageSourceConfig(kind: .customHTTP, connectionId: "native")),
+                source: .channelMessage(ChannelMessageSourceConfig(kind: .email, connectionId: "native")),
                 action: .workflow(WorkflowEventAction(workflowID: installed.id)),
                 reply: EventReplyPolicy(replyWithWorkflowOutput: true)))
 

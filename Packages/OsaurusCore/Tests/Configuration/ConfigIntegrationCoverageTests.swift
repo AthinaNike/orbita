@@ -352,6 +352,9 @@ struct ConfigIntegrationApplyTests {
         }
         try EmailChannelConfigurationStore.save(
             EmailChannelConfiguration(accounts: [EmailChannelAccount(connectionId: "probe")]))
+        _ = SourceConnectionStore.shared.save(
+            SourceConnection(id: "probe", displayName: "Probe Mail", config: .mailApp(MailAppConnectionConfig())))
+        defer { _ = SourceConnectionStore.shared.delete(id: "probe") }
 
         var channels = ChannelsSection()
         var email = ChannelPlatformSection()

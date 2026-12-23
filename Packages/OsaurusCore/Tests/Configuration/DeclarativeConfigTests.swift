@@ -997,16 +997,16 @@ struct OsaurusConfigToolHighRiskGateTests {
 
     @Test
     func schemaAction_honorsSectionsFilter_inArrayAndStringForm() async throws {
-        // Models send `sections` both as `["models"]` and as the bare string
-        // `"models"`; both must return only the asked section.
-        for sectionsValue: Any in [["models"], "models"] {
+        // Models send `sections` both as `["providers"]` and as the bare string
+        // `"providers"`; both must return only the asked section.
+        for sectionsValue: Any in [["providers"], "providers"] {
             let args: [String: Any] = ["action": "schema", "sections": sectionsValue]
             let data = try JSONSerialization.data(withJSONObject: args)
             let result = try await ChatExecutionContext.$currentAgentId.withValue(Agent.configuratorId) {
                 try await OsaurusConfigTool()
                     .execute(argumentsJSON: String(decoding: data, as: UTF8.self))
             }
-            #expect(result.contains("models:"))
+            #expect(result.contains("providers:"))
             #expect(!result.contains("mcp_servers:"), "filter ignored for \(sectionsValue)")
         }
     }

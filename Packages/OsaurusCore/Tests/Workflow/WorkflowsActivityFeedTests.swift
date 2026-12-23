@@ -273,7 +273,6 @@ struct WorkflowCountWordsTests {
             "%lld issues": "%lld issue",
             "%lld needs your attention.": "%lld needs your attention.",
             "%lld workflows run on their own.": "%lld workflow runs on its own.",
-            "%lld other automations run agents.": "%lld other automation runs an agent.",
             "On for %lld workflows": "On for %lld workflow",
             "runs every %lld minutes": "runs every minute",
         ]

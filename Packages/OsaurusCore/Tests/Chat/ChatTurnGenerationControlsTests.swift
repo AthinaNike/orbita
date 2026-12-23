@@ -30,14 +30,12 @@ struct ChatTurnGenerationControlsTests {
 
         for snapshot in [
             "let turnModelId = selectedModel",
-            "let turnModelType = selectedPickerItem?.modelType",
             "let turnSupportsImages = selectedModelSupportsImages",
             "let turnSupportsAudio = selectedModelSupportsAudio",
             "let turnSupportsVideo = selectedModelSupportsVideo",
         ] {
             #expect(sendBody.contains(snapshot), "missing per-turn snapshot: \(snapshot)")
         }
-        #expect(sendBody.contains("modelType: turnModelType"))
         #expect(sendBody.contains("supportsImages: turnSupportsImages"))
         #expect(sendBody.contains("supportsAudio: turnSupportsAudio"))
         #expect(sendBody.contains("supportsVideo: turnSupportsVideo"))

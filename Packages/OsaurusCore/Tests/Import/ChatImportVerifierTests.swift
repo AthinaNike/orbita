@@ -383,8 +383,9 @@ struct ChatImportVerifierRulesTests {
 
     @Test
     func groundModels_keepsOnlyAvailableModels() {
-        let catalog = ConfigModelReference.Catalog(providers: [])
-        var items: [ChatImportItem] = ["inherit", "mlx-community/qwen3-4b-4bit", "claude-opus"].enumerated().map { index, model in
+        let catalog = ConfigModelReference.Catalog(
+            providers: [.init(prefix: "ollama", name: "Ollama", models: ["Qwen3:4b"])])
+        var items: [ChatImportItem] = ["inherit", "ollama/qwen3:4b", "claude-opus"].enumerated().map { index, model in
             ChatImportItem(
                 id: "agent:\(index)", kind: .agent, name: "A\(index)", detail: "", origin: "x",
                 payload: .instructions(.init(name: "A\(index)", description: "", instructions: "Hi", model: model)))
@@ -395,7 +396,7 @@ struct ChatImportVerifierRulesTests {
             return spec.model
         }
         #expect(models[0] == nil && items[0].warnings.isEmpty)
-        #expect(models[1] == "mlx-community/Qwen3-4B-4bit")
+        #expect(models[1] == "ollama/Qwen3:4b")
         #expect(models[2] == nil && items[2].warnings.contains { $0.contains("claude-opus") })
     }
 

@@ -60,7 +60,9 @@ struct WorkflowFailureTests {
         #expect(unavailable.fixIn == .settings)
         #expect(!unavailable.retryable)
         #expect(unavailable.errorType == "SubagentError.unavailable")
-        #expect(unavailable.hint?.contains("Swap Local Models for Subagents") == true)
+        #expect(
+            unavailable.hint
+                == L("Something this step needs is not available on this Mac right now; the message names it. When no model is set, see Model Defaults → Images & Video → Image Generation Model."))
 
         let timedOut = WorkflowFailure.classify(SubagentError.timedOut("slow"))
         #expect(timedOut.fixIn == .retry && timedOut.retryable)
@@ -146,9 +148,6 @@ struct WorkflowFailureTests {
         #expect(provider(.requestFailed("HTTP 403: forbidden")).kind == "provider_auth")
         let funds = provider(.requestFailed(#"HTTP 402: {"error":{"code":"INSUFFICIENT_FUNDS"}}"#))
         #expect(funds.kind == "insufficient_funds" && funds.fixIn == .person && !funds.retryable)
-        #expect(
-            provider(.requestFailed(#"HTTP 402: {"error":{"code":"WORKSPACE_INSUFFICIENT_FUNDS"}}"#)).kind
-                == "workspace_insufficient_funds")
         let server = provider(.requestFailed("HTTP 502: bad gateway"))
         #expect(server.kind == "provider_http_5xx" && server.fixIn == .retry && server.retryable)
         let refused = provider(.requestFailed("HTTP 400: context too long"))

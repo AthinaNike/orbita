@@ -37,13 +37,6 @@ struct ConfigModelReferenceTests {
     }
 
     @Test
-    func installedLocalId_resolvesToCanonicalCasing() {
-        #expect(
-            ConfigModelReference.resolve("osaurusai/gemma-4-qat", catalog: catalog)
-                == .resolved("OsaurusAI/Gemma-4-QAT"))
-    }
-
-    @Test
     func prefixedCloudId_resolvesToCanonicalForm() {
         #expect(
             ConfigModelReference.resolve("Anthropic/Claude-Opus-5", catalog: catalog)

@@ -70,7 +70,7 @@ struct SpawnTargetAvailabilityTests {
         )
         #expect(runnableOverride.agentTargets.first?.state == .runnable)
         #expect(runnableOverride.runnableAgentIDs == [researcherID])
-        #expect(runnableOverride.agents.first?.modelId == overrideId)
+        #expect(runnableOverride.agents.first?.modelId == Self.target(overrideId).id)
 
         let missingOverride = resolve(
             agents: [researcherID],
@@ -256,7 +256,9 @@ struct SpawnTargetAvailabilityTests {
 
         #expect(snapshot.runnableAgentIDs == [lowerID, upperID])
         #expect(snapshot.agents.map(\.name) == ["helper", "Helper"])
-        #expect(snapshot.agents.map(\.modelId) == ["local/helper-write", "local/helper-read"])
+        #expect(
+            snapshot.agents.map(\.modelId)
+                == ["local/helper-write", "local/helper-read"].map { Self.target($0).id })
         #expect(snapshot.agents.map(\.description) == ["Writable helper", "Read-only helper"])
     }
 

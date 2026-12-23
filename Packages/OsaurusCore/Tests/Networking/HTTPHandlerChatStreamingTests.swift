@@ -1406,46 +1406,17 @@ struct HTTPHandlerChatStreamingTests {
         #expect(!body.contains("built_in_agent_not_exposable"))
     }
 
-    /// Non-loopback (remote) callers remain blocked from the built-in agent
-    /// even with a valid API key. With the Secure Channel hard-require in
-    /// place, remote plaintext is stopped even earlier: at the 426 gate,
-    /// before the built-in guard runs. (The guard itself is exercised for
-    /// encrypted remote callers in `SecureChannelE2ETests`.)
-    @Test func builtInAgentRun_remote_isRejected() async throws {
-        struct UnusedEngine: ChatEngineProtocol {
-            func streamChat(request: ChatCompletionRequest) async throws -> AsyncThrowingStream<
-                String, Error
-            > { fatalError("not used") }
-            func completeChat(request: ChatCompletionRequest) async throws -> ChatCompletionResponse {
-                fatalError("not used")
-            }
+    /// Off this Mac the agent routes answer 403 `local_only` before the
+    /// built-in guard runs. The refusal reads the peer's address, which a
+    /// test client on 127.0.0.1 can't fake, so this pins the route table.
+    @Test func agentRunRoutesAnswerOnlyOnThisMac() {
+        for path in [
+            "/agents", "/agents/\(Agent.defaultId.uuidString)/run", "/agents/\(UUID().uuidString)/dispatch",
+        ] {
+            #expect(HTTPHandler.isLocalOnlyRoute(path), Comment(rawValue: path))
         }
-
-        // trustLoopback: false makes `isLoopbackConnection` return false, so the
-        // 127.0.0.1 test client is treated as a remote caller.
-        let server = try await startChatStreamingTestServer(with: UnusedEngine(), trustLoopback: false)
-        defer { Task { await server.shutdown() } }
-
-        var request = URLRequest(
-            url: URL(
-                string:
-                    "http://\(server.host):\(server.port)/agents/\(Agent.defaultId.uuidString)/run"
-            )!
-        )
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        request.authenticate()
-        request.disablePersistenceForTests()
-        request.httpBody = #"""
-            {"model":"fake","stream":true,"messages":[{"role":"user","content":"hi"}]}
-            """#.data(using: .utf8)
-
-        let (data, resp) = try await URLSession.shared.data(for: request)
-        let status = (resp as? HTTPURLResponse)?.statusCode ?? -1
-        let body = String(decoding: data, as: UTF8.self)
-        #expect(status == 426)
-        #expect(body.contains("secure_channel_required"))
+        #expect(!HTTPHandler.isLocalOnlyRoute("/chat/completions"))
+        #expect(!HTTPHandler.isLocalOnlyRoute("/agentsish"))
     }
 
     // MARK: - Anthropic streaming (`/messages?stream=true`)

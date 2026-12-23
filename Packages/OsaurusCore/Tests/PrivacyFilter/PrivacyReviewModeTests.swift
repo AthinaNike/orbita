@@ -113,6 +113,6 @@ struct PrivacyReviewModeTests {
         let agentic = try source("Services/Workflow/AgenticNodeExecutor.swift")
         #expect(agentic.components(separatedBy: "privacyReviewMode: .autoScrub").count - 1 == 3)
         let core = try source("Services/Inference/CoreModelService.swift")
-        #expect(core.components(separatedBy: "privacyReviewMode: privacyReviewMode,").count - 1 == 2)
+        #expect(core.components(separatedBy: "privacyReviewMode: privacyReviewMode").count - 1 == 2)
     }
 }

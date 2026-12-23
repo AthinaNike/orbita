@@ -157,9 +157,9 @@ struct ConfigurationReadScopeFunctionalTests {
         let pool = try #require(result["spawn_pool"] as? [String: Any])
         let state = try #require(pool["state"] as? String)
         #expect(["ready", "empty", "no_agents"].contains(state), Comment(rawValue: state))
-        #expect(pool["local_agents"] is Int)
+        #expect(pool["agents"] is Int)
         #expect(pool["custom_agents_total"] is Int)
-        #expect((pool["max_parallel_local"] as? Int ?? 0) >= 1)
+        #expect((pool["max_parallel"] as? Int ?? 0) >= 1)
         let suggestions = result["suggestions"] as? [String] ?? []
         let namesEmptyPool = suggestions.contains { $0.contains("Spawn pool is EMPTY") }
         #expect(namesEmptyPool == (state == "empty"), "\(suggestions)")
@@ -230,13 +230,12 @@ struct ConfigurationReadScopeFunctionalTests {
 
     @Test
     func modelAndProviderShapes_counterTheObservedFalseBeliefs() {
-        // Iter-3 failure pins: with the roster in view the model still said
-        // "downloads happen in the UI" (model-download) and "openrouter
-        // isn't a real provider" (provider-add-openrouter). The scope
-        // headers must contradict both outright.
+        // With the roster in view the model still said "openrouter isn't a
+        // real provider", and looked for local models anywhere but in the
+        // service that runs them. The scope headers must say both outright.
         let models = ConfigurationReadNextStep.semanticsHeader(forScope: "models")
-        #expect(models.contains("STARTS the download"))
-        #expect(models.contains("Never redirect the user to the UI"))
+        #expect(models.contains("Ollama and LM Studio run on this Mac"))
+        #expect(models.contains("ALWAYS a valid value"))
         let providers = ConfigurationReadNextStep.semanticsHeader(forScope: "providers")
         #expect(providers.contains("openrouter included"))
         #expect(providers.contains("Never claim a listed provider is unsupported"))

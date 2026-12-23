@@ -495,8 +495,7 @@ struct HTTPAuthGateTests {
         #expect(result.body.contains("No access keys configured"))
     }
 
-    /// An owner key keeps the full local surface, including owner-only
-    /// `/sessions` and plaintext `/agents/{id}/run` (no 426).
+    /// An owner key keeps the full local surface.
     @Test func localKeyPolicyOn_ownerKeyKeepsLocalBehavior() async throws {
         let server = try await startAuthTestServer(
             validator: .forAlice(), trustLoopback: true, localKeyRequired: true
@@ -504,7 +503,7 @@ struct HTTPAuthGateTests {
         defer { Task { await server.shutdown() } }
         let token = try Self.aliceMasterToken()
 
-        for path in ["/agents", "/mcp/tools", "/admin/config/schema", "/sessions"] {
+        for path in ["/agents", "/mcp/tools", "/admin/config/schema"] {
             let result = try await Self.sendLocal("GET", path, server: server, token: token)
             #expect(result.status == 200, "\(path) returned \(result.status): \(result.body)")
         }

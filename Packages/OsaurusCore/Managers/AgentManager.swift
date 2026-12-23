@@ -19,13 +19,11 @@ extension Notification.Name {
     /// Posted from `AgentManager.add(_:)` after the new agent is persisted
     /// and an address has been assigned (best effort). `userInfo["agentId"]`
     /// is the new agent's UUID. Subscribed by `PluginManager` so plugins
-    /// receive an initial config + tunnel-URL push for the new agent
+    /// receive an initial config push for the new agent
     /// (otherwise plugins only see the agent on the next force-reload).
     static let agentAdded = Notification.Name("agentAdded")
     /// Posted from `AgentManager.delete(id:)` after the agent record is
     /// removed. `userInfo["agentId"]` is the deleted agent's UUID.
-    /// Subscribed by `PluginManager` to push `tunnel_url=""` so plugins
-    /// like Telegram can deregister webhooks.
     static let agentRemoved = Notification.Name("agentRemoved")
     /// Posted by notification-tap handlers (and any future deep-link
     /// router) to drive `AgentsView` and `AgentDetailView` to a

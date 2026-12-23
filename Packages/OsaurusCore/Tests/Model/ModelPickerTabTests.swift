@@ -3,9 +3,9 @@
 //  osaurusTests
 //
 //  Covers the tab grouping used by the model picker's horizontal provider
-//  tabs: a single "Local" tab (Foundation first, then on-device models
-//  sorted by name) followed by one tab per remote provider in the order
-//  providers first appear in the options array.
+//  tabs: a "Local" tab for Apple's built-in model followed by one tab per
+//  provider (Ollama and LM Studio included) in the order providers first
+//  appear in the options array.
 //
 
 import Foundation
@@ -22,21 +22,22 @@ struct ModelPickerTabTests {
 
     // MARK: - Local tab composition
 
-    @Test func localTab_putsFoundationFirstThenLocalsSortedByName() {
+    @Test func localTab_holdsFoundation_andOllamaModelsGetTheirProvidersTab() {
         let items: [ModelPickerItem] = [
-            localModel(id: "mlx/zeta", name: "Zeta"),
-            localModel(id: "mlx/alpha", name: "Alpha"),
+            localModel(id: "ollama/zeta", name: "Zeta"),
+            localModel(id: "ollama/alpha", name: "Alpha"),
             .foundation(),
-            localModel(id: "mlx/mid", name: "Mid"),
+            localModel(id: "ollama/mid", name: "Mid"),
         ]
 
         let tabs = items.groupedByTab()
-        #expect(tabs.count == 1)
+        #expect(tabs.count == 2)
 
         let local = tabs[0]
         #expect(local.key == "local")
         #expect(local.title == "Local")
-        #expect(local.models.map(\.id) == ["foundation", "mlx/alpha", "mlx/mid", "mlx/zeta"])
+        #expect(local.models.map(\.id) == ["foundation"])
+        #expect(tabs[1].models.map(\.id) == ["ollama/alpha", "ollama/mid", "ollama/zeta"])
     }
 
     @Test func localTab_omittedWhenNoLocalOrFoundationModels() {

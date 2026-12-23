@@ -263,7 +263,8 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
             "mcp": "mcp_servers",
             "mcps": "mcp_servers",
             "provider": "providers",
-            "model": "models",
+            "model": "model_defaults",
+            "models": "model_defaults",
             "agent": "agents",
             "automation": "automations",
             "event": "automations",
@@ -295,7 +296,7 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
                 kind: .invalidArgs, message: "`format` must be yaml or json.",
                 field: "format", tool: name)
         }
-        // Models routinely scope the ask ("sections": ["models"]); honoring
+        // Models routinely scope the ask ("sections": ["providers"]); honoring
         // the filter keeps the reply inside a small model's budget instead
         // of returning the full multi-section blob it then re-requests.
         let filter: Set<ConfigSectionID>?

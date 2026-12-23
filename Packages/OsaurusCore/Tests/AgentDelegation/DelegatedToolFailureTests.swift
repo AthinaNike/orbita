@@ -96,7 +96,7 @@ struct DelegatedToolFailureTests {
         let message = try #require(mapped["message"] as? String)
         #expect(message.hasPrefix("Delegated agent 'Planner' failed: "))
         #expect(message.contains("'calendar_events'"))
-        #expect(message.contains("Trust Allowlisted Senders"))
+        #expect(message.contains("not available to external callers"))
         #expect(!message.contains("Tool call failed."))
     }
 

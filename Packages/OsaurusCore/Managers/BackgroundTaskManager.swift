@@ -922,6 +922,18 @@ public final class BackgroundTaskManager: ObservableObject {
             return nil
         }
 
+        // Background dispatch is an external surface (HTTP / plugins /
+        // schedules). Built-in agents (the Default agent) are only reachable
+        // from the in-app Chat: refuse to route any non-Chat traffic to them,
+        // and refuse to silently default to the built-in agent when an
+        // anonymous request comes in.
+        if Agent.rejectBuiltInForExternalSurface(
+            request.agentId,
+            source: "background/dispatchChat"
+        ) != nil {
+            return nil
+        }
+
         guard isDispatchRequestValid(source: request.source, agentId: request.agentId) else { return nil }
 
         // The reattach lookup below opens the chat-history DB, which needs the
@@ -1726,8 +1738,7 @@ public final class BackgroundTaskManager: ObservableObject {
         // `dispatchChat` rejects requests with `agentId == nil || ==
         // Agent.defaultId` before reaching here (see the
         // `rejectBuiltInForExternalSurface` guard at the top of
-        // `dispatchChat`). The Sync hosted runs it lets through always
-        // continue a stored session, so they never get here. The historical `?? Agent.defaultId` fallback
+        // `dispatchChat`). The historical `?? Agent.defaultId` fallback
         // would silently route anonymous traffic to the built-in Default
         // agent — we keep the precondition explicit instead of restoring
         // the fallback.

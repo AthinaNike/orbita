@@ -219,7 +219,7 @@ struct AgentChannelInboundActivityTests {
         func event(_ agent: String, enabled: Bool = true) -> OsaurusEvent {
             let id = UUID()
             names[id] = agent
-            return EventTestFixtures.channelAgentEvent(name: "\(agent) rule", kind: .customHTTP, agentId: id, isEnabled: enabled)
+            return EventTestFixtures.channelAgentEvent(name: "\(agent) rule", kind: .customHTTP, connectionId: "slack", agentId: id, isEnabled: enabled)
         }
         let workflow = OsaurusEvent(
             name: "Triage rule", source: .channelMessage(ChannelMessageSourceConfig(kind: .customHTTP, connectionId: "slack")),
@@ -234,8 +234,8 @@ struct AgentChannelInboundActivityTests {
         // Two rules for the same agent name it once.
         let ops = UUID()
         names[ops] = "Ops"
-        let general = EventTestFixtures.channelAgentEvent(name: "General", kind: .customHTTP, agentId: ops)
-        let incidents = EventTestFixtures.channelAgentEvent(name: "Incidents", kind: .customHTTP, agentId: ops, rooms: ["C1"])
+        let general = EventTestFixtures.channelAgentEvent(name: "General", kind: .customHTTP, connectionId: "slack", agentId: ops)
+        let incidents = EventTestFixtures.channelAgentEvent(name: "Incidents", kind: .customHTTP, connectionId: "slack", agentId: ops, rooms: ["C1"])
         #expect(summary([general, incidents]) == "Answered by Ops")
         #expect(
             summary([event("A"), event("B"), event("C"), event("D")]) == "Answered by A, B and 2 more")

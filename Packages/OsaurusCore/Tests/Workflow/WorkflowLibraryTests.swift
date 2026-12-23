@@ -457,10 +457,14 @@ struct WorkflowListTests {
             "required": .array([.string("client")]),
             "x-order": .array([.string("client"), .string("notes")]),
         ])
-        #expect(WorkflowSummary.sentence(def) == "You fill in Client name and Notes · 4 steps · You get Category, Record, and Welcome")
+        // The lists follow the Mac's language ("A and B", "A e B").
+        let fill = ListFormatter.localizedString(byJoining: ["Client name", "Notes"])
+        let get = ListFormatter.localizedString(byJoining: ["Category", "Record", "Welcome"])
+        let expected = [L("You fill in \(fill)"), L("\(4) steps"), L("You get \(get)")].joined(separator: " · ")
+        #expect(WorkflowSummary.sentence(def) == expected)
         let steps = WorkflowSummary.steps(def)
         #expect(steps.first?.name == "Classify")
-        #expect(steps.first?.kind == "Picks a path")
+        #expect(steps.first?.kind == L("Picks a path"))
         #expect(steps.first?.icon == "arrow.triangle.branch")
         #expect(steps.last?.id == "notify")
     }

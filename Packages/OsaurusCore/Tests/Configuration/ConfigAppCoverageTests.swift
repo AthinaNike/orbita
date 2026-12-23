@@ -55,10 +55,10 @@ struct ConfigAppBehaviorEnumTests {
         // The per-agent capability toggles stay declarative.
         #expect(schema.contains("computer_use_enabled"))
         #expect(schema.contains("browser_use_enabled"))
-        // The 20-section roster: scope reduction 2, `schedules` and
+        // The 19-section roster: scope reduction 2, `schedules` and
         // `watchers` folded into `events`, then the small `model_defaults`,
         // `chat`, and `app` sections, plus `harness_runtimes` and `configurator`.
-        #expect(ConfigSectionID.allNames.count == 20, "\(ConfigSectionID.allNames)")
+        #expect(ConfigSectionID.allNames.count == 19, "\(ConfigSectionID.allNames)")
         #expect(!sectionNames.contains("schedules") && !sectionNames.contains("watchers"))
     }
 }

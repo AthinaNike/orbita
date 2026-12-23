@@ -283,7 +283,8 @@ struct StructuredOutputCapabilityTests {
 
         var env = SetupChecker.Environment(
             registeredToolNames: [],
-            modelCatalog: ConfigModelReference.Catalog(providers: []),
+            modelCatalog: ConfigModelReference.Catalog(
+                providers: [.init(prefix: "local", name: "Local", models: ["model"])]),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
         env.codeRuntimeAvailable = true
         var seen: [JSONValue] = []

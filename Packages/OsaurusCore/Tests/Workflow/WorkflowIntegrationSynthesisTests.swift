@@ -676,7 +676,6 @@ struct WorkflowIntegrationSynthesisTests {
             defer { WorkflowDraftStore.shared.delete(draft.id) }
             let adopted = try result(await discover(#"{"action": "adopt", "template": "\#(name)"}"#, session: session))
             #expect(adopted["adopted"]?.stringValue == name)
-            #expect(adopted["source"]?.stringValue == "library")
             #expect(adopted["node_count"]?.numberValue == Double(WF.intake().nodes.count))
             #expect(WorkflowDraftStore.shared.draft(id: draft.id)?.definition == WF.intake())
 

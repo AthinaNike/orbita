@@ -60,7 +60,7 @@ struct SubagentConfigurationTests {
             )
         )
         #expect(decoded.maxDelegateTokens == 1024)
-        #expect(decoded.maxParallelSpawns == 3)
+        #expect(decoded.maxParallelSpawns == SubagentBudgets.defaultMaxParallelSpawns)
     }
 
     @Test("legacy per-field permission keys migrate into the keyed map")

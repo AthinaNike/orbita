@@ -237,8 +237,9 @@ struct WorkflowObserveRepairTests {
         #expect(top["step_name"] as? String == "B")
         #expect(top["count"] as? Int == 3)
         let weekdays = try #require(top["weekdays"] as? [String: Int])
-        #expect(weekdays["Monday"] == 2, "\(weekdays)")
-        #expect(weekdays["Tuesday"] == 1)
+        let names = Calendar.current.weekdaySymbols
+        #expect(weekdays[names[1]] == 2, "\(weekdays)")
+        #expect(weekdays[names[2]] == 1)
         #expect((groups.last?["count"] as? Int) == 1)
     }
 

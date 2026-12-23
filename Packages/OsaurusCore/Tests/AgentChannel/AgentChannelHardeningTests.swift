@@ -24,7 +24,7 @@ private let agentB = UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")!
 private func makeBinding(
     id: String = "daily-report",
     agentId: UUID = agentA,
-    connectionId: String = "discord",
+    connectionId: String = AgentChannelConnection.nativeEmailConnectionId,
     roomId: String = "room-1",
     threadId: String? = nil,
     allowedSources: [AgentChannelBindingRunSource] = [.chat, .schedule],
@@ -48,7 +48,7 @@ private func makeBinding(
 }
 
 private func makeConnection(
-    id: String = "discord",
+    id: String = AgentChannelConnection.nativeEmailConnectionId,
     enabled: Bool = true,
     writeEnabled: Bool = true,
     writeRoomAllowlist: [String] = ["room-1"]
@@ -335,7 +335,7 @@ struct AgentChannelDeliveryUnknownTests {
         let stale = AgentChannelOutboundIntent(
             agentId: agentA,
             bindingId: "daily-report",
-            connectionId: "discord",
+            connectionId: AgentChannelConnection.nativeEmailConnectionId,
             roomId: "room-1",
             intentKey: "crashed",
             content: "was mid-flight",
@@ -346,7 +346,7 @@ struct AgentChannelDeliveryUnknownTests {
         let fresh = AgentChannelOutboundIntent(
             agentId: agentA,
             bindingId: "daily-report",
-            connectionId: "discord",
+            connectionId: AgentChannelConnection.nativeEmailConnectionId,
             roomId: "room-1",
             intentKey: "in-flight-now",
             content: "still going",
@@ -744,7 +744,7 @@ struct AgentChannelBindingLifecycleTests {
                 try manager.upsertBinding(makeBinding(connectionId: "ghost-connection"))
             }
             // Native connection ids always resolve.
-            try manager.upsertBinding(makeBinding(connectionId: "discord"))
+            try manager.upsertBinding(makeBinding(connectionId: AgentChannelConnection.nativeEmailConnectionId))
             #expect(manager.binding(id: "daily-report") != nil)
         }
     }

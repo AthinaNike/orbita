@@ -41,6 +41,10 @@ struct ChatThreadSmoothnessTests {
         var turns: [ChatTurn] = []
 
         init(width: CGFloat = 700, height: CGFloat = 400) {
+            // Default-on, but an interrupted run on this machine may have left
+            // it off in the test domain.
+            UserDefaults.standard.removeObject(forKey: ContentBlock.ActivityRollupSetting.defaultsKey)
+            ContentBlock.ActivityRollupSetting.invalidate()
             MessageTableRepresentable.configureTableView(tableView)
             scrollView = MessageTableRepresentable.makeScrollView(documentView: tableView)
             // A connected mouse makes the system style legacy; pin it so the

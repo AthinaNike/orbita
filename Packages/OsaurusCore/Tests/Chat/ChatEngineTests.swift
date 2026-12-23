@@ -40,13 +40,9 @@ struct ChatEngineTests {
         )
     }
 
-    @Test func insightsLoggingPolicy_excludesOnlyChatPrefillWarmups() {
+    @Test func insightsLoggingPolicy_excludesOnlyRowsHTTPHandlerWrites() {
         #expect(
             ChatEngine.shouldLogInferenceToInsights(
-                source: .chatUI)
-        )
-        #expect(
-            !ChatEngine.shouldLogInferenceToInsights(
                 source: .chatUI)
         )
         // HTTP API and inbound P2P rows are written by HTTPHandler with
@@ -65,40 +61,7 @@ struct ChatEngineTests {
                 ChatEngine.shouldLogInferenceToInsights(source: source),
                 "\(source)"
             )
-            #expect(!ChatEngine.shouldLogInferenceToInsights(source: source))
         }
-    }
-
-    @Test func streamChat_excludesWarmupPrefillButLogsRealBackgroundLoad() async throws {
-        let model = "insights-stream-\(UUID().uuidString)"
-        let service = FakeModelService(
-            supportedModel: model,
-            deltas: ["visible"]
-        )
-        let engine = ChatEngine(
-            services: [service],
-            source: .chatUI
-        )
-
-        let warmupTurnId = UUID()
-        var warmupRequest = inferenceRequest(model: model, stream: true)
-        warmupRequest.turnId = warmupTurnId
-
-        let warmupStream = try await engine.streamChat(request: warmupRequest)
-        for try await _ in warmupStream {}
-        await settleInsights()
-
-        #expect(await hasInsightsLog(turnId: warmupTurnId) == false)
-
-        let realTurnId = UUID()
-        var realRequest = inferenceRequest(model: model, stream: true)
-        realRequest.turnId = realTurnId
-
-        let realStream = try await engine.streamChat(request: realRequest)
-        for try await _ in realStream {}
-        await settleInsights()
-
-        #expect(await hasInsightsLog(turnId: realTurnId))
     }
 
     /// Delegated subagents / helper loops build their engine with
@@ -166,46 +129,6 @@ struct ChatEngineTests {
         #expect(row.turnId == helperTurn)
         #expect(row.egress?.details["parent_turn_id"] == parentTurn.uuidString)
         #expect(row.locality == .local)
-    }
-
-    @Test func completeChat_excludesWarmupPrefillFromInsights() async throws {
-        let model = "insights-complete-\(UUID().uuidString)"
-        let service = FakeModelService(supportedModel: model)
-        let engine = ChatEngine(
-            services: [service],
-            source: .chatUI
-        )
-        let turnId = UUID()
-        var request = inferenceRequest(model: model, stream: false)
-        request.turnId = turnId
-
-        _ = try await engine.completeChat(request: request)
-        await settleInsights()
-
-        #expect(await hasInsightsLog(turnId: turnId) == false)
-    }
-
-    @Test func toolCallResponse_excludesWarmupPrefillFromInsights() async {
-        let turnId = UUID()
-        _ = ChatEngine.makeToolCallResponse(
-            invocations: [
-                ServiceToolInvocation(
-                    toolName: "warmup_probe",
-                    jsonArguments: #"{"value":"ignored"}"#
-                )
-            ],
-            responseId: "chatcmpl-warmup",
-            created: 1,
-            effectiveModel: "insights-tool-\(UUID().uuidString)",
-            inputTokens: 10,
-            startTime: Date(),
-            inferenceSource: .chatUI,
-            temperature: 0,
-            maxTokens: 1,
-            turnId: turnId)
-        await settleInsights()
-
-        #expect(await hasInsightsLog(turnId: turnId) == false)
     }
 
     @Test func chatCompletionRequest_decodesReasoningEffortAndEnableThinking() throws {
