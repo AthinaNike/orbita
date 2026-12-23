@@ -109,6 +109,10 @@ jobs:
       - name: Lascia riusare la DerivedData ripristinata
         run: defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
 
+      # Così un errore non nasconde quelli negli altri file.
+      - name: Continua a compilare dopo un errore
+        run: defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
+
       - name: Risolvi le dipendenze
         run: >-
           xcodebuild -resolvePackageDependencies

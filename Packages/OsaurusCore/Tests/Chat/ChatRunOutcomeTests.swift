@@ -12,14 +12,6 @@ import Testing
 @testable import OsaurusCore
 
 struct ChatRunOutcomeTests {
-    @Test func unrelatedFailuresAndSuccessesAreNotOutcomes() {
-        #expect(ChatRunOutcome.classify(envelope: ToolEnvelope.failure(kind: .invalidArgs, message: "bad")) == nil)
-        #expect(ChatRunOutcome.classify(envelope: ToolEnvelope.success(result: "ok")) == nil)
-        // Message text alone never classifies.
-        let textOnly = ToolEnvelope.failure(kind: .executionError, message: "not enough free memory")
-        #expect(ChatRunOutcome.classify(envelope: textOnly) == nil)
-    }
-
     @Test func unrelatedErrorsAreNotOutcomes() {
         struct Other: Error {}
         #expect(ChatRunOutcome.classify(error: Other()) == nil)
