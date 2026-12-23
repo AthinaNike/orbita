@@ -102,7 +102,9 @@ struct ArchitectConfigurationStoreTests {
         #expect(!applies(.local, locked: true))
         #expect(!applies(.local, streaming: true))
 
-        #expect(ArchitectModelGuidance.shouldShow(applies: true, acknowledged: false))
+        // ORBITA runs on local models only, so the notice (which offers a
+        // cloud model) never shows.
+        #expect(!ArchitectModelGuidance.shouldShow(applies: true, acknowledged: false))
         #expect(!ArchitectModelGuidance.shouldShow(applies: true, acknowledged: true))
         #expect(!ArchitectModelGuidance.shouldShow(applies: false, acknowledged: false))
     }

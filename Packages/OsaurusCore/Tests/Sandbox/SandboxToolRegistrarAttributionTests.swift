@@ -586,7 +586,7 @@ struct SandboxToolRegistrarAttributionTests {
                 )
             }
             #expect(ctx.manifest.sections.map(\.id).last == "sandboxUnavailable")
-            #expect(ctx.prompt.contains("owned by another Osaurus process"))
+            #expect(ctx.prompt.contains("owned by another ORBITA process"))
             #expect(ctx.prompt.contains("already owned by PID 1"))
             #expect(!ctx.tools.map(\.function.name).contains(PromptWorkingFolderTool.toolName))
 
@@ -678,7 +678,7 @@ struct SandboxToolRegistrarAttributionTests {
     func leaseConflictExplanation_namesTheHolderAndTheFix() {
         typealias Resolver = SandboxLeaseConflictResolver
         let node = SandboxVMOwnershipLease.Holder(pid: 6161, path: "/usr/local/bin/node")
-        #expect(Resolver.explanation(for: .quitApp(pid: 4242, name: "Osaurus")).contains("Quit Osaurus (process 4242)"))
+        #expect(Resolver.explanation(for: .quitApp(pid: 4242, name: "Osaurus")).contains("Quit ORBITA (process 4242)"))
         #expect(Resolver.explanation(for: .endProcess(pid: 5151, name: "osaurus-evals")).contains("osaurus-evals (process 5151)"))
         #expect(Resolver.explanation(for: .endOrphans([node])).contains("node (6161)"))
         #expect(Resolver.explanation(for: .retry).contains("retries automatically"))

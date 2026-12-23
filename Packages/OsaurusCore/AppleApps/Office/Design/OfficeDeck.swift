@@ -176,6 +176,11 @@ struct OfficeDeck: Equatable {
                 warnings.append(
                     "Slide \(index + 1): layout \"\(requested)\" doesn't exist; used \"\(slide.layout.rawValue)\".")
             }
+            if slide.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, slide.layout != .quote {
+                warnings.append(
+                    "Slide \(index + 1) (\(slide.layout.rawValue)) has no `title`, so its heading is empty. "
+                        + "Give every slide a short `title`.")
+            }
             slides.append(slide)
         }
         guard !slides.isEmpty else {
@@ -183,6 +188,58 @@ struct OfficeDeck: Equatable {
         }
         return (OfficeDeck(theme: theme, footer: footer, slides: slides), warnings)
     }
+
+    /// Where a misplaced `powerpoint_create` key belongs, appended to the
+    /// shared schema validator's rejection (`slides[2]: Unexpected property
+    /// `categories``). Guidance only: the call stays rejected. Observed live
+    /// (qwen3.5 9B on Ollama): chart data and layout names sent as slide keys,
+    /// then the model dropped slides after each bare "Allowed: …" rejection.
+    static func argumentHint(_ field: String) -> String? {
+        // Only a slide's own keys (`slides[2].categories`), not deeper ones.
+        let parts = field.split(separator: ".").map(String.init)
+        guard parts.count == 2, parts[0].hasPrefix("slides[") else { return nil }
+        let key = parts[1]
+        if ["chart", "categories", "series", "values", "show_values", "number_format"].contains(key) {
+            return "`\(key)` goes inside the slide's `chart` object, and `layout` is the plain string \"chart\": "
+                + chartSlideExample
+        }
+        if key == "layout" {
+            return "`layout` is a plain string, one of: "
+                + OfficeSlide.Layout.allCases.map(\.rawValue).joined(separator: ", ")
+                + ". The slide's content goes in its own keys (`items`, `chart`, `bullets`, …)."
+        }
+        // Real slide keys that share a name with a layout or alias.
+        guard !["title", "columns", "table", "quote", "image", "chart"].contains(key) else { return nil }
+        let normalized = normalizedLayout(key)
+        guard let layout = OfficeSlide.Layout(rawValue: normalized) ?? aliases[normalized] else { return nil }
+        let name = layout.rawValue
+        let example: String
+        switch layout {
+        case .stats:
+            example = "{\"layout\": \"stats\", \"title\": \"Numeri chiave\", \"items\": [{\"value\": \"+24%\", \"title\": \"Ricavi\"}]}"
+        case .cards, .process, .agenda:
+            example = "{\"layout\": \"\(name)\", \"title\": \"…\", \"items\": [{\"title\": \"…\", \"text\": \"…\"}]}"
+        case .twoColumns:
+            example = "{\"layout\": \"two_columns\", \"title\": \"…\", \"columns\": [{\"title\": \"…\", \"bullets\": [\"…\"]}]}"
+        case .table:
+            example = "{\"layout\": \"table\", \"title\": \"…\", \"table\": {\"headers\": [\"…\"], \"rows\": [[\"…\"]]}}"
+        case .chart:
+            example = chartSlideExample
+        case .quote:
+            example = "{\"layout\": \"quote\", \"quote\": \"…\", \"author\": \"…\"}"
+        case .image, .imageText:
+            example = "{\"layout\": \"\(name)\", \"title\": \"…\", \"image\": \"~/Pictures/foto.jpg\"}"
+        case .cover, .section, .closing:
+            example = "{\"layout\": \"\(name)\", \"title\": \"…\", \"subtitle\": \"…\"}"
+        case .bullets:
+            example = "{\"layout\": \"bullets\", \"title\": \"…\", \"bullets\": [\"…\"]}"
+        }
+        return "`\(key)` is a layout, not a key: send \"layout\": \"\(name)\" with its content, e.g. \(example)"
+    }
+
+    static let chartSlideExample =
+        "{\"layout\": \"chart\", \"title\": \"Ricavi per anno\", \"chart\": {\"type\": \"column\", "
+        + "\"categories\": [\"2025\", \"2026\"], \"series\": [{\"name\": \"Ricavi\", \"values\": [120, 150]}]}}"
 
     private static let aliases: [String: OfficeSlide.Layout] = [
         "title": .cover, "copertina": .cover, "titolo": .cover, "sezione": .section, "divider": .section,
@@ -254,7 +311,11 @@ struct OfficeDeck: Equatable {
             }
             return []
         }
-        return list.compactMap { $0 as? String }.compactMap(bullet)
+        // A line break inside one entry is a new point: PowerPoint draws the
+        // bullet only on the paragraph's first line otherwise.
+        return list.compactMap { $0 as? String }
+            .flatMap { $0.split(separator: "\n").map(String.init) }
+            .compactMap(bullet)
     }
 
     private static func bullet(_ raw: String) -> OfficeSlide.Bullet? {

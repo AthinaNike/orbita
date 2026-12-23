@@ -224,7 +224,7 @@ struct DirectoryPickerCLIBridgeTests {
             invalidateCache: { events.append("invalidate") }, notifications: center
         )
         #expect(events.snapshot() == ["invalidate", "changed"])
-        #expect(AppDelegate.controlModelsReloadNotification.rawValue == "com.dinoki.osaurus.control.modelsReload")
+        #expect(AppDelegate.controlModelsReloadNotification.rawValue == "it.orbita.control.modelsReload")
     }
 
     @Test func nativeControlObserverRoutesModelsReloadWithoutHTTP() throws {

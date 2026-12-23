@@ -259,6 +259,38 @@ enum BuiltinToolOutputSchemas {
             "manual_steps": S.array(S.string("A step."), "Steps the user finishes by hand."),
             "already_installed": S.array(S.string("An item's name."), "Items left as they were: already installed, unchanged."),
         ], required: ["status", "summary"])
+
+    // MARK: Documents (Spotlight)
+
+    static let findDocuments = S.object(
+        [
+            "query": S.string("The query."),
+            "folder": S.string("The folder searched, with its subfolders."),
+            "total": S.integer("Documents found before the cut."),
+            "results": S.array(
+                S.object(
+                    [
+                        "rank": S.integer("1-based position."),
+                        "path": S.string("The document's path."),
+                        "name": S.string("File name."),
+                        "kind": S.string("`pdf`, `word`, `excel`, `powerpoint`, `image`, `text`, or the file extension."),
+                        "modified": S.string("Day it last changed."),
+                        "size": S.string("Size, e.g. \"2.1 MB\"."),
+                        "match": S.string("How the words matched, when not all of them did."),
+                        "snippet": S.string("Text around the words found."),
+                    ], required: ["path"]),
+                "Documents, best first."),
+            "note": S.string("Why only file names were matched."),
+            "opened": S.string("Path of the document opened, when exactly one was found."),
+            "next": S.string("What to do next."),
+        ], required: ["results"])
+
+    static let openDocument = S.object(
+        [
+            "path": S.string("The document's path."),
+            "opened": S.boolean("True when it was opened on this Mac."),
+            "next": S.string("What to do next."),
+        ], required: ["path", "opened"])
 }
 
 extension WebSearchTool { public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.webSearch } }
@@ -361,3 +393,5 @@ extension AgentChannelIMessageCreatePollTool {
 extension AgentChannelIMessageManageGroupTool {
     public var outputSchema: JSONValue? { BuiltinToolOutputSchemas.channelProviderResult }
 }
+extension FindDocumentsTool { var outputSchema: JSONValue? { BuiltinToolOutputSchemas.findDocuments } }
+extension OpenDocumentTool { var outputSchema: JSONValue? { BuiltinToolOutputSchemas.openDocument } }

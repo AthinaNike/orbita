@@ -127,6 +127,20 @@ struct AvatarBitmapRendererTests {
         }
     }
 
+    /// The picker tells the icons apart by name.
+    @Test func everyMascotHasItsOwnName() {
+        let names = AgentMascot.allCases.map(\.displayName)
+        #expect(Set(names).count == names.count)
+        #expect(names.allSatisfy { !$0.isEmpty && !$0.lowercased().contains("dino") })
+    }
+
+    /// The orchestrator and the team wear the first six; the rest stay free.
+    @Test func teamAvatarsLeaveTheSparesFree() {
+        let worn = Set(Teammate.allCases.map(\.avatar)).union([.green])
+        #expect(worn == [.blue, .green, .orange, .purple, .red, .yellow])
+        #expect(AgentMascot.allCases.count - worn.count == 12)
+    }
+
     @Test(.enabled(if: mascotAssetsAvailable))
     func repeatedMascotRequestsHitTheCache() throws {
         let first = try #require(AvatarBitmapRenderer.shared.image(mascot: .blue, pointSize: 24, scale: 2))

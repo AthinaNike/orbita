@@ -126,7 +126,7 @@ struct ConfiguratorHandoffTests {
 
         let messages = second.seedMessages
         #expect(messages.map(\.role) == ["system", "user"])
-        #expect(messages.first?.content?.hasPrefix("# Osaurus Settings") == true)
+        #expect(messages.first?.content?.hasPrefix("# ORBITA Settings") == true)
         #expect(messages.last?.content?.contains("second request") == true)
         #expect(!messages.contains { ($0.content ?? "").contains("first request") })
     }
