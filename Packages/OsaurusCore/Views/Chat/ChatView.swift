@@ -9617,6 +9617,224 @@ struct ChatView: View {
         )
     }
 
+    /// The thread and composer under the chat header.
+    @ViewBuilder
+    private func conversationColumn(layout: ChatShellLayout, agentBlank: Bool, contentWidth: CGFloat) -> some View {
+        if let workflowTab = activeWorkflowTab {
+            WorkflowRunTabView(
+                windowState: windowState, tabId: workflowTab.tabId,
+                workflowID: workflowTab.workflowID, runID: workflowTab.runID
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The header spacer above holds the tab strip;
+            // scrolled form content must not draw under it.
+            .clipped()
+        } else if isCreationLayout || session.hasAnyModel || session.isDiscoveringModels || session.isHarnessAgentActive {
+            // Content area (show immediately, model discovery is async)
+            // New Agent opens like New Workflow (the shared
+            // CreationLanding parts): the question, the
+            // message box, then ideas under it, centered on
+            // the page together. The box settles at the foot
+            // once the chat starts.
+            if agentBlank {
+                Spacer(minLength: theme.space.s0)
+                agentCreatorIntroLead
+                    .creationLandingColumn(theme, within: theme.space.s16)
+                    .padding(.bottom, CreationLandingLayout.titleGap(theme))
+                    .transition(.opacity)
+            } else if !session.hasVisibleThreadMessages {
+                if session.isHydratingTranscript {
+                    // A hibernated tab being woken: its
+                    // transcript is on its way, so don't
+                    // flash the new-chat greeting.
+                    SettingsSpinner()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if isWorkflowCreation {
+                    architectChatEmptyState
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .transition(.opacity)
+                } else {
+                    emptyStateView
+                }
+            } else {
+                // Message thread. While a prompt
+                // overlay is mounted, blur the thread
+                // and stop hit-testing so the prompt
+                // visibly takes the foreground without
+                // letting taps leak through.
+                messageThread(contentWidth)
+                    .blur(radius: promptOverlayObscuresConversation ? 1.5 : 0)
+                    .allowsHitTesting(!isPromptOverlayActive)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    .animation(theme.motion.springAnimation, value: promptOverlayObscuresConversation)
+            }
+
+            // Every notice above the composer shares the input
+            // card's 20 pt horizontal inset (see
+            // `FloatingInputCard.inputCard`) so they read as
+            // one stacked group with the same left/right edges.
+            ChatPersistenceNotice(sessionId: observedSession.sessionId)
+                .readableColumnRow()
+
+            if let locked = lockedModelUnavailable {
+                lockedModelUnavailableNotice(locked)
+                    .padding(.top, theme.space.s8)
+                    .readableColumnRow()
+            }
+
+            // Run-liveness notice (slow / stalled) so a run
+            // with no visible progress reads as a knowable
+            // state with a recovery action, not a hang.
+            runProgressNotice
+                .readableColumnRow()
+                .animation(
+                    theme.motion.springAnimation,
+                    value: observedSession.runProgress.state
+                )
+
+            // Follow-up suggestions render as a thread row
+            // beneath the assistant message (see
+            // `insertFollowUpSuggestionsIfNeeded`), not here.
+
+            composerCard(layout: layout)
+            if agentBlank {
+                agentCreatorIntroTrail
+                    .creationLandingColumn(theme, within: theme.space.s16)
+                    .padding(.top, CreationLandingLayout.rowGap(theme))
+                    .transition(.opacity)
+                Spacer(minLength: theme.space.s0)
+            }
+        } else {
+            noModelsState
+        }
+    }
+
+    /// The agent or workflow draft beside a creation chat.
+    @ViewBuilder
+    private var creationDraftPanel: some View {
+        if isAgentCreation {
+            AgentDraftPanel(
+                sessionId: session.sessionId,
+                isGenerating: session.isStreaming,
+                onStopGenerating: { session.stop() },
+                userMessageCount: session.turns.filter { $0.role == .user && $0.origin != .authored }.count,
+                onStartChat: { windowState.startNewChat(with: $0) },
+                onCreated: onAgentCreated,
+                startsEditing: windowState.agentCreatorFillingIn,
+                isAsking: session.promptQueue.current != nil,
+                onDiscard: onAgentDiscarded)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .transition(.opacity.combined(with: .move(edge: .trailing)))
+        } else {
+            ArchitectSidebarPanel(
+                sessionId: session.sessionId,
+                isGenerating: session.isStreaming,
+                onAsk: { session.input = $0 },
+                onSend: { session.send($0) },
+                onBrowse: { windowState.showWorkflowsHome(tab: .all) },
+                onDelete: { draft in
+                    ArchitectLauncher.delete(draft, stopping: session)
+                    windowState.showWorkflowsHome()
+                })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity.combined(with: .move(edge: .trailing)))
+        }
+    }
+
+    /// The page a window shows over its chat, if any.
+    @ViewBuilder
+    private func mainSurfacePage(windowWidth: CGFloat) -> some View {
+        if windowState.mainSurface == .workflows && windowState.showsWorkflowLibrary {
+            let workflowsLayout = ChatShellLayout.sidebarDestination(
+                windowWidth: windowWidth,
+                showsSidebar: windowState.showWorkflowsSidebar,
+                isDrawerPresented: windowState.isWorkflowsDrawerPresented,
+                preferredSidebarWidth: clampedSidebarWidth,
+                railWidth: isEmbedded ? 0 : ChatShellLayout.railWidth)
+            WorkflowMainDestination(
+                windowState: windowState,
+                sidebarMode: workflowsLayout.sidebarMode,
+                sidebarWidth: workflowsLayout.sidebarWidth,
+                sidebarWidthRange: Self.sidebarWidthRange,
+                storedSidebarWidth: $storedSidebarWidth,
+                liveSidebarWidth: $liveSidebarWidth
+            )
+            .equatable()
+            .pageArrival(backdrop: false)
+                .padding(.top, Self.headerHeight(theme))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(pageTransition)
+        } else if windowState.mainSurface == .chat, case .allChats(let request) = windowState.chatPage {
+            // Like Insights and Settings: the titlebar strip
+            // stays window material and the page names itself.
+            VStack(spacing: theme.space.s0) {
+                Color.clear.frame(height: Self.headerHeight(theme))
+                AllChatsPage(
+                    windowState: windowState,
+                    request: request,
+                    scope: .chat(windowState.windowId),
+                    onSelect: { data in
+                        windowState.loadSession(data)
+                        isPinnedToBottom = true
+                    },
+                    onOpenInNewTab: { windowState.openSessionInNewTab($0) }
+                )
+                .background(theme.surface.canvas)
+                .pageArrival()
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .settingsTitleBarBack(
+                SettingsBackDestination(title: "Chat") { windowState.showConversation() })
+            .transition(pageTransition)
+        } else if windowState.mainSurface == .home {
+            let spacesLayout = ChatShellLayout.sidebarDestination(
+                windowWidth: windowWidth,
+                showsSidebar: windowState.showSpacesSidebar,
+                isDrawerPresented: windowState.isSpacesDrawerPresented,
+                preferredSidebarWidth: clampedSidebarWidth,
+                railWidth: isEmbedded ? 0 : ChatShellLayout.railWidth)
+            SpacesMainDestination(
+                windowState: windowState,
+                sidebarMode: spacesLayout.sidebarMode,
+                sidebarWidth: spacesLayout.sidebarWidth,
+                sidebarWidthRange: Self.sidebarWidthRange,
+                storedSidebarWidth: $storedSidebarWidth,
+                liveSidebarWidth: $liveSidebarWidth
+            )
+            .equatable()
+            .pageArrival()
+            .padding(.top, Self.headerHeight(theme))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .transition(pageTransition)
+        } else if windowState.mainSurface == .insights {
+            InsightsView()
+                .pageArrival()
+                .padding(.top, Self.headerHeight(theme))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(pageTransition)
+        } else if windowState.mainSurface == .newAgent {
+            AgentCreatorMainDestination(windowState: windowState)
+                .pageArrival()
+                .padding(.top, Self.headerHeight(theme))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(pageTransition)
+        } else if windowState.mainSurface == .settings {
+            SettingsMainDestination(
+                topInset: topInset,
+                sidebarWidth: clampedSidebarWidth,
+                isSidebarCollapsed: windowState.isSettingsSidebarCollapsed,
+                sidebarWidthRange: Self.sidebarWidthRange,
+                storedSidebarWidth: $storedSidebarWidth,
+                liveSidebarWidth: $liveSidebarWidth,
+                searchFocusRequest: windowState.settingsSearchFocusRequestID,
+                onPageBack: { windowState.setPageBack($0) }
+            )
+            .equatable()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .transition(pageTransition)
+        }
+    }
+
     /// Chat mode content - the original ChatView implementation
     @ViewBuilder
     private var chatModeContent: some View {
@@ -9716,93 +9934,7 @@ struct ChatView: View {
                         }
 
 
-                        if let workflowTab = activeWorkflowTab {
-                            WorkflowRunTabView(
-                                windowState: windowState, tabId: workflowTab.tabId,
-                                workflowID: workflowTab.workflowID, runID: workflowTab.runID
-                            )
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            // The header spacer above holds the tab strip;
-                            // scrolled form content must not draw under it.
-                            .clipped()
-                        } else if isCreationLayout || session.hasAnyModel || session.isDiscoveringModels || session.isHarnessAgentActive {
-                            // Content area (show immediately, model discovery is async)
-                            // New Agent opens like New Workflow (the shared
-                            // CreationLanding parts): the question, the
-                            // message box, then ideas under it, centered on
-                            // the page together. The box settles at the foot
-                            // once the chat starts.
-                            if agentBlank {
-                                Spacer(minLength: theme.space.s0)
-                                agentCreatorIntroLead
-                                    .creationLandingColumn(theme, within: theme.space.s16)
-                                    .padding(.bottom, CreationLandingLayout.titleGap(theme))
-                                    .transition(.opacity)
-                            } else if !session.hasVisibleThreadMessages {
-                                if session.isHydratingTranscript {
-                                    // A hibernated tab being woken: its
-                                    // transcript is on its way, so don't
-                                    // flash the new-chat greeting.
-                                    SettingsSpinner()
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                } else if isWorkflowCreation {
-                                    architectChatEmptyState
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                        .transition(.opacity)
-                                } else {
-                                    emptyStateView
-                                }
-                            } else {
-                                // Message thread. While a prompt
-                                // overlay is mounted, blur the thread
-                                // and stop hit-testing so the prompt
-                                // visibly takes the foreground without
-                                // letting taps leak through.
-                                messageThread(effectiveContentWidth)
-                                    .blur(radius: promptOverlayObscuresConversation ? 1.5 : 0)
-                                    .allowsHitTesting(!isPromptOverlayActive)
-                                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-                                    .animation(theme.motion.springAnimation, value: promptOverlayObscuresConversation)
-                            }
-
-                            // Every notice above the composer shares the input
-                            // card's 20 pt horizontal inset (see
-                            // `FloatingInputCard.inputCard`) so they read as
-                            // one stacked group with the same left/right edges.
-                            ChatPersistenceNotice(sessionId: observedSession.sessionId)
-                                .readableColumnRow()
-
-                            if let locked = lockedModelUnavailable {
-                                lockedModelUnavailableNotice(locked)
-                                    .padding(.top, theme.space.s8)
-                                    .readableColumnRow()
-                            }
-
-                            // Run-liveness notice (slow / stalled) so a run
-                            // with no visible progress reads as a knowable
-                            // state with a recovery action, not a hang.
-                            runProgressNotice
-                                .readableColumnRow()
-                                .animation(
-                                    theme.motion.springAnimation,
-                                    value: observedSession.runProgress.state
-                                )
-
-                            // Follow-up suggestions render as a thread row
-                            // beneath the assistant message (see
-                            // `insertFollowUpSuggestionsIfNeeded`), not here.
-
-                            composerCard(layout: layout)
-                            if agentBlank {
-                                agentCreatorIntroTrail
-                                    .creationLandingColumn(theme, within: theme.space.s16)
-                                    .padding(.top, CreationLandingLayout.rowGap(theme))
-                                    .transition(.opacity)
-                                Spacer(minLength: theme.space.s0)
-                            }
-                        } else {
-                            noModelsState
-                        }
+                        conversationColumn(layout: layout, agentBlank: agentBlank, contentWidth: effectiveContentWidth)
                     }
                     .animation(
                         theme.motion.springAnimation(responseMultiplier: 0.9),
@@ -9827,33 +9959,7 @@ struct ChatView: View {
                         // scroll view is AppKit-backed and would take the
                         // card's clicks, like the thread's (see above).
                         Group {
-                        if isAgentCreation {
-                            AgentDraftPanel(
-                                sessionId: session.sessionId,
-                                isGenerating: session.isStreaming,
-                                onStopGenerating: { session.stop() },
-                                userMessageCount: session.turns.filter { $0.role == .user && $0.origin != .authored }.count,
-                                onStartChat: { windowState.startNewChat(with: $0) },
-                                onCreated: onAgentCreated,
-                                startsEditing: windowState.agentCreatorFillingIn,
-                                isAsking: session.promptQueue.current != nil,
-                                onDiscard: onAgentDiscarded)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                                .transition(.opacity.combined(with: .move(edge: .trailing)))
-                        } else {
-                            ArchitectSidebarPanel(
-                                sessionId: session.sessionId,
-                                isGenerating: session.isStreaming,
-                                onAsk: { session.input = $0 },
-                                onSend: { session.send($0) },
-                                onBrowse: { windowState.showWorkflowsHome(tab: .all) },
-                                onDelete: { draft in
-                                    ArchitectLauncher.delete(draft, stopping: session)
-                                    windowState.showWorkflowsHome()
-                                })
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .transition(.opacity.combined(with: .move(edge: .trailing)))
-                        }
+                            creationDraftPanel
                         }
                         .allowsHitTesting(!(promptPlacement == .centered && isPromptOverlayActive))
                     }
@@ -9881,95 +9987,7 @@ struct ChatView: View {
                     .lessonCoachCovered(isChatContentCovered)
 
                     ZStack {
-                        if windowState.mainSurface == .workflows && windowState.showsWorkflowLibrary {
-                            let workflowsLayout = ChatShellLayout.sidebarDestination(
-                                windowWidth: proxy.size.width,
-                                showsSidebar: windowState.showWorkflowsSidebar,
-                                isDrawerPresented: windowState.isWorkflowsDrawerPresented,
-                                preferredSidebarWidth: clampedSidebarWidth,
-                                railWidth: isEmbedded ? 0 : ChatShellLayout.railWidth)
-                            WorkflowMainDestination(
-                                windowState: windowState,
-                                sidebarMode: workflowsLayout.sidebarMode,
-                                sidebarWidth: workflowsLayout.sidebarWidth,
-                                sidebarWidthRange: Self.sidebarWidthRange,
-                                storedSidebarWidth: $storedSidebarWidth,
-                                liveSidebarWidth: $liveSidebarWidth
-                            )
-                            .equatable()
-                            .pageArrival(backdrop: false)
-                                .padding(.top, Self.headerHeight(theme))
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .transition(pageTransition)
-                        } else if windowState.mainSurface == .chat, case .allChats(let request) = windowState.chatPage {
-                            // Like Insights and Settings: the titlebar strip
-                            // stays window material and the page names itself.
-                            VStack(spacing: theme.space.s0) {
-                                Color.clear.frame(height: Self.headerHeight(theme))
-                                AllChatsPage(
-                                    windowState: windowState,
-                                    request: request,
-                                    scope: .chat(windowState.windowId),
-                                    onSelect: { data in
-                                        windowState.loadSession(data)
-                                        isPinnedToBottom = true
-                                    },
-                                    onOpenInNewTab: { windowState.openSessionInNewTab($0) }
-                                )
-                                .background(theme.surface.canvas)
-                                .pageArrival()
-                            }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .settingsTitleBarBack(
-                                SettingsBackDestination(title: "Chat") { windowState.showConversation() })
-                            .transition(pageTransition)
-                        } else if windowState.mainSurface == .home {
-                            let spacesLayout = ChatShellLayout.sidebarDestination(
-                                windowWidth: proxy.size.width,
-                                showsSidebar: windowState.showSpacesSidebar,
-                                isDrawerPresented: windowState.isSpacesDrawerPresented,
-                                preferredSidebarWidth: clampedSidebarWidth,
-                                railWidth: isEmbedded ? 0 : ChatShellLayout.railWidth)
-                            SpacesMainDestination(
-                                windowState: windowState,
-                                sidebarMode: spacesLayout.sidebarMode,
-                                sidebarWidth: spacesLayout.sidebarWidth,
-                                sidebarWidthRange: Self.sidebarWidthRange,
-                                storedSidebarWidth: $storedSidebarWidth,
-                                liveSidebarWidth: $liveSidebarWidth
-                            )
-                            .equatable()
-                            .pageArrival()
-                            .padding(.top, Self.headerHeight(theme))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .transition(pageTransition)
-                        } else if windowState.mainSurface == .insights {
-                            InsightsView()
-                                .pageArrival()
-                                .padding(.top, Self.headerHeight(theme))
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .transition(pageTransition)
-                        } else if windowState.mainSurface == .newAgent {
-                            AgentCreatorMainDestination(windowState: windowState)
-                                .pageArrival()
-                                .padding(.top, Self.headerHeight(theme))
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .transition(pageTransition)
-                        } else if windowState.mainSurface == .settings {
-                            SettingsMainDestination(
-                                topInset: topInset,
-                                sidebarWidth: clampedSidebarWidth,
-                                isSidebarCollapsed: windowState.isSettingsSidebarCollapsed,
-                                sidebarWidthRange: Self.sidebarWidthRange,
-                                storedSidebarWidth: $storedSidebarWidth,
-                                liveSidebarWidth: $liveSidebarWidth,
-                                searchFocusRequest: windowState.settingsSearchFocusRequestID,
-                                onPageBack: { windowState.setPageBack($0) }
-                            )
-                            .equatable()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .transition(pageTransition)
-                        }
+                        mainSurfacePage(windowWidth: proxy.size.width)
                     }
                     .collectsSettingsBackInTitleBar { windowState.setPageBack($0) }
                     .zIndex(2)
