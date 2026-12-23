@@ -10041,52 +10041,62 @@ struct ChatView: View {
         .zIndex(1)
     }
 
-    /// The rail, sidebar, chat and File Changes column at the window's size.
+    /// The rail beside the sidebar, the chat and the File Changes column.
+    private func shellColumns(_ metrics: ContentMetrics, windowWidth: CGFloat) -> some View {
+        let railWidth: CGFloat = isEmbedded ? 0 : ChatShellLayout.railWidth
+        let paneWidth: CGFloat = ChatShellLayout.dockedContextWidth(
+            available: max(0, windowWidth - railWidth),
+            sidebarWidth: metrics.sidebarWidth, preferred: ChatShellLayout.reservedContextWidth)
+        let showsFileChanges: Bool = !isEmbedded && windowState.mainSurface == .chat && windowState.hasContextPanel
+            && ChatShellLayout.contextReservesColumn(metrics.layout.breakpoint)
+        return HStack(alignment: .top, spacing: theme.space.s0) {
+            if !isEmbedded {
+                MainNavigationRail(windowState: windowState)
+                    .padding(.top, topInset)
+            }
+            HStack(alignment: .top, spacing: theme.space.s0) {
+                sidebarColumn(metrics)
+                mainContent(metrics, windowWidth: windowWidth)
+                // The column a wide window sets aside for File Changes,
+                // on the window material like the sidebar.
+                dockedContextColumn(width: metrics.inspectorWidth, paneWidth: paneWidth, mounted: showsFileChanges)
+            }
+            // Everything beside the rail meets it with one rounded
+            // corner, whichever surface or sidebar is first. Leave the
+            // titlebar above it intact.
+            .mask {
+                VStack(spacing: theme.space.s0) {
+                    Rectangle().frame(height: topInset)
+                    UnevenRoundedRectangle(topLeadingRadius: isEmbedded ? 0 : theme.radius.xlarge, style: .continuous)
+                }
+            }
+        }
+    }
+
+    /// The shell at the window's size.
     private var chatShell: some View {
         GeometryReader { proxy in
             let metrics = contentMetrics(windowWidth: proxy.size.width)
-
-            HStack(alignment: .top, spacing: theme.space.s0) {
-                if !isEmbedded {
-                    MainNavigationRail(windowState: windowState)
-                        .padding(.top, topInset)
-                }
-                HStack(alignment: .top, spacing: theme.space.s0) {
-                sidebarColumn(metrics)
-
-                mainContent(metrics, windowWidth: proxy.size.width)
-
-                // The column a wide window sets aside for File Changes,
-                // on the window material like the sidebar.
-                dockedContextColumn(
-                    width: metrics.inspectorWidth,
-                    paneWidth: ChatShellLayout.dockedContextWidth(
-                        available: max(0, proxy.size.width - (isEmbedded ? 0 : ChatShellLayout.railWidth)),
-                        sidebarWidth: metrics.sidebarWidth, preferred: ChatShellLayout.reservedContextWidth),
-                    mounted: !isEmbedded && windowState.mainSurface == .chat && windowState.hasContextPanel
-                        && ChatShellLayout.contextReservesColumn(metrics.layout.breakpoint))
-                }
-                // Everything beside the rail meets it with one rounded
-                // corner, whichever surface or sidebar is first. Leave the
-                // titlebar above it intact.
-                .mask {
-                    VStack(spacing: theme.space.s0) {
-                        Rectangle().frame(height: topInset)
-                        UnevenRoundedRectangle(topLeadingRadius: isEmbedded ? 0 : theme.radius.xlarge, style: .continuous)
+            let columns = shellColumns(metrics, windowWidth: proxy.size.width)
+                // Without a docked column, File Changes floats as a card over
+                // the content's trailing edge.
+                .overlay {
+                    if !isEmbedded {
+                        floatingContextCard(
+                            contentWidth: metrics.layout.contentWidth, reservedWidth: metrics.inspectorWidth,
+                            height: proxy.size.height)
                     }
                 }
-            }
-            // Without a docked column, File Changes floats as a card over
-            // the content's trailing edge.
-            .overlay {
-                if !isEmbedded {
-                    floatingContextCard(
-                        contentWidth: metrics.layout.contentWidth, reservedWidth: metrics.inspectorWidth, height: proxy.size.height)
-                }
-            }
-            .animation(animatesShellLayout ? theme.motion.standard : nil, value: metrics.inspectorWidth)
-            .animation(animatesShellLayout ? theme.motion.quick : nil, value: metrics.layout.breakpoint)
-            .onAppear { DispatchQueue.main.async { animatesShellLayout = true } }
+                .animation(animatesShellLayout ? theme.motion.standard : nil, value: metrics.inspectorWidth)
+                .animation(animatesShellLayout ? theme.motion.quick : nil, value: metrics.layout.breakpoint)
+                .onAppear { DispatchQueue.main.async { animatesShellLayout = true } }
+            followingCreation(publishingGeometry(columns, metrics), metrics)
+        }
+    }
+
+    /// Publishes the laid-out widths the toolbar and the tab strip follow.
+    private func publishingGeometry(_ content: some View, _ metrics: ContentMetrics) -> some View {
+        content
             // Publish the geometry-driven step-aside so the toolbar toggle
             // and tab strip describe the sidebar actually on screen.
             .onChange(of: metrics.layout.sidebarStepsAside, initial: true) { _, hidden in
@@ -10096,21 +10106,6 @@ struct ChatView: View {
             }
             .onChange(of: metrics.layout.breakpoint, initial: true) { _, breakpoint in
                 windowState.updateShellBreakpoint(breakpoint)
-            }
-            // A question from the Architect needs the chat: in the stacked
-            // workflow-creation layout, bring the Chat half forward.
-            .onChange(of: session.promptQueue.current?.id) { _, id in
-                if id != nil && metrics.workflowStacked { workflowCreationPane = .chat }
-            }
-            // Share opens on the draft half; bring it forward so it can.
-            .onReceive(WorkflowDraftStore.shared.$shareRequest) { request in
-                guard metrics.workflowStacked, let request, request.draftID == architectDraft?.id else { return }
-                workflowCreationPane = .workflow
-            }
-            .onChange(of: session.sessionId, initial: true) { _, _ in
-                workflowCreationPane = .opening(
-                    hasChat: session.hasVisibleThreadMessages,
-                    hasSteps: !(architectDraft?.definition.nodes.isEmpty ?? true))
             }
             // The rails' on-screen widths: the strip insets its leading and
             // trailing edges by them so the tabs span exactly the chat
@@ -10144,7 +10139,26 @@ struct ChatView: View {
             // zeroed it: the tabs ran under the open inspector until its
             // width next changed. The replacement instance republishes the
             // real geometry, and a window that closes takes its state with it.
-        }
+    }
+
+    /// Brings forward the half of a stacked creation that needs attention.
+    private func followingCreation(_ content: some View, _ metrics: ContentMetrics) -> some View {
+        content
+            // A question from the Architect needs the chat: in the stacked
+            // workflow-creation layout, bring the Chat half forward.
+            .onChange(of: session.promptQueue.current?.id) { _, id in
+                if id != nil && metrics.workflowStacked { workflowCreationPane = .chat }
+            }
+            // Share opens on the draft half; bring it forward so it can.
+            .onReceive(WorkflowDraftStore.shared.$shareRequest) { request in
+                guard metrics.workflowStacked, let request, request.draftID == architectDraft?.id else { return }
+                workflowCreationPane = .workflow
+            }
+            .onChange(of: session.sessionId, initial: true) { _, _ in
+                workflowCreationPane = .opening(
+                    hasChat: session.hasVisibleThreadMessages,
+                    hasSteps: !(architectDraft?.definition.nodes.isEmpty ?? true))
+            }
     }
 
     /// Chat mode content - the original ChatView implementation
