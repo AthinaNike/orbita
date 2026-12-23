@@ -56,9 +56,10 @@ struct AgentLoopBudgetTests {
 
     @Test @MainActor func remoteProviderMetadataWinsOverGenericFallback() async {
         let cache = ModelPickerItemCache.shared
-        let previous = cache._setItemsForTesting([
+        let modelId = "router/model-with-window"
+        let seeded = [
             ModelPickerItem(
-                id: "router/model-with-window",
+                id: modelId,
                 displayName: "Remote",
                 source: .remote(
                     providerName: "Router",
@@ -66,16 +67,25 @@ struct AgentLoopBudgetTests {
                 ),
                 contextLength: 262_144
             )
-        ])
+        ]
+        let previous = cache._setItemsForTesting(seeded)
         defer { cache._setItemsForTesting(previous) }
 
-        let sync = AgentLoopBudget.resolveContextWindowResolutionSync(
-            modelId: "router/model-with-window"
-        )
-        let asyncResolution = await AgentLoopBudget.resolveContextWindowResolution(
-            modelId: "router/model-with-window"
-        )
+        // The first config read probes Apple Intelligence in the background; when
+        // it is available the shared cache rebuilds and drops the seeded item.
+        // Compare the two resolvers only on a pass where the seed survived.
+        var sync = AgentLoopBudget.resolveContextWindowResolutionSync(modelId: modelId)
+        var asyncResolution = await AgentLoopBudget.resolveContextWindowResolution(modelId: modelId)
+        var attempts = 1
+        while !cache.items.contains(where: { $0.id == modelId }), attempts < 20 {
+            try? await Task.sleep(for: .milliseconds(50))
+            cache._setItemsForTesting(seeded)
+            sync = AgentLoopBudget.resolveContextWindowResolutionSync(modelId: modelId)
+            asyncResolution = await AgentLoopBudget.resolveContextWindowResolution(modelId: modelId)
+            attempts += 1
+        }
 
+        #expect(cache.items.contains(where: { $0.id == modelId }), "the seed never survived a pass")
         #expect(sync.tokens == 262_144)
         #expect(sync.source == .providerMetadata)
         #expect(asyncResolution == sync)

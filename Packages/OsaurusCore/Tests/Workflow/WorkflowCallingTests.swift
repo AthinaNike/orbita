@@ -268,7 +268,7 @@ struct WorkflowCallingTests {
                 try await tool.execute(argumentsJSON: #"{"workflow": "Client Intake"}"#)
             }
             #expect(hidden.contains(#""kind":"rejected""#))
-            #expect(hidden.contains("not marked \\\"Osaurus can run this for you\\\""))
+            #expect(hidden.contains("not marked \\\"ORBITA can run this for you\\\""))
             #expect(hidden.contains("An automation can still run it"))
 
             let unknown = try await ChatExecutionContext.$currentAgentId.withValue(Agent.defaultId) {
