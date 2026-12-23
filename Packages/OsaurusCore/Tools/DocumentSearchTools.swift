@@ -33,6 +33,8 @@ enum DocumentSearch {
     nonisolated(unsafe) static var spotlight: @Sendable (URL, String) async -> [String]? = runMdfind
     /// Test seam: the extraction cache snippets read through.
     nonisolated(unsafe) static var extractionCache: DocumentTextExtractionCache = .shared
+    /// Test seam: the recognised text of scanned PDFs.
+    nonisolated(unsafe) static var scanStore: ScannedPDFTextStore = .shared
     /// Test seam: opening a document in its default app.
     nonisolated(unsafe) static var opener: @Sendable (URL) async -> Bool = { await AppleURLOpener.open($0) }
 
@@ -50,6 +52,8 @@ enum DocumentSearch {
     static let maxSpotlightPaths = 3000
     /// Entries visited by the name-only fallback walk.
     static let maxWalkEntries = 40_000
+    /// No new PDF is opened, and no scan recognised, after this long.
+    static let maxScanReadingSeconds: TimeInterval = 30
     /// Results that get a text snippet (extraction is the slow part).
     static let maxSnippets = 5
 
@@ -355,7 +359,7 @@ enum DocumentSearch {
     struct Hit {
         let url: URL
         var matchedWords: Set<String>
-        var allWordsBySpotlight: Bool
+        var matchesAllWords: Bool
         var nameMatchCount: Int = 0
         var modified: Date = .distantPast
         var size: Int = 0
@@ -368,6 +372,8 @@ enum DocumentSearch {
         var total: Int
         var usedSpotlight: Bool
         var usedNameFallback: Bool
+        /// PDFs that may be scans and were not read, so not searched inside.
+        var unreadPDFs = 0
     }
 
     static func search(
@@ -397,7 +403,7 @@ enum DocumentSearch {
             usedSpotlight = true
             for path in paths {
                 guard let url = accept(path) else { continue }
-                hits[url.path] = Hit(url: url, matchedWords: Set(words), allWordsBySpotlight: true)
+                hits[canonicalPath(url.path)] = Hit(url: url, matchedWords: Set(words), matchesAllWords: true)
             }
         }
         try Task.checkCancellation()
@@ -409,18 +415,35 @@ enum DocumentSearch {
                 guard let paths = await spotlight(folder, word) else { continue }
                 for path in paths {
                     guard let url = accept(path) else { continue }
-                    hits[url.path, default: Hit(url: url, matchedWords: [], allWordsBySpotlight: false)]
+                    hits[canonicalPath(url.path), default: Hit(url: url, matchedWords: [], matchesAllWords: false)]
                         .matchedWords.insert(word)
                 }
             }
         }
 
-        // 3. Nothing at all: file names with typo / accent tolerance.
+        // 3. Scanned PDFs, whose text Spotlight does not have.
+        var unreadPDFs = 0
+        if allowed?.contains("pdf") ?? true {
+            let found = try await searchScans(
+                words: words, folder: folder, homePath: homePath, since: since,
+                skipping: Set(hits.filter { $0.value.matchesAllWords }.keys))
+            unreadPDFs = found.unread
+            // One word out of many is only worth showing when nothing better
+            // turned up: receipts all look alike.
+            let anyFull = found.hits.contains(where: \.matchesAllWords) || hits.values.contains(where: \.matchesAllWords)
+            for hit in found.hits where hit.matchesAllWords || !anyFull {
+                let key = canonicalPath(hit.url.path)
+                hits[key, default: hit].matchedWords.formUnion(hit.matchedWords)
+                if hit.matchesAllWords { hits[key]?.matchesAllWords = true }
+            }
+        }
+
+        // 4. Nothing at all: file names with typo / accent tolerance.
         var usedNameFallback = false
         if hits.isEmpty {
             usedNameFallback = true
             for hit in try walkNames(words: words, folder: folder, homePath: homePath, allowed: allowed) {
-                hits[hit.url.path] = hit
+                hits[canonicalPath(hit.url.path)] = hit
             }
         }
 
@@ -443,7 +466,7 @@ enum DocumentSearch {
             hit.nameMatchCount = words.filter { nameMatches(word: $0, foldedName: foldedName, tokens: tokens) }.count
             let coverage = words.isEmpty ? 1 : Double(hit.matchedWords.count) / Double(words.count)
             var score = coverage * 10
-            if hit.allWordsBySpotlight { score += 5 }
+            if hit.matchesAllWords { score += 5 }
             score += Double(hit.nameMatchCount) * 3
             if !words.isEmpty, hit.nameMatchCount == words.count { score += 4 }
             let age = now.timeIntervalSince(hit.modified)
@@ -456,24 +479,75 @@ enum DocumentSearch {
             return $0.modified > $1.modified
         }
         // With full matches, drop hits that matched only one word of many.
-        if ranked.contains(where: { $0.allWordsBySpotlight }), words.count > 2 {
-            ranked.removeAll { !$0.allWordsBySpotlight && $0.matchedWords.count < 2 && $0.nameMatchCount < 2 }
+        if ranked.contains(where: { $0.matchesAllWords }), words.count > 2 {
+            ranked.removeAll { !$0.matchesAllWords && $0.matchedWords.count < 2 && $0.nameMatchCount < 2 }
         }
         return Outcome(
-            hits: ranked, total: ranked.count, usedSpotlight: usedSpotlight, usedNameFallback: usedNameFallback)
+            hits: ranked, total: ranked.count, usedSpotlight: usedSpotlight, usedNameFallback: usedNameFallback,
+            unreadPDFs: unreadPDFs)
     }
 
-    /// Name-only walk used when Spotlight is off or finds nothing.
-    static func walkNames(words: [String], folder: URL, homePath: String, allowed: Set<String>?) throws -> [Hit] {
-        guard !words.isEmpty else { return [] }
+    /// Scanned PDFs under `folder` whose recognised text (or name) has the
+    /// words. In one folder, scans never seen before are read now, within a
+    /// time limit; in the whole home only those already read are searched,
+    /// because opening every PDF of the Mac would take minutes.
+    static func searchScans(
+        words: [String], folder: URL, homePath: String, since: Date?, skipping: Set<String>
+    ) async throws -> (hits: [Hit], unread: Int) {
+        guard !words.isEmpty else { return ([], 0) }
+        let readsNew = canonicalPath(folder.path) != canonicalPath(homePath)
+        var pdfs: [URL] = []
+        if readsNew {
+            try walk(folder: folder, homePath: homePath, allowed: ["pdf"]) { pdfs.append($0) }
+        } else {
+            pdfs = await scanStore.knownScans().filter { !isExcluded(path: $0.path, homePath: homePath) }
+        }
+        pdfs.removeAll { url in
+            if skipping.contains(canonicalPath(url.path)) { return true }
+            guard let since else { return false }
+            let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            return modified.map { $0 < since } ?? false
+        }
+        let deadline = Date().addingTimeInterval(maxScanReadingSeconds)
+        var hits: [Hit] = []
+        var unread = 0
+        for url in pdfs {
+            try Task.checkCancellation()
+            var text = await scanStore.storedText(for: url)
+            if text == nil, readsNew {
+                guard Date() < deadline else {
+                    unread += 1
+                    continue
+                }
+                switch await scanStore.status(of: url) {
+                case .hasText, .unreadable: continue
+                case .read(let known): text = known
+                case .unread: text = await scanStore.text(for: url)
+                }
+            }
+            guard let text else { continue }
+            let haystack = fold(([url.lastPathComponent] + text.pages.flatMap { $0 }).joined(separator: " "))
+            let matched = Set(words.filter { haystack.contains($0) })
+            guard !matched.isEmpty else { continue }
+            hits.append(Hit(url: url, matchedWords: matched, matchesAllWords: matched.count == words.count))
+        }
+        await scanStore.save()
+        try Task.checkCancellation()
+        return (hits, unread)
+    }
+
+    /// Visits the files under `folder` with one of the `allowed` extensions,
+    /// never hidden or excluded places, up to `maxWalkEntries` entries.
+    static func walk(
+        folder: URL, homePath: String, allowed: Set<String>?, visit: (URL) throws -> Void
+    ) throws {
         guard
             let enumerator = FileManager.default.enumerator(
                 at: folder,
                 includingPropertiesForKeys: [.isRegularFileKey],
                 options: [.skipsHiddenFiles, .skipsPackageDescendants]
             )
-        else { return [] }
-        var hits: [Hit] = []
+        else { return }
         var visited = 0
         while let url = enumerator.nextObject() as? URL {
             visited += 1
@@ -486,13 +560,22 @@ enum DocumentSearch {
                 continue
             }
             if let allowed, !allowed.contains(url.pathExtension.lowercased()) { continue }
+            try visit(url)
+        }
+    }
+
+    /// Name-only walk used when Spotlight is off or finds nothing.
+    static func walkNames(words: [String], folder: URL, homePath: String, allowed: Set<String>?) throws -> [Hit] {
+        guard !words.isEmpty else { return [] }
+        var hits: [Hit] = []
+        try walk(folder: folder, homePath: homePath, allowed: allowed) { url in
             let foldedName = fold(url.lastPathComponent)
             let tokens = nameTokens(foldedName)
             let matched = words.filter { nameMatches(word: $0, foldedName: foldedName, tokens: tokens) }
             // Most words must match: one stray word of three may be missing.
             let needed = words.count <= 2 ? words.count : words.count - 1
-            guard matched.count >= needed else { continue }
-            var hit = Hit(url: url, matchedWords: Set(matched), allWordsBySpotlight: false)
+            guard matched.count >= needed else { return }
+            var hit = Hit(url: url, matchedWords: Set(matched), matchesAllWords: false)
             hit.fuzzyName = true
             hits.append(hit)
         }
@@ -507,7 +590,8 @@ enum DocumentSearch {
         let ext = url.pathExtension.lowercased()
         var units: [DocumentSearchUnit] = []
         if DocumentTextExtractionCache.isSearchableDocument(extension: ext) {
-            guard let extracted = try? await extractionCache.units(for: url) else { return nil }
+            guard let extracted = try? await extractionCache.units(for: url, recognizeScans: false)
+            else { return nil }
             units = extracted.units
         } else if ["txt", "md", "markdown", "csv"].contains(ext) {
             guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
@@ -573,6 +657,7 @@ final class FindDocumentsTool: OsaurusTool, @unchecked Sendable {
         + "(e.g. {\"query\": \"polizza drone DJI Mini\", \"folder\": \"Documenti\"}). "
         + "It searches every subfolder, however deep, so never browse folders one level at a time to find a file. "
         + "Pass `folder` whenever the user names one (a plain name like \"Assicurazioni\" is found at any depth). "
+        + "Scanned PDFs are searched too when you pass a folder. "
         + "Results are ranked, newest first on ties, with date, size and a text snippet. "
         + "If exactly one document is found it is opened for the user. "
         + "Always tell the user the `path` of the document you mean."
@@ -695,7 +780,7 @@ final class FindDocumentsTool: OsaurusTool, @unchecked Sendable {
             ]
             if outcome.usedNameFallback {
                 entry["match"] = "similar file name"
-            } else if !hit.allWordsBySpotlight {
+            } else if !hit.matchesAllWords {
                 entry["match"] = "\(hit.matchedWords.count) of \(words.count) words"
             }
             if index < DocumentSearch.maxSnippets, let snippet = await DocumentSearch.snippet(for: hit.url, words: words) {
@@ -710,9 +795,16 @@ final class FindDocumentsTool: OsaurusTool, @unchecked Sendable {
             "total": outcome.total,
             "results": results,
         ]
+        var notes: [String] = []
         if !outcome.usedSpotlight {
-            payload["note"] = "Spotlight is not available, so only file names were matched."
+            notes.append("Spotlight is not available, so only file names and scanned PDFs were matched.")
         }
+        if outcome.unreadPDFs > 0 {
+            notes.append(
+                "\(outcome.unreadPDFs) PDF(s) that may be scans were not read yet: call `find_documents` again "
+                    + "to continue, or pass a smaller `folder`.")
+        }
+        if !notes.isEmpty { payload["note"] = notes.joined(separator: " ") }
 
         if shown.count == 1, let only = shown.first {
             if DocumentSearch.canOpenOnThisMac, await DocumentSearch.opener(only.url) {
@@ -724,7 +816,8 @@ final class FindDocumentsTool: OsaurusTool, @unchecked Sendable {
         } else if shown.isEmpty {
             payload["next"] =
                 folder.path == DocumentSearch.homeDirectory.resolvingSymlinksInPath().path
-                ? "Nothing found. Try fewer or different words, or ask the user which folder it is in."
+                ? "Nothing found. Try fewer or different words, or pass `folder` (ask the user which one): "
+                    + "scanned PDFs never read before are searched only inside a folder."
                 : "Nothing found in this folder. Try fewer words, another folder, or `folder: \"home\"` for the whole home."
         } else {
             payload["next"] =

@@ -157,6 +157,22 @@ struct FileSearchDocumentsTests {
         #expect(text.contains("1 media/archive/executable file(s)"))
     }
 
+    /// The whole path with macOS's own recogniser: `file_search` finds an
+    /// Italian receipt that exists only as a picture.
+    @Test func fileSearchFindsARealScan() async throws {
+        DocumentAdaptersBootstrap.registerBuiltIns()
+        let root = tmpRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try ScanFixture.writeScan(
+            of: ["Ricevuta sanitaria", "Paziente: Caterina Lomuscino", "Attività: fisioterapia", "Totale: 282,32 euro"],
+            to: root.appendingPathComponent("scansione_1.pdf"))
+        let raw = try await FileSearchTool(rootPath: root).execute(argumentsJSON: #"{"pattern": "Lomuscino"}"#)
+        let text = EnvelopeAssertions.successText(raw) ?? ""
+        #expect(text.contains("scansione_1.pdf [page 1, OCR]"), Comment(rawValue: text))
+        let amount = try await FileSearchTool(rootPath: root).execute(argumentsJSON: #"{"pattern": "282,32"}"#)
+        #expect((EnvelopeAssertions.successText(amount) ?? "").contains("[page 1, OCR]"))
+    }
+
     @Test func legacyFormatsWithoutAdapterStaySkipped() {
         // `.xls` / `.key` have no extractor: they must be pre-skipped, not
         // routed into extraction.
@@ -177,8 +193,10 @@ struct FileSearchDocumentsTests {
         tally.record(.undecodable)
         tally.record(.document(extension: "pptx"))
         tally.record(.document(extension: "pdf"))
+        tally.record(.notReadYet)
         let note = FileSearchTool.skippedFilesNote(tally) ?? ""
-        #expect(note.hasPrefix("5 file(s) skipped: "))
+        #expect(note.contains("1 document(s) not read yet"))
+        #expect(note.hasPrefix("6 file(s) skipped: "))
         #expect(note.contains("1 media/archive/executable file(s)"))
         #expect(note.contains("1 text file(s) over 2MB"))
         #expect(note.contains("1 non-UTF-8 file(s)"))

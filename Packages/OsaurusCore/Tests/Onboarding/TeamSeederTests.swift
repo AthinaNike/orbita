@@ -89,7 +89,8 @@ struct BundledTeamTests {
             #expect(caps.searchMemoryEnabled == false)
             #expect(caps.redactionToolsEnabled == false, "Keeper's redaction starts off")
             #expect(caps.computerUseEnabled == false && caps.browserUseEnabled == false)
-            #expect(caps.applescriptEnabled == nil && caps.calculatorEnabled == false)
+            #expect(caps.applescriptEnabled == nil)
+            #expect(caps.calculatorEnabled == (teammate == .keeper), "Keeper adds up the amounts it reads")
             #expect(try entry(teammate).subagents?.enabled == false)
         }
         let keeper = try entry(.keeper)
@@ -461,10 +462,10 @@ struct TeamSeedingTests {
                 .planner: AppleApp.toolNames(for: [.calendar, .reminders]),
                 .courier: AppleApp.toolNames(for: [.mail]),
                 // `file_read` lists a folder; there is no separate `file_tree`.
-                .keeper: AppleApp.toolNames(for: [.notes]).union(["file_read", "file_search"]),
+                .keeper: AppleApp.toolNames(for: [.notes]).union(["file_read", "file_search", "calculate"]),
                 .scout: ["web_search", "search_and_extract", "share_artifact"],
             ]
-            #expect(domain.mapValues(\.count) == [.planner: 13, .courier: 10, .keeper: 9, .scout: 3])
+            #expect(domain.mapValues(\.count) == [.planner: 13, .courier: 10, .keeper: 10, .scout: 3])
             for (teammate, tools) in domain {
                 let real = try schema(teammate)
                 #expect(real == tools.union(baseline), "\(teammate): \(real.sorted())")
