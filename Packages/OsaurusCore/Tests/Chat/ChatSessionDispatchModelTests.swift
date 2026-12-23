@@ -117,24 +117,6 @@ struct ChatSessionDispatchModelTests {
         await cleanup()
     }
 
-    /// A chat another device asked this Mac to run is a window chat there,
-    /// and the model it saved is that device's pick. The run here uses the
-    /// agent's model.
-    @Test func hostedRunUsesTheAgentsModelInAWindowChat() async {
-        let (agent, cleanup) = makeAgent(defaultModel: "mlx-test/new-default")
-        let session = await makeReattachedSession(
-            agentId: agent.id,
-            source: .chat,
-            persistedModel: "foundation",
-            items: [localItem("foundation"), localItem("mlx-test/new-default")]
-        )
-
-        session.applyAgentDefaultModelForDispatch(inWindowChat: true)
-
-        #expect(session.selectedModel == "mlx-test/new-default")
-        await cleanup()
-    }
-
     /// Non-channel headless sources (schedules, HTTP dispatch) get the same
     /// agent-default-wins behavior.
     @Test func scheduleDispatchAdoptsAgentCurrentDefault() async {

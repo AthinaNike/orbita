@@ -1765,7 +1765,7 @@ final class ChatSession: ObservableObject {
         let authored = Set(turns.lazy.filter { $0.origin == .authored }.map(\.id))
         guard !authored.isEmpty else { return blocks }
         return blocks.filter { block in
-            if case let .assistantActions(turnId, _, _, _) = block.kind { return !authored.contains(turnId) }
+            if case let .assistantActions(turnId, _, _) = block.kind { return !authored.contains(turnId) }
             return true
         }
     }
@@ -9466,6 +9466,157 @@ struct ChatView: View {
         )
     }
 
+    /// The error line and the input card. Kept out of `chatModeContent`, whose
+    /// closure is already at the type-checker's limit.
+    @ViewBuilder
+    private func composerCard(layout: ChatShellLayout) -> some View {
+        // Floating input card. Dimmed and
+        // hit-test-disabled while a prompt overlay
+        // is mounted so the prompt's embedded
+        // input is the obvious place to type, and
+        // accidental sends here can't race the
+        // prompt resolution.
+        if let error = observedSession.turnParametersError {
+            Text(error).textStyle(.caption).foregroundStyle(theme.status.error.foreground)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .readableColumnRow()
+        }
+        FloatingInputCard(
+            text: $observedSession.input,
+            selectedModel: $observedSession.selectedModel,
+            pendingAttachments: $observedSession.pendingAttachments,
+            isContinuousVoiceMode: $observedSession.isContinuousVoiceMode,
+            voiceInputState: $observedSession.voiceInputState,
+            showVoiceOverlay: $observedSession.showVoiceOverlay,
+            pickerItems: observedSession.pickerItems,
+            activeModelOptions: $observedSession.activeModelOptions,
+            modelControls: Binding(
+                get: { observedSession.modelControls },
+                set: { observedSession.updateModelControls($0) }
+            ),
+            turnOverrides: $observedSession.nextTurnOverrides,
+            isStreaming: observedSession.isSendActiveForComposer,
+            // Hide Stop ONLY while the redaction review
+            // sheet is actually on screen (the sheet owns
+            // its own Cancel and the streaming Task is
+            // suspended in its continuation). Crucially
+            // this is NOT gated on the broader
+            // "before first token" window, so Stop stays
+            // available during model load / prefill — the
+            // long pause a big model spends loading from
+            // disk while the typing-indicator shimmer is up.
+            isPrivacyReviewSheetVisible: pendingRedactionReview != nil,
+            supportsImages: observedSession.selectedModelSupportsImages,
+            estimatedContextTokens: observedSession.estimatedContextTokens,
+            contextBreakdown: observedSession.estimatedContextBreakdown,
+            imageComposerSettings: $observedSession.imageComposerSettings,
+            onSend: { manualText in
+                if let manualText = manualText {
+                    observedSession.input = manualText
+                }
+                if observedSession.isSendActiveForComposer {
+                    observedSession.enqueueSend(
+                        observedSession.input,
+                        attachments: observedSession.pendingAttachments
+                    )
+                } else {
+                    observedSession.sendCurrent(directUserSend: true)
+                }
+            },
+            onStop: { observedSession.stop() },
+            focusTrigger: focusTrigger,
+            agentId: windowState.agentId,
+            windowId: windowState.windowId,
+            isCompact: layout.usesCompactComposer || isCreationLayout,
+            isEmptyChat: !observedSession.hasVisibleThreadMessages,
+            onClearChat: { observedSession.reset() },
+            onDraftChange: { observedSession.noteComposerDraft($0) },
+            onWillRehydrate: { observedSession.promoteComposerDraft() },
+            onCaptureScreenshot: { observedSession.captureScreenshotFromSlashCommand() },
+            onGenerateTitle: { observedSession.generateTitleFromSlashCommand() },
+            onSkillSelected: { skillId in
+                observedSession.pendingOneOffSkillId = skillId
+            },
+            pendingSkillId: $observedSession.pendingOneOffSkillId,
+            autoSpeakAssistant: $observedSession.autoSpeakAssistant,
+            queuedSend: $observedSession.queuedSend,
+            onSendNow: { observedSession.sendNowInterrupting() },
+            onCancelQueued: { observedSession.cancelQueuedSend() },
+            modelPin: composerModelPin,
+            isPinnedModelUnavailable: lockedModelUnavailable != nil,
+            pinnedModelLabel: pinnedModelChipLabel,
+            sendBlocked: composerSendBlocked,
+            inputHistoryProvider: { [weak observedSession] in
+                guard let observedSession else { return [] }
+                return ChatInputHistory.entries(from: observedSession.turns)
+            },
+            inputHistoryKey: observedSession.sessionId,
+            compactionState: observedSession.compactionState,
+            canCompactConversation: observedSession
+                .canManuallyCompactConversation,
+            onCompactConversation: {
+                observedSession.requestManualCompaction()
+            },
+            folderState: observedSession.folderState,
+            placeholderIdeas: composerPlaceholderIdeas,
+            minimumEditorHeight: isCreationLayout ? 48 : 52,
+            minimumCardHeight: 104
+        )
+        // Passed through the environment rather than as
+        // an init argument: the initializer above is at
+        // the type-checker's limit already.
+        .environment(\.composerGeneration, observedSession.composerGeneration)
+        .environment(\.composerAllowsWorkflowSelection, windowState.mainSurface != .workflows)
+        .environment(\.privacyComposerContext, observedSession.privacyComposerContext)
+        .modifier(WorkflowCreationComposerFrame(isActive: isCreationLayout))
+        .frame(maxWidth: landingComposerWidth ?? layout.composerFrameWidth)
+        .padding(.horizontal, landingComposerInset)
+        .frame(maxWidth: .infinity)
+        .opacity(isPromptOverlayActive ? 0.55 : 1.0)
+        .allowsHitTesting(!isPromptOverlayActive)
+        .animation(theme.motion.springAnimation, value: isPromptOverlayActive)
+    }
+
+    private var noModelsState: some View {
+        // No models empty state
+        ChatEmptyState(
+            hasModels: false,
+            selectedModel: nil,
+            agents: windowState.agents,
+            activeAgentId: windowState.agentId,
+            quickActions: emptyStateQuickActions,
+            onUseFoundation: windowState.foundationModelAvailable && lockedAgentModel == nil
+                ? {
+                    session.selectedModel = session.pickerItems.firstChatCapable?.id ?? "foundation"
+                } : nil,
+            onQuickAction: { _ in },
+            onOpenOnboarding: {
+                // If onboarding was already completed, just refresh models
+                // Don't reset onboarding - the user just finished it
+                if !OnboardingService.shared.shouldShowOnboarding {
+                    Task { @MainActor in
+                        await session.refreshPickerItems()
+                    }
+                    return
+                }
+                // Only reset for users who never completed onboarding
+                OnboardingService.shared.resetOnboarding()
+                // Close this window so user can focus on onboarding
+                ChatWindowManager.shared.closeWindow(id: windowState.windowId)
+                // Show onboarding window
+                AppDelegate.shared?.showOnboardingWindow()
+            },
+            onRetryConnection: {
+                // Reconnect the enabled providers, then re-resolve the picker.
+                await RemoteProviderManager.shared.connectEnabledProviders()
+                await session.refreshPickerItems()
+            },
+            onOpenProviders: {
+                AppDelegate.shared?.showManagementWindow(initialTab: .providers)
+            }
+        )
+    }
+
     /// Chat mode content - the original ChatView implementation
     @ViewBuilder
     private var chatModeContent: some View {
@@ -9641,111 +9792,7 @@ struct ChatView: View {
                             // beneath the assistant message (see
                             // `insertFollowUpSuggestionsIfNeeded`), not here.
 
-                            // Floating input card. Dimmed and
-                            // hit-test-disabled while a prompt overlay
-                            // is mounted so the prompt's embedded
-                            // input is the obvious place to type, and
-                            // accidental sends here can't race the
-                            // prompt resolution.
-                            if let error = observedSession.turnParametersError {
-                                Text(error).textStyle(.caption).foregroundStyle(theme.status.error.foreground)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .readableColumnRow()
-                            }
-                            FloatingInputCard(
-                                text: $observedSession.input,
-                                selectedModel: $observedSession.selectedModel,
-                                pendingAttachments: $observedSession.pendingAttachments,
-                                isContinuousVoiceMode: $observedSession.isContinuousVoiceMode,
-                                voiceInputState: $observedSession.voiceInputState,
-                                showVoiceOverlay: $observedSession.showVoiceOverlay,
-                                pickerItems: observedSession.pickerItems,
-                                activeModelOptions: $observedSession.activeModelOptions,
-                                modelControls: Binding(
-                                    get: { observedSession.modelControls },
-                                    set: { observedSession.updateModelControls($0) }
-                                ),
-                                turnOverrides: $observedSession.nextTurnOverrides,
-                                isStreaming: observedSession.isSendActiveForComposer,
-                                // Hide Stop ONLY while the redaction review
-                                // sheet is actually on screen (the sheet owns
-                                // its own Cancel and the streaming Task is
-                                // suspended in its continuation). Crucially
-                                // this is NOT gated on the broader
-                                // "before first token" window, so Stop stays
-                                // available during model load / prefill — the
-                                // long pause a big model spends loading from
-                                // disk while the typing-indicator shimmer is up.
-                                isPrivacyReviewSheetVisible: pendingRedactionReview != nil,
-                                supportsImages: observedSession.selectedModelSupportsImages,
-                                estimatedContextTokens: observedSession.estimatedContextTokens,
-                                contextBreakdown: observedSession.estimatedContextBreakdown,
-                                imageComposerSettings: $observedSession.imageComposerSettings,
-                                onSend: { manualText in
-                                    if let manualText = manualText {
-                                        observedSession.input = manualText
-                                    }
-                                    if observedSession.isSendActiveForComposer {
-                                        observedSession.enqueueSend(
-                                            observedSession.input,
-                                            attachments: observedSession.pendingAttachments
-                                        )
-                                    } else {
-                                        observedSession.sendCurrent(directUserSend: true)
-                                    }
-                                },
-                                onStop: { observedSession.stop() },
-                                focusTrigger: focusTrigger,
-                                agentId: windowState.agentId,
-                                windowId: windowState.windowId,
-                                isCompact: layout.usesCompactComposer || isCreationLayout,
-                                isEmptyChat: !observedSession.hasVisibleThreadMessages,
-                                onClearChat: { observedSession.reset() },
-                                onDraftChange: { observedSession.noteComposerDraft($0) },
-                                onWillRehydrate: { observedSession.promoteComposerDraft() },
-                                onCaptureScreenshot: { observedSession.captureScreenshotFromSlashCommand() },
-                                onGenerateTitle: { observedSession.generateTitleFromSlashCommand() },
-                                onSkillSelected: { skillId in
-                                    observedSession.pendingOneOffSkillId = skillId
-                                },
-                                pendingSkillId: $observedSession.pendingOneOffSkillId,
-                                autoSpeakAssistant: $observedSession.autoSpeakAssistant,
-                                queuedSend: $observedSession.queuedSend,
-                                onSendNow: { observedSession.sendNowInterrupting() },
-                                onCancelQueued: { observedSession.cancelQueuedSend() },
-                                modelPin: composerModelPin,
-                                isPinnedModelUnavailable: lockedModelUnavailable != nil,
-                                pinnedModelLabel: pinnedModelChipLabel,
-                                sendBlocked: composerSendBlocked,
-                                inputHistoryProvider: { [weak observedSession] in
-                                    guard let observedSession else { return [] }
-                                    return ChatInputHistory.entries(from: observedSession.turns)
-                                },
-                                inputHistoryKey: observedSession.sessionId,
-                                compactionState: observedSession.compactionState,
-                                canCompactConversation: observedSession
-                                    .canManuallyCompactConversation,
-                                onCompactConversation: {
-                                    observedSession.requestManualCompaction()
-                                },
-                                folderState: observedSession.folderState,
-                                placeholderIdeas: composerPlaceholderIdeas,
-                                minimumEditorHeight: isCreationLayout ? 48 : 52,
-                                minimumCardHeight: 104
-                            )
-                            // Passed through the environment rather than as
-                            // an init argument: the initializer above is at
-                            // the type-checker's limit already.
-                            .environment(\.composerGeneration, observedSession.composerGeneration)
-                            .environment(\.composerAllowsWorkflowSelection, windowState.mainSurface != .workflows)
-                            .environment(\.privacyComposerContext, observedSession.privacyComposerContext)
-                            .modifier(WorkflowCreationComposerFrame(isActive: isCreationLayout))
-                            .frame(maxWidth: landingComposerWidth ?? layout.composerFrameWidth)
-                            .padding(.horizontal, landingComposerInset)
-                            .frame(maxWidth: .infinity)
-                            .opacity(isPromptOverlayActive ? 0.55 : 1.0)
-                            .allowsHitTesting(!isPromptOverlayActive)
-                            .animation(theme.motion.springAnimation, value: isPromptOverlayActive)
+                            composerCard(layout: layout)
                             if agentBlank {
                                 agentCreatorIntroTrail
                                     .creationLandingColumn(theme, within: theme.space.s16)
@@ -9754,43 +9801,7 @@ struct ChatView: View {
                                 Spacer(minLength: theme.space.s0)
                             }
                         } else {
-                            // No models empty state
-                            ChatEmptyState(
-                                hasModels: false,
-                                selectedModel: nil,
-                                agents: windowState.agents,
-                                activeAgentId: windowState.agentId,
-                                quickActions: emptyStateQuickActions,
-                                onUseFoundation: windowState.foundationModelAvailable && lockedAgentModel == nil
-                                    ? {
-                                        session.selectedModel = session.pickerItems.firstChatCapable?.id ?? "foundation"
-                                    } : nil,
-                                onQuickAction: { _ in },
-                                onOpenOnboarding: {
-                                    // If onboarding was already completed, just refresh models
-                                    // Don't reset onboarding - the user just finished it
-                                    if !OnboardingService.shared.shouldShowOnboarding {
-                                        Task { @MainActor in
-                                            await session.refreshPickerItems()
-                                        }
-                                        return
-                                    }
-                                    // Only reset for users who never completed onboarding
-                                    OnboardingService.shared.resetOnboarding()
-                                    // Close this window so user can focus on onboarding
-                                    ChatWindowManager.shared.closeWindow(id: windowState.windowId)
-                                    // Show onboarding window
-                                    AppDelegate.shared?.showOnboardingWindow()
-                                },
-                                onRetryConnection: {
-                                    // Reconnect the enabled providers, then re-resolve the picker.
-                                    await RemoteProviderManager.shared.connectEnabledProviders()
-                                    await session.refreshPickerItems()
-                                },
-                                onOpenProviders: {
-                                    AppDelegate.shared?.showManagementWindow(initialTab: .providers)
-                                }
-                            )
+                            noModelsState
                         }
                     }
                     .animation(

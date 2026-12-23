@@ -140,7 +140,7 @@ extension ChatHistoryDatabase {
             bindDouble(stmt, 15, turn.timeToFirstToken)
             bindText(stmt, index: 16, value: turn.toolCallDurations.isEmpty ? nil : json(turn.toolCallDurations))
             bindDouble(stmt, 17, turn.thinkingDuration)
-            bindText(stmt, index: 18, value: turn.routerBilling.flatMap(json))
+            bindText(stmt, index: 18, value: nil)
             bindText(stmt, index: 19, value: turn.terminalStopReason)
             sqlite3_bind_int(stmt, 20, turn.modelContextExcluded ? 1 : 0)
             bindText(stmt, index: 21, value: turn.toolCallLogs.isEmpty ? nil : json(turn.toolCallLogs))

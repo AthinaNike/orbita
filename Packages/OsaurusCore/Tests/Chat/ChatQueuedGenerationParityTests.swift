@@ -89,10 +89,9 @@ struct ChatQueuedGenerationParityTests {
         }
     }
 
-    @Test func emptyTemplateOverrideIsExplicitAndCannotSteerOrDisappearOnWorkspace() async throws {
+    @Test func emptyTemplateOverrideIsExplicitAndCannotSteer() async throws {
         let overrides = ChatTurnOverrides(templateKwargs: [:])
         #expect(!overrides.isEmpty)
-        #expect(throws: (any Error).self) { try overrides.validate(forWorkspaceAgent: true) }
         try await ChatHistoryTestStorage.run {
             let session = ChatSession()
             var pending = ChatTurnGenerationControls.capture(activeModelOptions: [:])

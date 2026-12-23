@@ -247,9 +247,7 @@ struct HTTPAuthGateTests {
         #expect((resp as? HTTPURLResponse)?.statusCode == 200)
     }
 
-    // MARK: - Credits Balance Gate
-
-    // MARK: - Agent-Scoped Key Confinement (by key origin)
+    // MARK: - Agent-Scoped Key Confinement
 
     /// Builds a validator that knows Alice's master + one derived agent, and an
     /// agent-scoped token for that agent.
@@ -284,12 +282,9 @@ struct HTTPAuthGateTests {
         return ((resp as? HTTPURLResponse)?.statusCode ?? -1, String(decoding: data, as: UTF8.self))
     }
 
-    /// A legacy `/pair` / invite key (not in the workspace-key index) keeps
-    /// reaching the agent routes existing paired peers use and is never
-    /// handed an `agent_scope_denied` for them. `/admin/*` is closed, and the
-    /// inference routes — including raw `/chat/completions` (Mode 1) — are
-    /// closed as `peer_inference_disabled` until the owner shares.
-    @Test func legacyPairingKey_keepsItsAgentSurfaceExceptServerAdministration() async throws {
+    /// An agent-scoped key reaches the agent routes, sees no models, and is
+    /// refused server administration and the inference routes.
+    @Test func agentScopedKey_reachesAgentRoutesButNotModelsOrAdministration() async throws {
         let fixture = try Self.agentScopedFixture()
         let server = try await startAuthTestServer(validator: fixture.validator)
         defer { Task { await server.shutdown() } }
@@ -308,10 +303,10 @@ struct HTTPAuthGateTests {
             )
             #expect(
                 !(result.status == 403),
-                "\(method) \(path) must not be gate-denied for a legacy key: \(result.status) \(result.body)"
+                "\(method) \(path) must not be gate-denied for an agent-scoped key: \(result.status) \(result.body)"
             )
         }
-        // The catalogs answer, but empty, while sharing is off.
+        // The catalogs answer, but empty.
         let models = try await Self.send("GET", "/v1/models", token: fixture.token, server: server)
         let parsedModels = try JSONDecoder().decode(ModelsResponse.self, from: Data(models.body.utf8))
         #expect(parsedModels.data.isEmpty, "\(models.body)")
@@ -324,7 +319,7 @@ struct HTTPAuthGateTests {
                 method, path, token: fixture.token, server: server, body: Data("{}".utf8)
             )
             #expect(result.status == 403, "\(method) \(path) returned \(result.status)")
-            #expect(result.body.contains("peer_inference_disabled"), "\(method) \(path): \(result.body)")
+            #expect(result.body.contains("agent_scope_denied"), "\(method) \(path): \(result.body)")
         }
 
         for (method, path) in [("GET", "/admin/runtime-settings"), ("PUT", "/admin/runtime-settings"), ("GET", "/admin/cache-stats"),
@@ -337,27 +332,7 @@ struct HTTPAuthGateTests {
         }
     }
 
-    /// Owner opted in: a legacy key regains raw inference (`/chat/completions`,
-    /// `/embeddings` reach their handlers) while `/admin/*` stays closed.
-    @Test func legacyPairingKey_regainsInferenceWhenOwnerShares() async throws {
-        let fixture = try Self.agentScopedFixture()
-        let server = try await startAuthTestServer(validator: fixture.validator, peerInferenceSharing: true)
-        defer { Task { await server.shutdown() } }
-
-        for (method, path) in [("POST", "/v1/chat/completions"), ("POST", "/v1/embeddings")] {
-            let result = try await Self.send(
-                method, path, token: fixture.token, server: server, body: Data("{}".utf8)
-            )
-            #expect(
-                result.status != 403,
-                "\(method) \(path) must reach the handler when sharing: \(result.status) \(result.body)"
-            )
-        }
-        let admin = try await Self.send("GET", "/admin/runtime-settings", token: fixture.token, server: server)
-        #expect(admin.status == 403 && admin.body.contains("agent_scope_denied"), "\(admin.body)")
-    }
-
-    /// The owner's own key never sees the peer gate. With sharing off and
+    /// The owner's own key never sees the peer gate. With
     /// loopback trust off, the master-scoped key gets the real catalog —
     /// whatever this machine exposes, so it is compared against a
     /// loopback-trusted read rather than pinned — while the agent-scoped key
@@ -393,10 +368,8 @@ struct HTTPAuthGateTests {
 
     /// `X-Osaurus-Agent-Id` naming an agent other than the key's own is refused
     /// at the gate for every agent-scoped key, so a paired peer can't persist
-    /// into (or act as) another agent through `/chat/completions`, `/memory/*`
-    /// or `/mcp/call`. Naming its own agent passes through. Exercised with the
-    /// owner sharing inference so `/chat/completions` reaches the header check
-    /// rather than the (earlier) `peer_inference_disabled` gate.
+    /// into (or act as) another agent through `/memory/*` or `/mcp/call`.
+    /// Naming its own agent passes through.
     @Test func agentScopedKey_cannotNameAnotherAgentInHeader() async throws {
         let fixture = try Self.agentScopedFixture()
         let mine = UUID()
@@ -405,13 +378,12 @@ struct HTTPAuthGateTests {
         let addresses = [mine: fixture.agent, theirs: theirAddress]
         let server = try await startAuthTestServer(
             validator: fixture.validator,
-            peerInferenceSharing: true,
             agentAddresses: addresses
         )
         defer { Task { await server.shutdown() } }
 
         func send(agentHeader: String) async throws -> (status: Int, body: String) {
-            var request = URLRequest(url: URL(string: "http://\(server.host):\(server.port)/v1/chat/completions")!)
+            var request = URLRequest(url: URL(string: "http://\(server.host):\(server.port)/mcp/call")!)
             request.httpMethod = "POST"
             request.httpBody = Data("{}".utf8)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -881,7 +853,6 @@ private struct AuthTestServer {
 private func startAuthTestServer(
     validator: APIKeyValidator,
     trustLoopback: Bool = false,
-    peerInferenceSharing: Bool = false,
     localKeyRequired: Bool = false,
     allowedOrigins: [String] = [],
     cliAccessStore: CLIAccessStore = makeTemporaryCLIAccessStore(),
@@ -905,7 +876,6 @@ private func startAuthTestServer(
                             apiKeyValidator: validator,
                             eventLoop: channel.eventLoop,
                             trustLoopback: trustLoopback,
-                            peerInferenceSharingProvider: { peerInferenceSharing },
                             localKeyRequiredProvider: { localKeyRequired },
                             cliAccessStore: cliAccessStore,
                             cliAccessPrompter: cliAccessPrompter,

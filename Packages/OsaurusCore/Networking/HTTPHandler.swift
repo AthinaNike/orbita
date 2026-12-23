@@ -766,7 +766,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 }
 
                 // Confinement for agent-scoped keys (see
-                // `agentScopedRouteRejection`): route policy by key origin,
+                // `agentScopedRouteRejection`): route policy,
                 // plus a cross-agent `X-Osaurus-Agent-Id` check so a key for
                 // agent A can never persist into / act as agent B. Runs after
                 // the key validated so the 403 is distinguishable from a bad key.
