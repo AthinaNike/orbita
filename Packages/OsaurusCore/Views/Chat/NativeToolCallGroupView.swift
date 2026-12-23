@@ -1807,7 +1807,6 @@ final class NativeToolCallRowView: NSView {
         case "providers": return .providers
         // MCP servers are managed from the Tools tab's MCP section.
         case "mcp": return .tools
-        case "models": return .models
         // Native plugins now live under the Tools tab.
         case "plugins": return .tools
         case "automations", "events", "schedules", "watchers": return .automations
