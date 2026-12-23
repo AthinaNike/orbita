@@ -311,7 +311,7 @@ struct ClaudeCodeHarnessAdapterTests {
         let promptPath = try #require(value(after: "--append-system-prompt-file", in: args))
         let note = try String(contentsOfFile: promptPath, encoding: .utf8)
         #expect(note.contains("mcp__osaurus__"))
-        #expect(note.contains("cannot change Osaurus's configuration"))
+        #expect(note.contains("cannot change ORBITA's configuration"))
         #expect(!note.contains("do NOT"))
     }
 
@@ -326,7 +326,7 @@ struct ClaudeCodeHarnessAdapterTests {
         #expect(!plan.spec.arguments.contains("--mcp-config"))
         #expect(ClaudeCodeHarnessAdapter(runtime: runtime).tokenToolScope(context: context) == [])
         let promptPath = try #require(value(after: "--append-system-prompt-file", in: plan.spec.arguments))
-        #expect(try String(contentsOfFile: promptPath, encoding: .utf8).contains("Use Osaurus Tools"))
+        #expect(try String(contentsOfFile: promptPath, encoding: .utf8).contains("Use ORBITA Tools"))
     }
 
     @Test func anAgentWithNoToolsAttachesNoBridge() throws {

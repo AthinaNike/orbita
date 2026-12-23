@@ -18,10 +18,111 @@ enum OllamaModelCatalog {
 
     static func remove(providerId: UUID) {
         box.withLock { _ = $0.removeValue(forKey: providerId) }
+        runningContexts.withLock { _ = $0.removeValue(forKey: providerId) }
     }
 
     static func removeAll() {
         box.withLock { $0 = [:] }
+        runningContexts.withLock { $0 = [:] }
+    }
+
+    // MARK: - Context Ollama really runs with
+
+    /// Context length each model was last loaded with, from `GET /api/ps`.
+    /// `/v1/models` does not report it and `/api/show` only gives the model's
+    /// maximum, not the value set in Ollama.
+    private static let runningContexts = OSAllocatedUnfairLock<[UUID: [String: Int]]>(initialState: [:])
+
+    static func recordRunningContexts(providerId: UUID, _ contexts: [String: Int]) {
+        let normalized = Dictionary(
+            contexts.filter { $0.value > 0 }.map { ($0.key.lowercased(), $0.value) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        guard !normalized.isEmpty else { return }
+        runningContexts.withLock { $0[providerId, default: [:]].merge(normalized) { _, new in new } }
+    }
+
+    private struct RunningModels: Decodable {
+        struct Entry: Decodable {
+            let name: String
+            let context_length: Int?
+        }
+        let models: [Entry]?
+    }
+
+    static func decodeRunningContexts(_ data: Data) -> [String: Int] {
+        guard let decoded = try? JSONDecoder().decode(RunningModels.self, from: data) else { return [:] }
+        return Dictionary(
+            (decoded.models ?? []).compactMap { entry in entry.context_length.map { (entry.name, $0) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    /// Best effort: a failure keeps the last known value.
+    static func refreshRunningContext(for provider: RemoteProvider, session: URLSession? = nil) async {
+        guard let root = ollamaRootURL(for: provider),
+            let url = URL(
+                string: root.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/ps")
+        else { return }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 3
+        for (key, value) in await provider.resolvedHeadersOffMainActor() {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+        guard let (data, response) = try? await (session ?? GlobalProxySettings.sharedSession()).data(for: request),
+            (response as? HTTPURLResponse)?.statusCode == 200
+        else { return }
+        recordRunningContexts(providerId: provider.id, decodeRunningContexts(data))
+    }
+
+    // MARK: - Models running on this Mac
+
+    static func isLocalOllama(_ provider: RemoteProvider) -> Bool {
+        guard RemoteReasoningPolicy.isOllamaProvider(provider) else { return false }
+        let host = (provider.baseURL?.host ?? provider.host).lowercased()
+        return ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host)
+    }
+
+    /// The Ollama provider on this Mac that serves `modelID`, with the
+    /// model's own name, or nil for every other model.
+    static func localModel(
+        forPrefixedModelId modelID: String, providers: [RemoteProvider]
+    ) -> (provider: RemoteProvider, model: String)? {
+        if let spawn = SpawnRemoteModelIdentity.parse(modelID) {
+            guard let provider = providers.first(where: { $0.id == spawn.providerId }), isLocalOllama(provider)
+            else { return nil }
+            return (provider, spawn.modelId)
+        }
+        guard let slash = modelID.firstIndex(of: "/") else { return nil }
+        let prefix = modelID[..<slash].lowercased()
+        let model = String(modelID[modelID.index(after: slash)...])
+        guard !model.isEmpty,
+            let provider = providers.first(where: {
+                RemoteProviderManager.pickerPrefix(for: $0.name) == prefix || providerSlug($0.name) == prefix
+                    || $0.name.lowercased() == prefix
+            }), isLocalOllama(provider)
+        else { return nil }
+        return (provider, model)
+    }
+
+    static func runningContext(providerId: UUID, model: String) -> Int? {
+        let key = model.lowercased()
+        return runningContexts.withLock { $0[providerId]?[key] ?? $0[providerId]?[key + ":latest"] }
+    }
+
+    /// Tokens a chat with a model on this Mac may use before Ollama risks
+    /// running out of GPU memory, whatever context is set in Ollama.
+    ///
+    /// Measured on an M2 Pro with 16 GB and qwen3.5:9b (Ollama 0.40.25):
+    /// three requests of 31-32k tokens all failed at about 28k with a Metal
+    /// "Insufficient Memory". Macs with more memory were not measured, so
+    /// they get no limit. Context Window Cap replaces this value.
+    static let sixteenGBContextLimit = 24_000
+
+    static func memoryContextLimit(
+        physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory
+    ) -> Int? {
+        physicalMemory <= 16 * 1_073_741_824 ? sixteenGBContextLimit : nil
     }
 
     static func capabilities(providerId: UUID, modelId: String) -> Set<String>? {

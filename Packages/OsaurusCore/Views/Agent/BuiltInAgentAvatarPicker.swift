@@ -3,7 +3,7 @@
 //  osaurus
 //
 //  Avatar picker for the Orchestrator and the Architect: upload an image
-//  or pick a dino. Their identity lives in config stores, so it saves
+//  or pick an icon. Their identity lives in config stores, so it saves
 //  through `AgentManager.setBuiltIn*` instead of the custom-agent editor.
 //
 
@@ -84,7 +84,7 @@ struct BuiltInAgentIdentitySection: View {
             )
             SettingsFieldRow(
                 label: "Avatar",
-                hint: "Upload your own image or pick a dino.",
+                hint: "Upload your own image or pick an icon.",
                 anchorId: avatarAnchorId
             ) {
                 BuiltInAgentAvatarPicker(agentId: agentId, previewName: previewName)
@@ -107,7 +107,7 @@ struct BuiltInAgentAvatarPicker: View {
     }
 
     var body: some View {
-        HStack(spacing: theme.space.s8) {
+        FlowLayout(spacing: theme.space.s8) {
             if agent.customAvatarURL != nil {
                 customPreview
             }
@@ -115,7 +115,6 @@ struct BuiltInAgentAvatarPicker: View {
             ForEach(AgentMascot.allCases) { mascot in
                 mascotOption(mascot)
             }
-            Spacer(minLength: 0)
         }
         .padding(.vertical, theme.space.s4)
     }
@@ -187,5 +186,7 @@ struct BuiltInAgentAvatarPicker: View {
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: mascot.displayName))
+        .accessibilityLabel(Text(verbatim: mascot.displayName))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

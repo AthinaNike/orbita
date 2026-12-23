@@ -494,7 +494,7 @@ struct TeamSeedingTests {
                 .keeper: AppleApp.toolNames(for: [.notes]).union(["file_read", "file_search", "calculate"]),
                 .scout: ["web_search", "search_and_extract", "share_artifact"],
             ]
-            #expect(domain.mapValues(\.count) == [.planner: 13, .courier: 9, .keeper: 10, .scout: 3])
+            #expect(domain.mapValues(\.count) == [.planner: 13, .courier: 10, .keeper: 10, .scout: 3])
             for (teammate, tools) in domain {
                 let real = try schema(teammate)
                 #expect(real == tools.union(baseline), "\(teammate): \(real.sorted())")
@@ -509,7 +509,7 @@ struct TeamSeedingTests {
             AgentManager.shared.update(courier)
             let connected = try schema(.courier).subtracting(baseline)
             #expect(connected == AppleApp.toolNames(for: [.mail, .messages]))
-            #expect(connected.count == 14, "Courier with Messages connected")
+            #expect(connected.count == 15, "Courier with Messages connected")
 
             var keeper = try #require(created.first { $0.teammate == .keeper })
             keeper.settings.redactionToolsEnabled = true

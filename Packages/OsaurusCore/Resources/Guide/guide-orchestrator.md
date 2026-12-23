@@ -76,7 +76,7 @@ Settings… (⌘,) → Agents pins **Orchestrator**, **Architect**, and **Config
 
 **Settings → Agents → Orchestrator:**
 
-- **Identity** — **Orchestrator Name** (defaults to "ORBITA"), **Orchestrator Avatar** (upload your own image or pick a dino), and **System Prompt** (persona).
+- **Identity** — **Orchestrator Name** (defaults to "ORBITA"), **Orchestrator Avatar** (upload your own image or pick an icon), and **System Prompt** (persona).
 - **Model & Generation** — the **Model Readiness** row shows the current chat model, its context window and whether tools are OK or limited, with a recommended-model hint when the window is small; then **Temperature** and **Max Output Tokens**. The model itself is picked from the chat model selector.
 - **Working Folder** — the folder described above.
 - **Built-in Helpers** — one switch per helper (**Research**, **Files**, **Browser**, **Code**, **Computer**), with its status: **On**, **Off**, **Covered by** an agent of yours that does the same job (the agent is offered instead), **Hidden by agent** when one of your agents has the helper's name, or **Needs setup** for Computer without Accessibility or a Computer Use model. Computer is off by default. Declarative: `delegation.helpers`.

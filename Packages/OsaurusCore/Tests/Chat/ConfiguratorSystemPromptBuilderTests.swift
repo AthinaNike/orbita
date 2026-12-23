@@ -93,7 +93,7 @@ struct ConfiguratorSystemPromptBuilderTests {
     func leavesNonSettingsWorkToTheAssistant() {
         for compact in [false, true] {
             let rendered = ConfiguratorSystemPromptBuilder._renderForTests(domains: Self.domains, compact: compact)
-            #expect(rendered.contains("Do only the Osaurus part"))
+            #expect(rendered.contains("Do only the ORBITA part"))
             #expect(rendered.contains("leave it undone and end with one sentence naming it"))
         }
     }

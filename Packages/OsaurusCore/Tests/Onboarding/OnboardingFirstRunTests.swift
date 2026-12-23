@@ -87,7 +87,7 @@ struct OnboardingOpeningTests {
         let text = OnboardingOpening.text(profile: profile, brain: .local(comfortable: true))
         #expect(
             text == "Hi, I am VEGA, your personal AI agent in ORBITA. I am running right here, on this Mac.\n\n"
-                + "Ask me a question or give me a job. I can change Osaurus settings when you ask, and when a job "
+                + "Ask me a question or give me a job. I can change ORBITA settings when you ask, and when a job "
                 + "needs your calendar, email, or files, I pass it to a teammate who knows that one thing well. "
                 + "Who do you want to start with?")
         #expect(text.filter { $0 == "?" }.count == 1)
@@ -363,12 +363,12 @@ struct OnboardingPanelTests {
     func osaurusComesLast_byName_sayingWhatItDoes() throws {
         let osaurus = try #require(panel(plan(nil))?.cards.last)
         #expect(osaurus.id == "osaurus")
-        #expect(osaurus.name == "Osaurus")
+        #expect(osaurus.name == OrbitaBranding.orchestratorName)
         #expect(osaurus.mascotId == Agent.defaultAgentStockAvatar, "the sidebar's dino, not a monogram")
         #expect(osaurus.pitch.contains("setting") && osaurus.pitch.contains("teammate"))
         let firstTask = try #require(panel(plan("osaurus")))
         #expect(
-            firstTask.teammate == .init(pathId: "osaurus", name: "Osaurus", mascotId: Agent.defaultAgentStockAvatar))
+            firstTask.teammate == .init(pathId: "osaurus", name: OrbitaBranding.orchestratorName, mascotId: Agent.defaultAgentStockAvatar))
         #expect(asks(firstTask) == ["osaurus.help", "osaurus.theme", "osaurus.team"])
         #expect(firstTask.buttons.first?.action != .request, "Osaurus needs no access first")
     }

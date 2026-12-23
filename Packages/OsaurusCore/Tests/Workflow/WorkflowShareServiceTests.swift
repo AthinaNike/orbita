@@ -345,7 +345,7 @@ struct WorkflowRegistryContractTests {
             .from(code: code, message: nil, status: 400, latestVersion: latest, issues: [])
         }
         #expect(map("address_banned") == .addressBanned)
-        #expect(map("address_banned").errorDescription == "This Osaurus ID can't publish workflows.")
+        #expect(map("address_banned").errorDescription == "This ORBITA ID can't publish workflows.")
         #expect(map("workflow_removed_by_admin") == .workflowRemovedByAdmin)
         #expect(map("quota_exceeded") == .quotaExceeded)
         #expect(map("version_not_newer", latest: 3) == .versionNotNewer(latest: 3))
@@ -356,7 +356,7 @@ struct WorkflowRegistryContractTests {
         #expect(map("signature_verification_failed") == .authRejected(code: "signature_verification_failed"))
         for code in ["invalid_template", "content_hash_mismatch", "author_signature_invalid"] {
             #expect(map(code) == .templateRejected(code: code, issues: []))
-            #expect(map(code).errorDescription == "Osaurus couldn't prepare this workflow for sharing.")
+            #expect(map(code).errorDescription == "ORBITA couldn't prepare this workflow for sharing.")
         }
         #expect(map("something_new") == .server(code: "something_new", message: nil, status: 400))
 
@@ -627,7 +627,7 @@ struct WorkflowShareServiceHTTPTests {
                 _ = try await service.share(Self.template())
                 Issue.record("expected invalid_template")
             } catch let error as WorkflowShareError {
-                #expect(error.errorDescription == "Osaurus couldn't prepare this workflow for sharing.")
+                #expect(error.errorDescription == "ORBITA couldn't prepare this workflow for sharing.")
                 #expect(error.diagnosticHint?.contains("workflow.nodes[0].kind: bad") == true)
             }
         }

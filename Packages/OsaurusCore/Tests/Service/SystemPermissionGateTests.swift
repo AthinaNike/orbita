@@ -120,7 +120,7 @@ struct SystemPermissionGateTests {
             await waitUntil { SystemPermissionPanelService.openPanelsForTesting.contains(.calendar) }
             #expect(
                 recorder.requests == [
-                    .init(permission: .calendar, toolName: "calendar_events", requesterName: "Osaurus", reason: .turnedOff)
+                    .init(permission: .calendar, toolName: "calendar_events", requesterName: "ORBITA", reason: .turnedOff)
                 ])
 
             await SystemPermissionPanelService.tryAgainForTesting(.calendar)

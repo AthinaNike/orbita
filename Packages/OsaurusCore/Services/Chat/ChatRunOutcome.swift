@@ -120,7 +120,7 @@ struct ChatRunOutcome: Equatable, Sendable {
         case .memoryLoadRefused:
             return L("The model needs more memory than the Memory Safety budget allows.")
         case .memoryExhausted:
-            return L("Close other apps or unload models, then try again.")
+            return L("Ask for a smaller part of the file or start a new chat. A smaller model, or closing other apps, also helps.")
         case .modelBusy:
             return L("Try again in a moment.")
         case .modelResidency:

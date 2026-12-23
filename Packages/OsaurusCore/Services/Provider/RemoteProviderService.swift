@@ -3206,6 +3206,14 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                     // presence evidence there is: 2xx/4xx came from the
                     // host (online); 502 agent_offline means no tunnel.
                     if httpResponse.statusCode < 400 {
+                        // The model is loaded now, so Ollama can say which
+                        // context it really runs with.
+                        if OllamaModelCatalog.isLocalOllama(self.provider) {
+                            let ollama = self.provider
+                            Task.detached(priority: .utility) {
+                                await OllamaModelCatalog.refreshRunningContext(for: ollama)
+                            }
+                        }
                         OsaurusRelayPresenceSignal.observe(
                             url: httpResponse.url, statusCode: httpResponse.statusCode, body: nil)
                     }
@@ -4437,11 +4445,16 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
             // Chat Completions rejects image parts on the tool role: hoist
             // tool-result images into a following user message.
             outbound.messages = ToolResultMediaBridge.hoistingToolImagesToUserMessages(outbound.messages)
-            outbound.messages = RemoteReasoningPolicy.resolve(
+            let reasoningPolicy = RemoteReasoningPolicy.resolve(
                 providerType: requestProviderType,
                 host: provider.host,
-                model: request.model
-            ).transformOutbound(outbound.messages)
+                model: request.model,
+                port: provider.baseURL?.port ?? provider.port
+            )
+            outbound.messages = reasoningPolicy.transformOutbound(outbound.messages)
+            if reasoningPolicy.outbound == .echoCurrentRunAsReasoning {
+                encoder.userInfo[.reasoningAsOllamaField] = true
+            }
             if requestProviderType == .osaurusRouter {
                 outbound.messages = routerWireCompatibleMessagesForCurrentCapabilities(
                     outbound.messages,

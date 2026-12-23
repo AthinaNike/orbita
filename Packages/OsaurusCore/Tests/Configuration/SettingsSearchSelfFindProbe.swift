@@ -452,7 +452,7 @@ struct SettingsSearchSelfFindProbe {
             ("Edit the Draft", "settings.architect.permissions.draft"),
             ("Run Test Workflows", "settings.architect.permissions.test"),
             ("Avatar", "settings.orchestrator.avatar"),
-            ("pick a dino", "settings.orchestrator.avatar"),
+            ("pick an icon", "settings.orchestrator.avatar"),
             ("System Prompt", "settings.orchestrator.systemPrompt"),
             // Settings → Configurator controls.
             ("Configurator Model", "settings.configurator.model"),

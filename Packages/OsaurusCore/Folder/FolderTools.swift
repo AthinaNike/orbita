@@ -1142,10 +1142,22 @@ struct FileReadTool: OsaurusTool {
 
     private let fixedRootPath: URL?
     private let documentRegistry: DocumentFormatRegistry
+    private let localBlockCharsOverride: Int?
 
-    init(rootPath: URL? = nil, documentRegistry: DocumentFormatRegistry = .shared) {
+    init(
+        rootPath: URL? = nil, documentRegistry: DocumentFormatRegistry = .shared,
+        localBlockCharsOverride: Int? = nil
+    ) {
         self.fixedRootPath = rootPath
         self.documentRegistry = documentRegistry
+        self.localBlockCharsOverride = localBlockCharsOverride
+    }
+
+    /// Part size when the chat runs on a model in Ollama on this Mac.
+    private func localBlockChars() async -> Int? {
+        if let localBlockCharsOverride { return localBlockCharsOverride }
+        return await AgentLoopBudget.localReadBlockChars(
+            modelId: ChatExecutionContext.currentModelName, agentId: ChatExecutionContext.currentAgentId)
     }
 
     var canExposeToSpawnedOperation: Bool { true }
@@ -1432,7 +1444,8 @@ struct FileReadTool: OsaurusTool {
         }
 
         let requestedCap = coerceInt(args["max_chars"]).map { max($0, 1) }
-        var remaining = Self.batchOutputChars
+        let localBlockChars = await self.localBlockChars()
+        var remaining = min(Self.batchOutputChars, localBlockChars ?? Self.batchOutputChars)
         var files: [[String: Any]] = []
         var failures = 0
         for (index, path) in paths.enumerated() {
@@ -1745,8 +1758,14 @@ struct FileReadTool: OsaurusTool {
         // that ceiling it serves in one call — forced chunking of a file
         // the model could hold whole just multiplies agent turns. Files
         // above the ceiling keep the default tier + continuation chunking.
+        // A model running in Ollama on this Mac reads long files in parts that
+        // its memory can hold; every other model keeps the caps below.
+        let localBlockChars = await self.localBlockChars()
+        let readsInParts = localBlockChars.map { content.text.count > $0 } ?? false
         let charCap: Int
-        if maxChars > 0 {
+        if let localBlockChars, readsInParts {
+            charCap = maxChars > 0 ? min(maxChars, localBlockChars) : localBlockChars
+        } else if maxChars > 0 {
             charCap = min(maxChars, ToolOutputCaps.fileReadMax)
         } else if content.text.count <= ToolOutputCaps.fileReadMax {
             charCap = ToolOutputCaps.fileReadMax
@@ -1881,6 +1900,12 @@ struct FileReadTool: OsaurusTool {
         if pageRange != nil, let pagesSpec {
             result["pages_requested"] = pagesSpec
         }
+        let totalParts = readsInParts ? (content.text.count + charCap - 1) / max(charCap, 1) : 1
+        if readsInParts, continuationStart != nil || validStart > 1 {
+            result["part_note"] = Self.partNote(
+                charsBefore: lines[..<(validStart - 1)].reduce(0) { $0 + $1.count + 1 },
+                charCap: charCap, totalParts: totalParts, hasNext: continuationStart != nil)
+        }
         if let note = content.note {
             result["note"] = note
         }
@@ -1892,7 +1917,8 @@ struct FileReadTool: OsaurusTool {
         // without loading it. Stateless: fires on any continuation read of
         // an over-ceiling file, so it needs no per-session tracking.
         if validStart > 1, renderedTruncated,
-            content.text.count > ToolOutputCaps.fileReadMax
+            content.text.count > ToolOutputCaps.fileReadMax,
+            !(readsInParts && totalParts <= AgentTaskState.localPartReadLimit + 1)
         {
             // Suggest only tools actually in THIS request's schema — the
             // redaction tools are host-folder-only, and steering a
@@ -1950,6 +1976,19 @@ struct FileReadTool: OsaurusTool {
             tool: name,
             result: result
         )
+    }
+
+    /// Tells a local model that a file comes in parts and to keep its own notes,
+    /// because older parts leave the conversation when space runs out
+    /// (`ContextBudgetManager` keeps the notes).
+    static func partNote(charsBefore: Int, charCap: Int, totalParts: Int, hasNext: Bool) -> String {
+        let part = min(charsBefore / max(charCap, 1) + 1, max(totalParts, 1))
+        guard hasNext else {
+            return "This is the last part you asked for. Answer now, using this part and your notes on the earlier parts."
+        }
+        return "This file is read in parts so it fits this Mac's memory: this is about part \(part) of \(totalParts). "
+            + "If you need the rest, first write the key points of this part (facts, names, numbers) as text in your reply, "
+            + "then call `file_read` with `next_start_line`. Earlier parts are removed from the conversation; your notes stay."
     }
 
     /// Image branch. When the running surface can carry an image to a

@@ -158,6 +158,10 @@ class AppleToolBase: OsaurusTool, PermissionedTool, CapabilityToolGroupDeclaring
 
     // MARK: OsaurusTool
 
+    /// Where a misplaced key belongs; subclasses override. See
+    /// `OsaurusTool.argumentHint(_:)`.
+    func argumentHint(_ property: String) -> String? { nil }
+
     final func execute(argumentsJSON: String) async throws -> String {
         let req = requireArgumentsDictionary(argumentsJSON, tool: name)
         guard case .value(let args) = req else { return req.failureEnvelope ?? "" }

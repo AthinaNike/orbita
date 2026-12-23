@@ -81,7 +81,7 @@ struct ThemeDocumentCodecTests {
     }
 
     @Test func lockedAppearanceFollowsTheDocument() {
-        #expect(ThemePresets.osaurus.lockedAppearance == nil)
+        #expect(ThemePresets.osaurus.lockedAppearance == .dark, "ORBITA's HUD is dark only")
         #expect(ThemePresets.paper.lockedAppearance == .light)
         #expect(ThemePresets.terminal.lockedAppearance == .dark)
     }

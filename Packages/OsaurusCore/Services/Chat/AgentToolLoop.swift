@@ -732,6 +732,61 @@ enum AgentLoopBudget {
         /// `userCap` so the chip can name the agent rather than the global
         /// setting when only that agent is constrained.
         case agentCap
+        /// No cap is set and the model runs in Ollama on this Mac: the limit
+        /// comes from the Mac's memory (`OllamaModelCatalog.memoryContextLimit`).
+        case localMemory
+    }
+
+    /// Lowers the window of a model running in Ollama on this Mac to what its
+    /// memory can hold. A cap the user set, global or on the agent, replaces
+    /// this limit, higher or lower.
+    static func applyingLocalMemoryLimit(
+        _ resolution: ContextWindowResolution,
+        limit: Int?,
+        globalCap: Int?,
+        agentCap: Int?
+    ) -> ContextWindowResolution {
+        guard (globalCap ?? 0) <= 0, (agentCap ?? 0) <= 0, let limit, limit > 0, limit < resolution.tokens
+        else { return resolution }
+        return ContextWindowResolution(tokens: limit, source: .localMemory)
+    }
+
+    /// The window of a model served by Ollama on this Mac, or nil for any
+    /// other model. Cache only, no network.
+    @MainActor
+    private static func localOllamaResolution(
+        modelId: String, globalCap: Int?, agentCap: Int?
+    ) -> ContextWindowResolution? {
+        guard let local = OllamaModelCatalog.localModel(
+            forPrefixedModelId: modelId, providers: RemoteProviderManager.shared.configuration.providers)
+        else { return nil }
+        let running = OllamaModelCatalog.runningContext(providerId: local.provider.id, model: local.model)
+        let base = ContextWindowResolution(
+            tokens: running ?? providerContextWindow(modelId: modelId)
+                ?? ChatConfigurationStore.load().contextLength ?? fallbackContextWindow,
+            source: running == nil ? .metadataFallback : .providerMetadata)
+        return applyingLocalMemoryLimit(
+            applyingContextCaps(base, globalCap: globalCap, agentCap: agentCap),
+            limit: OllamaModelCatalog.memoryContextLimit(), globalCap: globalCap, agentCap: agentCap)
+    }
+
+    /// Characters one `file_read` may return for the model of the current
+    /// chat, or nil when it is not an Ollama model on this Mac. Half a
+    /// character per token of window, so the three most recent parts, which
+    /// trimming always keeps, fit together.
+    static func localReadBlockChars(modelId: String?, agentId: UUID?) async -> Int? {
+        guard let modelId else { return nil }
+        return await MainActor.run {
+            let cap = ChatConfigurationStore.load().contextLengthCap
+            guard let window = localOllamaResolution(
+                modelId: modelId, globalCap: cap, agentCap: storedAgentContextLengthCap(for: agentId))
+            else { return nil }
+            return readBlockChars(window: window.tokens)
+        }
+    }
+
+    static func readBlockChars(window: Int) -> Int {
+        min(max(window / 2, 2_000), ToolOutputCaps.fileReadMax)
     }
 
     /// Applies the global cap and, when set, the agent's own cap.
@@ -834,6 +889,11 @@ enum AgentLoopBudget {
                 ContextWindowResolution(tokens: ctx, source: .bundleMetadata),
                 globalCap: cap, agentCap: agentContextLengthCap)
         }
+        if let local = await MainActor.run(body: {
+            localOllamaResolution(modelId: modelId, globalCap: cap, agentCap: agentContextLengthCap)
+        }) {
+            return local
+        }
         if let providerContext = await MainActor.run(body: {
             providerContextWindow(modelId: modelId)
         }) {
@@ -887,6 +947,11 @@ enum AgentLoopBudget {
             return applyingContextCaps(
                 ContextWindowResolution(tokens: ctx, source: .bundleMetadata),
                 globalCap: cap, agentCap: agentContextLengthCap)
+        }
+        if let local = localOllamaResolution(
+            modelId: modelId, globalCap: cap, agentCap: agentContextLengthCap)
+        {
+            return local
         }
         if let providerContext = providerContextWindow(modelId: modelId) {
             return applyingContextCaps(
@@ -1726,6 +1791,10 @@ enum AgentToolLoop {
                 "Context window cannot fit this request. The limit in force is this agent's "
                 + "context length cap (agents[].generation_settings.context_length_cap), "
                 + "not the model's own window — raise or clear it, or shorten the input."
+        case .localMemory:
+            return L(
+                "This request is too long for this Mac's memory with a local model. Ask for a smaller part, start a new chat, or set Context Window Cap (Settings → Server → Server Settings → Cache) to choose the limit yourself."
+            )
         default:
             return overBudgetMessage
         }

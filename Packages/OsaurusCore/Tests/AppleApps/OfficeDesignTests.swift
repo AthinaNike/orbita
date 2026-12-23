@@ -200,6 +200,61 @@ struct OfficeDeckTests {
         #expect(warnings.contains { $0.contains("manca.jpg") })
     }
 
+    @Test("a content slide without a title comes back as a warning, a quote does not")
+    func missingTitle() throws {
+        let (deck, warnings) = try OfficeDeck.parse(
+            slides: [
+                ["layout": "cover", "title": "Piano 2027"],
+                ["layout": "bullets", "bullets": ["Crescita costante"]],
+                ["quote": "Una frase.", "author": "Qualcuno"],
+            ],
+            theme: .default, footer: nil, loadImage: pngLoader)
+        #expect(deck.slides.count == 3)
+        #expect(warnings.contains { $0.contains("Slide 2 (bullets) has no `title`") })
+        #expect(!warnings.contains { $0.contains("Slide 3") })
+    }
+
+    @Test("a line break inside a bullet starts a new point")
+    func bulletWithLineBreak() throws {
+        let (deck, _) = try OfficeDeck.parse(
+            slides: [["title": "Punti", "bullets": ["Uno\nDue", "  Sotto"]]],
+            theme: .default, footer: nil, loadImage: pngLoader)
+        #expect(deck.slides[0].bullets.map(\.text) == ["Uno", "Due", "Sotto"])
+        #expect(deck.slides[0].bullets.map(\.level) == [0, 0, 1])
+    }
+
+    /// The shapes qwen3.5 9B sent live: rejected by the schema validator,
+    /// which now says where the data goes.
+    @Test("misplaced slide keys get a hint that says where they belong")
+    func misplacedKeyHints() async throws {
+        let tool = PowerPointCreateTool()
+        let cases: [(String, String, String)] = [
+            (#"{"layout":"chart","title":"Ricavi","categories":["2025","2026"]}"#,
+             "slides[0].categories", "goes inside the slide's `chart` object"),
+            (#"{"layout":"stats","title":"Numeri","stats":[{"value":"+24%","label":"Ricavi"}]}"#,
+             "slides[0].stats", "send \"layout\": \"stats\""),
+            (#"{"title":"Agenda","agenda":["Uno","Due"]}"#,
+             "slides[0].agenda", "send \"layout\": \"agenda\""),
+            (#"{"layout":{"type":"chart"},"title":"Ricavi"}"#,
+             "slides[0].layout", "`layout` is a plain string"),
+        ]
+        for (slide, field, hint) in cases {
+            let outcome = await ToolRegistry.shared.preflightForTest(
+                argumentsJSON: #"{"file_name":"piano","slides":["# + slide + #"]}"#,
+                schema: tool.parameters, toolName: tool.name, hint: tool.argumentHint)
+            guard case .rejected(let envelope) = outcome else {
+                Issue.record("expected a rejection for \(slide), got \(outcome)")
+                continue
+            }
+            #expect(EnvelopeAssertions.failureField(envelope) == field)
+            let message = EnvelopeAssertions.failureMessage(envelope) ?? ""
+            #expect(message.contains(hint), "\(message)")
+        }
+        #expect(OfficeDeck.argumentHint("slides[0].items[1].title") == nil)
+        #expect(OfficeDeck.argumentHint("slides[0].title") == nil)
+        #expect(OfficeDeck.argumentHint("file_name") == nil)
+    }
+
     @Test("the package holds every slide, chart with workbook, picture and note, all well-formed")
     func package() async throws {
         let (deck, _) = try OfficeDeck.parse(slides: allLayoutsSlides(), theme: .default, footer: "ORBITA", loadImage: pngLoader)
