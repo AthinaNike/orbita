@@ -6168,6 +6168,8 @@ private struct ContextBreakdownPopover: View {
             return L("Your context limit")
         case .agentCap:
             return L("Agent context limit")
+        case .localMemory:
+            return L("Limit for this Mac's memory")
         case nil:
             return L("Model maximum")
         }

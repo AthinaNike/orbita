@@ -38,3 +38,5 @@ On macOS 26+ with Apple Intelligence, the on-device Apple Foundation model is av
 ## Speech models
 
 The on-device speech-to-text models are the only ones ORBITA downloads: Settings → Models → Model Defaults → **Speech**, one row per model with **Download**.
+
+- With a model running in Ollama on this Mac, `file_read` returns long files in parts sized for the chat's context window. The agent notes the key points of each part before reading the next; when space runs out older parts leave the conversation and the notes stay. After nine parts the agent answers and says it read only part of the file.

@@ -255,6 +255,16 @@
         }
       }
     },
+    "Ask for a smaller part of the file or start a new chat. A smaller model, or closing other apps, also helps." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi una parte più piccola del file o inizia una nuova chat. Aiuta anche un modello più piccolo, o chiudere altre app."
+          }
+        }
+      }
+    },
     "Aspect ratio" : {
       "localizations" : {
         "it" : {
@@ -721,6 +731,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "留空則只從伺服器讀取"
+          }
+        }
+      }
+    },
+    "Limit for this Mac's memory" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite per la memoria di questo Mac"
           }
         }
       }
@@ -1330,6 +1350,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quel modello non è disponibile su questo Mac."
+          }
+        }
+      }
+    },
+    "This request is too long for this Mac's memory with a local model. Ask for a smaller part, start a new chat, or set Context Window Cap (Settings → Server → Server Settings → Context Window) to choose the limit yourself." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa richiesta è troppo lunga per la memoria di questo Mac con un modello locale. Chiedi una parte più piccola, inizia una nuova chat oppure imposta tu il limite in Impostazioni → Server → Impostazioni del server → Finestra di contesto."
           }
         }
       }

@@ -42,6 +42,13 @@ struct RemoteReasoningPolicy {
         /// Fold `reasoning_content` back into `content` as a `<think>` block
         /// (MiniMax's documented native history format).
         case embedAsThink
+        /// Send the reasoning of the current request's steps as `reasoning`
+        /// (Ollama). Ollama's renderers write a `<think>` block for every
+        /// assistant step after the last user message, and write it EMPTY
+        /// when the field is missing; qwen3.5 then tends to put its answer
+        /// inside the reasoning. Older turns are stripped: the templates
+        /// ignore their reasoning anyway.
+        case echoCurrentRunAsReasoning
     }
 
     let inbound: Inbound
@@ -60,9 +67,18 @@ struct RemoteReasoningPolicy {
         port: Int? = nil
     ) -> RemoteReasoningPolicy {
         let (inbound, outbound) = behavior(providerType: providerType, host: host, model: model)
-        return RemoteReasoningPolicy(
+        let policy = RemoteReasoningPolicy(
             inbound: inbound,
             outbound: outbound,
+            providerType: providerType,
+            host: host,
+            model: model,
+            port: port
+        )
+        guard providerType == .openaiLegacy, inbound == .separateField, policy.isOllama else { return policy }
+        return RemoteReasoningPolicy(
+            inbound: inbound,
+            outbound: .echoCurrentRunAsReasoning,
             providerType: providerType,
             host: host,
             model: model,
@@ -203,6 +219,11 @@ struct RemoteReasoningPolicy {
             return Self.strippingReasoning(messages)
         case .embedAsThink:
             return Self.embeddingReasoningAsThink(messages)
+        case .echoCurrentRunAsReasoning:
+            guard let lastUser = messages.lastIndex(where: { $0.role.lowercased() == "user" }) else {
+                return messages
+            }
+            return Self.strippingReasoning(Array(messages[...lastUser])) + Array(messages[(lastUser + 1)...])
         }
     }
 

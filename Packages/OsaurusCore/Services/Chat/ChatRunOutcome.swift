@@ -103,8 +103,10 @@ struct ChatRunOutcome: Equatable, Sendable {
 
     var explanation: String {
         switch kind {
-        case .memoryRefused, .memoryLoadRefused, .memoryExhausted:
+        case .memoryRefused, .memoryLoadRefused:
             return L("Close other apps or choose a smaller model, then try again.")
+        case .memoryExhausted:
+            return L("Ask for a smaller part of the file or start a new chat. A smaller model, or closing other apps, also helps.")
         case .modelBusy, .modelResidency:
             return L("Try again in a moment.")
         case .outputLimit:

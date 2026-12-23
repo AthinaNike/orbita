@@ -207,6 +207,8 @@ The **Documenti ed email** group also reads and changes existing documents anywh
 
 Unknown-Model Metadata Fallback in the same section only applies to models that don't report their window. Use Context Window Cap to lower the window.
 
+A model running in Ollama on this Mac uses the context set in Ollama, which ORBITA reads once the model has loaded. On a Mac with 16 GB or less and no Context Window Cap, ORBITA keeps the chat within 24,000 tokens, because Ollama runs out of memory not far above that even when its own context is set higher; the Context Budget popover then says **Limit for this Mac's memory**. Setting Context Window Cap, or an agent's `context_length_cap`, replaces that limit, higher or lower.
+
 ## Settings sidebar
 
 Settings opens on the page you last used (Agents the first time). Settings… (⌘,) opens it; the app menu also has **Agents…** (**Agents** in the Dock menu). **Workflows…** (**Workflows** in the Dock menu) opens Workflows in the main window rail instead.

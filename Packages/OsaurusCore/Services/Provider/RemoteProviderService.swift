@@ -2525,6 +2525,14 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                         continuation.finish(throwing: RemoteProviderServiceError.invalidResponse)
                         return
                     }
+                    // The model is loaded now, so Ollama can say which context
+                    // it really runs with.
+                    if httpResponse.statusCode < 400, OllamaModelCatalog.isLocalOllama(self.provider) {
+                        let ollama = self.provider
+                        Task.detached(priority: .utility) {
+                            await OllamaModelCatalog.refreshRunningContext(for: ollama)
+                        }
+                    }
                     if httpResponse.statusCode >= 400 {
                         var errorData = Data()
                         for try await byte in bytes {
@@ -3484,11 +3492,16 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
             // Chat Completions rejects image parts on the tool role: hoist
             // tool-result images into a following user message.
             outbound.messages = ToolResultMediaBridge.hoistingToolImagesToUserMessages(outbound.messages)
-            outbound.messages = RemoteReasoningPolicy.resolve(
+            let reasoningPolicy = RemoteReasoningPolicy.resolve(
                 providerType: requestProviderType,
                 host: provider.host,
-                model: request.model
-            ).transformOutbound(outbound.messages)
+                model: request.model,
+                port: provider.baseURL?.port ?? provider.port
+            )
+            outbound.messages = reasoningPolicy.transformOutbound(outbound.messages)
+            if reasoningPolicy.outbound == .echoCurrentRunAsReasoning {
+                encoder.userInfo[.reasoningAsOllamaField] = true
+            }
             // Plain OpenAI-compat upstreams enforce tool pairing both ways
             // ("an assistant message with tool_calls must be followed by
             // tool messages" and "a tool message must follow tool_calls").

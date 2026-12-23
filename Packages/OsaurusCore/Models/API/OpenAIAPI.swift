@@ -319,6 +319,12 @@ struct ChatMessage: Codable, Sendable {
     }
 }
 
+extension CodingUserInfoKey {
+    /// `true` writes prior-turn reasoning as `reasoning`, the only field
+    /// Ollama's `/v1/chat/completions` reads, instead of `reasoning_content`.
+    static let reasoningAsOllamaField = CodingUserInfoKey(rawValue: "it.orbita.reasoningAsOllamaField")!
+}
+
 // Allow decoding OpenAI-style array-of-parts content while preserving string encoding
 extension ChatMessage {
     private enum CodingKeys: String, CodingKey {
@@ -400,7 +406,12 @@ extension ChatMessage {
         try container.encodeIfPresent(tool_calls, forKey: .tool_calls)
         try container.encodeIfPresent(tool_call_id, forKey: .tool_call_id)
         // Stripped at the transport layer for providers that don't need it.
-        try container.encodeIfPresent(reasoning_content, forKey: .reasoning_content)
+        if encoder.userInfo[.reasoningAsOllamaField] as? Bool == true {
+            var alternate = encoder.container(keyedBy: AltReasoningCodingKeys.self)
+            try alternate.encodeIfPresent(reasoning_content, forKey: .reasoning)
+        } else {
+            try container.encodeIfPresent(reasoning_content, forKey: .reasoning_content)
+        }
     }
 }
 
