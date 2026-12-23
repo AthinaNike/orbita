@@ -10,7 +10,6 @@
 
 import Foundation
 import Testing
-import struct MLXLMCommon.GenerationFailure
 
 @testable import OsaurusCore
 

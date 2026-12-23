@@ -7687,13 +7687,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             requestBodyString = nil
         }
 
-        if let reason = RequestValidator.rawResponseSchemaReason(data, responses: false) {
-            sendResponse(context: context, version: head.version, status: .badRequest,
-                headers: [("Content-Type", "application/json; charset=utf-8")],
-                body: Self.errorBody(.openai(type: "invalid_request_error"), message: reason))
-            return
-        }
-
         var req: ChatCompletionRequest
         do {
             req = try JSONDecoder().decode(ChatCompletionRequest.self, from: data)
@@ -10595,15 +10588,6 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         } else {
             data = Data()
             requestBodyString = nil
-        }
-
-        if let reason = RequestValidator.rawResponseSchemaReason(data, responses: true) {
-            let errorResponse = OpenResponsesErrorResponse(code: "invalid_request_error", message: reason)
-            let body = (try? JSONEncoder.osaurusCanonical().encode(errorResponse))
-                .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-            sendResponse(context: context, version: head.version, status: .badRequest,
-                headers: [("Content-Type", "application/json; charset=utf-8")], body: body)
-            return
         }
 
         // Parse Open Responses request

@@ -30,7 +30,7 @@ enum InputDebug {
         guard isEnabled else { return }
         let text = message()
         logger.debug("\(text, privacy: .public)")
-        RuntimeDiagnostics.write(Data("[cu-input] \(text)\n".utf8))
+        FileHandle.standardError.write(Data("[cu-input] \(text)\n".utf8))
     }
 }
 

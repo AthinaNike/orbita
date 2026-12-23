@@ -964,12 +964,6 @@ struct ResponseJSONSchema: Codable, Sendable, Equatable {
     var description: String? = nil
     let schema: JSONValue
     var strict: Bool? = nil
-
-    func encodedSchema() throws -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        return String(decoding: try encoder.encode(schema), as: UTF8.self)
-    }
 }
 
 /// OpenAI `stream_options` shape. Today we only honor `include_usage`.

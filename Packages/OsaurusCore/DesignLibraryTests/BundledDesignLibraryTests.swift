@@ -53,8 +53,7 @@ struct BundledDesignLibraryTests {
         return restored
     }
 
-    @Test func editorIsOptionalInNormalApp() {
-        #expect(!DevelopmentDesignInspector.isAvailable)
+    @Test func bundledThemeOverlayIsAvailable() {
         #expect(DesignThemeOverlay.shared.current() != nil)
     }
 }

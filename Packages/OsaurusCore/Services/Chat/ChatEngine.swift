@@ -230,10 +230,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         {
             throw EngineError(kind: .invalidStructuredOutput(reason))
         }
-        if request.generation.outputFormat?.type == "json_schema" {
-            throw EngineError(kind: .invalidStructuredOutput(
-                "JSON schema output is not supported by this endpoint. Use response_format json_object."))
-        }
         let temperature = request.generation.temperature
         let maxTokens = request.generation.maxOutputTokens ?? 16384
         // Multiplicative repetition and additive frequency/presence are

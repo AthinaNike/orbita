@@ -49,27 +49,25 @@ struct HTTPHandlerEndpointTests {
         }
     }
 
-    @Test func schemaNumbersRejectedBeforeDTORoundingAndSSE() async throws {
+    @Test func jsonSchemaIsRefusedBeforeStreaming() async throws {
         let server = try await startServer()
         defer { Task { await server.shutdown() } }
         for responses in [false, true] {
-            for number in ["9007199254740993", "1.0000000000000001", "9.007199254740993e15"] {
-                let suffix = "{\"const\":" + number + "}"
-                let body = responses
-                    ? "{\"model\":\"fake\",\"input\":\"test\",\"stream\":true,\"text\":{\"format\":{\"type\":\"json_schema\",\"name\":\"n\",\"schema\":" + suffix + "}}}"
-                    : "{\"model\":\"fake\",\"messages\":[],\"stream\":true,\"response_format\":{\"type\":\"json_schema\",\"json_schema\":{\"name\":\"n\",\"schema\":" + suffix + "}}}"
-                let path = responses ? "/v1/responses" : "/v1/chat/completions"
-                var request = URLRequest(url: URL(string: "http://\(server.host):\(server.port)\(path)")!)
-                request.httpMethod = "POST"
-                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                request.httpBody = Data(body.utf8)
-                let (data, response) = try await URLSession.shared.data(for: request)
-                let http = try #require(response as? HTTPURLResponse)
-                #expect(http.statusCode == 400)
-                #expect(http.value(forHTTPHeaderField: "Content-Type")?.contains("application/json") == true)
-                #expect(String(decoding: data, as: UTF8.self).contains("Unsupported JSON schema"))
-                #expect(!String(decoding: data, as: UTF8.self).contains("data: "))
-            }
+            let suffix = "{\"type\":\"string\"}"
+            let body = responses
+                ? "{\"model\":\"fake\",\"input\":\"test\",\"stream\":true,\"text\":{\"format\":{\"type\":\"json_schema\",\"name\":\"n\",\"schema\":" + suffix + "}}}"
+                : "{\"model\":\"fake\",\"messages\":[],\"stream\":true,\"response_format\":{\"type\":\"json_schema\",\"json_schema\":{\"name\":\"n\",\"schema\":" + suffix + "}}}"
+            let path = responses ? "/v1/responses" : "/v1/chat/completions"
+            var request = URLRequest(url: URL(string: "http://\(server.host):\(server.port)\(path)")!)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = Data(body.utf8)
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let http = try #require(response as? HTTPURLResponse)
+            #expect(http.statusCode == 400)
+            #expect(http.value(forHTTPHeaderField: "Content-Type")?.contains("application/json") == true)
+            #expect(String(decoding: data, as: UTF8.self).contains("json_schema"))
+            #expect(!String(decoding: data, as: UTF8.self).contains("data: "))
         }
     }
 
@@ -286,36 +284,4 @@ struct HTTPHandlerEndpointTests {
             throw error
         }
     }
-
-    private struct RuntimeSettingsResponse: Decodable {
-        let status: String
-        let settings: VMLXServerRuntimeSettings
-        let effects: RuntimeSettingsEffects?
-    }
-
-    private struct RuntimeSettingsEffects: Decodable {
-        let loadedModelRefreshNeeded: Bool?
-        let runtimeConfigInvalidated: Bool?
-        let compiledDecodeRestartRequired: Bool?
-
-        private enum CodingKeys: String, CodingKey {
-            case loadedModelRefreshNeeded = "loaded_model_refresh_needed"
-            case runtimeConfigInvalidated = "runtime_config_invalidated"
-            case compiledDecodeRestartRequired = "compiled_decode_restart_required"
-        }
-    }
-
-    private func putRuntimeSettings(
-        _ settings: VMLXServerRuntimeSettings,
-        server: TestServer
-    ) async throws -> (Data, URLResponse) {
-        var request = URLRequest(
-            url: URL(string: "http://\(server.host):\(server.port)/admin/runtime-settings")!
-        )
-        request.httpMethod = "PUT"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(settings)
-        return try await URLSession.shared.data(for: request)
-    }
-
 }

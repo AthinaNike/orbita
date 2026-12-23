@@ -132,7 +132,12 @@ jobs:
             -skipMacroValidation \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
-            | xcbeautify --renderer github-actions --is-ci
+            2>&1 | tee build/compila-test.log | xcbeautify --renderer github-actions --is-ci
+
+      # xcbeautify a volte perde gli errori del compilatore: qui restano leggibili.
+      - name: Errori di compilazione dei test
+        if: ${{ failure() && steps.build-tests.outcome == 'failure' }}
+        run: grep -E 'error:' build/compila-test.log | sort -u | head -200 || true
 
       # Stessi passi di `make app` (app, CLI e helper), in Debug e senza
       # firma, sulla stessa DerivedData dei test: qui conta solo che compili.

@@ -19,8 +19,7 @@ public enum InstanceLauncher {
         key.hasPrefix("SU") || key == "AppleLanguages"
     }
 
-    /// Called from `OsaurusMain.main()` after
-    /// `DevelopmentDesignInspector.prepareProcess()`.
+    /// Called from `OsaurusMain.main()`.
     public static func prepareProcess() {
         guard InstanceRegistry.isEnabled, let bundleId = Bundle.main.bundleIdentifier else { return }
         let document: OsaurusInstanceRegistryDocument?
