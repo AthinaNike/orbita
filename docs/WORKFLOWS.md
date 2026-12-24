@@ -58,7 +58,7 @@ This is the developer reference: the model, the trust rules, the Architect's too
 
 `TemplateRequirements` (`Models/Template/TemplateRequirements.swift`) lists `models` (slots with `preferred`, `strictness`, `locality`, `needs_tool_use`), `secrets`, `mcpServers`, `plugins`, `tools`, `permissions`, `network`, `dependencies`, `folders`, `apps`. Most of it is **derived** from the graph by `WorkflowRequirementsDeriver.derive`; `reach(_:resolve:)` additionally follows `workflow` steps into installed children to count their hosts, tools, and MCP servers (children keep their own models and secrets, bound in their own setup).
 
-A `Template` carries the definition and its requirements, is content-hashed and optionally signed, and travels as a `.osaurustemplate` file or through store.osaurus.ai.
+A `Template` carries the definition and its requirements, is content-hashed and optionally signed, and travels as a `.osaurustemplate` file.
 
 Sharing (`Views/Template/ShareWorkflowSheet.swift`) offers two ways: save as a file, or publish to the registry through `WorkflowShareService` and `WorkflowsRegistryAPIClient` (EIP-191 signed requests with a nonce challenge). A published listing has a `WorkflowVisibility` (`public`, `hidden` = Unlisted, `password`; `X-Workflow-Visibility: hidden` on publish, `PUT /workflows/:id/visibility` afterward) and is remembered locally in `WorkflowRegistryRecordStore` with its cached install count, latest registry version, author handle, and taken-down state (`unpublish` keeps the record so the card reads Taken down and can Publish Again; `forget` removes it). Stats refresh two ways: `refreshStats` is unsigned (never prompts for the identity key; skips password listings; 5-minute freshness) and runs when the Workflows tab appears, while the published dashboard (`PublishedWorkflowDashboard`) calls `refreshOwned`, a signed `GET /workflows/:id` plus `GET /me/workflows` reconciliation that also rebuilds records for listings known to the library but missing locally. `WorkflowShareCardView` renders the 1200×630 share image. Agent templates use the same sheet, service, and record store: `AgentTemplateCard` offers Save as File and the publish actions for templates in the user's library (built-ins export as a file only), the registry stores the listing with `kind = agent` and pages it at `/a/<slug>`, bundled workflows travel inside the agent's signed file, and `WorkflowRegistryRecord.kind` keeps the Workflows page's published summary to workflows. An agent template installed from a registry link sends the same signed install receipt after `TemplateImportSheet` imports it. The Architect's `workflow_discover` `registry` action asks for `kind=workflow`. `format_version` is the lowest format that can carry the graph (`WorkflowDefinition.requiredFormatVersion`): 1 for the original feature set; 2 for a post-v1 feature (`http`, `wait`, `map`, `workflow`, `state`, `reply`, Python code, `on_error`, `join: all`, error/always edges, grouped or post-v1 condition operators; `usesPostV1Features`); 3 for a `media` step or a bypassed step; 4 for an `agent` step; 5 for a tool call that runs as a named agent (`tool.agent`); 6 for declared `apps`. An older build refuses a newer format with "update to import"; older builds keep importing v1 files. Secrets, bindings, saved answers, run history, and absolute paths never travel.
 
@@ -150,18 +150,8 @@ The Architect also gets `clarify` and `osaurus_inspect` limited to the `models`,
 Unit suites live under `Packages/OsaurusCore/Tests/Workflow/` (`WorkflowModelTests`, `WorkflowEngineExpressivenessTests`, `WorkflowStreamingTests`, `WorkflowIntegrationSynthesisTests`, `WorkflowFromBehaviorTests`, `WorkflowTrustSurfaceTests`, `WorkflowObserveRepairTests`, `WorkflowStateTests`, `ArchitectDraftTests`, …). Run them scoped:
 
 ```bash
-OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1 OSAURUS_TEST_ROOT=/tmp/osaurus-test OSU_MODELS_DIR=/tmp/osaurus-test-models \
+OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1 OSAURUS_TEST_ROOT=/tmp/osaurus-test \
 swift test --package-path Packages/OsaurusCore --filter "WorkflowEngineExpressivenessTests"
 ```
-
-Deterministic end-to-end cases are in `Packages/OsaurusEvals/Suites/Workflow/` (node kinds, error edges, map, wait + state joins, retries, condition routing, pagination-free HTTP failure paths) and the Architect lane in `Suites/Architect/`:
-
-```bash
-make evals EVALS_SUITE=Packages/OsaurusEvals/Suites/Workflow MODEL=foundation
-make evals-architect                                  # xai/grok-4.7 by default, three repeats
-make evals-architect ARCHITECT_MODEL=<model id> FILTER="paged-issue|vague-brief"
-```
-
-The Architect lane is hermetic: each case can declare a loopback fixture API (`fixtureAPI`: bearer auth, cursor or Link pagination, fail-first retries, per-key routing), in-memory test secrets, scripted answers to the Architect's questions, a seeded saved workflow to edit or a failed run to repair, and structural and post-save run checks. A frontier model needs its API key in the shell environment (for xAI, `XAI_API_KEY`); it is never written to disk.
 
 Code steps need the JS host: set `OSAURUS_JS_HOST_PATH` to the built `osaurus-js-host` or rows that use them are reported as blocked.

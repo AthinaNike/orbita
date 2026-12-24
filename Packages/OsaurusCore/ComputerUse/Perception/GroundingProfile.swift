@@ -4,16 +4,13 @@
 //
 //  How a model points at a screenshot: the coordinate frame its `target.point`
 //  and zoom `region` are written in. It pairs with `VisionContext.frameBudget`
-//  (the image size and patch multiple frames are fitted to), and both are
-//  resolved per installed bundle. The frame comes from what the bundle states
-//  — its own declared metadata first, then a convention its config files
-//  state — and otherwise from a one-time calibration against synthetic
-//  screens with known targets (`GroundingCalibration`). When nothing
+//  (the image size frames are fitted to). Hosted models point in pixels of
+//  the image sent; a model on this Mac gets a one-time calibration against
+//  synthetic screens with known targets (`GroundingCalibration`). When nothing
 //  resolves, the model addresses elements by mark and `describe` only; its
 //  coordinates are never guessed.
 //
 
-import CryptoKit
 import Foundation
 
 public struct GroundingProfile: Sendable, Equatable, Codable {
@@ -54,27 +51,10 @@ public struct GroundingProfile: Sendable, Equatable, Codable {
             }
         }
 
-        /// The spellings a bundle may use to state its convention.
-        init?(declared raw: String) {
-            switch raw.lowercased().replacingOccurrences(of: "-", with: "_") {
-            case "pixels", "pixel", "absolute", "absolute_pixels", "resized_pixels":
-                self = .pixels
-            case "normalized1000", "normalized_1000", "relative_1000", "0_1000":
-                self = .normalized1000
-            case "normalizedunit", "normalized_unit", "normalized", "relative", "0_1":
-                self = .normalizedUnit
-            default:
-                return nil
-            }
-        }
     }
 
     public enum Source: String, Sendable, Equatable, Codable {
-        /// The bundle's own metadata declares the frame.
-        case declared
-        /// A config file in the bundle states the convention.
-        case bundleConfig
-        /// Measured by `GroundingCalibration` and cached for this bundle.
+        /// Measured by `GroundingCalibration` and cached for this model.
         case calibrated
         /// A hosted provider's model; its API takes pixels of the image sent.
         case provider
@@ -127,7 +107,7 @@ enum PointingSurface: Sendable, Equatable {
 
 // MARK: - Resolution
 
-/// Where a local bundle's grounding stands before a run.
+/// Where a local model's grounding stands before a run.
 public enum GroundingResolution: Sendable, Equatable {
     case resolved(GroundingProfile)
     /// Calibration ran and found no frame the model points in consistently.
@@ -136,7 +116,7 @@ public enum GroundingResolution: Sendable, Equatable {
     case needsCalibration(GroundingCalibrationKey)
 }
 
-/// Identity of one calibration: the bundle, its config files, and the budget
+/// Identity of one calibration: the model, the server it comes from, and the budget
 /// the synthetic screens are sized to. Any change calibrates again.
 public struct GroundingCalibrationKey: Sendable, Equatable, Hashable, Codable {
     public var modelId: String
@@ -155,33 +135,13 @@ public struct GroundingCalibrationKey: Sendable, Equatable, Hashable, Codable {
 }
 
 enum GroundingProfileResolver {
-
-    /// The bundle's own Osaurus metadata; a frame here is declared.
-    static let declaredFile = "jang_config.json"
-    /// Upstream configs; a frame stated here counts as the bundle's convention.
-    static let statedFiles = ["preprocessor_config.json", "config.json", "generation_config.json"]
-
-    /// Resolve the frame for the local bundle at `directory`, whose frames are
-    /// fitted to `budget`, consulting `store` before asking for calibration.
+    /// The cached calibration for a model on this Mac, or the key to run one.
     static func resolve(
         modelId: String,
-        directory: URL,
-        budget: FrameBudget,
+        budget: FrameBudget = .standard,
         store: GroundingCalibrationStore = .shared
     ) -> GroundingResolution {
-        if let frame = statedFrame(in: readJSON(directory.appendingPathComponent(declaredFile))) {
-            return .resolved(GroundingProfile(frame: frame, source: .declared))
-        }
-        for name in statedFiles {
-            if let frame = statedFrame(in: readJSON(directory.appendingPathComponent(name))) {
-                return .resolved(GroundingProfile(frame: frame, source: .bundleConfig))
-            }
-        }
-        let key = GroundingCalibrationKey(
-            modelId: modelId,
-            fingerprint: fingerprint(directory: directory),
-            budget: budget
-        )
+        let key = GroundingCalibrationKey(modelId: modelId, fingerprint: "server", budget: budget)
         switch store.outcome(for: key) {
         case .frame(let frame)?:
             return .resolved(GroundingProfile(frame: frame, source: .calibrated))
@@ -190,40 +150,5 @@ enum GroundingProfileResolver {
         case nil:
             return .needsCalibration(key)
         }
-    }
-
-    /// A grounding statement in one config object:
-    /// `{"grounding": {"coordinate_frame": "…"}}`,
-    /// `{"capabilities": {"grounding": {"coordinate_frame": "…"}}}`, or a
-    /// top-level `"grounding_coordinate_frame"` string.
-    static func statedFrame(in json: [String: Any]?) -> GroundingProfile.CoordinateFrame? {
-        guard let json else { return nil }
-        let candidates: [Any?] = [
-            (json["grounding"] as? [String: Any])?["coordinate_frame"],
-            ((json["capabilities"] as? [String: Any])?["grounding"] as? [String: Any])?["coordinate_frame"],
-            json["grounding_coordinate_frame"],
-        ]
-        for case let raw as String in candidates {
-            if let frame = GroundingProfile.CoordinateFrame(declared: raw) { return frame }
-        }
-        return nil
-    }
-
-    /// Hash of the files that decide how the model sees and answers, so a
-    /// re-downloaded or re-quantized bundle calibrates again.
-    static func fingerprint(directory: URL) -> String {
-        var hasher = SHA256()
-        for name in ["config.json", "preprocessor_config.json", "chat_template.jinja", "tokenizer_config.json"] {
-            hasher.update(data: Data(name.utf8))
-            if let data = try? Data(contentsOf: directory.appendingPathComponent(name)) {
-                hasher.update(data: data)
-            }
-        }
-        return hasher.finalize().prefix(12).map { String(format: "%02x", $0) }.joined()
-    }
-
-    private static func readJSON(_ url: URL) -> [String: Any]? {
-        guard let data = try? Data(contentsOf: url), data.count < 4_000_000 else { return nil }
-        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 }

@@ -8,36 +8,12 @@
 //  re-add can't accidentally drop the user's preference.
 //
 //  When the master toggle is off the rest of the fields are ignored
-//  by the pipeline (we don't even load the model), but they're kept
+//  by the pipeline, but they're kept
 //  intact on disk so flipping it back on doesn't lose the user's
 //  per-provider choices.
 //
 
 import Foundation
-
-/// Which on-device model backend powers AI detection.
-/// - `openai`: the ~2.8 GB `mlx-community/openai-privacy-filter-bf16` MoE
-///   classifier (broad multilingual coverage, large download).
-/// - `rampart`: the ~37 MB `OsaurusAI/rampart-mlx` BERT token classifier
-///   (tiny download, English focus, no `date` category).
-/// - `aiguard`: the ~633 MB `OsaurusAI/aiguard-pii-chinese-mlx-8bit` Qwen3-0.6B
-///   Chinese PII token classifier (21 Chinese PII entity types, Apache 2.0).
-public enum PrivacyAIBackend: String, Codable, Sendable, CaseIterable {
-    case openai
-    case rampart
-    case aiguard
-
-    /// True when this backend's bundle is on disk. Pure filesystem
-    /// check (no actor hop) so `resolvedAIBackend` can be called from
-    /// the outbound pipeline and the settings UI alike.
-    public static func isBundleInstalled(_ backend: PrivacyAIBackend) -> Bool {
-        switch backend {
-        case .openai: return PrivacyFilterModelBundle.exists()
-        case .rampart: return RampartModelManager.bundleExists()
-        case .aiguard: return AIguardModelManager.bundleExists()
-        }
-    }
-}
 
 /// What happens to a fresh detection nobody has decided on yet.
 /// - `ask`: show the review sheet.
@@ -120,19 +96,6 @@ public struct NeverRedactEntry: Codable, Equatable, Hashable, Sendable, Identifi
 /// Decoder is hand-rolled (rather than synthesised) so new fields
 /// can land with safe defaults instead of failing the whole decode
 /// when an older on-disk config file is missing them.
-/// How the filter treats a turn sent end-to-end encrypted to an attested
-/// enclave (only the enclave can read it; see `TEEChatTransport`).
-public enum ConfidentialModelPolicy: String, Codable, CaseIterable, Sendable {
-    /// No filtering for encrypted turns.
-    case off
-    /// No review sheet. Personal details (names, emails, phones, addresses,
-    /// dates, links) go as written; secrets, account numbers, presets and
-    /// custom rules are still redacted.
-    case relaxed
-    /// The same filtering as any cloud model.
-    case sameAsCloud
-}
-
 public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     /// Schema version of the on-disk JSON. Today the decoder still
     /// uses `decodeIfPresent`-with-defaults for forward compat —
@@ -158,8 +121,7 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     ///   `defaultReviewPolicy`; `toolResultPolicy`, `modelOutputPolicy`
     ///   and `neverRedact` added. A legacy `true` decodes as
     ///   `.autoRedact`.
-    /// - 4: `confidentialModelPolicy` defaults to `.off`. A stored
-    ///   `.relaxed` (the old default) decodes as `.off` once.
+    /// - 4: policy for encrypted cloud models, since removed with them.
     public static let currentSchemaVersion: Int = 4
 
     /// Schema version that produced this in-memory value. Defaults
@@ -171,36 +133,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     /// Master switch. When false the pipeline never invokes detection,
     /// regardless of per-provider toggles.
     public var enabled: Bool
-
-    /// Whether the on-device AI detection model participates in
-    /// detection. The deterministic regex layer (built-ins, presets,
-    /// custom rules) runs independently and needs no model, so the
-    /// filter is fully usable with this OFF and the ~2.8 GB bundle
-    /// never downloaded.
-    ///
-    /// When true the pipeline loads the model and FAILS CLOSED if the
-    /// bundle is missing / corrupt — the user opted into AI detection
-    /// and expects it. When false the model is never touched and
-    /// detection runs regex-only (never blocks on a missing model).
-    public var aiDetectionEnabled: Bool
-
-    /// Which model backend the user picked as default for AI detection.
-    /// Defaults to `.openai` for backward compatibility with installs
-    /// that already downloaded that bundle. This is a preference, not
-    /// a guarantee the bundle exists — callers must go through
-    /// `resolvedAIBackend(isInstalled:)` to find the backend that will
-    /// actually run.
-    public var aiDetectionBackend: PrivacyAIBackend
-
-    /// The backend AI detection actually runs with: the user's default
-    /// when its bundle is installed, otherwise whichever other backend
-    /// is installed, otherwise `nil`. Installing a single model must be
-    /// enough to use it — a user who downloads only Rampart should never
-    /// be blocked because the untouched default still says OpenAI.
-    public func resolvedAIBackend(isInstalled: (PrivacyAIBackend) -> Bool) -> PrivacyAIBackend? {
-        if isInstalled(aiDetectionBackend) { return aiDetectionBackend }
-        return PrivacyAIBackend.allCases.first(where: isInstalled)
-    }
 
     /// Per-provider enable map keyed by `RemoteProvider.id.uuidString`.
     /// Missing keys fall back to `defaultForCloudProvider` (true).
@@ -274,24 +206,8 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     /// rule that no longer compiles can't crash the pipeline.
     public var customRules: [PrivacyRule]
 
-    /// Applies only when the turn actually goes end-to-end encrypted; a
-    /// turn that falls back to the plaintext route gets the full filter.
-    public var confidentialModelPolicy: ConfidentialModelPolicy
-
-    /// Whether an end-to-end encrypted turn goes out as written, with no
-    /// filtering or review.
-    public var passesEncryptedTurnsUnfiltered: Bool { confidentialModelPolicy == .off }
-
-    /// Categories `relaxed` lets through when a built-in pattern or the AI
-    /// model found them. A preset or custom rule match stays redacted.
-    public static let confidentialRelaxedCategories: Set<EntityCategory> = [
-        .person, .email, .phone, .address, .date, .url,
-    ]
-
     public init(
         enabled: Bool = false,
-        aiDetectionEnabled: Bool = false,
-        aiDetectionBackend: PrivacyAIBackend = .openai,
         providerOverrides: [String: Bool] = [:],
         skipCodeBlocks: Bool = true,
         defaultReviewPolicy: PrivacyReviewPolicy = .ask,
@@ -302,13 +218,10 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         builtinPatternEnabled: [EntityCategory: Bool] = Self.defaultBuiltinPatternEnabled,
         presetRules: [String: Bool] = [:],
         homeRegions: [String] = [],
-        customRules: [PrivacyRule] = [],
-        confidentialModelPolicy: ConfidentialModelPolicy = .off
+        customRules: [PrivacyRule] = []
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.enabled = enabled
-        self.aiDetectionEnabled = aiDetectionEnabled
-        self.aiDetectionBackend = aiDetectionBackend
         self.providerOverrides = providerOverrides
         self.skipCodeBlocks = skipCodeBlocks
         self.defaultReviewPolicy = defaultReviewPolicy
@@ -320,7 +233,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         self.presetRules = presetRules
         self.homeRegions = homeRegions
         self.customRules = customRules
-        self.confidentialModelPolicy = confidentialModelPolicy
     }
 
     /// The configuration a brand-new install starts from: master
@@ -426,8 +338,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion
         case enabled
-        case aiDetectionEnabled
-        case aiDetectionBackend
         case providerOverrides
         case skipCodeBlocks
         case alwaysApproveByDefault
@@ -440,7 +350,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         case presetRules
         case homeRegions
         case customRules
-        case confidentialModelPolicy
     }
 
     public init(from decoder: Decoder) throws {
@@ -451,18 +360,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         self.schemaVersion =
             try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 0
         self.enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
-        // Default TRUE on decode (key absent) so users upgrading from a
-        // build that predates this field — who had the model installed
-        // and the master toggle on — keep AI detection after the
-        // update. Brand-new configs come through `init` (default
-        // FALSE) instead, so a fresh no-model install starts
-        // regex-only without trying to download the bundle.
-        self.aiDetectionEnabled =
-            try c.decodeIfPresent(Bool.self, forKey: .aiDetectionEnabled) ?? true
-        // Default `.openai` on decode (key absent) so existing installs
-        // keep their current backend; new configs come through `init`.
-        self.aiDetectionBackend =
-            try c.decodeIfPresent(PrivacyAIBackend.self, forKey: .aiDetectionBackend) ?? .openai
         self.providerOverrides =
             try c.decodeIfPresent([String: Bool].self, forKey: .providerOverrides) ?? [:]
         self.skipCodeBlocks =
@@ -524,10 +421,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         // An unknown future value reads as the default rather than failing
         // the whole decode. Before schema 4, `.relaxed` was the default and
         // can't be told apart from a deliberate choice.
-        let storedConfidentialPolicy =
-            (try? c.decodeIfPresent(ConfidentialModelPolicy.self, forKey: .confidentialModelPolicy)) ?? .off
-        self.confidentialModelPolicy =
-            schemaVersion < 4 && storedConfidentialPolicy == .relaxed ? .off : storedConfidentialPolicy
 
         // Schema < 2: US SSN was part of the `accountNumber` built-in.
         // Keep it detecting for users who had that built-in on by
@@ -556,8 +449,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         // reflect the shape we're actually writing.
         try c.encode(Self.currentSchemaVersion, forKey: .schemaVersion)
         try c.encode(enabled, forKey: .enabled)
-        try c.encode(aiDetectionEnabled, forKey: .aiDetectionEnabled)
-        try c.encode(aiDetectionBackend, forKey: .aiDetectionBackend)
         try c.encode(providerOverrides, forKey: .providerOverrides)
         try c.encode(skipCodeBlocks, forKey: .skipCodeBlocks)
         try c.encode(defaultReviewPolicy, forKey: .defaultReviewPolicy)
@@ -576,7 +467,6 @@ public struct PrivacyFilterConfiguration: Codable, Equatable, Sendable {
         try c.encode(presetRules, forKey: .presetRules)
         try c.encode(homeRegions, forKey: .homeRegions)
         try c.encode(customRules, forKey: .customRules)
-        try c.encode(confidentialModelPolicy, forKey: .confidentialModelPolicy)
     }
 
     // MARK: - Per-provider lookup

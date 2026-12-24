@@ -183,9 +183,6 @@ struct WorkflowsWindowPresentationTests {
             window.showWorkflowsHome(tab: .drafts)
             #expect(window.workflowsPath.isEmpty)
             #expect(window.workflowsSidebarScrollTarget == WorkflowsSidebarSection.drafts)
-            window.workflowsSidebarScrollTarget = nil
-            window.showWorkflowsHome(tab: .workspaces)
-            #expect(window.workflowsPath.isEmpty, "with no workspace, Workspaces lands on the home")
         }
     }
 
@@ -198,7 +195,6 @@ struct WorkflowsWindowPresentationTests {
         #expect(
             State.workflowsSidebarSelection([.workflow(id), .run(workflowID: id, runID: nil, agentId: UUID())])
                 == .workflow(id))
-        #expect(State.workflowsSidebarSelection([.workspace("w")]) == .workspace("w"))
         #expect(State.workflowsSidebarSelection([.create]) == .create)
     }
 
@@ -334,7 +330,6 @@ struct WorkflowsWindowPresentationTests {
             #expect(WorkflowsView.backTitle(to: .workflow(workflow.id)) == "Client Intake")
             #expect(WorkflowsView.backTitle(to: .workflow(UUID())) == "Workflow")
             #expect(WorkflowsView.backTitle(to: .run(workflowID: workflow.id, runID: nil, agentId: Agent.defaultId)) == "Run")
-            #expect(WorkflowsView.backTitle(to: .workspace("not-joined")) == "Workspace")
         }
     }
 
@@ -364,26 +359,6 @@ struct WorkflowsWindowPresentationTests {
             window.showNewWorkflow()
             #expect(window.workflowsPath.isEmpty)
             #expect(window.consumeNewWorkflowComposerFocus())
-        }
-    }
-
-    @Test
-    func aTeammatesAddedWorkflow_showsTheHome_notTheFirstRunPage() async throws {
-        try await ChatHistoryTestStorage.run {
-            InstalledWorkflowStore.shared.reload()
-            WorkflowDraftStore.shared.resetForTesting()
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("hosted-links-\(UUID().uuidString).json")
-            defer { try? FileManager.default.removeItem(at: url) }
-            let links = HostedWorkflowLinkStore(fileURL: url)
-            #expect(WorkflowsView.isFirstRun(installed: .shared, drafts: .shared, hostedLinks: links))
-
-            let offer = HostedWorkflowOffer(
-                wire: HostedWorkflowWire(id: UUID(), templateID: UUID(), name: "Digest", summary: nil, inputs: .object([:])),
-                workspaceID: "ws-1", agentAddress: "0xagent", agentName: "Scout", ownerName: "Alice")
-            let link = links.add(offer, installedNames: [])
-            defer { links.remove(id: link.id) }
-            #expect(!WorkflowsView.isFirstRun(installed: .shared, drafts: .shared, hostedLinks: links),
-                "the All tab is the only place an added teammate's workflow shows")
         }
     }
 

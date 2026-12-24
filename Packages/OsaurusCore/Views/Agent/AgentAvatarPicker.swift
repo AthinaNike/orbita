@@ -2,7 +2,7 @@
 //  AgentAvatarPicker.swift
 //  osaurus
 //
-//  A custom agent's avatar choices: the name's first letter, a dino, or an
+//  A custom agent's avatar choices: the name's first letter, an icon, or an
 //  uploaded image.
 //
 //  - `AgentAvatarChoices`     the tiles and image buttons, inline or in a popover
@@ -21,7 +21,7 @@ struct AgentAvatarActions {
 
 // MARK: - Choices
 
-/// One row of built-in choices (the first letter, then the dinos) above the
+/// A grid of built-in choices (the first letter, then the icons) above the
 /// image buttons. An uploaded image replaces every built-in choice, so none
 /// of the tiles is selected while one is set.
 struct AgentAvatarChoices: View {
@@ -34,11 +34,19 @@ struct AgentAvatarChoices: View {
     let actions: AgentAvatarActions
     var diameter: CGFloat = 36
 
+    /// Tiles per row: a fixed width keeps the popover compact.
+    private static let columns: CGFloat = 7
+
+    private var gridWidth: CGFloat {
+        let tile = diameter + theme.space.s2 * 2
+        return Self.columns * tile + (Self.columns - 1) * theme.space.s8
+    }
+
     private var pickedMascot: AgentMascot? { mascotId.flatMap(AgentMascot.init(storedID:)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.space.s12) {
-            HStack(spacing: theme.space.s8) {
+            FlowLayout(spacing: theme.space.s8) {
                 AgentAvatarTile(
                     name: name, tint: tint, mascotId: nil,
                     diameter: diameter, isSelected: customImageURL == nil && pickedMascot == nil,
@@ -48,10 +56,11 @@ struct AgentAvatarChoices: View {
                     AgentAvatarTile(
                         name: name, tint: tint, mascotId: mascot.id,
                         diameter: diameter, isSelected: customImageURL == nil && pickedMascot == mascot,
-                        help: L(String.LocalizationValue(mascot.displayName))
+                        help: mascot.displayName
                     ) { actions.pick(mascot.id) }
                 }
             }
+            .frame(width: gridWidth)
             HStack(spacing: theme.space.s8) {
                 SettingsButton(
                     .secondary,

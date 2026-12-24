@@ -2,9 +2,9 @@
 //  WorkflowHTTPEndpointTests.swift
 //  OsaurusCoreTests
 //
-//  The workflow routes on the HTTP port: pending dialogs and run status
-//  are owner-only and need the Secure Channel off loopback; the MCP
-//  bridge hides tools that need a chat agent from callers without one.
+//  The workflow routes on the HTTP port are owner-only and answer only on
+//  this Mac; the MCP bridge hides tools that need a chat agent from callers
+//  without one.
 //
 
 import Foundation
@@ -18,25 +18,6 @@ import Testing
 @Suite(.serialized)
 @MainActor
 struct WorkflowHTTPEndpointTests {
-    // MARK: Secure channel (review #9)
-
-    @Test func pendingDialogsAndRunStatusRequireTheSecureChannelOffLoopback() async throws {
-        // `trustLoopback: false` is what expose-to-network does: the
-        // connection no longer counts as the Mac's owner by virtue of
-        // being local, so a master-scoped key is the owner proof and the
-        // plaintext transport must be refused.
-        let server = try await startWorkflowTestServer(trustLoopback: false)
-        defer { Task { await server.shutdown() } }
-
-        for path in ["/workflows/pending-dialogs", "/workflows/runs/\(UUID().uuidString)"] {
-            var request = URLRequest(url: URL(string: "http://\(server.host):\(server.port)\(path)")!)
-            request.authenticate()
-            let (data, response) = try await URLSession.shared.data(for: request)
-            #expect((response as? HTTPURLResponse)?.statusCode == 426, Comment(rawValue: path))
-            #expect(String(decoding: data, as: UTF8.self).contains("secure_channel_required"), Comment(rawValue: path))
-        }
-    }
-
     // MARK: GET /workflows/runs/{id} (review #16)
 
     @Test func runStatusRouteReturnsTheRunOrNotFound() async throws {
@@ -143,8 +124,8 @@ struct WorkflowHTTPEndpointTests {
             let (_, anonymous) = try await URLSession.shared.data(for: request)
             #expect((anonymous as? HTTPURLResponse)?.statusCode == 401, Comment(rawValue: path))
             request.authenticate()
-            let (_, plaintext) = try await URLSession.shared.data(for: request)
-            #expect((plaintext as? HTTPURLResponse)?.statusCode == 426, Comment(rawValue: path))
+            let (_, owner) = try await URLSession.shared.data(for: request)
+            #expect((owner as? HTTPURLResponse)?.statusCode == 200, Comment(rawValue: path))
         }
         await exposed.shutdown()
 

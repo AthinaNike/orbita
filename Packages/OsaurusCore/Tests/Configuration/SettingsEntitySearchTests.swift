@@ -17,7 +17,7 @@ struct SettingsEntitySearchTests {
             c(.agent, "Market Researcher"),
             c(.workflow, "research"),
             c(.agent, "Researcher"),
-            c(.model, "deep-research-7b"),
+            c(.provider, "deep-research-7b"),
         ]
         let names = SettingsEntitySearch.match("research", in: candidates).map(\.name)
         #expect(names == ["research", "Researcher", "Market Researcher", "deep-research-7b"])
@@ -40,9 +40,9 @@ struct SettingsEntitySearchTests {
     }
 
     @Test func capsResultsPerKind() {
-        let many = (1...9).map { c(.model, "llama-\($0)") } + [c(.agent, "Llama Wrangler")]
+        let many = (1...9).map { c(.provider, "llama-\($0)") } + [c(.agent, "Llama Wrangler")]
         let hits = SettingsEntitySearch.match("llama", in: many)
-        #expect(hits.filter { $0.kind == .model }.count == SettingsEntitySearch.limitPerKind)
+        #expect(hits.filter { $0.kind == .provider }.count == SettingsEntitySearch.limitPerKind)
         #expect(hits.contains { $0.kind == .agent })
     }
 

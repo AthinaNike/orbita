@@ -2,8 +2,8 @@
 //  MediaSpec.swift
 //  osaurus
 //
-//  Media steps: make an image (generate, edit, upscale) with an image
-//  model on this Mac, or a video on this Mac or a connected provider. Every
+//  Media steps: make an image (generate, edit, upscale) or a video with a
+//  model of a connected provider. Every
 //  parameter is either a value or a `{{...}}` binding, so a step can take
 //  its seed from a map item or its size from an earlier step. The output
 //  lists the files it made with the settings that made them; those files
@@ -21,8 +21,7 @@ public enum MediaAction: String, Codable, Sendable, CaseIterable {
     case edit
     /// One source image made larger.
     case upscale
-    /// A video from a prompt (and optionally a source image), by a local
-    /// video model or a connected provider.
+    /// A video from a prompt (and optionally a source image).
     case video
 
     var usesSources: Bool { self == .edit || self == .upscale }
@@ -30,34 +29,18 @@ public enum MediaAction: String, Codable, Sendable, CaseIterable {
     var makesVideo: Bool { self == .video }
 }
 
-/// Where the model may run.
-public enum MediaLocality: String, Codable, Sendable, CaseIterable {
-    /// An image model installed on this Mac.
-    case local
-    /// A connected provider (billable).
-    case remote
-    /// Either, preferring this Mac.
-    case any
-
-    var allowsLocal: Bool { self != .remote }
-    var allowsRemote: Bool { self != .local }
-}
-
-/// Which model a media step runs on. A shared workflow names a family
-/// (`qwen-image-2.1`) and each Mac binds whichever installed bundle of
-/// that family it has; `id` pins one bundle or provider model exactly.
+/// Which model a media step runs on. `family` matches any
+/// connected model whose name contains it; `id` pins one model exactly.
 public struct MediaModelSelector: Codable, Equatable, Sendable, Hashable {
     public var family: String?
     public var id: String?
-    public var locality: MediaLocality
 
-    public init(family: String? = nil, id: String? = nil, locality: MediaLocality = .local) {
+    public init(family: String? = nil, id: String? = nil) {
         self.family = family?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmptyOrNil
         self.id = id?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmptyOrNil
-        self.locality = locality
     }
 
-    /// Accepts `{family?, id?, locality?}` or a bare model id.
+    /// Accepts `{family?, id?}` or a bare model id.
     public init(from decoder: Decoder) throws {
         if let single = try? decoder.singleValueContainer(), let raw = try? single.decode(String.self) {
             self.init(id: raw)
@@ -66,18 +49,16 @@ public struct MediaModelSelector: Codable, Equatable, Sendable, Hashable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             family: try c.decodeIfPresent(String.self, forKey: .family),
-            id: try c.decodeIfPresent(String.self, forKey: .id),
-            locality: try c.decodeIfPresent(MediaLocality.self, forKey: .locality) ?? .local)
+            id: try c.decodeIfPresent(String.self, forKey: .id))
     }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeIfPresent(family, forKey: .family)
         try c.encodeIfPresent(id, forKey: .id)
-        try c.encode(locality, forKey: .locality)
     }
 
-    enum CodingKeys: String, CodingKey { case family, id, locality }
+    enum CodingKeys: String, CodingKey { case family, id }
 
     /// What the person sees: the pinned id, the family, or "default".
     public var label: String { id ?? family ?? L("the default image model") }
@@ -85,8 +66,7 @@ public struct MediaModelSelector: Codable, Equatable, Sendable, Hashable {
 
 /// How the seed moves from one image (or one map item) to the next.
 public enum MediaSeedMode: String, Codable, Sendable, CaseIterable {
-    /// Every image uses `seed` (the engine still offsets images within one
-    /// step so they differ).
+    /// Every run uses `seed`.
     case fixed
     /// A fresh seed each run; `seed` is ignored.
     case random
@@ -208,24 +188,11 @@ public struct MediaSpec: Codable, Equatable, Sendable {
     public var height: MediaValue<Int>?
     public var steps: MediaValue<Int>?
     public var guidance: MediaValue<Double>?
-    /// Edit only, 0...1: how far the result may move from the source.
-    public var strength: MediaValue<Double>?
     public var seed: MediaValue<Int>?
     /// Nil follows `seed`: fixed when set, random otherwise.
     public var seedMode: MediaSeedMode?
     /// Images to make (generate only).
     public var count: MediaValue<Int>?
-    /// Generate only: how many of `count` the engine denoises together,
-    /// for families that batch (1 runs them one after another).
-    public var batchSize: MediaValue<Int>?
-    /// The model's sampler and scheduler names, as its limits list them.
-    /// Templates.
-    public var sampler: String?
-    public var scheduler: String?
-    /// Timestep shift, for families that take one.
-    public var shift: MediaValue<Double>?
-    /// Draw a preview every N steps while the image is made (local only).
-    public var previewInterval: MediaValue<Int>?
     public var format: ImageOutputFormat?
     /// Upscale only: 2 or 4.
     public var scale: MediaValue<Int>?
@@ -238,28 +205,19 @@ public struct MediaSpec: Codable, Equatable, Sendable {
     public var background: String?
     public var task: String?
     public var thinkingLevel: String?
-    /// Local video only: frames (4n+1) and frames per second. Together they
-    /// set the length, so `duration` may be left out.
-    public var frameCount: MediaValue<Int>?
-    public var fps: MediaValue<Int>?
 
     public static let maximumCount = 8
-    public static let maximumSources = 4
-    public static let maximumRemoteSources = 14
+    public static let maximumSources = 14
     public static let upscaleScales = [2, 4]
-    public static let sizePresets = [512, 768, 1024, 1536, 2048]
 
     public init(
         action: MediaAction = .generate, model: MediaModelSelector = MediaModelSelector(), prompt: String = "",
         negativePrompt: String? = nil, sources: [String] = [], width: MediaValue<Int>? = nil,
         height: MediaValue<Int>? = nil, steps: MediaValue<Int>? = nil, guidance: MediaValue<Double>? = nil,
-        strength: MediaValue<Double>? = nil, seed: MediaValue<Int>? = nil, seedMode: MediaSeedMode? = nil,
+        seed: MediaValue<Int>? = nil, seedMode: MediaSeedMode? = nil,
         count: MediaValue<Int>? = nil, format: ImageOutputFormat? = nil, scale: MediaValue<Int>? = nil,
         duration: String? = nil, resolution: String? = nil, aspectRatio: String? = nil, audio: MediaValue<Bool>? = nil,
-        background: String? = nil, task: String? = nil, thinkingLevel: String? = nil,
-        batchSize: MediaValue<Int>? = nil, sampler: String? = nil, scheduler: String? = nil,
-        shift: MediaValue<Double>? = nil, previewInterval: MediaValue<Int>? = nil, frameCount: MediaValue<Int>? = nil,
-        fps: MediaValue<Int>? = nil
+        background: String? = nil, task: String? = nil, thinkingLevel: String? = nil
     ) {
         self.action = action
         self.model = model
@@ -270,7 +228,6 @@ public struct MediaSpec: Codable, Equatable, Sendable {
         self.height = height
         self.steps = steps
         self.guidance = guidance
-        self.strength = strength
         self.seed = seed
         self.seedMode = seedMode
         self.count = count
@@ -283,22 +240,12 @@ public struct MediaSpec: Codable, Equatable, Sendable {
         self.background = background?.nonEmptyOrNil
         self.task = task?.nonEmptyOrNil
         self.thinkingLevel = thinkingLevel?.nonEmptyOrNil
-        self.batchSize = batchSize
-        self.sampler = sampler?.nonEmptyOrNil
-        self.scheduler = scheduler?.nonEmptyOrNil
-        self.shift = shift
-        self.previewInterval = previewInterval
-        self.frameCount = frameCount
-        self.fps = fps
     }
 
     enum CodingKeys: String, CodingKey {
-        case action, model, prompt, sources, width, height, steps, guidance, strength, seed, count, format, scale
-        case duration, resolution, audio, background, task, sampler, scheduler, shift, fps
+        case action, model, prompt, sources, width, height, steps, guidance, seed, count, format, scale
+        case duration, resolution, audio, background, task
         case negativePrompt = "negative_prompt"
-        case batchSize = "batch_size"
-        case previewInterval = "preview_interval"
-        case frameCount = "frame_count"
         case seedMode = "seed_mode"
         case aspectRatio = "aspect_ratio"
         case thinkingLevel = "thinking_level"
@@ -324,7 +271,6 @@ public struct MediaSpec: Codable, Equatable, Sendable {
         height = try c.decodeIfPresent(MediaValue<Int>.self, forKey: .height)
         steps = try c.decodeIfPresent(MediaValue<Int>.self, forKey: .steps)
         guidance = try c.decodeIfPresent(MediaValue<Double>.self, forKey: .guidance)
-        strength = try c.decodeIfPresent(MediaValue<Double>.self, forKey: .strength)
         seed = try c.decodeIfPresent(MediaValue<Int>.self, forKey: .seed)
         seedMode = try c.decodeIfPresent(MediaSeedMode.self, forKey: .seedMode)
         count = try c.decodeIfPresent(MediaValue<Int>.self, forKey: .count)
@@ -337,13 +283,6 @@ public struct MediaSpec: Codable, Equatable, Sendable {
         background = try c.decodeIfPresent(String.self, forKey: .background)?.nonEmptyOrNil
         task = try c.decodeIfPresent(String.self, forKey: .task)?.nonEmptyOrNil
         thinkingLevel = try c.decodeIfPresent(String.self, forKey: .thinkingLevel)?.nonEmptyOrNil
-        batchSize = try c.decodeIfPresent(MediaValue<Int>.self, forKey: .batchSize)
-        sampler = try c.decodeIfPresent(String.self, forKey: .sampler)?.nonEmptyOrNil
-        scheduler = try c.decodeIfPresent(String.self, forKey: .scheduler)?.nonEmptyOrNil
-        shift = try c.decodeIfPresent(MediaValue<Double>.self, forKey: .shift)
-        previewInterval = try c.decodeIfPresent(MediaValue<Int>.self, forKey: .previewInterval)
-        frameCount = try c.decodeIfPresent(MediaValue<Int>.self, forKey: .frameCount)
-        fps = try c.decodeIfPresent(MediaValue<Int>.self, forKey: .fps)
     }
 
     /// `duration: 5` and `duration: "5"` both mean five seconds.
@@ -363,7 +302,6 @@ public struct MediaSpec: Codable, Equatable, Sendable {
         try c.encodeIfPresent(height, forKey: .height)
         try c.encodeIfPresent(steps, forKey: .steps)
         try c.encodeIfPresent(guidance, forKey: .guidance)
-        try c.encodeIfPresent(strength, forKey: .strength)
         try c.encodeIfPresent(seed, forKey: .seed)
         try c.encodeIfPresent(seedMode, forKey: .seedMode)
         try c.encodeIfPresent(count, forKey: .count)
@@ -376,13 +314,6 @@ public struct MediaSpec: Codable, Equatable, Sendable {
         try c.encodeIfPresent(background, forKey: .background)
         try c.encodeIfPresent(task, forKey: .task)
         try c.encodeIfPresent(thinkingLevel, forKey: .thinkingLevel)
-        try c.encodeIfPresent(batchSize, forKey: .batchSize)
-        try c.encodeIfPresent(sampler, forKey: .sampler)
-        try c.encodeIfPresent(scheduler, forKey: .scheduler)
-        try c.encodeIfPresent(shift, forKey: .shift)
-        try c.encodeIfPresent(previewInterval, forKey: .previewInterval)
-        try c.encodeIfPresent(frameCount, forKey: .frameCount)
-        try c.encodeIfPresent(fps, forKey: .fps)
     }
 
     public var effectiveSeedMode: MediaSeedMode { seedMode ?? (seed == nil ? .random : .fixed) }
@@ -391,13 +322,12 @@ public struct MediaSpec: Codable, Equatable, Sendable {
     var templates: [String] {
         var out = [prompt] + sources
         if let negativePrompt { out.append(negativePrompt) }
-        for value in [duration, resolution, aspectRatio, background, task, thinkingLevel, sampler, scheduler] {
+        for value in [duration, resolution, aspectRatio, background, task, thinkingLevel] {
             if let value { out.append(value) }
         }
         let bound: [String?] = [
-            width?.binding, height?.binding, steps?.binding, guidance?.binding, strength?.binding, seed?.binding,
-            count?.binding, scale?.binding, audio?.binding, batchSize?.binding, shift?.binding,
-            previewInterval?.binding, frameCount?.binding, fps?.binding,
+            width?.binding, height?.binding, steps?.binding, guidance?.binding, seed?.binding,
+            count?.binding, scale?.binding, audio?.binding,
         ]
         out += bound.compactMap { $0 }
         return out
@@ -406,10 +336,9 @@ public struct MediaSpec: Codable, Equatable, Sendable {
     /// Parameter keys a node `input` object may override at run time, in
     /// the spelling the JSON uses.
     public static let overridableKeys: Set<String> = [
-        "prompt", "negative_prompt", "sources", "width", "height", "steps", "guidance", "strength", "seed",
+        "prompt", "negative_prompt", "sources", "width", "height", "steps", "guidance", "seed",
         "seed_mode", "count", "format", "scale", "duration", "resolution", "aspect_ratio", "audio",
-        "background", "task", "thinking_level", "batch_size",
-        "sampler", "scheduler", "shift", "preview_interval", "frame_count", "fps",
+        "background", "task", "thinking_level",
     ]
 
     /// What the step outputs. `path` fields carry `format: "image"` or
@@ -423,35 +352,18 @@ public struct MediaSpec: Codable, Equatable, Sendable {
         }
         let number: JSONValue = .object(["type": .string("number")])
         let integer: JSONValue = .object(["type": .string("integer")])
-        // What the engine ran, for families that report it; absent otherwise.
-        let effective: JSONValue = .object([
-            "type": .string("object"),
-            "properties": .object([
-                "width": integer, "height": integer, "steps": integer, "guidance": number, "seed": number,
-                "sampler": string(), "scheduler": string(), "shift": number, "strength": number, "scale": integer,
-                "modelRevision": string(),
-                "sampleSigmas": .object(["type": .string("array"), "items": number]),
-            ]),
-        ])
-        let effectiveVideo: JSONValue = .object([
-            "type": .string("object"),
-            "properties": .object([
-                "width": integer, "height": integer, "frame_count": integer, "fps": integer, "steps": integer,
-                "guidance": number, "seed": number, "sampler": string(), "scheduler": string(), "shift": number,
-            ]),
-        ])
         let image: JSONValue = .object([
             "type": .string("object"),
             "properties": .object([
                 "path": string("image"), "url": string(), "seed": number, "width": integer, "height": integer,
-                "format": string(), "effective_parameters": effective,
+                "format": string(),
             ]),
             "required": .array([.string("path")]),
         ])
         let video: JSONValue = .object([
             "type": .string("object"),
             "properties": .object([
-                "path": string("video"), "url": string(), "mime_type": string(), "effective_parameters": effectiveVideo,
+                "path": string("video"), "url": string(), "mime_type": string(),
             ]),
             "required": .array([.string("path")]),
         ])
@@ -470,7 +382,7 @@ public struct MediaSpec: Codable, Equatable, Sendable {
         ])
     }()
 
-    /// One line for summaries: "Makes 4 images with qwen-image-2.1".
+    /// One line for summaries: "Makes 4 images with gemini-image".
     public var summary: String {
         let model = self.model.label
         switch action {
@@ -486,7 +398,7 @@ public struct MediaSpec: Codable, Equatable, Sendable {
     }
 }
 
-/// A media model a workflow needs on this Mac: what it must do, and which
+/// A media model a workflow needs: what it must do, and which
 /// family or model.
 public struct MediaModelRequirement: Codable, Equatable, Sendable, Hashable, Identifiable {
     public var action: MediaAction
@@ -497,9 +409,9 @@ public struct MediaModelRequirement: Codable, Equatable, Sendable, Hashable, Ide
         self.model = model
     }
 
-    public var id: String { "\(action.rawValue):\(model.id ?? model.family ?? "*"):\(model.locality.rawValue)" }
+    public var id: String { "\(action.rawValue):\(model.id ?? model.family ?? "*")" }
 
-    /// "Image generation (qwen-image-2.1)".
+    /// "Image generation (gemini-image)".
     public var label: String {
         let what: String
         switch action {
@@ -522,27 +434,6 @@ public struct MediaModelRequirement: Codable, Equatable, Sendable, Hashable, Ide
 public enum NodeMode: String, Codable, Sendable, CaseIterable {
     case always
     case bypass
-}
-
-extension MediaSpec {
-    /// The nearest size Qwen-Image 2.1 takes when `value` is off its grid
-    /// (steps of 32, 32 through 2048), else nil. Other families take what
-    /// their adapter takes.
-    static func qwen21SizeFix(_ value: Int) -> Int? {
-        let maximum = ImageModelRequestPolicy.q21MaximumDimension
-        guard value % 32 != 0 || !(32 ... maximum).contains(value) else { return nil }
-        return min(maximum, max(32, Int((Double(value) / 32).rounded()) * 32))
-    }
-}
-
-extension MediaModelSelector {
-    /// Whether this pins the Qwen-Image 2.1 family, by family or model id.
-    var selectsQwen21: Bool {
-        [family, id].compactMap { $0 }.contains {
-            ImageModelRequestPolicy.isQwen21Family($0.lowercased())
-                || ImageModelRequestPolicy.isQwen21Family(ImageModelRequestPolicy.catalogCanonical($0))
-        }
-    }
 }
 
 extension WorkflowNode {

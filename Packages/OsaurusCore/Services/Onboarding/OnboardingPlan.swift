@@ -229,7 +229,7 @@ enum OnboardingSteps {
     struct BrainStep: OnboardingStepDefinition {
         var id: String { OnboardingSteps.brain }
         func applies(_ app: OnboardingAppSnapshot) -> Bool { app.finishReason == nil }
-        func isSatisfied(_ app: OnboardingAppSnapshot) -> Bool { app.brain != .none && app.brain != .cloudConnecting }
+        func isSatisfied(_ app: OnboardingAppSnapshot) -> Bool { app.brain != .none }
         var card: String {
             "No model can answer in this chat yet. Point to the Choose a Model button. Done when a model can answer."
         }

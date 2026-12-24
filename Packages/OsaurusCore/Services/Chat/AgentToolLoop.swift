@@ -198,7 +198,7 @@ enum AgentLoopModelStep {
     ///   forward — see osaurus#2327, where Ornith reasons "I have a tool called
     ///   get_current_time… Let me call it." and then emits `<|im_end|>`.
     ///   `requiresVisibleFinalResponse` cannot cover that case: it is
-    ///   `hasStructuredToolWork || isRemoteAgentTarget`, both false on the very
+    ///   `hasStructuredToolWork`, both false on the very
     ///   first turn, which is exactly when this happens.
     /// - Parameter content: the rendered visible content, used only to tell an
     ///   answer apart from a bare announcement of an un-made tool call. Pass
@@ -418,14 +418,13 @@ enum AgentLoopModelStep {
 /// reasoning-only model stop. Merely advertising tool schemas is not evidence
 /// that an agent/tool workflow occurred: ordinary direct chats may expose
 /// baseline tools while a reasoning-only bundle intentionally returns on its
-/// reasoning rail. Structured tool work in this logical run and remote-agent
-/// execution are the two contracts that require a visible final response.
+/// reasoning rail. Structured tool work in this logical run is the
+/// contract that requires a visible final response.
 enum AgentLoopVisibleResponsePolicy {
     static func requiresVisibleFinalResponse(
-        hasStructuredToolWork: Bool,
-        isRemoteAgentTarget: Bool
+        hasStructuredToolWork: Bool
     ) -> Bool {
-        hasStructuredToolWork || isRemoteAgentTarget
+        hasStructuredToolWork
     }
 }
 
@@ -720,7 +719,6 @@ enum AgentLoopBudget {
 
     enum ContextWindowSource: String, Equatable, Sendable {
         case foundationFixed
-        case bundleMetadata
         case providerMetadata
         case metadataFallback
         /// The global Context Window Cap was lower than the model's window, so
@@ -732,6 +730,61 @@ enum AgentLoopBudget {
         /// `userCap` so the chip can name the agent rather than the global
         /// setting when only that agent is constrained.
         case agentCap
+        /// No cap is set and the model runs in Ollama on this Mac: the limit
+        /// comes from the Mac's memory (`OllamaModelCatalog.memoryContextLimit`).
+        case localMemory
+    }
+
+    /// Lowers the window of a model running in Ollama on this Mac to what its
+    /// memory can hold. A cap the user set, global or on the agent, replaces
+    /// this limit, higher or lower.
+    static func applyingLocalMemoryLimit(
+        _ resolution: ContextWindowResolution,
+        limit: Int?,
+        globalCap: Int?,
+        agentCap: Int?
+    ) -> ContextWindowResolution {
+        guard (globalCap ?? 0) <= 0, (agentCap ?? 0) <= 0, let limit, limit > 0, limit < resolution.tokens
+        else { return resolution }
+        return ContextWindowResolution(tokens: limit, source: .localMemory)
+    }
+
+    /// The window of a model served by Ollama on this Mac, or nil for any
+    /// other model. Cache only, no network.
+    @MainActor
+    private static func localOllamaResolution(
+        modelId: String, globalCap: Int?, agentCap: Int?
+    ) -> ContextWindowResolution? {
+        guard let local = OllamaModelCatalog.localModel(
+            forPrefixedModelId: modelId, providers: RemoteProviderManager.shared.configuration.providers)
+        else { return nil }
+        let running = OllamaModelCatalog.runningContext(providerId: local.provider.id, model: local.model)
+        let base = ContextWindowResolution(
+            tokens: running ?? providerContextWindow(modelId: modelId)
+                ?? ChatConfigurationStore.load().contextLength ?? fallbackContextWindow,
+            source: running == nil ? .metadataFallback : .providerMetadata)
+        return applyingLocalMemoryLimit(
+            applyingContextCaps(base, globalCap: globalCap, agentCap: agentCap),
+            limit: OllamaModelCatalog.memoryContextLimit(), globalCap: globalCap, agentCap: agentCap)
+    }
+
+    /// Characters one `file_read` may return for the model of the current
+    /// chat, or nil when it is not an Ollama model on this Mac. Half a
+    /// character per token of window, so the three most recent parts, which
+    /// trimming always keeps, fit together.
+    static func localReadBlockChars(modelId: String?, agentId: UUID?) async -> Int? {
+        guard let modelId else { return nil }
+        return await MainActor.run {
+            let cap = ChatConfigurationStore.load().contextLengthCap
+            guard let window = localOllamaResolution(
+                modelId: modelId, globalCap: cap, agentCap: storedAgentContextLengthCap(for: agentId))
+            else { return nil }
+            return readBlockChars(window: window.tokens)
+        }
+    }
+
+    static func readBlockChars(window: Int) -> Int {
+        min(max(window / 2, 2_000), ToolOutputCaps.fileReadMax)
     }
 
     /// Applies the global cap and, when set, the agent's own cap.
@@ -805,8 +858,7 @@ enum AgentLoopBudget {
     static let defaultResponseReservation = 4_096
 
     /// Resolve the model's usable context window: Foundation ids first
-    /// (fixed window), then local bundle metadata (`ModelInfo.contextLength`),
-    /// then already-discovered provider metadata from the model picker, and
+    /// (fixed window), then already-discovered provider metadata from the model picker, and
     /// finally the user-configured unknown-metadata fallback. This is THE
     /// definition of "how big is the window" — the UI uses
     /// `resolveContextWindowSync`, which must stay behavior-identical.
@@ -829,10 +881,10 @@ enum AgentLoopBudget {
             )
         }
         let cap = await MainActor.run { ChatConfigurationStore.load().contextLengthCap }
-        if let info = ModelInfo.load(modelId: modelId), let ctx = info.model.contextLength {
-            return applyingContextCaps(
-                ContextWindowResolution(tokens: ctx, source: .bundleMetadata),
-                globalCap: cap, agentCap: agentContextLengthCap)
+        if let local = await MainActor.run(body: {
+            localOllamaResolution(modelId: modelId, globalCap: cap, agentCap: agentContextLengthCap)
+        }) {
+            return local
         }
         if let providerContext = await MainActor.run(body: {
             providerContextWindow(modelId: modelId)
@@ -877,16 +929,11 @@ enum AgentLoopBudget {
                 source: .foundationFixed
             )
         }
-        // Serve the memo or warm it off-thread — never probe disk here. This runs
-        // on every layout pass (context chip, send gate), and `ModelInfo.load`'s
-        // cold path (`findModelDirectory` + `config.json` read) blocks the main
-        // thread long enough to trip the app-hang detector. A transient nil on a
-        // cold cache falls through to the conservative store/fallback value.
         let cap = ChatConfigurationStore.load().contextLengthCap
-        if let info = ModelInfo.loadCachedOrWarm(modelId: modelId), let ctx = info.model.contextLength {
-            return applyingContextCaps(
-                ContextWindowResolution(tokens: ctx, source: .bundleMetadata),
-                globalCap: cap, agentCap: agentContextLengthCap)
+        if let local = localOllamaResolution(
+            modelId: modelId, globalCap: cap, agentCap: agentContextLengthCap)
+        {
+            return local
         }
         if let providerContext = providerContextWindow(modelId: modelId) {
             return applyingContextCaps(
@@ -1719,13 +1766,17 @@ enum AgentToolLoop {
         case .userCap:
             return
                 "Context window cannot fit this request. The limit in force is your "
-                + "Context Window Cap (Settings → Server → Server Settings → Cache → Context Window Cap (tokens)), "
+                + "Context Window Cap (Settings → Server → Server Settings → Context Window → Context Window Cap (tokens)), "
                 + "not the model's own window — raise or clear it, or shorten the input."
         case .agentCap:
             return
                 "Context window cannot fit this request. The limit in force is this agent's "
                 + "context length cap (agents[].generation_settings.context_length_cap), "
                 + "not the model's own window — raise or clear it, or shorten the input."
+        case .localMemory:
+            return L(
+                "This request is too long for this Mac's memory with a local model. Ask for a smaller part, start a new chat, or set Context Window Cap (Settings → Server → Server Settings → Context Window) to choose the limit yourself."
+            )
         default:
             return overBudgetMessage
         }
@@ -2392,37 +2443,11 @@ enum AgentToolLoop {
     /// `isolation` inherits the caller's actor isolation (`#isolation`) so
     /// non-Sendable hooks/state never cross an isolation boundary: chat
     /// drives the loop on the MainActor; HTTP/plugin drive it nonisolated.
-    ///
-    /// The whole run holds the local models it generates with resident
-    /// (`ConversationResidencyHold`): a tool that runs longer than the idle
-    /// setting no longer unloads the model between two steps of one turn. The
-    /// hold is released on every exit path (result, throw, cancellation), and
-    /// the idle timer then counts from the loop's end.
     static func run(
         policy: AgentLoopPolicy,
         state: AgentTaskState,
         hooks: AgentLoopHooks,
         isolation: isolated (any Actor)? = #isolation
-    ) async throws -> RunResult {
-        let hold = ConversationResidencyHold()
-        let result: RunResult
-        do {
-            result = try await ConversationResidencyHoldContext.$current.withValue(hold) {
-                try await runHoldingResidency(policy: policy, state: state, hooks: hooks, isolation: isolation)
-            }
-        } catch {
-            await ModelRuntime.shared.releaseConversationResidencyHold(hold)
-            throw error
-        }
-        await ModelRuntime.shared.releaseConversationResidencyHold(hold)
-        return result
-    }
-
-    private static func runHoldingResidency(
-        policy: AgentLoopPolicy,
-        state: AgentTaskState,
-        hooks: AgentLoopHooks,
-        isolation: isolated (any Actor)?
     ) async throws -> RunResult {
         var iteration = 0
         // The `tool_not_found` notice lists what the request may execute;

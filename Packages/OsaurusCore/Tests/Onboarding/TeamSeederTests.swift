@@ -85,12 +85,12 @@ struct BundledTeamTests {
             #expect(caps.appleApps == apps[teammate], "\(teammate)")
             #expect(caps.webSearchEnabled == (teammate == .scout), "only Scout has the web")
             #expect(caps.memoryEnabled == (teammate == .planner || teammate == .builder), "\(teammate)")
-            #expect(caps.relayEnabled == false)
             #expect(caps.selfSchedulingEnabled == false)
             #expect(caps.searchMemoryEnabled == false)
             #expect(caps.redactionToolsEnabled == false, "Keeper's redaction starts off")
             #expect(caps.computerUseEnabled == false && caps.browserUseEnabled == false)
-            #expect(caps.applescriptEnabled == nil && caps.calculatorEnabled == false)
+            #expect(caps.applescriptEnabled == nil)
+            #expect(caps.calculatorEnabled == (teammate == .keeper), "Keeper adds up the amounts it reads")
             #expect(try entry(teammate).subagents?.enabled == false)
         }
         let keeper = try entry(.keeper)
@@ -125,8 +125,8 @@ struct BundledTeamTests {
         let workflows = TeamSeeder.bundledDefaultWorkflows()
         #expect(
             workflows.map(\.name) == [
-                "Morning Brief", "Meeting Prep", "Mail Triage", "New Download", "End of Day", "Research Brief",
-                "Repo Digest",
+                "Riepilogo del mattino", "Preparazione riunioni", "Smistamento della posta", "Nuovo download", "Fine giornata", "Ricerca su un tema",
+                "Riepilogo del repository",
             ]
         )
         let teammateIDs = Set(Teammate.allCases.map(\.templateID.uuidString))
@@ -149,7 +149,7 @@ struct BundledTeamTests {
             }
             #expect(def.modelSlots.map(\.locality) == [.localOnly], "\(template.name)")
             let required = def.inputSchema.objectValue?["required"]?.arrayValue ?? []
-            #expect(required.isEmpty == (template.name != "Research Brief"), "\(template.name)")
+            #expect(required.isEmpty == (template.name != "Ricerca su un tema"), "\(template.name)")
         }
     }
 
@@ -186,12 +186,12 @@ struct BundledTeamTests {
         let noKeeper = TeamSeeder.Options(developerMac: true, brainIsLocal: true, excludedTeammates: .names(["keeper"]))
         #expect(noKeeper.teammates == [.planner, .courier, .scout, .builder])
         let names = TeamSeeder.defaultWorkflowTemplates(noKeeper).map(\.name)
-        #expect(names == ["Morning Brief", "Mail Triage", "End of Day", "Research Brief", "Repo Digest"])
+        #expect(names == ["Riepilogo del mattino", "Smistamento della posta", "Fine giornata", "Ricerca su un tema", "Riepilogo del repository"])
 
         let noPlannerOrScout = TeamSeeder.Options(
             developerMac: false, brainIsLocal: true, excludedTeammates: .names(["planner", "scout"]))
         #expect(noPlannerOrScout.teammates == [.courier, .keeper])
-        #expect(TeamSeeder.defaultWorkflowTemplates(noPlannerOrScout).map(\.name) == ["Mail Triage", "New Download"])
+        #expect(TeamSeeder.defaultWorkflowTemplates(noPlannerOrScout).map(\.name) == ["Smistamento della posta", "Nuovo download"])
 
         let none = TeamSeeder.Options(developerMac: true, brainIsLocal: true, excludedTeammates: .all)
         #expect(none.teammates.isEmpty)
@@ -329,13 +329,12 @@ struct TeamSeedingTests {
             #expect(TeamSeeder.hasSeeded(defaults))
 
             let installed = InstalledWorkflowStore.shared.workflows.filter { !before.contains($0.id) }
-            #expect(Set(installed.map(\.name)).isSuperset(of: ["Morning Brief", "Research Brief", "New Download"]))
+            #expect(Set(installed.map(\.name)).isSuperset(of: ["Riepilogo del mattino", "Ricerca su un tema", "Nuovo download"]))
             #expect(!installed.contains { $0.templateID == TeamSeeder.repoDigestTemplateID })
             #expect(installed.allSatisfy { $0.orchestratorVisible })
 
             let filter = try #require(PrivacyFilterStore.load())
             #expect(filter.enabled)
-            #expect(!filter.aiDetectionEnabled)
             #expect(filter.defaultReviewPolicy == .ask)
 
             let scout = try #require(first.first { $0.teammate == .scout })
@@ -346,33 +345,6 @@ struct TeamSeedingTests {
             )
             #expect(!teammates().contains { $0.teammate == .scout })
 
-            for workflow in installed { InstalledWorkflowStore.shared.delete(id: workflow.id) }
-        }
-    }
-
-    /// Add Starter Team on the Classic upgrade screen: the same team and
-    /// workflows, but an existing setup keeps its Privacy Filter as it was.
-    @Test
-    func seedClassicUpgrade_makesTheTeamAndWorkflows_marksSeeded_andLeavesThePrivacyFilterAlone() async throws {
-        try await withIsolatedTeam { folder in
-            let defaults = try #require(UserDefaults(suiteName: "team-seed-\(UUID().uuidString)"))
-            let privacy = await acquirePrivacyStoreSandbox("TeamSeeder")
-            defer { privacy.release() }
-            let before = Set(InstalledWorkflowStore.shared.workflows.map(\.id))
-
-            let created = await TeamSeeder.seedClassicUpgrade(
-                .init(developerMac: false, brainIsLocal: false), defaults: defaults)
-            #expect(created.compactMap(\.teammate) == [.planner, .courier, .keeper, .scout])
-            #expect(TeamSeeder.hasSeeded(defaults))
-
-            let installed = InstalledWorkflowStore.shared.workflows.filter { !before.contains($0.id) }
-            #expect(installed.count == 6)
-            #expect(installed.allSatisfy { $0.orchestratorVisible })
-            #expect(PrivacyFilterStore.load() == nil, "no Privacy Filter file is written for an upgrade")
-
-            #expect(
-                await TeamSeeder.seedClassicUpgrade(.init(developerMac: false, brainIsLocal: false), defaults: defaults)
-                    .isEmpty, "it runs once")
             for workflow in installed { InstalledWorkflowStore.shared.delete(id: workflow.id) }
         }
     }
@@ -403,8 +375,8 @@ struct TeamSeedingTests {
             #expect(created.compactMap(\.teammate) == [.planner, .courier, .scout])
             #expect(!teammates().contains { $0.teammate == .keeper })
             let installed = InstalledWorkflowStore.shared.workflows.filter { !before.contains($0.id) }
-            #expect(!installed.contains { $0.name == "New Download" || $0.name == "Meeting Prep" })
-            #expect(installed.contains { $0.name == "Morning Brief" })
+            #expect(!installed.contains { $0.name == "Nuovo download" || $0.name == "Preparazione riunioni" })
+            #expect(installed.contains { $0.name == "Riepilogo del mattino" })
             for workflow in installed { InstalledWorkflowStore.shared.delete(id: workflow.id) }
         }
     }
@@ -490,10 +462,10 @@ struct TeamSeedingTests {
                 .planner: AppleApp.toolNames(for: [.calendar, .reminders]),
                 .courier: AppleApp.toolNames(for: [.mail]),
                 // `file_read` lists a folder; there is no separate `file_tree`.
-                .keeper: AppleApp.toolNames(for: [.notes]).union(["file_read", "file_search"]),
+                .keeper: AppleApp.toolNames(for: [.notes]).union(["file_read", "file_search", "calculate"]),
                 .scout: ["web_search", "search_and_extract", "share_artifact"],
             ]
-            #expect(domain.mapValues(\.count) == [.planner: 13, .courier: 9, .keeper: 9, .scout: 3])
+            #expect(domain.mapValues(\.count) == [.planner: 13, .courier: 10, .keeper: 10, .scout: 3])
             for (teammate, tools) in domain {
                 let real = try schema(teammate)
                 #expect(real == tools.union(baseline), "\(teammate): \(real.sorted())")
@@ -508,7 +480,7 @@ struct TeamSeedingTests {
             AgentManager.shared.update(courier)
             let connected = try schema(.courier).subtracting(baseline)
             #expect(connected == AppleApp.toolNames(for: [.mail, .messages]))
-            #expect(connected.count == 14, "Courier with Messages connected")
+            #expect(connected.count == 15, "Courier with Messages connected")
 
             var keeper = try #require(created.first { $0.teammate == .keeper })
             keeper.settings.redactionToolsEnabled = true

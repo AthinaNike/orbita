@@ -5,7 +5,7 @@
 //  Diffs an `OsaurusConfigDocument` against current Osaurus state and
 //  produces a `ConfigPlan`. Merge-by-default: only sections present in
 //  the document are considered, and within entity sections (agents,
-//  mcp_servers, models, plugins, providers, events) only
+//  mcp_servers, plugins, providers, events) only
 //  listed entries change — unless `prune` is set, which additionally
 //  deletes unlisted entries of the DECLARED sections.
 //
@@ -15,7 +15,6 @@
 //
 
 import Foundation
-@preconcurrency import MLXLMCommon
 
 /// Fatal validation outcome: the document cannot be planned/applied.
 public struct ConfigPlanIssues: Error, Equatable, Sendable {
@@ -81,9 +80,6 @@ enum ConfigRisk {
     static func appleAppRisks(_ agent: String, current: Set<AppleApp>, desired: Set<AppleApp>) -> [String] {
         AppleApp.sorted(desired.subtracting(current).intersection(riskyAppleApps)).map { appleApp(agent, $0) }
     }
-    static func relayEnabled(_ agent: String) -> String {
-        "Turns on remote access for agent `\(agent)` (reachable from outside this Mac)."
-    }
     static func alwaysAllowSubagent(_ kind: String) -> String {
         "Sets subagent kind `\(kind)` to always_allow — its jobs run without asking."
     }
@@ -97,12 +93,6 @@ enum ConfigRisk {
             + "agent\(customAgents == 1 ? "" : "s") exist) — the Orchestrator cannot hand work to any "
             + "custom agent until one is listed again."
     }
-    static func emptiesWorkspaceSpawnPool(removed: Int) -> String {
-        "Removes every teammate agent from the Orchestrator's pool (`spawnable_workspace_agents` "
-            + "replaces the whole list; \(removed) removed)."
-    }
-    static let ramPreflightDisabled =
-        "Turns off \"Check memory before delegating\" for subagent tasks."
     static func mcpEndpoint(_ name: String, _ url: String) -> String {
         "Registers external MCP endpoint for `\(name)`: \(url)"
     }
@@ -136,9 +126,6 @@ enum ConfigRisk {
     }
     static func deleteAgent(_ name: String) -> String {
         "Deletes agent `\(name)` (prune)."
-    }
-    static func deleteModel(_ id: String) -> String {
-        "Deletes model `\(id)` from disk (prune)."
     }
     static func deleteProvider(_ name: String) -> String {
         "Removes provider `\(name)` and its stored credentials (prune)."
@@ -244,9 +231,6 @@ enum ConfigPlanner {
         if let entries = document.mcpServers {
             planMCPServers(entries, prune: prune, into: &actions)
         }
-        if let models = document.models {
-            planModels(models, prune: prune, into: &actions, notes: &notes)
-        }
         if let plugins = document.plugins {
             planPlugins(plugins, prune: prune, into: &actions)
         }
@@ -341,14 +325,13 @@ enum ConfigPlanner {
         document: OsaurusConfigDocument, into issues: inout [String]
     ) {
         let catalog = ConfigModelReference.liveCatalog()
-        let pending = document.models ?? []
         func check(_ field: ConfigField<String>, current: String?, label: String) {
             guard let value = field.valueOrNil?.trimmingCharacters(in: .whitespacesAndNewlines),
                 !value.isEmpty
             else { return }
             if let current, current.caseInsensitiveCompare(value) == .orderedSame { return }
             if case .invalid(let message) = ConfigModelReference.resolve(
-                value, catalog: catalog, pendingLocalIds: pending)
+                value, catalog: catalog)
             {
                 issues.append("\(label): \(message)")
             }
@@ -391,11 +374,10 @@ enum ConfigPlanner {
         in document: OsaurusConfigDocument
     ) -> OsaurusConfigDocument {
         let catalog = ConfigModelReference.liveCatalog()
-        let pending = document.models ?? []
         func canonical(_ field: ConfigField<String>) -> ConfigField<String> {
             guard let value = field.valueOrNil else { return field }
             if case .resolved(let id) = ConfigModelReference.resolve(
-                value, catalog: catalog, pendingLocalIds: pending)
+                value, catalog: catalog)
             {
                 return .value(id)
             }
@@ -613,9 +595,6 @@ enum ConfigPlanner {
             checkBudget(
                 section.budgetMaxParallelSpawns, SubagentBudgets.parallelSpawnBounds,
                 "budget_max_parallel_spawns")
-            checkBudget(
-                section.budgetMaxRemoteParallelSpawns, SubagentBudgets.remoteParallelSpawnBounds,
-                "budget_max_remote_parallel_spawns")
             // Spawn targets may be custom agents (existing or created by this
             // document) or built-in library agents — never the Default agent.
             var spawnTargets = effectiveAgentNames(document: document, prune: prune)
@@ -630,16 +609,6 @@ enum ConfigPlanner {
                     issues.append(
                         "delegation.spawnable_agents: no agent named `\(name)` exists or is "
                             + "created by this document.")
-                }
-            }
-            // Workspace targets: the durable `<workspace_id>:<address>` key is
-            // accepted by shape alone (the roster may not be loaded yet);
-            // `Name@Workspace`, a bare name or a `0x…` address must resolve
-            // against the live roster, and an ambiguous name lists the exact
-            // forms that disambiguate.
-            for key in section.spawnableWorkspaceAgents ?? [] {
-                if case .failure(let message) = ConfigApplier.resolveWorkspaceAgentKey(key) {
-                    issues.append("delegation.spawnable_workspace_agents: " + message)
                 }
             }
             for key in (section.helpers ?? [:]).keys.sorted()
@@ -739,23 +708,6 @@ enum ConfigPlanner {
                 }
                 if let v = section.defaultReadLimit, !(1...100).contains(v) {
                     issues.append("\(label).default_read_limit: must be in 1...100.")
-                }
-                if let raw = section.botTokenRef {
-                    if platform.supportsBotTokenRef {
-                        validateSecretRef(raw, label: "\(label).bot_token_ref", into: &issues)
-                    } else {
-                        issues.append(
-                            "\(label).bot_token_ref: \(platform.rawValue) has no bot token — "
-                                + "iMessage needs none, WhatsApp links interactively, and Email uses its "
-                                + "mail accounts' own sign-in.")
-                    }
-                }
-                if let raw = section.appTokenRef {
-                    if platform.supportsAppTokenRef {
-                        validateSecretRef(raw, label: "\(label).app_token_ref", into: &issues)
-                    } else {
-                        issues.append("\(label).app_token_ref: only Slack uses an app-level token.")
-                    }
                 }
                 if !platform.hasWriteAllowlist, section.writeAllowlist != nil {
                     issues.append(
@@ -937,7 +889,7 @@ enum ConfigPlanner {
                                 + "or api_key_ref (secret reference), not both.")
                     }
                     switch ConfigProviderPresets.resolve(entry.provider) {
-                    case .codexOAuth, .osaurusAgent:
+                    case .codexOAuth:
                         issues.append(
                             "providers[\(entry.name)].api_key_ref: `\(entry.provider ?? "")` signs "
                                 + "in via OAuth/pairing — an API key does not apply.")
@@ -973,12 +925,6 @@ enum ConfigPlanner {
             }
         }
 
-        if let models = document.models {
-            var seen = Set<String>()
-            for id in models where !seen.insert(id.lowercased()).inserted {
-                issues.append("models: duplicate model id `\(id)` in document.")
-            }
-        }
         if let plugins = document.plugins {
             var seen = Set<String>()
             for id in plugins where !seen.insert(id.lowercased()).inserted {
@@ -1235,16 +1181,6 @@ enum ConfigPlanner {
             ConfigPlanAction(
                 section: ConfigSectionID.configurator.rawValue, target: "configurator",
                 kind: .update, changes: changes))
-    }
-
-    static func sharedToolApprovalChange(_ policy: SharedToolApprovalPolicy) -> String {
-        switch policy.mode {
-        case .deny:
-            return "shared_tool_approval: deny (teammates' tool calls that need approval fail)"
-        case .askOwner:
-            return "shared_tool_approval: ask_owner (you approve teammates' tool calls; "
-                + "declined after \(Int(policy.effectiveTimeout))s)"
-        }
     }
 
     /// Plan lines and risks for an agent's `runtime` and `claude_code` keys.
@@ -1568,9 +1504,6 @@ enum ConfigPlanner {
                     entry.runtime, claudeCode: entry.claudeCode,
                     currentRuntime: agent.runtime, currentClaudeCode: agent.claudeCode ?? .default,
                     agent: entry.name, into: &changes, risks: &risks)
-                if let desired = entry.sharedToolApproval, desired != (agent.sharedToolApproval ?? .deny) {
-                    changes.append(Self.sharedToolApprovalChange(desired))
-                }
                 diffToolApprovals(
                     entry, agentName: entry.name, currentMode: agent.settings.toolApprovalMode,
                     currentPolicies: agent.settings.toolPolicies, into: &changes, risks: &risks)
@@ -1592,7 +1525,6 @@ enum ConfigPlanner {
                 if let caps = entry.capabilities {
                     if caps.computerUseEnabled == true { risks.append(ConfigRisk.computerUse(entry.name)) }
                     if caps.browserUseEnabled == true { risks.append(ConfigRisk.browserUse(entry.name)) }
-                    if caps.relayEnabled == true { risks.append(ConfigRisk.relayEnabled(entry.name)) }
                     if let apps = Self.appleApps(from: caps), !apps.isEmpty {
                         changes.append(
                             "apple_apps: enable " + AppleApp.sorted(apps).map(\.displayName).joined(separator: ", "))
@@ -1720,8 +1652,6 @@ enum ConfigPlanner {
         diff(
             "code_mode_enabled", desired: caps.codeModeEnabled,
             current: agent.codeModeOn, into: &changes)
-        let currentRelay = RelayConfigurationStore.load().isEnabled(for: agent.id)
-        diff("relay_enabled", desired: caps.relayEnabled, current: currentRelay, into: &changes)
         if let desiredApps = Self.appleApps(from: caps) {
             let current = agent.settings.enabledAppleApps
             if desiredApps != current {
@@ -1734,9 +1664,6 @@ enum ConfigPlanner {
         }
         if caps.browserUseEnabled == true && !agent.settings.browserUseEnabled {
             risks.append(ConfigRisk.browserUse(agent.name))
-        }
-        if caps.relayEnabled == true && !currentRelay {
-            risks.append(ConfigRisk.relayEnabled(agent.name))
         }
     }
 
@@ -1818,22 +1745,9 @@ enum ConfigPlanner {
         let current = current ?? DelegationSection()
         var changes: [String] = []
         var risks: [String] = []
-        diff(
-            "local_text_enabled", desired: desired.localTextEnabled,
-            current: current.localTextEnabled, into: &changes)
         diffList(
             "spawnable_agents", desired: desired.spawnableAgents,
             current: current.spawnableAgents, into: &changes)
-        diffList(
-            "spawnable_workspace_agents",
-            desired: desired.spawnableWorkspaceAgents?.map { $0.lowercased() },
-            current: current.spawnableWorkspaceAgents?.map { $0.lowercased() }, into: &changes)
-        for (key, autoJoin) in (desired.workspaceAutoJoin ?? [:]).sorted(by: { $0.key < $1.key }) {
-            let currentValue = current.workspaceAutoJoin?[key] ?? true
-            if autoJoin != currentValue {
-                changes.append("workspace_auto_join[\(key)]: \(currentValue) → \(autoJoin)")
-            }
-        }
         for hint in desired.removedKeyHints { changes.append("(ignored) " + hint) }
         let normalizedDefaults = desired.permissionDefaults.map { map in
             Dictionary(
@@ -1855,15 +1769,6 @@ enum ConfigPlanner {
         diff(
             "budget_max_parallel_spawns", desired: desired.budgetMaxParallelSpawns,
             current: current.budgetMaxParallelSpawns, into: &changes)
-        diff(
-            "budget_max_remote_parallel_spawns", desired: desired.budgetMaxRemoteParallelSpawns,
-            current: current.budgetMaxRemoteParallelSpawns, into: &changes)
-        diff(
-            "ram_safety_preflight", desired: desired.ramSafetyPreflight,
-            current: current.ramSafetyPreflight, into: &changes)
-        diff(
-            "coexistence_enabled", desired: desired.coexistenceEnabled,
-            current: current.coexistenceEnabled, into: &changes)
         for (key, enabled) in (desired.helpers ?? [:]).sorted(by: { $0.key < $1.key }) {
             let id = key.lowercased()
             let currentValue = current.helpers?[id] ?? BuiltInWorker(rawValue: id)?.enabledByDefault ?? true
@@ -1883,9 +1788,6 @@ enum ConfigPlanner {
         {
             risks.append(ConfigRisk.alwaysAllowSubagent(kind))
         }
-        if desired.ramSafetyPreflight == false && current.ramSafetyPreflight != false {
-            risks.append(ConfigRisk.ramPreflightDisabled)
-        }
         // Replace-list semantics: an empty `spawnable_agents` wipes the pool.
         // Flag it whenever there is anything to lose — members today, or
         // custom agents that could be in it — so the approval card says
@@ -1896,11 +1798,6 @@ enum ConfigPlanner {
             if removed > 0 || customAgents > 0 {
                 risks.append(ConfigRisk.emptiesSpawnPool(removed: removed, customAgents: customAgents))
             }
-        }
-        if let pool = desired.spawnableWorkspaceAgents, pool.isEmpty,
-            let removed = current.spawnableWorkspaceAgents?.count, removed > 0
-        {
-            risks.append(ConfigRisk.emptiesWorkspaceSpawnPool(removed: removed))
         }
         actions.append(
             ConfigPlanAction(
@@ -2036,9 +1933,6 @@ enum ConfigPlanner {
                 "default_read_limit", desired: section.defaultReadLimit,
                 current: currentSection.defaultReadLimit, into: &changes)
             diffList(
-                "space_allowlist", desired: section.spaceAllowlist,
-                current: currentSection.spaceAllowlist, into: &changes)
-            diffList(
                 "read_allowlist", desired: section.readAllowlist,
                 current: currentSection.readAllowlist, into: &changes)
             diffList(
@@ -2047,12 +1941,6 @@ enum ConfigPlanner {
             diffList(
                 "sender_allowlist", desired: section.senderAllowlist,
                 current: currentSection.senderAllowlist, into: &changes)
-            if let raw = section.botTokenRef, case .success(let ref) = ConfigSecretRef.parse(raw) {
-                changes.append("bot_token: store from \(ref.display)")
-            }
-            if let raw = section.appTokenRef, case .success(let ref) = ConfigSecretRef.parse(raw) {
-                changes.append("app_token: store from \(ref.display)")
-            }
             guard !changes.isEmpty else { continue }
             actions.append(
                 ConfigPlanAction(
@@ -2338,33 +2226,7 @@ enum ConfigPlanner {
         }
     }
 
-    // MARK: - Models / Plugins
-
-    private static func planModels(
-        _ desired: [String], prune: Bool,
-        into actions: inout [ConfigPlanAction], notes: inout [String]
-    ) {
-        let installed = Set(ModelManager.shared.installedModels().map { $0.id })
-        for id in desired where !installed.contains(id) {
-            actions.append(
-                ConfigPlanAction(
-                    section: "models", target: id, kind: .create,
-                    changes: ["download from Hugging Face (MLX compatibility checked during apply)"],
-                    longRunning: true))
-        }
-        if prune {
-            let wanted = Set(desired)
-            for id in installed.subtracting(wanted).sorted() {
-                actions.append(
-                    ConfigPlanAction(
-                        section: "models", target: id, kind: .delete,
-                        changes: ["delete model files from disk"],
-                        risks: [ConfigRisk.deleteModel(id)]))
-            }
-        }
-        let already = desired.filter { installed.contains($0) }.count
-        if already > 0 { notes.append("\(already) model(s) already installed.") }
-    }
+    // MARK: - Plugins
 
     private static func planPlugins(
         _ desired: [String], prune: Bool, into actions: inout [ConfigPlanAction]

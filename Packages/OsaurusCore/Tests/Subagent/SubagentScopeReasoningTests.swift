@@ -74,21 +74,6 @@ struct SubagentScopeReasoningTests {
         #expect(s.enableThinking(forDelegatedModel: "m") == nil)
     }
 
-    @Test func sameModelSpeculationAndKeepCacheInRAMAreScopedToParentModel() {
-        let s = SubagentScope(
-            sessionId: "s",
-            toolCallId: "t",
-            agentId: Agent.defaultId,
-            parentModelName: "OsaurusAI/ERNIE-5.5-Flash",
-            speculativeDecoding: false,
-            keepCacheInRAM: true
-        )
-        #expect(s.speculativeDecoding(forDelegatedModel: "osaurusai/ernie-5.5-flash") == false)
-        #expect(s.keepCacheInRAM(forDelegatedModel: "osaurusai/ernie-5.5-flash") == true)
-        #expect(s.speculativeDecoding(forDelegatedModel: "OsaurusAI/Inkling-2-Mini") == nil)
-        #expect(s.keepCacheInRAM(forDelegatedModel: "OsaurusAI/Inkling-2-Mini") == nil)
-    }
-
     @Test func chatTurnGenerationControlsEffectiveEnableThinkingRespectsPrecedence() {
         var controls = ChatTurnGenerationControls.capture(activeModelOptions: ["disableThinking": .bool(true)])
         #expect(controls.effectiveEnableThinking == false)

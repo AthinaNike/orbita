@@ -85,7 +85,7 @@ struct PromptWorkingFolderToolTests {
         #expect(!expose(.none, .chat, sandbox: true))
         // No one to click on these surfaces.
         for source in [
-            SessionSource.plugin, .http, .channel, .schedule, .watcher, .selfSchedule, .delegation, .workspace,
+            SessionSource.plugin, .http, .channel, .schedule, .watcher, .selfSchedule, .delegation,
         ] {
             #expect(!expose(.none, source), "\(source) must not see the picker tool")
         }

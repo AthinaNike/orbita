@@ -157,18 +157,6 @@ struct ProviderPresetCredentialSheetTests {
     }
 
     @Test
-    func legacyInit_osaurusAgent_carriesNilPreset() {
-        let request = ProviderCredentialRequest(
-            providerType: .osaurus,
-            providerName: "Peer",
-            mode: .addNew
-        )
-        #expect(request.preset == nil)
-        #expect(request.providerType == .osaurus)
-        #expect(request.instructions.storageAuthType == .apiKey)
-    }
-
-    @Test
     func legacyInit_openaiLegacy_fallsBackToCustom() {
         // The legacy init can't disambiguate `.openaiLegacy` (shared by
         // five vendor presets), so it has to fall back to `.custom`.
@@ -298,14 +286,6 @@ struct ProviderPresetCredentialSheetTests {
             return
         }
         Issue.record("codex_oauth must resolve to the codexOAuth special case")
-    }
-
-    @Test
-    func resolver_osaurusAgentAliasIsSpecialCase() {
-        if case .osaurusAgent = ConfigProviderPresets.resolve("osaurus_agent") {
-            return
-        }
-        Issue.record("osaurus_agent must resolve to the osaurusAgent special case")
     }
 
     @Test

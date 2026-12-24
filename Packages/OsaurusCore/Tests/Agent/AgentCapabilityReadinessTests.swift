@@ -116,7 +116,7 @@ struct AgentCapabilityReadinessTests {
         #expect(readiness.primaryBlocker == .permissionDenied)
     }
 
-    @Test("one runnable spawn target stays active while another is checking")
+    @Test("one runnable spawn target stays active while another is not runnable")
     func partialSpawnPoolIsCallable() {
         let readiness = AgentCapabilityReadiness.subagent(
             flag: .spawn,
@@ -124,8 +124,7 @@ struct AgentCapabilityReadinessTests {
             toolsEnabled: true,
             hasResolvedModel: true,
             configuredSpawnTargetCount: 2,
-            runnableSpawnTargetCount: 1,
-            isCheckingSpawnTargets: true
+            runnableSpawnTargetCount: 1
         )
 
         #expect(readiness.state == .active)

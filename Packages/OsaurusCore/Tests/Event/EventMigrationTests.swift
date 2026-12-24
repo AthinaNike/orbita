@@ -96,14 +96,14 @@ struct EventMigrationTests {
         let inbound = AgentChannelInboundDispatchConfiguration(
             enabled: true, targetAgentId: fallback, routes: [supportRoute, opsRoute], requireMention: true,
             continueThreads: false, autoReplyEnabled: true)
-        let events = EventMigration.events(fromInbound: inbound, kind: .slack, connectionId: "slack", label: "Slack")
+        let events = EventMigration.events(fromInbound: inbound, kind: .customHTTP, connectionId: "slack", label: "Slack")
         #expect(events.count == 3)
         #expect(events.map(\.target) == [.local(fallback), .local(support), .local(ops)])
 
         let any = try #require(events[0].source.channelMessage)
         #expect(any.roomIds.isEmpty)
         #expect(any.aliases.isEmpty)
-        #expect(any.requireMention)
+        #expect(!any.requireMention, "no remaining channel reports mentions")
         #expect(!any.continueThreads)
         #expect(events[0].reply.autoReply)
         #expect(events[0].isEnabled)
@@ -114,23 +114,21 @@ struct EventMigrationTests {
         #expect(events[2].source.channelMessage?.aliases == ["ops", "oncall"])
         #expect(events[2].name.contains("ops"))
 
-        let again = EventMigration.events(fromInbound: inbound, kind: .slack, connectionId: "slack", label: "Slack")
+        let again = EventMigration.events(fromInbound: inbound, kind: .customHTTP, connectionId: "slack", label: "Slack")
         #expect(again.map(\.id) == events.map(\.id))
-        let elsewhere = EventMigration.events(fromInbound: inbound, kind: .slack, connectionId: "other", label: "Slack")
+        let elsewhere = EventMigration.events(fromInbound: inbound, kind: .customHTTP, connectionId: "other", label: "Slack")
         #expect(Set(elsewhere.map(\.id)).isDisjoint(with: events.map(\.id)))
     }
 
-    @Test func disabledInboundMigratesDisabledAndMentionsOnlyWhereSupported() {
+    @Test func disabledInboundMigratesDisabledWithoutMentions() {
         let inbound = AgentChannelInboundDispatchConfiguration(
             enabled: false, targetAgentId: UUID(), requireMention: true)
-        let imessage = EventMigration.events(fromInbound: inbound, kind: .imessage, connectionId: "imessage", label: "iMessage")
-        #expect(imessage.count == 1)
-        #expect(!imessage[0].isEnabled)
-        #expect(imessage[0].source.channelMessage?.requireMention == false)
-        #expect(!imessage[0].reply.autoReply)
-        let discord = EventMigration.events(fromInbound: inbound, kind: .discord, connectionId: "discord", label: "Discord")
-        #expect(discord[0].source.channelMessage?.requireMention == true)
-        #expect(EventMigration.events(fromInbound: AgentChannelInboundDispatchConfiguration(), kind: .slack, connectionId: "s", label: "S").isEmpty)
+        let http = EventMigration.events(fromInbound: inbound, kind: .customHTTP, connectionId: "ops", label: "Ops")
+        #expect(http.count == 1)
+        #expect(!http[0].isEnabled)
+        #expect(http[0].source.channelMessage?.requireMention == false)
+        #expect(!http[0].reply.autoReply)
+        #expect(EventMigration.events(fromInbound: AgentChannelInboundDispatchConfiguration(), kind: .customHTTP, connectionId: "s", label: "S").isEmpty)
     }
 
     @Test func statusMapping() {
@@ -146,81 +144,6 @@ struct EventMigrationTests {
     private struct DiscordFile: Encodable {
         var enabled = true
         var inboundDispatch: AgentChannelInboundDispatchConfiguration
-    }
-
-    @Test func runIfNeededMovesEverythingOnce() async throws {
-        // The migration reads the platform config stores, whose override
-        // directories other suites set under the channel configuration lock.
-        try await StoragePathsTestLock.shared.run {
-            try await AgentChannelConfigurationTestLock.shared.run {
-                let root = FileManager.default.temporaryDirectory.appendingPathComponent(
-                    "osaurus-event-migration-\(UUID().uuidString)", isDirectory: true)
-                try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-                let previousRoot = OsaurusPaths.overrideRoot
-                OsaurusPaths.overrideRoot = root
-                defer {
-                    OsaurusPaths.overrideRoot = previousRoot
-                    try? FileManager.default.removeItem(at: root)
-                }
-
-                let encoder = JSONEncoder()
-                encoder.dateEncodingStrategy = .iso8601
-                let start = Date(timeIntervalSince1970: 1_800_000_000)
-                let schedule = Schedule(
-                    name: "Nightly", instructions: "Report", target: .local(UUID()),
-                    frequency: .daily(hour: 2, minute: 0),
-                    runHistory: [
-                        ScheduleRunHistoryEntry(scheduleId: UUID(), agentId: nil, status: .succeeded, startedAt: start),
-                        ScheduleRunHistoryEntry(scheduleId: UUID(), agentId: nil, status: .failed, startedAt: start),
-                    ])
-                let watcher = Watcher(
-                    name: "Inbox", instructions: "File it", target: .local(UUID()), watchPath: "/tmp/in")
-                let schedulesDir = EventMigration.legacySchedulesDirectory
-                let watchersDir = EventMigration.legacyWatchersDirectory
-                try FileManager.default.createDirectory(at: schedulesDir, withIntermediateDirectories: true)
-                try FileManager.default.createDirectory(at: watchersDir, withIntermediateDirectories: true)
-                let scheduleURL = schedulesDir.appendingPathComponent("\(schedule.id.uuidString).json")
-                let watcherURL = watchersDir.appendingPathComponent("\(watcher.id.uuidString).json")
-                try encoder.encode(schedule).write(to: scheduleURL)
-                try encoder.encode(watcher).write(to: watcherURL)
-                try Data("not json".utf8).write(to: schedulesDir.appendingPathComponent("broken.json"))
-
-                let discordURL = DiscordConnectionConfigurationStore.configurationFileURL()
-                try FileManager.default.createDirectory(
-                    at: discordURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try JSONEncoder().encode(
-                    DiscordFile(
-                        inboundDispatch: AgentChannelInboundDispatchConfiguration(
-                            enabled: true, targetAgentId: UUID()))
-                ).write(to: discordURL)
-
-                let ledger = EventRunDatabase()
-                try ledger.openInMemory()
-                let marker = try #require(EventMigration.runIfNeeded(ledger: ledger))
-                #expect(marker.schedules == 1)
-                #expect(marker.watchers == 1)
-                #expect(marker.channelEvents == 1)
-                #expect(marker.importedRuns == 2)
-                #expect(!marker.notes.isEmpty)
-
-                let events = EventStore.loadAll()
-                #expect(Set(events.map(\.sourceKind)) == [.schedule, .folder, .channelMessage])
-                #expect(events.contains { $0.id == schedule.id })
-                #expect(events.contains { $0.id == watcher.id })
-                #expect(try ledger.runs(eventId: schedule.id).count == 2)
-
-                // Builds without events still read these after a downgrade.
-                let fm = FileManager.default
-                #expect(fm.fileExists(atPath: scheduleURL.path))
-                #expect(fm.fileExists(atPath: watcherURL.path))
-                #expect(!fm.fileExists(atPath: scheduleURL.path + EventMigration.migratedSuffix))
-                #expect(!fm.fileExists(atPath: watcherURL.path + EventMigration.migratedSuffix))
-                #expect(EventMigration.hasMigrated())
-
-                #expect(EventMigration.runIfNeeded(ledger: ledger) == nil)
-                #expect(EventStore.loadAll().count == events.count)
-            }
-        }
     }
 
     @Test func runIfNeededRestoresFilesEarlierBetasRenamed() async throws {

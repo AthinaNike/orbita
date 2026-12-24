@@ -508,10 +508,6 @@
         /// and stays first in line for the next boot.
         private func performMembershipRestart(joining agentName: String) async throws {
             let (waited, busy) = try await waitForRunningWork()
-            let bucket = SandboxStartupMetricsStore.latencyBucket(waited)
-            await MainActor.run {
-                FeatureTelemetry.sandboxMembershipRestart(waitBucket: bucket, interruptedWork: false)
-            }
             guard busy.isEmpty else {
                 debugLog(
                     "[Sandbox] Membership restart for \(agentName) refused after \(String(format: "%.1f", waited))s; busy: \(busy.joined(separator: ", "))"
@@ -1470,13 +1466,6 @@
                     totalToRunning: totalToRunning
                 )
                 SandboxStartupMetricsStore.record(bootSample)
-                let bootKindToken = bootKind.rawValue
-                let bootBucket = SandboxStartupMetricsStore.latencyBucket(totalToRunning)
-                let dominantPhase = bootSample.dominantPhase
-                await MainActor.run {
-                    FeatureTelemetry.sandboxBoot(
-                        kind: bootKindToken, durationBucket: bootBucket, dominantPhase: dominantPhase)
-                }
 
                 var savedConfig = SandboxConfigurationStore.load()
                 let currentVersion = SandboxBridgeMigrationFlag.currentAppVersion

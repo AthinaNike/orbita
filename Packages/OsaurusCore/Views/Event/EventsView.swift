@@ -227,6 +227,7 @@ struct EventsView: View {
     private var list: some View {
         ScrollView {
             SettingsPageContent {
+                PlanciaDayPanel(events: triggerEvents)
                 ForEach(EventSourceRegistry.listKinds, id: \.self) { kind in
                     let group = EventSourceRegistry.descriptor(for: kind)
                     let events = filteredEvents.filter { $0.sourceKind == kind }
@@ -303,7 +304,7 @@ struct EventsView: View {
 
     private func save(_ event: OsaurusEvent, isNew: Bool) {
         if isNew {
-            manager.create(event, telemetryOrigin: "user")
+            manager.create(event)
             showToast(L("Created \"\(event.name)\""))
             if event.sourceKind == .webhook { detailEventId = event.id }
         } else {

@@ -2,9 +2,9 @@
 //  WorkflowsGetStartedModel.swift
 //  osaurus
 //
-//  Home's Get Started card, from plain values so it is testable: four
+//  Home's Get Started card, from plain values so it is testable: three
 //  steps a new person takes (try a workflow, let one run on its own,
-//  describe their own, look in the Store), each checked off by what
+//  describe their own), each checked off by what
 //  actually happened rather than by a click on the card. A step once done
 //  stays done (`WorkflowsGetStartedStore`), so a pruned run history never
 //  takes a check back.
@@ -14,10 +14,8 @@ import Foundation
 
 struct WorkflowsGetStartedModel: Equatable {
     enum Step: String, CaseIterable, Identifiable, Sendable {
-        case tryOne, automate, create, store
+        case tryOne, automate, create
         var id: String { rawValue }
-        /// ORBITA has no Osaurus Store: its step is never offered.
-        static var allCases: [Step] { [.tryOne, .automate, .create] }
     }
 
     /// Steps done, live or remembered.
@@ -66,11 +64,10 @@ struct WorkflowsGetStartedModel: Equatable {
         if !lastRunAt.isEmpty { live.insert(.tryOne) }
         if hasAutomation { live.insert(.automate) }
         let madeOwn = workflows.contains { workflow in
-            workflow.source == nil && !TeamSeeder.defaultWorkflowTemplateIDs.contains(workflow.templateID)
+            !TeamSeeder.defaultWorkflowTemplateIDs.contains(workflow.templateID)
                 && !isBuiltIn(workflow.templateID)
         }
         if hasDraft || madeOwn { live.insert(.create) }
-        if workflows.contains(where: { $0.source != nil }) { live.insert(.store) }
 
         var model = WorkflowsGetStartedModel()
         model.done = live.union(remembered)
@@ -110,10 +107,5 @@ enum WorkflowsGetStartedStore {
 
     static func remember(_ steps: Set<WorkflowsGetStartedModel.Step>, _ defaults: UserDefaults = .standard) {
         for step in steps { defaults.set(true, forKey: doneKey(step)) }
-    }
-
-    /// The person opened the Osaurus Store, from anywhere in Workflows.
-    static func noteStoreVisited(_ defaults: UserDefaults = .standard) {
-        defaults.set(true, forKey: doneKey(.store))
     }
 }

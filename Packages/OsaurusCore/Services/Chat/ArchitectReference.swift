@@ -219,41 +219,30 @@ enum ArchitectReference {
             id: "media",
             summary: "The `media` step: generating, editing, and upscaling images, and making video.",
             text: """
-                A `media` step: makes images with an image model on this Mac (generate, edit, upscale), or a video with \
-                a local Wan model on this Mac or a connected provider. Settings (the `spec` of its `node` call): `action` (generate | \
-                edit | upscale | video), `model` (`{family}` such as "qwen-image-2.1" so each Mac uses its own \
-                bundle of that family, `{id}` to pin one, or omit for the person's default; `locality` local \
-                (default), remote, or any), `prompt` (a template; not for upscale), and the parameters: \
-                `negative_prompt`, `width`, `height`, `steps`, `guidance`, `strength` (edit, 0–1), `seed` with \
-                `seed_mode` (fixed, random, or increment: seed plus the map item's index), `count` (generate, \
-                1–\(MediaSpec.maximumCount), one job with one seed per image), `batch_size` (generate: how many \
-                of `count` the model makes at once, when its `max_parallel_images` is above 1), `sampler`, \
-                `scheduler`, and `shift` (generate and edit, only names and support the model lists), \
-                `preview_interval` (generate and edit on this Mac: a live preview every N steps), `format` \
-                (png, jpeg, webp), `scale` (upscale, 2 or 4), and for video `duration`, `resolution`, \
-                `aspect_ratio`, `audio`; a local video also takes `width`, `height`, `steps`, `guidance`, \
-                `frame_count` (4n+1), and `fps`, where frames must equal duration × fps (49 frames at 16 fps is \
-                3.0625 s), so give either `duration` or `frame_count` with `fps`. Any number may be a binding \
+                A `media` step: makes images (generate, edit, upscale) or a video with a model of a connected \
+                provider. Settings (the `spec` of its `node` call): `action` (generate | edit | upscale | video), \
+                `model` (`{family}` to match a model by part of its name, `{id}` to pin one, or omit for the \
+                person's default), `prompt` (a template; not for upscale), and the parameters: \
+                `negative_prompt`, `width`, `height`, `steps`, `guidance`, `seed` with `seed_mode` (fixed, \
+                random, or increment: seed plus the map item's index), `count` (generate, \
+                1–\(MediaSpec.maximumCount)), `format` (png, jpeg, webp), `scale` (upscale, 2 or 4), \
+                `resolution`, `aspect_ratio`, `background`, `task`, `thinking_level`, and for video `duration`, \
+                `resolution`, `aspect_ratio`, `audio`. Any number may be a binding \
                 (`"{{input.seed}}"`, `"{{item}}"`), and the node's `input` object may override any of them per \
-                run. `sources` (edit: 1–4, upscale: 1, video: at most 1, required by an image-to-video model) \
+                run. `sources` (edit: 1–\(MediaSpec.maximumSources), upscale: 1, video: at most 1) \
                 are templates rendering to image paths: bind an earlier media step's list as \
                 `"{{nodes.gen.output.images}}"` or one file as `"{{nodes.gen.output.images.0.path}}"` (array \
                 indexes are path segments, never `[0]`), or a `file` input. Output is `{images: [{path, url, \
-                seed, width, height, format, effective_parameters}], videos: [{path, url, mime_type, \
-                effective_parameters}], model, backend, count, duration_ms}`; `effective_parameters` is what the \
-                engine ran, when it reports it. The files join the run's files on their own, with the settings \
+                seed, width, height, format}], videos: [{path, url, mime_type}], model, backend, count, \
+                duration_ms}`. The files join the run's files on their own, with the settings \
                 that made them, so no `share_artifact` step is needed, and a `reply` can post one with `file`. \
                 Call `workflow_draft` `media_models` first: it lists the models here, the actions each can do, \
-                and their limits (dimension multiple, maximum size, steps, `max_images`, samplers, schedulers, \
-                `shift`, whether a negative prompt or edit strength applies, video durations and the local \
-                frame rule); stay inside them. Local steps, local video included, run unattended once the \
-                workflow is approved and cost nothing; remote steps are billable and ask for approval each run, \
-                with the price. A job over the Memory Safety budget (level Strict) fails naming the setting: make fewer or \
-                smaller images rather than retrying. Chain generate → edit → upscale for a pipeline, use \
-                `count` for several takes of one prompt, put a generate inside a `map` over prompts or seeds for \
-                a sweep, and set `seed_mode: "fixed"` while the person compares prompt changes. A media step's \
-                default timeout is \(Int(WorkflowNode.defaultMediaTimeout / 60)) minutes; a model's first load \
-                is slow.
+                and their limits (resolutions, aspect ratios, maximum sources, steps, video durations); stay \
+                inside them. Every job is billable and asks for approval each run, with the price, unless the \
+                agent's Image or Video permission is Always Allow. Chain generate → edit → upscale for a \
+                pipeline, use `count` for several takes of one prompt, and put a generate inside a `map` over \
+                prompts for a sweep. A media step's default timeout is \
+                \(Int(WorkflowNode.defaultMediaTimeout / 60)) minutes.
                 """),
         Topic(
             id: "agent",
@@ -280,9 +269,8 @@ enum ArchitectReference {
                 prerequisite: setup blocks until it is available, no other model may be chosen, and a test on \
                 another model does not count toward saving. Set `locality: "local_only"` when the person says \
                 the material must stay on this Mac. Agentic steps need a model that calls tools; that is \
-                derived for you. Inference nodes run on a cloud provider, Apple Foundation Models, or a local MLX \
-                model whose tokenizer supports constrained decoding (most current bundles; the setup list names \
-                one that does not). Local models enforce `type`, `properties`, `required`, `additionalProperties`, \
+                derived for you. Inference nodes run on a connected provider (Ollama and LM Studio included) or Apple \
+                Foundation Models. Every backend enforces `type`, `properties`, `required`, `additionalProperties`, \
                 `items`, `minItems`/`maxItems`, `enum`, `const`, `anyOf`, and local `$ref`; keep `pattern`, \
                 `format`, and length or numeric bounds out of output schemas so they run everywhere.
                 """),

@@ -250,7 +250,7 @@ struct ConfigYAMLStrictDecodeTests {
         var agent = AgentEntry(name: "Researcher")
         agent.systemPrompt = "Research things.\nBe concise."
         document.agents = [agent]
-        document.models = ["mlx-community/Some-Model-4bit"]
+        document.plugins = ["osaurus.weather"]
 
         let yaml = try ConfigYAML.encode(document)
         let decoded = try ConfigYAML.decode(yaml)
@@ -258,7 +258,7 @@ struct ConfigYAMLStrictDecodeTests {
         #expect(decoded.defaultAgent?.temperature == .value(0.6))
         #expect(decoded.agents?.first?.name == "Researcher")
         #expect(decoded.agents?.first?.systemPrompt?.contains("Be concise") == true)
-        #expect(decoded.models == ["mlx-community/Some-Model-4bit"])
+        #expect(decoded.plugins == ["osaurus.weather"])
     }
 
     @Test
@@ -898,15 +898,13 @@ struct ConfigPlanFidelityTests {
     }
 
     @Test
-    func duplicateModelAndPluginIds_failValidation() {
+    func duplicatePluginIds_failValidation() {
         var document = OsaurusConfigDocument()
-        document.models = ["mlx-community/Some-Model-4bit", "MLX-Community/Some-Model-4bit"]
         document.plugins = ["osaurus.weather", "osaurus.weather"]
         do {
             _ = try ConfigPlanner.plan(document: document, prune: false)
             Issue.record("expected duplicate-id validation failure")
         } catch let issues as ConfigPlanIssues {
-            #expect(issues.issues.contains { $0.contains("models: duplicate") })
             #expect(issues.issues.contains { $0.contains("plugins: duplicate") })
         } catch {
             Issue.record("unexpected error type: \(error)")
@@ -999,16 +997,16 @@ struct OsaurusConfigToolHighRiskGateTests {
 
     @Test
     func schemaAction_honorsSectionsFilter_inArrayAndStringForm() async throws {
-        // Models send `sections` both as `["models"]` and as the bare string
-        // `"models"`; both must return only the asked section.
-        for sectionsValue: Any in [["models"], "models"] {
+        // Models send `sections` both as `["providers"]` and as the bare string
+        // `"providers"`; both must return only the asked section.
+        for sectionsValue: Any in [["providers"], "providers"] {
             let args: [String: Any] = ["action": "schema", "sections": sectionsValue]
             let data = try JSONSerialization.data(withJSONObject: args)
             let result = try await ChatExecutionContext.$currentAgentId.withValue(Agent.configuratorId) {
                 try await OsaurusConfigTool()
                     .execute(argumentsJSON: String(decoding: data, as: UTF8.self))
             }
-            #expect(result.contains("models:"))
+            #expect(result.contains("providers:"))
             #expect(!result.contains("mcp_servers:"), "filter ignored for \(sectionsValue)")
         }
     }

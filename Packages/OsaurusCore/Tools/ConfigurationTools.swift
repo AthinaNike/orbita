@@ -196,16 +196,13 @@ enum ConfigurationReadNextStep {
     /// "downloads happen in the UI" or "openrouter isn't a real provider".
     static let scopeCapabilityLines: [String: String] = [
         "models": """
-            # YOU can install models from right here: apply with `models:` listing \
-            the installed repo ids PLUS the new one — that STARTS the download. \
-            Never redirect the user to the UI or another assistant for this. \
-            Listing a model here only INSTALLS it — to make an agent USE a model, \
-            set default_agent.model (the Default agent) or agents[].model (a custom \
-            agent). `foundation` (the built-in Apple Foundation on-device model) \
-            never appears in this list but is ALWAYS a valid value for those model \
-            keys — never refuse it as "not installed". Filter `nearby` lists models \
-            Macs on this network share (`nearby_mac` names the Mac); installing one \
-            copies it from that Mac instead of downloading it.
+            # These are the models the connected providers offer. Ollama and LM \
+            Studio run on this Mac (`on_this_mac`: true): a new local model is added \
+            there, not from here, and shows up once the provider refreshes. To make \
+            an agent USE a model, set default_agent.model (the Default agent) or \
+            agents[].model (a custom agent) to the `id` shown. `foundation` (the \
+            built-in Apple Foundation on-device model) never appears in this list \
+            but is ALWAYS a valid value for those model keys.
             """,
         "providers": """
             # EVERY id in the `provider` list above is a directly supported \
@@ -267,7 +264,6 @@ enum ConfigurationReadNextStep {
     static func shapeSections(forScope scope: String) -> Set<ConfigSectionID>? {
         switch scope {
         case "agents": return [.agents, .activeAgent]
-        case "models": return [.models]
         case "providers": return [.providers]
         case "mcp", "mcp_providers": return [.mcpServers]
         case "plugins": return [.plugins]
@@ -368,13 +364,11 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
         + "needs `scope` + `id`; providers/mcp include runtime connected/last_error; skills, "
         + "knowledge, commands also match by name). "
         + "`scope` ∈ {agents, models, providers, mcp, plugins, automations, skills, "
-        + "knowledge, commands, channels, search, workspaces, shared_agents}. "
-        + "shared_agents = teammates' agents you can delegate to (name, owner, workspace, "
-        + "presence, `target` for run_workflow; describe by Name@Workspace). "
-        + "Optional `filter` (list only): models: installed|downloading|recommended|nearby|all; "
+        + "knowledge, commands, channels, search}. "
+        + "Optional `filter` (list only): models: local|cloud|all; "
         + "providers/mcp: enabled|disabled|connected|all; plugins: installed|available|failed; "
         + "knowledge/channels/automations: enabled|disabled; "
-        + "skills/commands: builtin|custom|plugin; shared_agents: online|in_pool."
+        + "skills/commands: builtin|custom|plugin."
     public let parameters: JSONValue? = .object([
         "type": .string("object"),
         "additionalProperties": .bool(false),
@@ -403,7 +397,7 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                     .string("mcp"), .string("plugins"), .string("automations"),
                     .string("skills"), .string("knowledge"),
                     .string("themes"), .string("commands"), .string("channels"),
-                    .string("search"), .string("workspaces"), .string("shared_agents"),
+                    .string("search"),
                     .string("mcp_servers"), .string("knowledge_collections"),
                     .string("search_providers"),
                     .string("server"), .string("chat"), .string("app"),
@@ -522,7 +516,7 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
             let channelConfiguration = AgentChannelConnectionManager.shared.loadConfiguration()
             let enabledChannels = channelConfiguration.connections.filter { $0.enabled }
 
-            let (serverSettings, serverRunning) = ServerController.runtimeSettingsForConfigureTool()
+            let serverSettings = ServerController.appShellSettingsForConfigureTool()
             let memoryConfig = MemoryConfigurationStore.load()
 
             let sandboxState: String
@@ -534,41 +528,22 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
             case .error: sandboxState = "error"
             }
 
-            let availableModels = ModelManager.shared.availableModels
-            let installedModels = ModelManager.shared.installedModels()
-            let downloadingModels = availableModels.filter { model in
-                if case .downloading = ModelManager.shared.effectiveDownloadState(for: model) {
-                    return true
-                }
-                return false
-            }
+            let models = Self.providerModels()
 
             var suggestions: [String] = []
-            if providerCount == 0 && installedModels.isEmpty {
+            if providerCount == 0 {
                 suggestions.append(
-                    "No providers or local models configured — call osaurus_inspect({action: 'list', scope: 'models', filter: 'recommended'}) for top picks."
-                )
-            } else {
-                if providerCount == 0 {
-                    suggestions.append(
-                        "No cloud providers configured — add one with an osaurus_config `providers:` entry."
-                    )
-                }
-                if installedModels.isEmpty {
-                    suggestions.append(
-                        "No local models installed — call osaurus_inspect({action: 'list', scope: 'models', filter: 'recommended'}) for top picks; an osaurus_config `models:` entry downloads one."
-                    )
-                }
+                    "No providers configured: connect Ollama or LM Studio for local models, or add an account "
+                        + "with an osaurus_config `providers:` entry.")
+            } else if models.isEmpty {
+                suggestions.append(
+                    "No model available: check that Ollama or LM Studio is running and has a model, or that the "
+                        + "configured provider is connected.")
             }
             if !failedPlugins.isEmpty {
                 let names = failedPlugins.prefix(3).map { $0.displayName }.joined(separator: ", ")
                 suggestions.append("Plugins failed to load: \(names). Check their manifest / consent state.")
             }
-            if !downloadingModels.isEmpty {
-                suggestions.append(
-                    "\(downloadingModels.count) model(s) downloading — poll osaurus_inspect({action: 'status'}) again.")
-            }
-
             // The Orchestrator's spawn pool. An empty pool is the one state
             // in which the Orchestrator can hand work to none of your agents —
             // the status read must say so instead of letting it pass as "no
@@ -580,7 +555,7 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                 customAgents.contains { $0.id == id }
             }
             let poolState: String
-            if !poolMembers.isEmpty || !delegation.spawnableWorkspaceAgents.isEmpty {
+            if !poolMembers.isEmpty {
                 poolState = "ready"
             } else if customAgents.isEmpty {
                 poolState = "no_agents"
@@ -598,11 +573,9 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
             let snapshot: [String: Any] = [
                 "spawn_pool": [
                     "state": poolState,
-                    "local_agents": poolMembers.count,
-                    "workspace_agents": delegation.spawnableWorkspaceAgents.count,
+                    "agents": poolMembers.count,
                     "custom_agents_total": customAgents.count,
-                    "max_parallel_local": SpawnBatchConcurrencyContract.configuredLimit(
-                        for: ServerRuntimeSettingsStore.snapshot()),
+                    "max_parallel": delegation.budgets.normalized.maxParallelSpawns,
                 ],
                 "active_agent": [
                     "id": activeAgentId.uuidString,
@@ -622,8 +595,8 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                     "autonomous_exec_enabled": defaultConfig.autonomousExec != nil,
                 ],
                 "models": [
-                    "installed_count": installedModels.count,
-                    "downloads_in_progress": downloadingModels.count,
+                    "available": models.count,
+                    "on_this_mac": models.filter(\.onThisMac).count,
                 ],
                 "providers": [
                     "configured": providerCount,
@@ -652,8 +625,8 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                     "bindings": channelConfiguration.bindings.count,
                 ],
                 "server": [
-                    "running": serverRunning,
-                    "port": serverSettings.network.port ?? ServerConfiguration.default.port,
+                    "running": ServerController.notRunningReason() == nil,
+                    "port": serverSettings.port,
                 ],
                 "memory": [
                     "enabled": memoryConfig.enabled
@@ -825,14 +798,6 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
             return read
         }
 
-        let mediaModels: [ImageModelInfo]
-        do {
-            mediaModels = scope == "models" ? try await ImageGenerationService.shared.availableModels() : []
-        } catch {
-            return ToolEnvelope.failure(kind: .executionError,
-                message: "Could not inspect local media models: \(error.localizedDescription)", tool: name)
-        }
-
         let envelope: String = await MainActor.run {
             let payload: [String: Any]
             switch scope {
@@ -857,40 +822,17 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                 }
                 payload = ["scope": "agents", "items": agents]
             case "models":
-                let all = ModelManager.shared.availableModels
-                let filtered: [MLXModel]
-                switch filter {
-                case "installed", "":
-                    filtered = ModelManager.shared.installedModels()
-                case "downloading":
-                    filtered = all.filter {
-                        if case .downloading = ModelManager.shared.effectiveDownloadState(for: $0) {
-                            return true
-                        }
-                        return false
+                let items = Self.providerModels().filter { model in
+                    switch filter {
+                    case "local", "installed": return model.onThisMac
+                    case "cloud": return !model.onThisMac
+                    default: return true
                     }
-                case "all":
-                    filtered = all
-                case "recommended":
-                    filtered = Array(all.prefix(10))
-                case "nearby":
-                    filtered = []
-                default:
-                    filtered = ModelManager.shared.installedModels()
                 }
-                let items = filtered.map { model -> [String: Any] in
-                    var dict: [String: Any] = [
-                        "id": model.id,
-                        "name": model.name,
-                        "installed": model.isDownloaded,
-                    ]
-                    if let bytes = model.totalSizeEstimateBytes { dict["size_bytes"] = bytes }
-                    return dict
-                }
-                let mediaItems = ["", "installed", "all"].contains(filter)
-                    ? mediaModels.filter { filter == "all" || $0.ready }.map(Self.mediaModelPayload) : []
-                payload = ["scope": "models", "filter": filter.isEmpty ? "installed" : filter,
-                    "items": items + mediaItems]
+                payload = [
+                    "scope": "models", "filter": filter.isEmpty ? "all" : filter,
+                    "items": items.map(\.payload),
+                ]
             case "providers":
                 let providers = ConfigurationProviderReadVisibility.visibleProviders()
                 let items = providers.map { p -> [String: Any] in
@@ -999,25 +941,6 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                 payload = [
                     "scope": "channels", "filter": filter,
                     "items": Self.filterByEnabledConnected(connections, filter: filter),
-                ]
-            case WorkspaceInspectPayload.workspacesScope:
-                payload = [
-                    "scope": scope,
-                    "items": WorkspaceInspectPayload.workspaces(),
-                    "note": WorkspaceInspectPayload.poolNote,
-                ]
-            case WorkspaceInspectPayload.sharedAgentsScope:
-                let rows = WorkspaceInspectPayload.sharedAgents()
-                let filtered: [[String: Any]]
-                switch filter {
-                case "online": filtered = rows.filter { ($0["presence"] as? String) == "online" }
-                case "in_pool": filtered = rows.filter { ($0["in_orchestrator_pool"] as? Bool) == true }
-                default: filtered = rows
-                }
-                payload = [
-                    "scope": scope, "filter": filter,
-                    "items": filtered,
-                    "note": WorkspaceInspectPayload.poolNote,
                 ]
             case "search":
                 let manager = SearchProviderManager.shared
@@ -1277,23 +1200,41 @@ public final class OsaurusHelpTool: OsaurusTool, @unchecked Sendable {
 
 extension OsaurusInspectTool {
 
-    static func mediaModelPayload(_ model: ImageModelInfo) -> [String: Any] {
-        ["id": model.id, "name": model.displayName, "kind": model.kind,
-         "installed": model.ready, "chat_model": false, "size_bytes": model.totalBytes,
-         "blocked_reasons": model.blockedReasons]
+    /// One model a connected provider offers, with the id config values use.
+    struct ProviderModelRow {
+        let id: String
+        let name: String
+        let provider: String
+        let onThisMac: Bool
+
+        var payload: [String: Any] {
+            ["id": id, "name": name, "provider": provider, "on_this_mac": onThisMac]
+        }
+    }
+
+    @MainActor
+    static func providerModels() -> [ProviderModelRow] {
+        ConfigurationProviderReadVisibility.visibleProviders().flatMap { provider -> [ProviderModelRow] in
+            guard let state = RemoteProviderManager.shared.providerStates[provider.id], state.isConnected
+            else { return [] }
+            let prefix = RemoteProviderManager.pickerPrefix(for: provider.name)
+            return state.discoveredModels.map {
+                ProviderModelRow(
+                    id: "\(prefix)/\($0)", name: $0, provider: provider.name, onThisMac: provider.isOnThisMac)
+            }
+        }
     }
 
     fileprivate func describeItem(scope: String, idStr: String) async -> String {
-        // INVARIANT: a known text configuration value must not enumerate image bundles.
         if scope == "models", idStr.caseInsensitiveCompare("foundation") == .orderedSame {
             // Observed dead end: a "switch to foundation" ask gets
-            // verified against installed models, comes back empty,
+            // verified against the model list, comes back empty,
             // and the model refuses a perfectly valid setting.
             return ToolEnvelope.failure(
                 kind: .invalidArgs,
                 message:
                     "\"foundation\" is the built-in Apple Foundation on-device model, "
-                    + "not an installed model entry. It is always available as a model "
+                    + "not a provider's model. It is always available as a model "
                     + "VALUE: apply it directly (e.g. default_agent.model: foundation "
                     + "or agents[].model: foundation).",
                 field: "id",
@@ -1366,14 +1307,6 @@ extension OsaurusInspectTool {
             await PluginRepositoryService.shared.ensureInstalledPluginsLoaded()
         }
 
-        let mediaModels: [ImageModelInfo]
-        do {
-            mediaModels = scope == "models" ? try await ImageGenerationService.shared.availableModels() : []
-        } catch {
-            return ToolEnvelope.failure(kind: .executionError,
-                message: "Could not inspect local media models: \(error.localizedDescription)", tool: name)
-        }
-
         let envelope: String = await MainActor.run {
             let payload: [String: Any]?
             switch scope {
@@ -1403,28 +1336,10 @@ extension OsaurusInspectTool {
                     payload = nil
                 }
             case "models":
-                if let model = ModelManager.shared.availableModels.first(where: {
-                    $0.id == idStr || $0.name.caseInsensitiveCompare(idStr) == .orderedSame
-                })
-                    ?? ModelManager.shared.suggestedModels.first(where: {
-                        $0.id == idStr || $0.name.caseInsensitiveCompare(idStr) == .orderedSame
-                    })
-                {
-                    var dict: [String: Any] = [
-                        "id": model.id,
-                        "name": model.name,
-                        "description": model.description,
-                        "installed": model.isDownloaded,
-                    ]
-                    if let bytes = model.totalSizeEstimateBytes { dict["size_bytes"] = bytes }
-                    payload = dict
-                } else if let media = mediaModels.first(where: {
-                    $0.id == idStr || $0.displayName.caseInsensitiveCompare(idStr) == .orderedSame
-                }) {
-                    payload = Self.mediaModelPayload(media)
-                } else {
-                    payload = nil
-                }
+                payload = Self.providerModels().first {
+                    $0.id.caseInsensitiveCompare(idStr) == .orderedSame
+                        || $0.name.caseInsensitiveCompare(idStr) == .orderedSame
+                }?.payload
             case "providers":
                 let providerUUID = UUID(uuidString: idStr)
                 if let p = ConfigurationProviderReadVisibility.visibleProviders()
@@ -1547,31 +1462,6 @@ extension OsaurusInspectTool {
                 } else {
                     payload = nil
                 }
-            case WorkspaceInspectPayload.workspacesScope:
-                payload = WorkspaceInspectPayload.describeWorkspace(idStr)
-            case WorkspaceInspectPayload.sharedAgentsScope:
-                switch WorkspaceInspectPayload.describeSharedAgent(idStr) {
-                case .found(let row):
-                    payload = row
-                case .notFound:
-                    payload = nil
-                case .local(let localName):
-                    return ToolEnvelope.failure(
-                        kind: .invalidArgs,
-                        message: "`\(idStr)` is one of this Osaurus's own agents (`\(localName)`), not a "
-                            + "teammate's shared agent. Use {action: \"describe\", scope: \"agents\"}.",
-                        field: "id",
-                        tool: name
-                    )
-                case .ambiguous(let forms):
-                    return ToolEnvelope.failure(
-                        kind: .invalidArgs,
-                        message: "`\(idStr)` matches more than one shared agent. Use one of: "
-                            + forms.map { "`\($0)`" }.joined(separator: ", ") + ".",
-                        field: "id",
-                        tool: name
-                    )
-                }
             case "search":
                 let manager = SearchProviderManager.shared
                 if let entry = manager.rankedProviders.enumerated().first(where: {
@@ -1633,7 +1523,7 @@ extension OsaurusInspectTool {
     static let knownReadScopes: Set<String> = [
         "agents", "models", "providers", "mcp", "mcp_providers", "plugins", "automations",
         "events", "schedules", "skills", "watchers", "knowledge", "commands",
-        "channels", "search", "workspaces", "shared_agents",
+        "channels", "search",
     ]
 
     /// Declarative entity-section ids that double as natural scope guesses.

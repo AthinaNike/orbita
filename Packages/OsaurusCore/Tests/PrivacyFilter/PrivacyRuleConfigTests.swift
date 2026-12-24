@@ -193,7 +193,6 @@ struct PrivacyRuleConfigTests {
     @Test func config_roundTrip_preservesAllFields() throws {
         let original = PrivacyFilterConfiguration(
             enabled: true,
-            aiDetectionEnabled: true,
             providerOverrides: ["abc": false],
             skipCodeBlocks: false,
             defaultReviewPolicy: .autoRedact,
@@ -226,7 +225,6 @@ struct PrivacyRuleConfigTests {
         let data = try JSONEncoder().encode(original)
         let decoded = try JSONDecoder().decode(PrivacyFilterConfiguration.self, from: data)
         #expect(decoded.enabled == original.enabled)
-        #expect(decoded.aiDetectionEnabled == true)
         #expect(decoded.providerOverrides == original.providerOverrides)
         #expect(decoded.skipCodeBlocks == original.skipCodeBlocks)
         #expect(decoded.defaultReviewPolicy == .autoRedact)
@@ -313,7 +311,6 @@ struct PrivacyRuleConfigTests {
         // detection, so the decoder default is `true` (the now-removed
         // `confidenceThreshold` key is harmlessly ignored). A FRESH
         // install instead gets `false` via `.default` (see below).
-        #expect(decoded.aiDetectionEnabled == true)
         // Every built-in category present and defaulted to enabled.
         for category in PrivacyFilterConfiguration.builtinPatternCategories {
             #expect(
@@ -489,12 +486,6 @@ struct PrivacyRuleConfigTests {
     @Test func isPresetEnabled_missingKey_defaultsToFalse() {
         let config = PrivacyFilterConfiguration()
         #expect(config.isPresetEnabled(PrivacyRulePresets.awsKey.id) == false)
-    }
-
-    /// A fresh install (no on-disk file -> `.default`) runs regex-only:
-    /// the ~2.8 GB model is opt-in, so AI detection starts OFF.
-    @Test func config_default_aiDetectionDisabledForFreshInstall() {
-        #expect(PrivacyFilterConfiguration.default.aiDetectionEnabled == false)
     }
 
     /// Old custom rules (pre rule-builder) carry only the regex fields.

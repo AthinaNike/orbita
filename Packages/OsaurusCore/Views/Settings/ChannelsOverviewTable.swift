@@ -271,7 +271,7 @@ struct ChannelsOverviewTable: View {
 
     private func reload() {
         var next: [String: Facts] = [:]
-        let bindings = AgentChannelAutoDestinationResolver.effectiveConfiguration().bindings
+        let bindings = AgentChannelConfigurationStore.load().bindings
         for entry in entries {
             let view = try? AgentChannelConnectionService.shared.resolvedConnectionView(id: entry.connectionId)
             let writable = ChannelAgentRoster.liveWritableRoomIds(connectionId: entry.connectionId)

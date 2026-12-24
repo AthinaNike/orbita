@@ -133,14 +133,16 @@ struct ActivityEmitterTests {
     // MARK: - Channels
 
     @Test func channelDeliveryIsMetadataOnly() {
-        let connection = AgentChannelConnection(id: "slack", name: "Team Slack", kind: .slack)
+        let connection = AgentChannelConnection(
+            id: "ops-hook", name: "Ops Hook", kind: .customHTTP,
+            customHTTP: AgentChannelCustomHTTPConfiguration(baseURL: "https://hooks.example.com/v1"))
         let binding = AgentChannelBinding(
-            id: "ops", agentId: UUID(), connectionId: "slack", roomId: "C123", threadId: "171.1", label: "Ops")
+            id: "ops", agentId: UUID(), connectionId: "ops-hook", roomId: "C123", threadId: "171.1", label: "Ops")
         let egress = AgentChannelPublishService.channelDeliveryEgress(
             connection: connection, binding: binding, contentLength: 42, intentId: "intent-1",
             runSource: "schedule", outcome: "sent", providerMessageId: "msg-9", error: nil)
-        #expect(egress.destinationHost == "slack.com")
-        #expect(egress.destinationLabel == "Slack")
+        #expect(egress.destinationHost == "hooks.example.com")
+        #expect(egress.destinationLabel == "Ops Hook")
         #expect(egress.bytesSent == 42)
         #expect(egress.dataClasses == ["channel_message"])
         #expect(egress.details["room"] == "C123")
@@ -166,21 +168,6 @@ struct ActivityEmitterTests {
     }
 
     // MARK: - Router control plane
-
-    @Test func routerSkipsHostedSearchPaths() {
-        #expect(!OsaurusRouterAPIClient.shouldLogControlPlaneCall(path: "/v1/search"))
-        #expect(!OsaurusRouterAPIClient.shouldLogControlPlaneCall(path: "/v1/contents"))
-        #expect(OsaurusRouterAPIClient.shouldLogControlPlaneCall(path: "/v1/credits/balance"))
-        #expect(OsaurusRouterAPIClient.shouldLogControlPlaneCall(path: nil))
-    }
-
-    @Test func routerPurposeIsPlainLanguage() {
-        #expect(OsaurusRouterAPIClient.controlPlanePurpose(path: "/v1/workspaces/abc/invites") == "Workspaces")
-        #expect(OsaurusRouterAPIClient.controlPlanePurpose(path: "/v1/credits/balance") == "Credits")
-        #expect(OsaurusRouterAPIClient.controlPlanePurpose(path: "/v1/media/jobs/1") == "Media generation")
-        #expect(OsaurusRouterAPIClient.controlPlanePurpose(path: "/v1/pair-invite") == "Secure channel pairing")
-        #expect(OsaurusRouterAPIClient.controlPlanePurpose(path: "/v1/something") == "Router control plane")
-    }
 
     // MARK: - Inference egress
 
@@ -313,11 +300,10 @@ struct ActivityEmitterTests {
 
     @Test func httpMediaDetailsMirrorInProcessKeys() {
         let image = HTTPHandler.mediaActivityDetails(
-            kind: "image", operation: "generate", backend: .local,
+            kind: "image", operation: "generate", backend: .remoteProvider(UUID()),
             count: 2, width: 1024, height: 768, aspect: nil, resolution: nil)
         #expect(image["media_kind"] == "image")
         #expect(image["operation"] == "generate")
-        #expect(image["backend"] == "local")
         #expect(image["count"] == "2")
         #expect(image["size"] == "1024x768")
 
@@ -470,13 +456,15 @@ struct ActivityEmitterTests {
     // MARK: - Channel auto-reply
 
     @Test func channelAutoReplyIsReplyMethodWithAttachmentsClass() async throws {
-        let connection = AgentChannelConnection(id: "tg", name: "Family Telegram", kind: .telegram)
+        let connection = AgentChannelConnection(
+            id: "tg", name: "Family Chat", kind: .customHTTP,
+            customHTTP: AgentChannelCustomHTTPConfiguration(baseURL: "https://chat.example.com"))
         let egress = ChannelActivityLogger.egress(
             connection: connection, connectionId: "tg", roomId: "-100", threadId: nil, contentLength: 12,
             outcome: "replied", trigger: .autoReply, extraDetails: ["artifacts_sent": "2"])
         #expect(egress.dataClasses == ["channel_message", "attachments"])
         #expect(egress.details["trigger"] == "auto_reply")
-        #expect(egress.details["channel"] == "telegram")
+        #expect(egress.details["channel"] == "custom_http")
         #expect(egress.details["artifacts_sent"] == "2")
 
         let room = "room-\(UUID().uuidString.prefix(8))"
@@ -491,6 +479,6 @@ struct ActivityEmitterTests {
         #expect(row.source == .channel)
         #expect(row.statusCode == 200)
         #expect(row.requestBody == nil)  // message text never stored
-        #expect(row.egress?.destinationHost == "api.telegram.org")
+        #expect(row.egress?.destinationHost == "chat.example.com")
     }
 }

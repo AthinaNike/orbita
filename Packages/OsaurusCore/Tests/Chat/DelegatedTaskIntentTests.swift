@@ -34,7 +34,7 @@ struct DelegatedTaskIntentTests {
                 continuation.yield(.responseCompleted(.init(
                     responseID: "resp_task_intent", status: .completed, functionCalls: [],
                     tokenCount: 7, tokensPerSecond: 20, unclosedReasoning: false,
-                    stopReason: "stop", promptTokensPerSecond: nil, mtp: nil)))
+                    stopReason: "stop", promptTokensPerSecond: nil)))
                 continuation.yield(.drained)
                 continuation.finish()
             }
@@ -45,11 +45,11 @@ struct DelegatedTaskIntentTests {
         OsaurusCore.Tool(type: "function", function: .init(name: name, description: nil, parameters: nil))
     }
 
-    @Test(arguments: [false, true], [false, true])
-    func taskProvenanceSurvivesFreshAndContinuedDeliveryContracts(remote: Bool, resuming: Bool) throws {
+    @Test(arguments: [false, true])
+    func taskProvenanceSurvivesFreshAndContinuedDeliveryContracts(resuming: Bool) throws {
         let input = " \nReturn exactly BG_TOKEN_9.\t "
         let intent = ChatTaskIntent(userText: input)
-        let prompt = AgentDelegationDispatcher.delegatedPrompt(input: input, remote: remote, resuming: resuming)
+        let prompt = AgentDelegationDispatcher.delegatedPrompt(input: input, resuming: resuming)
         let request = DispatchRequest(prompt: prompt, source: .delegation, taskIntent: intent)
         #expect(request.prompt == prompt)
         #expect(request.taskIntent?.userText == input)
@@ -82,7 +82,7 @@ struct DelegatedTaskIntentTests {
 
             let capture = Capture()
             let engine = ChatEngine(services: [Service(capture: capture)],
-                installedModelsProvider: { [] }, remoteServicesProvider: { [] })
+                remoteServicesProvider: { [] })
             let context = ExecutionContext(agentId: worker.id, source: .delegation)
             let session = context.chatSession
             session.selectedModel = "task-intent-fixture"

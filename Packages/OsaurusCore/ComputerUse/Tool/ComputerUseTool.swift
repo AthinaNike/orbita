@@ -91,22 +91,17 @@ final class ComputerUseTool: OsaurusTool, PermissionedTool, @unchecked Sendable 
     init() {}
 
     /// Whether the active model can accept image input — gates whether the loop
-    /// may ever escalate to attaching a screenshot. Local bundles are checked via
-    /// the media-capability heuristic + VLM bundle detection; remote models trust
-    /// the router's advertised vision capability.
+    /// may ever escalate to attaching a screenshot, from what Ollama or the
+    /// provider's catalog declares.
     @MainActor
     static func modelAcceptsImages(_ modelId: String) -> Bool {
         let id = modelId.trimmingCharacters(in: .whitespacesAndNewlines)
         if id.isEmpty || id.caseInsensitiveCompare("foundation") == .orderedSame { return false }
-        if ModelMediaCapabilities.from(modelId: id).supportsImage { return true }
-        if ModelManager.findInstalledModel(named: id) != nil {
-            return VLMDetection.isVLM(modelId: id)
+        let providers = RemoteProviderManager.shared.configuration.providers
+        if OllamaModelCatalog.capabilities(forPrefixedModelId: id, providers: providers)?.contains("vision") == true {
+            return true
         }
-        let unprefixed = id.split(separator: "/").dropFirst().joined(separator: "/")
-        if let meta = RemoteProviderManager.shared.osaurusRouterMetadata(for: unprefixed) {
-            return meta.supportsVision
-        }
-        return false
+        return ModelPickerItemCache.shared.items.first { $0.id == id }?.isVLM == true
     }
 
     /// A short, model-facing description of the active autonomy stance, injected
@@ -197,36 +192,7 @@ final class ComputerUseTool: OsaurusTool, PermissionedTool, @unchecked Sendable 
         // Model resolution, the per-action gate + confirm overlay, the live
         // feed, the interrupt token, and the compact result all run through the
         // shared `SubagentSession` host via `ComputerUseKind`.
-        let kind = ComputerUseKind(goal: goal, app: app, limits: limits)
-        let envelope = await SubagentSession.run(kind, tool: name)
-        // Funnel: a run that reached the loop already emitted its own
-        // `computer_use_run`. Anything else that came back as a failure was a
-        // pre-loop refusal, which used to vanish from telemetry entirely.
-        if !kind.loopStarted, ToolEnvelope.isError(envelope) {
-            let stage = kind.refusalStage ?? Self.refusalStage(fromEnvelope: envelope)
-            await MainActor.run { FeatureTelemetry.computerUseRefused(stage: stage) }
-        }
-        return envelope
-    }
-
-    /// Attribute a host-level pre-loop failure envelope (recursion guard,
-    /// admission timeout, RAM-safety verdict, cancellation) to its funnel
-    /// stage. Reads only the structured envelope fields the host sets — never
-    /// prose — so the token stays stable across message edits.
-    static func refusalStage(fromEnvelope envelope: String) -> ComputerUseRefusalStage {
-        guard let data = envelope.data(using: .utf8),
-            let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return .other }
-        if dict["recursion"] as? Bool == true { return .recursion }
-        if let admission = dict["admission"] as? String {
-            if admission == "timeout" { return .admissionTimeout }
-            if admission == "stable_memory_refusal" { return .ramSafety }
-        }
-        if dict["cancelled"] as? Bool == true { return .cancelled }
-        if let kind = dict["kind"] as? String, kind == ToolEnvelope.Kind.userDenied.rawValue {
-            return .cancelled
-        }
-        return .other
+        return await SubagentSession.run(ComputerUseKind(goal: goal, app: app, limits: limits), tool: name)
     }
 
     /// Preserve the exact user wording only for the narrowly parsed old/new
@@ -246,14 +212,18 @@ final class ComputerUseTool: OsaurusTool, PermissionedTool, @unchecked Sendable 
 }
 
 extension VisionContext {
-    /// The vision posture of a run on `modelId`: image support, local vs
-    /// remote, the user's cloud-vision consent and scrub mode, and for a
-    /// local bundle the frame budget from its preprocessor config plus its
-    /// grounding profile (or the calibration it still needs).
+    /// The vision posture of a run on `modelId`: image support, whether it
+    /// runs on this Mac (Ollama, LM Studio) or remotely, the user's
+    /// cloud-vision consent and scrub mode, and for a model on this Mac its
+    /// calibrated grounding (or the calibration it still needs).
     @MainActor
     public static func resolved(for modelId: String) -> VisionContext {
         let acceptsImages = ComputerUseTool.modelAcceptsImages(modelId)
-        guard let localModel = ModelManager.findInstalledMLXModel(named: modelId) else {
+        let onThisMac = RemoteProviderManager.shared.configuration.providers.contains {
+            $0.isOnThisMac
+                && modelId.lowercased().hasPrefix(RemoteProviderManager.pickerPrefix(for: $0.name).lowercased() + "/")
+        }
+        guard onThisMac else {
             return VisionContext(
                 modelAcceptsImages: acceptsImages,
                 modelIsLocal: false,
@@ -261,13 +231,10 @@ extension VisionContext {
                 cloudScrubMode: CloudVisionConsent.shared.scrubMode
             )
         }
-        let budget = FrameBudget.resolve(modelDirectory: localModel.localDirectory)
         var grounding: GroundingProfile? = nil
         var pending: GroundingCalibrationKey? = nil
         if acceptsImages {
-            switch GroundingProfileResolver.resolve(
-                modelId: modelId, directory: localModel.localDirectory, budget: budget
-            ) {
+            switch GroundingProfileResolver.resolve(modelId: modelId) {
             case .resolved(let profile): grounding = profile
             case .marksOnly: break
             case .needsCalibration(let key): pending = key
@@ -278,7 +245,6 @@ extension VisionContext {
             modelIsLocal: true,
             cloudConsent: CloudVisionConsent.shared.isGranted,
             cloudScrubMode: CloudVisionConsent.shared.scrubMode,
-            frameBudget: budget,
             grounding: grounding,
             pendingCalibration: pending
         )

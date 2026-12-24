@@ -18,7 +18,6 @@ public enum SignInService: Hashable, Sendable {
     case connection(String)
     case mcp(UUID)
     case modelProvider(UUID)
-    case channel(AgentChannelKind)
 
     /// The key sessions, defaults, and assignments are stored under.
     public var key: String {
@@ -26,7 +25,6 @@ public enum SignInService: Hashable, Sendable {
         case .connection(let host): "connection:\(host)"
         case .mcp(let id): "mcp:\(id.uuidString)"
         case .modelProvider(let id): "provider:\(id.uuidString)"
-        case .channel(let kind): "channel:\(kind.rawValue)"
         }
     }
 
@@ -38,7 +36,6 @@ public enum SignInService: Hashable, Sendable {
         case "connection" where !rest.isEmpty: self = .connection(rest)
         case "mcp": guard let id = UUID(uuidString: rest) else { return nil }; self = .mcp(id)
         case "provider": guard let id = UUID(uuidString: rest) else { return nil }; self = .modelProvider(id)
-        case "channel": guard let channel = AgentChannelKind(rawValue: rest) else { return nil }; self = .channel(channel)
         default: return nil
         }
     }
@@ -48,13 +45,12 @@ public enum SignInService: Hashable, Sendable {
         .connection(connection.service ?? "connection-\(connection.id.uuidString.lowercased())")
     }
 
-    /// "Connection", "MCP server", "Model provider", "Channel".
+    /// "Connection", "MCP server", "Model provider".
     public var kindLabel: String {
         switch self {
         case .connection: L("Connection")
         case .mcp: L("MCP server")
         case .modelProvider: L("Model provider")
-        case .channel: L("Channel")
         }
     }
 }

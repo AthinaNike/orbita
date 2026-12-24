@@ -520,7 +520,7 @@ struct WorkflowEngineExpressivenessTests {
         let hosts: Set<String> = ["localhost", "127.0.0.1", "::1", "api.example.com"]
         for blocked in ["http://127.0.0.1:1337/admin/config", "http://localhost:1337/v1", "http://[::1]:1337/"] {
             let reason = HTTPNodeExecutor.isAllowed(URL(string: blocked)!, hosts: hosts, osaurusPort: 1337)
-            #expect(reason?.contains("Osaurus's own server") == true, "\(blocked) → \(reason ?? "allowed")")
+            #expect(reason?.contains("ORBITA's own server") == true, "\(blocked) → \(reason ?? "allowed")")
         }
         #expect(HTTPNodeExecutor.isAllowed(URL(string: "http://localhost:8080/x")!, hosts: hosts, osaurusPort: 1337) == nil)
         #expect(HTTPNodeExecutor.isAllowed(URL(string: "https://api.example.com/x")!, hosts: hosts, osaurusPort: 443) == nil)
@@ -742,7 +742,7 @@ struct WorkflowEngineExpressivenessTests {
         let def = WorkflowDefinition(inputSchema: WF.object([:]), outputSchema: WF.object([:]), nodes: [step])
         let template = WF.template(def).sealed()
         var env = SetupChecker.Environment(
-            registeredToolNames: [], modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            registeredToolNames: [], modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
 
         env.installedWorkflowSetup = { _ in nil }

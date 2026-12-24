@@ -409,42 +409,14 @@ public enum SubagentToolVisibility {
         return perAgentEnabled ? perAgentTargets : []
     }
 
-    /// The shared workspace agents effectively spawnable from a launching
-    /// agent. Same Default-vs-custom shape as `effectiveSpawnableAgents`; a
-    /// custom agent's list is live only while its `spawn` toggle is on. Pure
-    /// configuration — never filtered by live presence (see the liveness
-    /// contract in `WorkspaceAgentLiveness`).
-    static func effectiveSpawnableWorkspaceAgents(
-        isDefault: Bool,
-        config: SubagentConfiguration,
-        perAgentEnabled: Bool,
-        perAgentTargets: [WorkspaceAgentRef]
-    ) -> [WorkspaceAgentRef] {
-        if isDefault { return config.spawnableWorkspaceAgents }
-        return perAgentEnabled ? perAgentTargets : []
-    }
-
-    /// Whether a specific shared workspace agent is reachable from a
-    /// launching agent — the execution-time check the spawn kind enforces.
-    static func spawnWorkspaceAgentAllowed(
-        _ ref: WorkspaceAgentRef,
-        isDefault: Bool,
-        config: SubagentConfiguration,
-        perAgentTargets: [WorkspaceAgentRef]
-    ) -> Bool {
-        if isDefault { return config.isWorkspaceAgentSpawnable(ref) }
-        return perAgentTargets.contains(ref)
-    }
-
     /// Whether delegation is available for an agent — i.e. it has at least one
-    /// spawnable agent, local or workspace (nothing to spawn → hide the tool).
+    /// spawnable agent (nothing to spawn → hide the tool).
     /// There is no global master switch; each agent opts in for itself.
     static func spawnAgentAvailable(
         isDefault: Bool,
         config: SubagentConfiguration,
         perAgentEnabled: Bool,
-        perAgentTargets: [UUID],
-        perAgentWorkspaceTargets: [WorkspaceAgentRef] = []
+        perAgentTargets: [UUID]
     ) -> Bool {
         !effectiveSpawnableAgents(
             isDefault: isDefault,
@@ -452,12 +424,6 @@ public enum SubagentToolVisibility {
             perAgentEnabled: perAgentEnabled,
             perAgentTargets: perAgentTargets
         ).isEmpty
-            || !effectiveSpawnableWorkspaceAgents(
-                isDefault: isDefault,
-                config: config,
-                perAgentEnabled: perAgentEnabled,
-                perAgentTargets: perAgentWorkspaceTargets
-            ).isEmpty
     }
 
     /// Whether `image` is available for an agent. Only a custom agent's own
@@ -550,22 +516,19 @@ public enum SubagentToolVisibility {
     }
 
     /// Result of resolving a delegation agent identifier
-    /// against BOTH of the launching agent's pools (local + workspace).
+    /// against the launching agent's pool.
     public struct SpawnableAgentTargetResolution: Sendable {
         /// The uniquely-matching allow-listed target, or nil.
         public let target: AgentDispatchTarget?
-        /// True when the identifier matched more than one target (a local and
-        /// a workspace agent sharing a display name, or two shared agents with
-        /// the same name in different workspaces). The caller must use the
-        /// UUID / address instead.
+        /// True when the identifier matched more than one agent sharing a display
+        /// name. The caller must use the UUID instead.
         public let isAmbiguous: Bool
-        /// Display names of every allow-listed target (local first), for a
+        /// Display names of every allow-listed target, for a
         /// corrective error message.
         public let allowedNames: [String]
     }
 
-    /// Map an identifier (local UUID, local display name, workspace `0x…`
-    /// address, `<workspaceId>:<address>` key, or workspace display name) to
+    /// Map an identifier (UUID or display name) to
     /// the launching agent's uniquely-matching spawnable target. Scoped to that
     /// agent's own allow-lists — never widens authorization. Names match
     /// case-insensitively and trimmed; identity forms match exactly.
@@ -576,66 +539,38 @@ public enum SubagentToolVisibility {
         let needle = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let isDefault = scope.agentId == Agent.defaultId
         let config = SubagentConfigurationStore.snapshot()
-        let (local, workspace): ([(id: UUID, name: String)], [(ref: WorkspaceAgentRef, name: String)]) =
-            await MainActor.run {
-                let settings = AgentManager.shared.agent(for: scope.agentId)?.settings
-                let enabled = settings?.spawnDelegationEnabled ?? false
-                let localIDs = effectiveSpawnableAgents(
-                    isDefault: isDefault,
-                    config: config,
-                    perAgentEnabled: enabled,
-                    perAgentTargets: settings?.spawnableAgentIDs ?? []
-                )
-                let refs = effectiveSpawnableWorkspaceAgents(
-                    isDefault: isDefault,
-                    config: config,
-                    perAgentEnabled: enabled,
-                    perAgentTargets: settings?.spawnableWorkspaceAgents ?? []
-                )
-                return (
-                    localIDs.compactMap { id in
-                        AgentManager.shared.agent(for: id).map { (id, $0.name) }
-                    },
-                    refs.map { ($0, AgentTargetResolver.displayName(for: $0)) }
-                )
+        let local: [(id: UUID, name: String)] = await MainActor.run {
+            let settings = AgentManager.shared.agent(for: scope.agentId)?.settings
+            return effectiveSpawnableAgents(
+                isDefault: isDefault,
+                config: config,
+                perAgentEnabled: settings?.spawnDelegationEnabled ?? false,
+                perAgentTargets: settings?.spawnableAgentIDs ?? []
+            ).compactMap { id in
+                AgentManager.shared.agent(for: id).map { (id, $0.name) }
             }
-        return resolveSpawnableAgentTarget(needle, local: local, workspace: workspace)
+        }
+        return resolveSpawnableAgentTarget(needle, local: local)
     }
 
     /// Pure resolution seam for `resolveSpawnableAgentTarget`.
     static func resolveSpawnableAgentTarget(
         _ needle: String,
-        local: [(id: UUID, name: String)],
-        workspace: [(ref: WorkspaceAgentRef, name: String)]
+        local: [(id: UUID, name: String)]
     ) -> SpawnableAgentTargetResolution {
-        let allowedNames = local.map(\.name) + workspace.map(\.name)
         func result(_ target: AgentDispatchTarget?, ambiguous: Bool = false) -> SpawnableAgentTargetResolution {
             SpawnableAgentTargetResolution(
-                target: target, isAmbiguous: ambiguous, allowedNames: allowedNames
+                target: target, isAmbiguous: ambiguous, allowedNames: local.map(\.name)
             )
         }
         guard !needle.isEmpty else { return result(nil) }
         if let uuid = UUID(uuidString: needle) {
             return result(local.contains { $0.id == uuid } ? .local(uuid) : nil)
         }
-        if WorkspaceAgentRef.looksLikeAddress(needle) {
-            let lowered = needle.lowercased()
-            let hits = workspace.filter { $0.ref.agentAddress == lowered }
-            if hits.count == 1 { return result(.workspace(hits[0].ref)) }
-            return result(nil, ambiguous: hits.count > 1)
-        }
-        if let ref = WorkspaceAgentRef(key: needle) {
-            return result(workspace.contains { $0.ref == ref } ? .workspace(ref) : nil)
-        }
-        let localHits = local.filter { $0.name.caseInsensitiveCompare(needle) == .orderedSame }
-        let workspaceHits = workspace.filter {
-            $0.name.caseInsensitiveCompare(needle) == .orderedSame
-        }
-        switch localHits.count + workspaceHits.count {
+        let hits = local.filter { $0.name.caseInsensitiveCompare(needle) == .orderedSame }
+        switch hits.count {
         case 0: return result(nil)
-        case 1:
-            if let hit = localHits.first { return result(.local(hit.id)) }
-            return result(.workspace(workspaceHits[0].ref))
+        case 1: return result(.local(hits[0].id))
         default: return result(nil, ambiguous: true)
         }
     }
@@ -660,17 +595,16 @@ public enum SubagentToolVisibility {
         let isDefault = (agentId == Agent.defaultId)
         var names = Set<String>()
         // A custom agent delegates through `run_workflow` on its agents'
-        // wrappers whenever it has at least one target (local or workspace).
+        // wrappers whenever it has at least one target.
         // The Orchestrator holds `run_workflow` on its routing surface.
         let hasAgents =
             !isDefault
-            && (snapshot.spawnConfiguration.map { !$0.agentIDs.isEmpty || !$0.workspaceAgents.isEmpty }
+            && (snapshot.spawnConfiguration.map { !$0.agentIDs.isEmpty }
                 ?? spawnAgentAvailable(
                     isDefault: false,
                     config: config,
                     perAgentEnabled: snapshot.spawnDelegationEnabled,
-                    perAgentTargets: snapshot.spawnableAgentIDs,
-                    perAgentWorkspaceTargets: snapshot.spawnableWorkspaceAgents
+                    perAgentTargets: snapshot.spawnableAgentIDs
                 ))
         if hasAgents {
             names.insert(RunWorkflowTool.toolName)
@@ -705,21 +639,15 @@ public enum SubagentToolVisibility {
     // the launching agent's `AgentSettings` (nil-safe) plus the global `config`,
     // so they stay unit-testable without MainActor.
 
-    /// The effective image-model bundle id for an agent + kind. Default / main
-    /// chat uses the global configured default; a custom agent uses its own
-    /// per-agent model. A `nil` result is intentional — it falls through to the
-    /// run-time "first ready model" resolver, so an agent that enabled image
+    /// The configured image-editing model id for an agent. `nil` falls through
+    /// to the run-time "first ready model", so an agent that enabled image
     /// without picking a model still works.
-    static func effectiveImageModel(
-        isEdit: Bool,
+    static func effectiveImageEditModel(
         isDefault: Bool,
         config: SubagentConfiguration,
         settings: AgentSettings?
     ) -> String? {
-        if isDefault {
-            return isEdit ? config.defaultImageEditModelId : config.defaultImageGenerationModelId
-        }
-        return isEdit ? settings?.imageEditModelId : settings?.imageGenerationModelId
+        trimmedModelId(isDefault ? config.defaultImageEditModelId : settings?.imageEditModelId)
     }
 
     static func effectiveVideoTarget(
@@ -780,22 +708,12 @@ public enum SubagentToolVisibility {
     }
 
     /// The effective (clamped) `spawn` budgets for an agent. Default / main chat
-    /// uses the global budgets. A custom agent keeps its own token / turn /
-    /// tool / elapsed limits, while parallel fan-out comes from the one shared
-    /// Server + Spawn concurrency setting.
+    /// uses the global budgets, a custom agent its own.
     static func effectiveBudgets(
         isDefault: Bool,
         config: SubagentConfiguration,
-        settings: AgentSettings?,
-        sharedParallelLimit: Int
+        settings: AgentSettings?
     ) -> SubagentBudgets {
-        let budgets =
-            isDefault
-            ? config.budgets
-            : (settings?.subagentBudgets ?? SubagentBudgets())
-        return SpawnBatchConcurrencyContract.applyingLimit(
-            sharedParallelLimit,
-            to: budgets
-        )
+        isDefault ? config.budgets : (settings?.subagentBudgets ?? SubagentBudgets())
     }
 }

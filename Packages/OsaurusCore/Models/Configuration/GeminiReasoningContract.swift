@@ -98,7 +98,7 @@ enum GeminiReasoningContract {
         case .openaiLegacy:
             let lowered = host.lowercased()
             return lowered.contains("googleapis.com") || lowered.contains("openrouter.ai")
-        case .azureOpenAI, .anthropic, .openResponses, .openAICodex, .osaurus, .osaurusRouter:
+        case .azureOpenAI, .anthropic, .openResponses, .openAICodex:
             return false
         }
     }

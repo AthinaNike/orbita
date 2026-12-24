@@ -64,11 +64,10 @@ struct MultiPartyVocabularyLintTests {
         Banned(phrase: "Curator", use: "the Knowledge view's open tickets"),
     ]
 
-    /// Approval buttons say Allow. Knowledge proposals and the store review
-    /// approve content, not a permission, so they keep the word.
+    /// Approval buttons say Allow. Knowledge proposals approve
+    /// content, not a permission, so they keep the word.
     static let approveButtonAllowed: Set<String> = [
         "Views/Knowledge/KnowledgeView.swift",
-        "Views/Template/PublishReviewViews.swift",
     ]
 
     static let swiftRoots = [

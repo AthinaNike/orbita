@@ -86,9 +86,9 @@ enum ChatImportRefusal: Sendable, Equatable {
         case .privateOrMissingRepo:
             return "That repository is private or doesn't exist. Only public GitHub repositories can be imported."
         case .a2aAgentCard:
-            return "That's an A2A agent card for a remote agent. Osaurus doesn't connect to A2A agents."
+            return "That's an A2A agent card for a remote agent. ORBITA doesn't connect to A2A agents."
         case .nonStoreTemplate:
-            return "Osaurus templates install from the template store or a downloaded file, not from links."
+            return "ORBITA templates install from a downloaded file, not from links."
         case .tooLarge:
             return "That download is too large to import."
         case .fetchFailed(_, let reason):
@@ -109,9 +109,6 @@ struct ChatImportBundle: Sendable {
     var skillPackages: [ChatImportSkillPackage] = []
     var pluginRepos: [ChatImportPluginRepo] = []
     var refusals: [ChatImportRefusal] = []
-    /// `osaurus://templates-import` links from the store; they open the
-    /// template review sheet instead of installing here.
-    var storeTemplateLinks: [URL] = []
     /// Temporary directories (archive extractions) removed after apply.
     var workDirectories: [URL] = []
 

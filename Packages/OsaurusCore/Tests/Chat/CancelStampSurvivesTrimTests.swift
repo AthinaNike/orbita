@@ -60,8 +60,7 @@ struct CancelStampSurvivesTrimTests {
 
         // `stop(preservesCancelledMarker:)`: the default (true) is the user's
         // Stop button; lifecycle stops pass false and get the historical
-        // clean trim instead of a ghost marker (model unload was the case
-        // that caught this — see explicitModelUnloadPreparationUsesStopLifecycle).
+        // clean trim instead of a ghost marker.
         let stopStart = try #require(
             chatView.range(of: "func stop(preservesCancelledMarker: Bool = true) {"))
         let stopWindow = String(
@@ -70,7 +69,7 @@ struct CancelStampSurvivesTrimTests {
         // send before the run task appended its assistant turn (handshake
         // window, or a Stop that simply wins the race to the first append),
         // stop() itself must leave the record.
-        #expect(stopWindow.contains("wasAwaitingPreSendHandshake"))
+        #expect(stopWindow.contains("if preservesCancelledMarker, hadActiveSend,"))
         #expect(stopWindow.contains("cancelledTurn.terminalStopReason = \"cancelled\""))
         #expect(stopWindow.contains("turns.append(cancelledTurn)"))
     }

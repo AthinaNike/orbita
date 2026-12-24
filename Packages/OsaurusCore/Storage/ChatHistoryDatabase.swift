@@ -518,12 +518,9 @@ public final class ChatHistoryDatabase: @unchecked Sendable {
         try setSchemaVersion(15)
     }
 
-    /// v16: Workspaces. `workspace_context` is the JSON
-    /// `WorkspaceSessionContext` (workspace id, shared-agent address, and —
-    /// host side — the teammate caller); `remote_agent_address` duplicates
-    /// the lowercased address as a plain indexed column so the sidebar can
-    /// list a team agent's history without parsing JSON. Both nullable —
-    /// legacy rows are local chats.
+    /// v16: `workspace_context` and `remote_agent_address`, written by a
+    /// removed feature. The columns stay so databases of every version
+    /// share one schema; nothing reads or writes them.
     private func migrateToV16() throws {
         try addColumnIfMissing("sessions", "workspace_context", "TEXT")
         try addColumnIfMissing("sessions", "remote_agent_address", "TEXT")
@@ -970,7 +967,7 @@ public final class ChatHistoryDatabase: @unchecked Sendable {
         SELECT id, title, created_at, updated_at, selected_model, agent_id,
                source, source_plugin_id, external_session_key, dispatch_task_id,
                archived, capabilities, folder_bookmark, folder_path, pinned,
-               project_id, workspace_context, parked_workflow_runs, automation_kind,
+               project_id, parked_workflow_runs, automation_kind,
                conversation_summary
         FROM sessions
         """
@@ -1013,12 +1010,10 @@ public final class ChatHistoryDatabase: @unchecked Sendable {
         let folderPath = sqlite3_column_text(stmt, 13).map { String(cString: $0) }
         let pinned = sqlite3_column_int(stmt, 14) != 0
         let projectId = sqlite3_column_text(stmt, 15).map { String(cString: $0) }.flatMap { UUID(uuidString: $0) }
-        let workspace = WorkspaceSessionContext.decode(
-            json: sqlite3_column_text(stmt, 16).map { String(cString: $0) })
-        let parked = ParkedWorkflowCall.decode(json: sqlite3_column_text(stmt, 17).map { String(cString: $0) })
-        let automationKind = sqlite3_column_text(stmt, 18).map { String(cString: $0) }
+        let parked = ParkedWorkflowCall.decode(json: sqlite3_column_text(stmt, 16).map { String(cString: $0) })
+        let automationKind = sqlite3_column_text(stmt, 17).map { String(cString: $0) }
             .flatMap(EventSourceKind.init(rawValue:))
-        let summary: ConversationSummary? = sqlite3_column_text(stmt, 19)
+        let summary: ConversationSummary? = sqlite3_column_text(stmt, 18)
             .map { String(cString: $0) }
             .flatMap(decodeJSON)
         return ChatSessionData(
@@ -1041,7 +1036,6 @@ public final class ChatHistoryDatabase: @unchecked Sendable {
             folderPath: folderPath,
             conversationSummary: summary,
             projectId: projectId,
-            workspace: workspace,
             parkedWorkflowRuns: parked
         )
     }
@@ -1077,9 +1071,6 @@ public final class ChatHistoryDatabase: @unchecked Sendable {
             .map { String(cString: $0) }
             .flatMap(decodeJSON) ?? [:]
         let thinkingDuration = readNullableDouble(stmt, index: 14)
-        let routerBilling: RouterBillingSummary? = sqlite3_column_text(stmt, 15)
-            .map { String(cString: $0) }
-            .flatMap(decodeJSON)
         let terminalStopReason = sqlite3_column_text(stmt, 16).map { String(cString: $0) }
         let modelContextExcluded = sqlite3_column_int(stmt, 17) != 0
         let toolCallLogs: [String: SubagentRunLog] =
@@ -1122,7 +1113,6 @@ public final class ChatHistoryDatabase: @unchecked Sendable {
             inputTokenCount: readNullableInt(stmt, index: 28),
             cachedInputTokenCount: readNullableInt(stmt, index: 29),
             modelContextExcluded: modelContextExcluded,
-            routerBilling: routerBilling,
             injectedContextPrefix: injectedContextPrefix,
             toolCallLogs: toolCallLogs
         )

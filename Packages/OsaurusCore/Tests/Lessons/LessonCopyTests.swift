@@ -65,25 +65,4 @@ struct LessonCopyTests {
         #expect(LessonText.plain(text) == "Click Add Automation to begin.")
     }
 
-    @Test func theBannedWordsAreCaught() {
-        #expect(OnboardingEvalHarness.lessonBannedWords(in: "Open the Architect below.") == ["Architect", "below"])
-        #expect(OnboardingEvalHarness.lessonBannedWords(in: "Pick a **Working Folder**.").isEmpty)
-        #expect(OnboardingEvalHarness.lessonBannedWords(in: "Choose a working folder.") == ["working folder"])
-        #expect(OnboardingEvalHarness.lessonBannedWords(in: "Add a tool server!").count == 2)
-    }
-
-    /// The window's own lines follow the lessons' rules.
-    @Test func theWindowSpeaksPlainly() throws {
-        let url = Self.packageRoot.appendingPathComponent("Views/Lessons/LessonsWindowView.swift")
-        let text = try String(contentsOf: url, encoding: .utf8)
-        // Anything that reads as words: a capital, then at least one space.
-        let pattern = try NSRegularExpression(pattern: #""([A-Z](?:[^"\\\n]|\\.)*\s(?:[^"\\\n]|\\.)*)""#)
-        let lines = pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
-            Range($0.range(at: 1), in: text).map { String(text[$0]) }
-        }
-        #expect(lines.count > 20)
-        for line in lines {
-            #expect(OnboardingEvalHarness.lessonBannedWords(in: line).isEmpty, "“\(line)”")
-        }
-    }
 }

@@ -72,19 +72,24 @@ struct ConfigIntegrationPlannerTests {
     func channels_validateReadLimitAndInboundAgent() {
         let issues = planIssues { document in
             var channels = ChannelsSection()
-            var discord = ChannelPlatformSection()
-            discord.defaultReadLimit = 500
-            discord.inboundAgent = .value("default")
-            channels.discord = discord
-            var slack = ChannelPlatformSection()
-            slack.inboundAgent = .value("No Such Agent \(UUID().uuidString.prefix(6))")
-            channels.slack = slack
+            var email = ChannelPlatformSection()
+            email.defaultReadLimit = 500
+            email.inboundAgent = .value("default")
+            channels.email = email
             document.channels = channels
         }
-        #expect(issues.contains { $0.contains("channels.discord.default_read_limit") })
+        #expect(issues.contains { $0.contains("channels.email.default_read_limit") })
         // Legacy `inbound_agent` is translated into an event, validated like one.
         #expect(issues.contains { $0.contains("cannot run the Default agent") })
-        #expect(issues.contains { $0.contains("no custom agent named") })
+
+        let unknown = planIssues { document in
+            var channels = ChannelsSection()
+            var email = ChannelPlatformSection()
+            email.inboundAgent = .value("No Such Agent \(UUID().uuidString.prefix(6))")
+            channels.email = email
+            document.channels = channels
+        }
+        #expect(unknown.contains { $0.contains("no custom agent named") })
     }
 
     @Test
@@ -129,16 +134,16 @@ struct ConfigIntegrationPlannerTests {
         let plan = try plan { document in
             var channels = ChannelsSection()
             channels.writeEnabled = true
-            var discord = ChannelPlatformSection()
-            discord.writeEnabled = true
-            channels.discord = discord
+            var email = ChannelPlatformSection()
+            email.writeEnabled = true
+            channels.email = email
             document.channels = channels
         }
         if current?.writeEnabled != true {
             #expect(plan.risks.contains(ConfigRisk.channelWritesGlobal))
         }
-        if current?.discord?.writeEnabled != true {
-            #expect(plan.risks.contains(ConfigRisk.channelWrites("discord")))
+        if current?.email?.writeEnabled != true {
+            #expect(plan.risks.contains(ConfigRisk.channelWrites("email")))
         }
     }
 
@@ -337,28 +342,33 @@ struct ConfigIntegrationApplyTests {
 
     @MainActor
     private static func runChannelsRoundTrip() async throws {
-        let before = ConfigExporter.export().channels
+        let previous = EmailChannelConfigurationStore.overrideDirectory
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("orbita-email-config-\(UUID().uuidString)", isDirectory: true)
+        EmailChannelConfigurationStore.overrideDirectory = directory
+        defer {
+            EmailChannelConfigurationStore.overrideDirectory = previous
+            try? FileManager.default.removeItem(at: directory)
+        }
+        try EmailChannelConfigurationStore.save(
+            EmailChannelConfiguration(accounts: [EmailChannelAccount(connectionId: "probe")]))
+        _ = SourceConnectionStore.shared.save(
+            SourceConnection(id: "probe", displayName: "Probe Mail", config: .mailApp(MailAppConnectionConfig())))
+        defer { _ = SourceConnectionStore.shared.delete(id: "probe") }
 
         var channels = ChannelsSection()
-        var telegram = ChannelPlatformSection()
-        telegram.defaultReadLimit = before?.telegram?.defaultReadLimit == 25 ? 40 : 25
-        telegram.senderAllowlist = ["1001", "1002"]
-        channels.telegram = telegram
+        var email = ChannelPlatformSection()
+        email.defaultReadLimit = 40
+        email.senderAllowlist = ["boss@home.org", "@work.org"]
+        channels.email = email
         expectNoFailures(await apply { $0.channels = channels })
 
         let after = ConfigExporter.export().channels
-        #expect(after?.telegram?.defaultReadLimit == telegram.defaultReadLimit)
-        #expect(after?.telegram?.senderAllowlist == ["1001", "1002"])
+        #expect(after?.email?.defaultReadLimit == 40)
+        #expect(after?.email?.senderAllowlist == ["boss@home.org", "@work.org"])
         // Mention gating lives on channel events now; channels never export it.
-        #expect(after?.telegram?.requireMention == nil)
+        #expect(after?.email?.requireMention == nil)
         try expectIdempotentExport(sections: [.channels])
-
-        var restore = ChannelsSection()
-        var restoreTelegram = ChannelPlatformSection()
-        restoreTelegram.defaultReadLimit = before?.telegram?.defaultReadLimit
-        restoreTelegram.senderAllowlist = before?.telegram?.senderAllowlist ?? []
-        restore.telegram = restoreTelegram
-        _ = await apply { $0.channels = restore }
     }
 
     @Test

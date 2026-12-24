@@ -398,7 +398,7 @@ struct EventSourceDrafts: Equatable {
         case .source(.macApp): macApp.sample
         case .source(.email): email.sample
         case .channel(let kind): channel.sample(kind)
-        case .source(.channelMessage): channel.sample(.slack)
+        case .source(.channelMessage): channel.sample(.email)
         }
     }
 

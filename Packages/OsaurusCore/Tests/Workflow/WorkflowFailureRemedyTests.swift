@@ -54,7 +54,7 @@ struct WorkflowFailureRemedyTests {
             let sentence = WorkflowFailureSentence.sentence(
                 kind: "permission_denied", step: "Read what is due", remedy: remedy.map(WorkflowActivityRemedy.fix),
                 message: nil)
-            #expect(sentence == "Osaurus tried to run “Read what is due”, but macOS has not given it access to Reminders yet.")
+            #expect(sentence == "ORBITA tried to run “Read what is due”, but macOS has not given it access to Reminders yet.")
         }
     }
 
@@ -113,12 +113,4 @@ struct WorkflowFailureRemedyTests {
         #expect(old.tool == nil && old.agent == nil)
     }
 
-    @Test
-    func theDownloadStrip_showsInOtherChats_onlyWhenStalled() {
-        #expect(PendingLocalSetupStrip.shows(ownsFirstRun: true, state: .downloading(progress: 0.2)))
-        #expect(!PendingLocalSetupStrip.shows(ownsFirstRun: false, state: .downloading(progress: 0.2)))
-        #expect(PendingLocalSetupStrip.shows(ownsFirstRun: false, state: .paused(progress: 0.4)))
-        #expect(PendingLocalSetupStrip.shows(ownsFirstRun: false, state: .failed(error: "network")))
-        #expect(!PendingLocalSetupStrip.shows(ownsFirstRun: false, state: nil))
-    }
 }

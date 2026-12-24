@@ -92,14 +92,6 @@ public struct ProviderCredentialRequest: Sendable {
         prefilledExtraFields: [String: String] = [:]
     ) {
         self.prefilledExtraFields = prefilledExtraFields
-        if providerType == .osaurus {
-            self.preset = nil
-            self.providerType = .osaurus
-            self.providerName = providerName
-            self.mode = mode
-            self.instructions = ProviderCredentialInstructionsCatalog.osaurusAgentEntry()
-            return
-        }
         if providerType == .openAICodex {
             self.preset = .openai
             self.providerType = .openAICodex
@@ -128,14 +120,6 @@ public struct ProviderCredentialRequest: Sendable {
         prefilledExtraFields: [String: String] = [:]
     ) {
         self.prefilledExtraFields = prefilledExtraFields
-        if provider.providerType == .osaurus {
-            self.preset = nil
-            self.providerType = .osaurus
-            self.providerName = providerName
-            self.mode = mode
-            self.instructions = ProviderCredentialInstructionsCatalog.osaurusAgentEntry()
-            return
-        }
         if provider.providerType == .openAICodex {
             self.preset = .openai
             self.providerType = .openAICodex

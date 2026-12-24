@@ -366,10 +366,6 @@ public enum ConfigManifest {
                                 comment: "Code Mode: chats start on the lean coding setup, in the folder or sandbox",
                                 moreComments: ["(default on for the Builder teammate, off otherwise)"]),
                             ConfigKeySpec(
-                                "relay_enabled", .scalar(.boolean, example: "false"),
-                                comment: "remote access: the agent relay forwards to this agent",
-                                moreComments: ["(HIGH RISK: reachable from outside)"]),
-                            ConfigKeySpec(
                                 "apple_apps", .scalarList(.string, example: ["calendar", "reminders"]),
                                 comment: "built-in Apple app tools this agent may use; list REPLACES the set",
                                 moreComments: [
@@ -476,18 +472,6 @@ public enum ConfigManifest {
                         "claude_code", .mapping(ConfigManifest.claudeCodeKeys(includeConfigWrites: false)),
                         comment: "used when runtime is a claude_code harness"),
                     ConfigKeySpec(
-                        "shared_tool_approval",
-                        .mapping([
-                            ConfigKeySpec(
-                                "mode", .scalar(.string, example: "deny", allowed: ["deny", "ask_owner"]),
-                                comment: "deny | ask_owner"),
-                            ConfigKeySpec(
-                                "timeout_seconds", .scalar(.integer, example: "600"),
-                                comment: "30..86400; declined when the owner doesn't answer"),
-                        ]),
-                        comment: "a teammate / remote caller hits an ask tool on this shared agent:",
-                        moreComments: ["deny fails the call; ask_owner waits for your approval"]),
-                    ConfigKeySpec(
                         "tool_approvals",
                         .scalar(.string, example: "use_global", allowed: AgentToolApprovalMode.allCases.map(\.rawValue)),
                         comment: "approval cards for this agent's ask tools: use_global follows",
@@ -517,7 +501,6 @@ public enum ConfigManifest {
             .delegation,
             comment: "Orchestrator delegation: who it may spawn, permission, worker limits",
             value: .mapping([
-                ConfigKeySpec("local_text_enabled", .scalar(.boolean, example: "true")),
                 ConfigKeySpec(
                     "spawnable_agents", .scalarList(.string, example: []),
                     comment: "custom agent NAMES the Orchestrator may spawn;",
@@ -526,20 +509,11 @@ public enum ConfigManifest {
                         "[] empties it (HIGH RISK: no hand-offs)",
                     ]),
                 ConfigKeySpec(
-                    "spawnable_workspace_agents", .scalarList(.string, example: []),
-                    comment: "teammates' shared agents as Name@Workspace or",
-                    moreComments: ["<workspace_id>:<0x-address>; replaces the pool"]),
-                ConfigKeySpec(
-                    "workspace_auto_join",
-                    .freeformMap(.boolean, exampleKey: "<workspace name or id>", exampleValue: "true"),
-                    comment: "false stops that workspace's shared agents joining",
-                    moreComments: ["the pool (default true); merge"]),
-                ConfigKeySpec(
                     "permission_defaults",
                     .freeformMap(
                         .string, allowedValues: ConfigAppBehaviorEnums.permissionPolicies,
                         exampleKey: "spawn", exampleValue: "always_allow"),
-                    comment: "kind id (spawn | spawn_workspace | image | video |",
+                    comment: "kind id (spawn | image | video |",
                     moreComments: [
                         "computer_use | browser_use) -> ask |",
                         "deny | always_allow; merge",
@@ -555,16 +529,7 @@ public enum ConfigManifest {
                     comment: "15..3600"),
                 ConfigKeySpec(
                     "budget_max_parallel_spawns", .scalar(.integer, example: "3"),
-                    comment: "1..32 local workers at once (mirrors Server Concurrent Sessions)"),
-                ConfigKeySpec(
-                    "budget_max_remote_parallel_spawns", .scalar(.integer, example: "8"),
-                    comment: "1..32 remote workers at once (independent of local capacity)"),
-                ConfigKeySpec(
-                    "ram_safety_preflight", .scalar(.boolean, example: "true"),
-                    comment: "false skips the RAM preflight (HIGH RISK)"),
-                ConfigKeySpec(
-                    "coexistence_enabled", .scalar(.boolean, example: "false"),
-                    comment: "legacy compatibility key; no effect (local_text_enabled=false keeps parent loaded)"),
+                    comment: "1..32 workers at once"),
                 ConfigKeySpec(
                     "helpers",
                     .freeformMap(.boolean, exampleKey: "computer", exampleValue: "false"),
@@ -620,40 +585,12 @@ public enum ConfigManifest {
 
         ConfigSectionSpec(
             .channels,
-            comment: "channels: what each receives (allowlists), who answers (routing), what it sends (write_*, posting)",
+            comment: "channels: what each receives (allowlists), who answers (routing), what it sends (write_enabled)",
             value: .mapping([
                 ConfigKeySpec(
                     "write_enabled", .scalar(.boolean, example: "true"),
                     comment: "global kill switch over EVERY channel send;",
                     moreComments: ["re-enabling is HIGH RISK"]),
-                ConfigKeySpec(
-                    "discord",
-                    .mapping(
-                        ConfigManifestChannelExtras.platformKeys(
-                            spaceComment: "configured guild ids;",
-                            includeBotTokenRef: true,
-                            accountIdExample: "discord-<id>"))),
-                ConfigKeySpec(
-                    "slack",
-                    .mapping(
-                        ConfigManifestChannelExtras.platformKeys(
-                            spaceComment: "configured team ids;",
-                            includeBotTokenRef: true,
-                            includeAppTokenRef: true,
-                            accountIdExample: "slack-<team id>"))),
-                ConfigKeySpec(
-                    "telegram",
-                    .mapping(
-                        ConfigManifestChannelExtras.platformKeys(
-                            spaceComment: nil,
-                            includeBotTokenRef: true,
-                            accountIdExample: "telegram-<id>"))),
-                ConfigKeySpec(
-                    "imessage",
-                    .mapping(ConfigManifestChannelExtras.platformKeys(spaceComment: nil))),
-                ConfigKeySpec(
-                    "whatsapp",
-                    .mapping(ConfigManifestChannelExtras.platformKeys(spaceComment: nil))),
                 ConfigKeySpec("email", .mapping(ConfigManifestChannelExtras.emailKeys)),
                 ConfigKeySpec(
                     "connections",
@@ -738,11 +675,6 @@ public enum ConfigManifest {
                         ]),
                 ],
                 requiredKey: "name")),
-
-        ConfigSectionSpec(
-            .models,
-            comment: "desired installed local MLX models (HF repo ids) — listing an id that isn't installed STARTS its download; hiding a model from the API is Settings → Server, not this list",
-            value: .scalarList(.string, example: ["mlx-community/Qwen2.5-7B-Instruct-4bit"])),
 
         ConfigSectionSpec(
             .plugins,

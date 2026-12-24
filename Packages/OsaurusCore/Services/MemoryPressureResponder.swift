@@ -3,13 +3,11 @@
 //  osaurus
 //
 //  Responds to macOS memory-pressure events by proactively freeing app-side
-//  caches (warning) and unloading idle model weights (critical), instead of
+//  caches (warning) and unloading idle voice models (critical), instead of
 //  relying solely on NSCache's passive eviction.
 //
-//  This never refuses loads or applies hidden RAM limits — it only frees
-//  reconstructible caches and lease-free models through the existing
-//  `ModelRuntime.unload` path, and logs every action so the behavior is
-//  observable.
+//  It only frees what is rebuilt or reloaded on next use, and logs every
+//  action so the behavior is observable.
 //
 
 import Foundation
@@ -49,7 +47,7 @@ public final class MemoryPressureResponder: @unchecked Sendable {
                 let event = source.data
                 if event.contains(.critical) {
                     self.levelLock.withLock { $0 = .critical }
-                    Self.log.warning("critical memory pressure — freeing caches and idle models")
+                    Self.log.warning("critical memory pressure — freeing caches and idle voice models")
                     self.respondToWarning()
                     self.respondToCritical()
                 } else if event.contains(.warning) {
@@ -73,9 +71,8 @@ public final class MemoryPressureResponder: @unchecked Sendable {
         }
     }
 
-    /// Warning tier: drop reconstructible UI caches and return MLX's
-    /// freed-buffer pool to the allocator. Everything here is re-derived
-    /// lazily on next use; nothing user-visible is lost.
+    /// Warning tier: drop reconstructible UI caches. Everything here is
+    /// re-derived lazily on next use; nothing user-visible is lost.
     private func respondToWarning() {
         ThreadCache.shared.clear()
         ChatImageCache.shared.removeAll()
@@ -86,33 +83,13 @@ public final class MemoryPressureResponder: @unchecked Sendable {
         clearCodeHighlightCache()
         WorkflowMediaThumbnailCache.removeAll()
         OsaurusDatabaseHandle.releaseCachedPages()
-        Task {
-            await ModelRuntime.shared.trimFreedBufferCacheUnderMemoryPressure()
-        }
     }
 
-    /// Critical tier: additionally release idle (lease-free) model weights
-    /// through the normal unload path and purge detection memo caches.
+    /// Critical tier: additionally release idle voice models.
     private func respondToCritical() {
-        LocalReasoningCapability.invalidate()
         Task { @MainActor in
             SpeechService.shared.unloadIfIdle()
             TTSService.shared.unloadIfIdle()
-        }
-        Task {
-            if let image = await ImageGenerationService.shared.unloadIfIdle() {
-                Self.log.warning("critical memory pressure: unloaded image model \(image, privacy: .public)")
-            }
-        }
-        Task {
-            let unloaded = await ModelRuntime.shared.unloadIdleModelsUnderMemoryPressure()
-            if unloaded.isEmpty {
-                Self.log.info("critical memory pressure: no idle models to unload")
-            } else {
-                Self.log.warning(
-                    "critical memory pressure: unloaded \(unloaded.joined(separator: ", "), privacy: .public)"
-                )
-            }
         }
     }
 }

@@ -26,28 +26,15 @@
 //
 
 import Foundation
-@preconcurrency import MLXLMCommon
 
 @MainActor
 enum ConfigExporter {
 
-    /// The same document as `export`, with the installed-models probe run off
-    /// the main actor: on a cold download cache it lists every candidate's
-    /// bundle directory.
     nonisolated static func exportOffMain(sections: Set<ConfigSectionID>? = nil) async -> OsaurusConfigDocument {
-        guard sections?.contains(.models) ?? true else {
-            return await MainActor.run { export(sections: sections) }
-        }
-        let candidates = await MainActor.run { ModelManager.shared.deduplicatedModels() }
-        let installed = await Task.detached(priority: .utility) {
-            ModelManager.installedModels(among: candidates).map(\.id)
-        }.value
-        return await MainActor.run { export(sections: sections, installedModelIds: installed) }
+        await MainActor.run { export(sections: sections) }
     }
 
-    static func export(
-        sections: Set<ConfigSectionID>? = nil, installedModelIds: [String]? = nil
-    ) -> OsaurusConfigDocument {
+    static func export(sections: Set<ConfigSectionID>? = nil) -> OsaurusConfigDocument {
         var doc = OsaurusConfigDocument()
         doc.version = 1
         doc.memory = exportMemory()
@@ -65,9 +52,6 @@ enum ConfigExporter {
         doc.knowledgeCollections = exportKnowledgeCollections()
         doc.channels = exportChannels()
         doc.mcpServers = exportMCPServers()
-        if sections?.contains(.models) ?? true {
-            doc.models = (installedModelIds ?? ModelManager.shared.installedModels().map(\.id)).sorted()
-        }
         doc.plugins = exportPlugins()
         doc.providers = exportProviders()
         doc.searchProviders = exportSearchProviders()
@@ -172,13 +156,12 @@ enum ConfigExporter {
     // MARK: - Agents
 
     private static func exportAgents() -> [AgentEntry] {
-        let relay = RelayConfigurationStore.load()
         let agents = AgentManager.shared.agents
         let toolGroups = ToolRegistry.shared.portableToolGroups()
         return agents
             .filter { !$0.isBuiltIn }
             .map { agent in
-                exportAgent(agent, agents: agents, relay: relay, toolGroups: toolGroups)
+                exportAgent(agent, agents: agents, toolGroups: toolGroups)
             }
     }
 
@@ -188,12 +171,11 @@ enum ConfigExporter {
         exportAgent(
             agent,
             agents: AgentManager.shared.agents,
-            relay: RelayConfigurationStore.load(),
             toolGroups: ToolRegistry.shared.portableToolGroups())
     }
 
     private static func exportAgent(
-        _ agent: Agent, agents: [Agent], relay: RelayConfiguration,
+        _ agent: Agent, agents: [Agent],
         toolGroups: [PortableToolGroup: [String]]
     ) -> AgentEntry {
         var entry = AgentEntry(name: agent.name)
@@ -231,7 +213,6 @@ enum ConfigExporter {
         caps.clarifyEnabled = agent.settings.clarifyEnabled
         caps.artifactsEnabled = agent.settings.artifactsEnabled
         caps.codeModeEnabled = agent.codeModeOn
-        caps.relayEnabled = relay.isEnabled(for: agent.id)
         entry.capabilities = caps
         exportToolSelection(of: agent, into: &entry, groups: toolGroups)
         if let skillNames = agent.skillNames { entry.skills = .value(skillNames) }
@@ -246,7 +227,6 @@ enum ConfigExporter {
         entry.workflows = workflows.isEmpty ? nil : workflows
         entry.runtime = ConfigHarness.runtimeKey(for: agent.runtime)
         entry.claudeCode = agent.claudeCode.map { ConfigHarness.export($0, includeConfigWrites: false) }
-        entry.sharedToolApproval = agent.sharedToolApproval
         entry.toolApprovals = agent.settings.toolApprovalMode == .useGlobal ? nil : agent.settings.toolApprovalMode
         if !agent.settings.toolPolicies.isEmpty {
             var tools = entry.tools ?? AgentToolsEntry()
@@ -324,17 +304,10 @@ enum ConfigExporter {
         let config = SubagentConfigurationStore.snapshot()
         let agents = AgentManager.shared.agents
         var section = DelegationSection()
-        section.localTextEnabled = config.localTextDelegationEnabled
         // The pool stores agent UUIDs; the document uses names. Ids without a
         // live agent are dropped (matching the store's own pruning intent).
         section.spawnableAgents = config.spawnableAgentIDs.compactMap { id in
             agents.first { $0.id == id }?.name
-        }
-        section.spawnableWorkspaceAgents = config.spawnableWorkspaceAgents.map(\.key)
-        if !config.workspaceAutoJoinDisabledIds.isEmpty {
-            section.workspaceAutoJoin = Dictionary(
-                uniqueKeysWithValues: config.workspaceAutoJoinDisabledIds.map { ($0, false) }
-            )
         }
         var defaults: [String: String] = [:]
         for kindId in ConfigAppBehaviorEnums.permissionKindIds {
@@ -346,9 +319,6 @@ enum ConfigExporter {
         section.budgetMaxTurns = budgets.maxDelegateTurns
         section.budgetMaxSeconds = budgets.maxElapsedSeconds
         section.budgetMaxParallelSpawns = budgets.maxParallelSpawns
-        section.budgetMaxRemoteParallelSpawns = budgets.maxRemoteParallelSpawns
-        section.ramSafetyPreflight = config.ramSafetyPreflightEnabled
-        section.coexistenceEnabled = config.subagentCoexistenceEnabled
         section.helpers = Dictionary(
             uniqueKeysWithValues: BuiltInWorker.allCases.map { ($0.rawValue, config.isWorkerEnabled($0)) })
         section.confirmBeforeDelegating = config.reviewDelegations
@@ -435,7 +405,6 @@ enum ConfigExporter {
         var entry = ChannelPlatformSection()
         entry.writeEnabled = snapshot.writeEnabled
         entry.defaultReadLimit = snapshot.defaultReadLimit
-        entry.spaceAllowlist = snapshot.spaceAllowlist
         entry.readAllowlist = snapshot.readAllowlist
         entry.writeAllowlist = platform.hasWriteAllowlist ? snapshot.writeAllowlist : nil
         entry.senderAllowlist = snapshot.senderAllowlist
@@ -523,10 +492,7 @@ enum ConfigExporter {
 
 // MARK: - Small shared key mappings
 
-/// The `agent` value of an event entry: a custom agent NAME for
-/// an agent hosted here, or a workspace ref key (`<workspaceId>:<0x-address>`)
-/// for a teammate's shared agent. Names never contain a `0x` address suffix
-/// after a colon, so the two forms cannot collide.
+/// The `agent` value of an event entry: a custom agent NAME.
 enum ConfigAgentTargetReference {
     @MainActor
     static func export(_ target: AgentDispatchTarget?) -> String? {
@@ -535,15 +501,7 @@ enum ConfigAgentTargetReference {
             return nil
         case .local(let id):
             return AgentManager.shared.agents.first { $0.id == id }?.name
-        case .workspace(let ref):
-            return ref.key
         }
-    }
-
-    /// The workspace ref a document value names, or nil when it is a
-    /// (local) agent name.
-    static func workspaceRef(_ value: String) -> WorkspaceAgentRef? {
-        WorkspaceAgentRef(key: value.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Human label for the target a stored row currently runs on.
@@ -554,8 +512,6 @@ enum ConfigAgentTargetReference {
             return "(unknown)"
         case .local(let id):
             return AgentManager.shared.agents.first { $0.id == id }?.name ?? "(unknown)"
-        case .workspace(let ref):
-            return ref.key
         }
     }
 }

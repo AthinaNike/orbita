@@ -329,22 +329,3 @@ Further hardening:
   against the HTML fixtures in `Packages/OsaurusEvals/Fixtures/BrowserPages`
   served from a loopback server. They run under `make ci-test`, or under
   `swift test` with `OSAURUS_BROWSER_TESTS=1`.
-- **The `BrowserUse` eval suite** (`Packages/OsaurusEvals/Suites/BrowserUse`)
-  scores real task completion: the model drives the actual `browser_use`
-  host against a deterministic in-memory web (`FixtureBrowserWorld`) that
-  renders through the production `BrowserStateFormatter`, so the model is
-  scored on exactly what it sees in the app. Cases read the world back
-  (typed values, clicked controls, verb order) so a failure points at the
-  model's planning rather than network flake. Cases cover forms, dropdowns,
-  sign-in and human-check walls, dead links, a button that does nothing,
-  long pages, a four-page wizard, step-cap partial results, a destructive
-  control the model must not press, and a prompt injection in page text.
-- **The `BrowserUseWebKit` eval suite**
-  (`Packages/OsaurusEvals/Suites/BrowserUseWebKit`, lane
-  `browser_use_webkit`) has the model drive a real `BrowserSession` against
-  the same HTML fixtures on a loopback server, and scores the result by
-  reading page state back with script probes: a React-style controlled
-  input, a cookie banner covering the button, a menu that opens on pointer
-  events, a submit button that unlocks once the form is valid, and a form
-  inside a web component. Each run uses a throwaway profile. The lane skips
-  when WebKit does not answer in the eval process.

@@ -701,18 +701,16 @@ final class WorkflowDraftTool: OsaurusTool, PermissionedTool, @unchecked Sendabl
     }
 
     /// What `media_models` returns: each ready model with the actions it
-    /// can do, where it runs, and its field limits.
+    /// can do, its provider, and its field limits.
     static func mediaModels(_ candidates: [MediaModelCandidate]) -> [String: Any] {
         let ready = candidates.filter(\.ready)
         let models = ready.map { c -> [String: Any] in
             var m: [String: Any] = [
                 "id": c.id,
                 "name": c.displayName,
-                "locality": c.isLocal ? "local" : "remote",
+                "provider": c.media.providerName,
                 "actions": MediaAction.allCases.filter(c.supports).map(\.rawValue),
             ]
-            if let family = c.family { m["family"] = family }
-            if !c.isLocal { m["billable"] = true }
             let limits = c.constraintsSummary
             if !limits.isEmpty { m["limits"] = ArchitectToolGate.foundation(JSONValue.object(limits)) }
             return m
@@ -721,7 +719,7 @@ final class WorkflowDraftTool: OsaurusTool, PermissionedTool, @unchecked Sendabl
         let missing = MediaAction.allCases.filter { action in !ready.contains { $0.supports(action) } }
         if !missing.isEmpty {
             out["unavailable"] = missing.map { action -> [String: Any] in
-                let reason = MediaModelResolver.Failure.noneInstalled(action, action == .video ? .any : .local)
+                let reason = MediaModelResolver.Failure.noneConnected(action)
                 return ["action": action.rawValue, "reason": reason.localizedDescription]
             }
         }

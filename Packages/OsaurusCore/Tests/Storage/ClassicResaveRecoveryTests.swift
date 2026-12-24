@@ -23,7 +23,6 @@ struct ClassicResaveRecoveryTests {
 
             let loaded = try AgentStore.loadPersisted(id: agent.id)
             #expect(loaded.name == "Builder (edited in Classic)")
-            #expect(loaded.sharedToolApproval == agent.sharedToolApproval)
             #expect(loaded.pluginId == agent.pluginId)
             #expect(loaded.autonomousExec?.hostServicesEnabled == true)
             #expect(loaded.settings.enabledWorkflowIDs == agent.settings.enabledWorkflowIDs)
@@ -80,27 +79,6 @@ struct ClassicResaveRecoveryTests {
         }
     }
 
-    @Test("a remote agent saved by Classic keeps its revocation")
-    func remoteAgentRevocationSurvivesClassicSave() async throws {
-        try await ChatHistoryTestStorage.run {
-            var remote = RemoteAgent(
-                agentAddress: "0xabc", name: "Peer", description: "",
-                relayBaseURL: "https://relay.example", providerId: UUID()
-            )
-            remote.accessRevokedAt = Date(timeIntervalSince1970: 1_800_000_000)
-            RemoteAgentStore.save(remote)
-            let url = OsaurusPaths.remoteAgents().appendingPathComponent("\(remote.id.uuidString).json")
-
-            try Self.simulateClassicSave(url, dropping: RemoteAgentStore.classicUnknownFields) {
-                $0["name"] = "Peer (renamed in Classic)"
-            }
-
-            let loaded = try #require(RemoteAgentStore.loadAll().first { $0.id == remote.id })
-            #expect(loaded.name == "Peer (renamed in Classic)")
-            #expect(loaded.accessRevokedAt == remote.accessRevokedAt)
-        }
-    }
-
     @Test("sandbox.json saved by Classic keeps the warm-rootfs key and environment limits")
     func sandboxFieldsSurviveClassicSave() async throws {
         try await ChatHistoryTestStorage.run {
@@ -137,33 +115,6 @@ struct ClassicResaveRecoveryTests {
         }
     }
 
-    @Test("every listed field is a real key in what 1.0 writes")
-    func listedFieldsExistInEncodedRecords() throws {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-
-        var remote = RemoteAgent(
-            agentAddress: "0xabc", name: "Peer", description: "",
-            relayBaseURL: "https://relay.example", providerId: UUID()
-        )
-        remote.accessRevokedAt = Date()
-        var sandbox = SandboxConfiguration.default
-        sandbox.lastRootfsFormatVersion = "rootfs-fixture"
-        sandbox.networkSubnet = "10.77.0.0/24"
-
-        let records: [(Data, [ClassicResaveRecovery.FieldPath])] = [
-            (try encoder.encode(Self.agentWithEveryClassicUnknownField()), AgentStore.classicUnknownFields),
-            (try encoder.encode(remote), RemoteAgentStore.classicUnknownFields),
-            (try encoder.encode(sandbox), SandboxConfigurationStore.classicUnknownFields),
-        ]
-        for (data, fields) in records {
-            let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-            for path in fields {
-                #expect(Self.value(at: path, in: json) != nil, "\(path.joined(separator: ".")) is not written")
-            }
-        }
-    }
-
     // MARK: - Fixtures
 
     private static let decoder: JSONDecoder = {
@@ -174,7 +125,6 @@ struct ClassicResaveRecoveryTests {
 
     private static func agentWithEveryClassicUnknownField() -> Agent {
         var agent = Agent(name: "Builder")
-        agent.sharedToolApproval = SharedToolApprovalPolicy(mode: .askOwner, timeoutSeconds: 120)
         agent.pluginId = "acme-plugin"
         agent.modelLocked = true
         agent.autonomousExec = AutonomousExecConfig(enabled: true, hostServicesEnabled: true)

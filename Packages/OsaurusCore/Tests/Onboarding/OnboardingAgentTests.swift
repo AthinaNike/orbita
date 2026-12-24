@@ -25,7 +25,7 @@ private func plan(at step: String) -> OnboardingPlan {
     default:
         break
     }
-    plan.advance(OnboardingAppSnapshot(plan: plan, brain: .local(comfortable: true)))
+    plan.advance(OnboardingAppSnapshot(plan: plan, brain: .local))
     return plan
 }
 
@@ -64,7 +64,7 @@ struct OnboardingTurnRouterTests {
         }
         var finished = plan(at: OnboardingSteps.firstTask)
         finished.finish(.firstTask)
-        finished.advance(OnboardingAppSnapshot(plan: finished, brain: .local(comfortable: true)))
+        finished.advance(OnboardingAppSnapshot(plan: finished, brain: .local))
         #expect(OnboardingTurnRouter.stepAction("skip", plan: finished, team: team) == nil)
     }
 
@@ -178,7 +178,7 @@ struct OnboardingHandoverTests {
 
         var dismissed = plan(at: OnboardingSteps.choice)
         dismissed.dismiss()
-        dismissed.advance(OnboardingAppSnapshot(plan: dismissed, brain: .local(comfortable: true)))
+        dismissed.advance(OnboardingAppSnapshot(plan: dismissed, brain: .local))
         let skipped = OnboardingFirstRun.handoverFacts(plan: dismissed, location: nil, team: team)
         #expect(skipped.contains("In setup the user skipped choosing a teammate."))
         #expect(skipped.contains("The user dismissed setup before a first task."))
@@ -221,7 +221,7 @@ struct OnboardingHandoverTests {
     func thePickedTeammate_staysOnThePanels_afterThePick() throws {
         let first = try #require(
             OnboardingPanel.make(
-                plan: plan(at: OnboardingSteps.firstTask), brain: .local(comfortable: true), team: team,
+                plan: plan(at: OnboardingSteps.firstTask), brain: .local, team: team,
                 sessionId: UUID())
         )
         #expect(first.step == .firstTask)
@@ -229,7 +229,7 @@ struct OnboardingHandoverTests {
 
         let choice = try #require(
             OnboardingPanel.make(
-                plan: plan(at: OnboardingSteps.choice), brain: .local(comfortable: true), team: team,
+                plan: plan(at: OnboardingSteps.choice), brain: .local, team: team,
                 sessionId: UUID())
         )
         #expect(choice.step == .team)
@@ -306,10 +306,10 @@ private func walkthrough(
     session.appendAuthoredTurn(opening)
     var plan = OnboardingPlan(sessionId: session.sessionId)
     configure(&plan)
-    plan.advance(OnboardingAppSnapshot(plan: plan, brain: .local(comfortable: true)))
+    plan.advance(OnboardingAppSnapshot(plan: plan, brain: .local))
     store.save(plan)
     run.resetForTesting(store: store, defaults: defaults)
-    run.brainOverride = .local(comfortable: true)
+    run.brainOverride = .local
 
     let recorder = Recorder()
     run.generateReply = { system, prompt, _ in
@@ -404,21 +404,6 @@ struct OnboardingAgentTurnTests {
     }
 
     @Test
-    func talk_withNoModel_getsTheStepsAuthoredLine() async throws {
-        try await ChatHistoryTestStorage.run {
-            let engine = CapturingEngine()
-            let (session, run, recorder) = walkthrough(engine) { _ in }
-            defer { restoreSeams(run) }
-            run.brainOverride = .downloadingLocked
-            session.send("hello")
-            await run.waitForRouting()
-            #expect(recorder.generations.isEmpty)
-            #expect(session.turns.last?.content == OnboardingSteps.ChoiceStep().fallbackLine)
-            #expect(session.turns.last?.runLocation == nil)
-        }
-    }
-
-    @Test
     func aTask_graduates_verbatim_withTheSeededState() async throws {
         try await ChatHistoryTestStorage.run {
             let engine = CapturingEngine()
@@ -436,26 +421,6 @@ struct OnboardingAgentTurnTests {
             #expect(facts.contains("In setup the user started with Planner, for your day."))
             #expect(facts.contains("This chat runs: On this Mac."))
             #expect(!run.routesTypedMessage(in: session), "the next message is the Orchestrator's")
-        }
-    }
-
-    @Test
-    func aTypedPersonalTask_waitsOnTheBridge_andAnOrdinaryTaskStillGraduates() async throws {
-        try await ChatHistoryTestStorage.run {
-            let engine = CapturingEngine()
-            let (session, run, recorder) = walkthrough(engine) { $0.select(pathId: "planner") }
-            defer { restoreSeams(run) }
-            run.brainOverride = .bridged
-            session.send("What is on my calendar today")
-            await run.waitForRouting()
-            #expect(recorder.orchestrator.isEmpty, "nothing reads the calendar on the bridge")
-            #expect(session.turns.last?.content.contains("private model") == true)
-            #expect(run.plan?.finishReason == nil, "the walkthrough stays")
-
-            session.send("Draft a packing list for a weekend in Lisbon")
-            await run.waitForRouting()
-            #expect(recorder.orchestrator == ["Draft a packing list for a weekend in Lisbon"])
-            #expect(run.plan?.finishReason == .firstTask)
         }
     }
 

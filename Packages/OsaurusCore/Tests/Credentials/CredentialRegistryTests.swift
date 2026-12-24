@@ -17,7 +17,8 @@ struct CredentialRegistryTests {
             let optional = CredentialSlot.plugin(
                 pluginId: "osaurus.tavily", pluginName: "Tavily", specId: "EXTRA", required: false)
             let legacyServed = CredentialSlot.workflow(installId: UUID(), workflowName: "Clio", key: "CLIO_API_KEY")
-            let channel = ChannelCredentialSlots.telegramBotToken
+            let channel = ChannelCredentialSlots.agentChannel(
+                connectionId: "ops", connectionName: "Ops", secretName: "token")
 
             store.save("TAVILY_API_KEY", scope: .global, value: "t", origin: .plugin)
             let missing = CredentialRegistry.buildMissing(
@@ -27,7 +28,7 @@ struct CredentialRegistryTests {
                 ],
                 store: store)
 
-            #expect(missing.map(\.key).sorted() == ["GITHUB_TOKEN", "TELEGRAM_BOT_TOKEN"])
+            #expect(missing.map(\.key).sorted() == ["GITHUB_TOKEN", channel.defaultKey].sorted())
             #expect(missing.first { $0.key == "GITHUB_TOKEN" }?.summary == "GitHub needs GITHUB_TOKEN")
         }
     }

@@ -57,6 +57,9 @@ struct SettingsFont: Equatable, Sendable {
     static let detailTitle = SettingsFont(role: .heading)
     /// `type.label`, semibold, primary colour. Title Case section titles.
     static let sectionTitle = SettingsFont(role: .label, weightOverride: 600)
+    /// `type.footnote`, semibold, code family, link colour, set in capitals.
+    /// The heading over a settings group, as on the ORBITA instruments.
+    static let sectionHeading = SettingsFont(role: .footnote, weightOverride: 600, familyOverride: .code)
     /// `type.body`, semibold. The title on a library card.
     static let cardTitle = SettingsFont(role: .body, weightOverride: 600)
     /// `type.label`. Row titles, button labels, list row titles.

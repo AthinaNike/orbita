@@ -4,8 +4,7 @@
 //
 //  `[ChatMessage]` extensions that bridge the engine to the wire shape:
 //    • `scrubbableConcat()` flattens every user-visible string into one
-//      buffer the detector can run over (one classifier pass instead of
-//      one per field).
+//      buffer the detector can run over.
 //    • `applyingScrub(approved:)` walks every scrubbable field on every
 //      message and substitutes approved originals with their placeholder
 //      tokens. Tool-call argument JSON is parsed so we only touch
@@ -21,34 +20,26 @@ import Foundation
 extension Array where Element == ChatMessage {
     /// Single buffer of all user-visible strings, joined with the
     /// Unicode Unit Separator (U+001F). The separator never appears in
-    /// natural text, so the classifier can't accidentally span two
+    /// natural text, so a pattern can't accidentally span two
     /// messages, and joined-text offsets remain decodable into per-
     /// message coordinates if a caller ever needs that (today the
     /// apply step uses string matching, not offsets).
     ///
     /// `system`-role messages are skipped: their content is app-set
-    /// instructions, never user PII, and they bias the token classifier
-    /// hard toward `O` because the training distribution does not
-    /// include long system prompts. The token classifier was trained on
-    /// standalone chat text. Empirically a 196-token system+user concat
-    /// produces all-`O` argmax even when the user message alone yields
-    /// correct `B-person` / `E-email` spans.
+    /// instructions, never user PII.
     func scrubbableConcat() -> String {
         return scrubbableTexts().joined(separator: "\u{001F}")
     }
 
     /// Per-message scrubbable text segments in the order they appear.
     /// Used by the pipeline so it can run detection on each segment
-    /// independently — keeps the model's input distribution close to
-    /// what it was trained on (one user utterance at a time), rather
-    /// than concatenating everything into one blob.
+    /// independently.
     func scrubbableTexts() -> [String] {
         var pieces: [String] = []
         pieces.reserveCapacity(count)
         for message in self {
             // System content is app-controlled boilerplate, not a
-            // place user PII appears. Detection on system prompts
-            // poisons the classifier output for the whole batch.
+            // place user PII appears.
             if message.role == "system" { continue }
             message.appendScrubbableTexts(into: &pieces)
         }
@@ -112,12 +103,10 @@ extension Array where Element == ChatMessage {
 
 extension ChatMessage {
     /// Hard cap on the per-segment character count handed to the
-    /// classifier. Segments above this size are split into chunks of
+    /// detector. Segments above this size are split into chunks of
     /// `maxSegmentChars` characters so a single multi-megabyte paste
-    /// can't:
-    ///   * blow MLX VRAM on the classifier forward pass, or
-    ///   * starve the rest of the pipeline by stretching one segment's
-    ///     detection into multi-minute latency.
+    /// can't starve the rest of the pipeline by stretching one segment's
+    /// detection into multi-minute latency.
     ///
     /// `MessageScrubbing` is intentionally NOT in charge of warning
     /// the user — the chat layer surfaces a "scan truncated" hint
@@ -245,7 +234,6 @@ extension ChatMessage {
         self.role = source.role
         self.content = content
         self.contentParts = parts
-        self.localAudioSamples = source.localAudioSamples
         self.tool_calls = calls
         self.tool_call_id = source.tool_call_id
         self.reasoning_content = reasoning

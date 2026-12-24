@@ -42,8 +42,18 @@ struct AllChatsModel: Equatable {
 
     /// The default title a chat keeps until it is named.
     nonisolated static func isUntitled(_ session: ChatSessionData) -> Bool {
-        let title = session.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        isUntitled(session.title)
+    }
+
+    nonisolated static func isUntitled(_ stored: String) -> Bool {
+        let title = stored.trimmingCharacters(in: .whitespacesAndNewlines)
         return title.isEmpty || title.caseInsensitiveCompare("New Chat") == .orderedSame
+    }
+
+    /// A stored title as it reads on screen: the default one is saved in
+    /// English and shown in the app's language.
+    nonisolated static func shownTitle(_ stored: String) -> String {
+        isUntitled(stored) ? L("New Chat") : stored
     }
 
     /// Hidden built-ins (the Configurator behind New Agent) never appear in

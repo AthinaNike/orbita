@@ -21,17 +21,6 @@ struct VaultAccountService: Identifiable {
 
     var id: String { service.key }
 
-    /// Whether an agent can be given its own session. Slack posts through
-    /// the workspace that owns the channel, so there is nothing to pick.
-    var agentsCanPick: Bool { service != .channel(.slack) }
-
-    /// Channel bots and workspaces are added, renamed and removed in
-    /// Channels; here an agent only picks which one it posts as.
-    var isManagedInChannels: Bool {
-        if case .channel = service { return true }
-        return false
-    }
-
     @MainActor
     static func all(store: SignInSessionStore, connections: WorkflowConnectionStore) -> [VaultAccountService] {
         var services = store.services
@@ -63,16 +52,6 @@ struct VaultAccountService: Identifiable {
             guard let provider = RemoteProviderManager.shared.configuration.provider(id: id) else { return nil }
             return VaultAccountService(
                 service: service, title: provider.name, symbol: "cloud.fill", tint: AppKeyRow.Group.models.ink)
-        case .channel(let kind):
-            let title: String
-            switch kind {
-            case .discord: title = "Discord"
-            case .slack: title = "Slack"
-            case .telegram: title = "Telegram"
-            default: title = kind.rawValue.capitalized
-            }
-            return VaultAccountService(
-                service: service, title: title, symbol: CredentialOrigin.channel.symbol, tint: CredentialOrigin.channel.ink)
         }
     }
 }
@@ -194,19 +173,11 @@ struct VaultAccountsView: View {
             verbatimTitle: true
         ) {
             HStack(spacing: theme.space.s8) {
-                if let agent = pickingAgent, service.agentsCanPick, sessions.count > 1 {
+                if let agent = pickingAgent, sessions.count > 1 {
                     agentPicker(service, sessions: sessions, agentId: agent)
                 }
-                if service.isManagedInChannels {
-                    SettingsButton(.secondary, "Manage in Channels", icon: "arrow.up.forward", size: .compact) {
-                        openInChannels(nil)
-                    }
-                    .help(L("Add, rename and remove bots and workspaces in Channels"))
-                    .settingsLandingAnchor("keys.accounts.manageInChannels")
-                } else {
-                    SettingsButton(.secondary, sessions.isEmpty ? "Sign In" : "Add Session", icon: "plus", size: .compact) {
-                        sheet = .add(service)
-                    }
+                SettingsButton(.secondary, sessions.isEmpty ? "Sign In" : "Add Session", icon: "plus", size: .compact) {
+                    sheet = .add(service)
                 }
             }
         } content: {
@@ -225,7 +196,7 @@ struct VaultAccountsView: View {
     private func serviceSubtitle(_ service: VaultAccountService, sessions: [SignInSession]) -> String {
         var parts = [service.service.kindLabel]
         if sessions.count > 1 { parts.append(L("\(sessions.count) sessions")) }
-        if let agent = pickingAgent, service.agentsCanPick,
+        if let agent = pickingAgent,
             let picked = store.assignment(agentId: agent, service: service.service)
         {
             parts.append(L("\(selectedAgentName) uses \(picked.name)"))
@@ -280,46 +251,35 @@ struct VaultAccountsView: View {
                         SettingsButton(.secondary, "Cancel", size: .compact) { cancelSignIn(session) }
                     } else if let status {
                         statusChip(status)
-                        if status != .signedIn, !service.isManagedInChannels {
+                        if status != .signedIn {
                             SettingsButton(.primary, "Sign In", size: .compact) { signInAgain(session, service: service) }
                         }
                     }
                 }
             },
             menu: {
-                if service.isManagedInChannels {
-                    if !isDefault, service.agentsCanPick {
-                        Button { store.makeDefault(session.id) } label: {
-                            Label(L("Make Default"), systemImage: "star")
-                        }
+                Button {
+                    newName = session.name
+                    renaming = session
+                } label: {
+                    Label(L("Rename…"), systemImage: "pencil")
+                }
+                if !isDefault {
+                    Button { store.makeDefault(session.id) } label: {
+                        Label(L("Make Default"), systemImage: "star")
                     }
-                    Button { openInChannels(session) } label: {
-                        Label(L("Open in Channels"), systemImage: "arrow.right.circle")
+                }
+                Button { signInAgain(session, service: service) } label: {
+                    Label(L("Sign In Again"), systemImage: "arrow.clockwise")
+                }
+                if status == .signedIn {
+                    Button { SignInSessionActions.signOut(session) } label: {
+                        Label(L("Sign Out"), systemImage: "rectangle.portrait.and.arrow.right")
                     }
-                } else {
-                    Button {
-                        newName = session.name
-                        renaming = session
-                    } label: {
-                        Label(L("Rename…"), systemImage: "pencil")
-                    }
-                    if !isDefault, service.agentsCanPick {
-                        Button { store.makeDefault(session.id) } label: {
-                            Label(L("Make Default"), systemImage: "star")
-                        }
-                    }
-                    Button { signInAgain(session, service: service) } label: {
-                        Label(L("Sign In Again"), systemImage: "arrow.clockwise")
-                    }
-                    if status == .signedIn {
-                        Button { SignInSessionActions.signOut(session) } label: {
-                            Label(L("Sign Out"), systemImage: "rectangle.portrait.and.arrow.right")
-                        }
-                    }
-                    Divider()
-                    Button(role: .destructive) { pendingRemove = session } label: {
-                        Label(L("Remove…"), systemImage: "trash")
-                    }
+                }
+                Divider()
+                Button(role: .destructive) { pendingRemove = session } label: {
+                    Label(L("Remove…"), systemImage: "trash")
                 }
             }
         )
@@ -361,25 +321,6 @@ struct VaultAccountsView: View {
 
     // MARK: - Actions
 
-    /// The channel connection a bot or workspace session is.
-    private static func channelConnectionId(_ session: SignInSession) -> String? {
-        guard case .channel(let kind) = session.service else { return nil }
-        if kind == .slack {
-            return session.reference.map(ChannelAccounts.connectionId(slackTeamId:))
-                ?? ChannelAccounts.primaryConnectionId(.slack)
-        }
-        return ChannelAccounts.connectionId(botSession: session)
-    }
-
-    /// Channels, with the session's own account sheet open when there is one.
-    private func openInChannels(_ session: SignInSession?) {
-        let state = ManagementStateManager.shared
-        if let id = session.flatMap(Self.channelConnectionId), ChannelAccounts.account(connectionId: id) != nil {
-            state.pendingChannelConnectionId = id
-        }
-        state.selectedTab = .agentChannels
-    }
-
     private func rename(_ session: SignInSession, to name: String) {
         if case .connection = session.service {
             connections.rename(session.id, to: name)
@@ -401,12 +342,6 @@ struct VaultAccountsView: View {
             run(session) { try await MCPProviderManager.shared.oauthSignIn(providerId: id, session: session) }
         case .modelProvider(let id):
             run(session) { try await RemoteProviderManager.shared.oauthSignIn(providerId: id, session: session) }
-        case .channel(let kind):
-            if ChannelSessions.botKinds.contains(kind) {
-                sheet = .replace(session)
-            } else {
-                ManagementStateManager.shared.selectedTab = .agentChannels
-            }
         }
     }
 
@@ -490,11 +425,10 @@ struct VaultSessionSheet: View {
         return connections.connections.first { SignInService.connection($0) == mode.service }
     }
 
-    /// Pastes a value (an API key or a bot token) instead of a browser sign-in.
+    /// Pastes a value (an API key) instead of a browser sign-in.
     private var pastesValue: Bool {
         switch mode.service {
         case .connection: return template?.kind != .oauth2
-        case .channel: return true
         case .mcp, .modelProvider: return false
         }
     }
@@ -518,8 +452,7 @@ struct VaultSessionSheet: View {
     }
 
     private var valueLabel: String {
-        if case .channel = mode.service { return L("Bot token") }
-        return L("Value")
+        L("Value")
     }
 
     var body: some View {
@@ -619,12 +552,6 @@ struct VaultSessionSheet: View {
                 if !session.isPrimary { store.remove(session.id) }
                 throw error
             }
-        case .channel(let kind):
-            let session = newSession(service, name: label)
-            guard ChannelSessions.saveBotToken(value, kind: kind, session: session) else {
-                if !session.isPrimary { store.remove(session.id) }
-                throw VaultSessionError.notSaved
-            }
         }
     }
 
@@ -643,10 +570,6 @@ struct VaultSessionSheet: View {
         switch session.service {
         case .connection:
             guard WorkflowConnectionActions.replaceValue(value, in: session.id) else { throw VaultSessionError.notSaved }
-        case .channel(let kind):
-            guard ChannelSessions.saveBotToken(value, kind: kind, session: session) else {
-                throw VaultSessionError.notSaved
-            }
         case .mcp, .modelProvider:
             break
         }

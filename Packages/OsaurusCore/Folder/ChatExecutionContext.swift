@@ -173,14 +173,6 @@ public enum ChatExecutionContext {
     /// their own row and let the inbound HTTP row stand alone.
     @TaskLocal static var currentRequestSource: RequestSource?
 
-    /// Workspace billing for the current execution, bound by the HTTP agent-run
-    /// surface when the inbound caller authenticated with a workspace-minted
-    /// access key (Workspaces shared-agent handshake). Takes precedence over the
-    /// `currentAgentId`-keyed billing preference in the router request
-    /// builder, and carries the redeeming teammate's `caller_attestation`
-    /// so pool spend is attributed to the teammate who asked.
-    @TaskLocal public static var workspaceBillingContext: OsaurusRouterWorkspaceContext?
-
     /// Exact model selected for the parent turn that dispatched the current
     /// tool. Residency handoff uses this identity instead of treating every
     /// chat-owned resident in the process as the invoking orchestrator.
@@ -443,32 +435,6 @@ public enum ChatExecutionContext {
     /// Module-internal so out-of-module callers cannot unbind it.
     @TaskLocal static var isExternalSurface: Bool = false
 
-    /// True when an external run came from an Agent Channel message whose
-    /// sender is on the connection's sender allowlist AND the connection has
-    /// Trust Allowlisted Senders on. Only the native channels whose provider
-    /// authenticates the sender id offer that setting (Telegram, Slack,
-    /// Discord, iMessage, WhatsApp). Under it `isDeniedForCurrentSurface`
-    /// lets Apple app tools through to their ordinary gates (the agent's
-    /// Apple Apps switch, then the per-tool policy); every other externally
-    /// denied tool stays denied. Bound by `BackgroundTaskManager` only, and
-    /// narrow-only: inside an external context a child can inherit it but
-    /// never gain it. Module-internal so out-of-module callers cannot bind it.
-    @TaskLocal static var isTrustedChannelSender: Bool = false
-
-    /// Root of a host folder an AUTHENTICATED remote agent run (Secure
-    /// Channel, agent-scoped) is permitted to read/write inside. Bound by
-    /// `handleAgentRunEndpoint` ONLY after the secure-transport, built-in
-    /// rejection, and agent-scope gates pass AND the agent has a configured
-    /// `Agent.workingFolderBookmark`. When set, `isDeniedForCurrentSurface`
-    /// permits the host *file* tools (`file_write` / `file_edit`; `file_read`
-    /// is never on the deny list) — confined to this folder by the folder
-    /// tools' own root — while `shell_run` / `git_commit` / `file_undo` stay
-    /// denied even for an authenticated run. Never bound for loopback, the
-    /// `/mcp/call` bridge, plaintext callers, or a cross-agent key, so the
-    /// relaxation can't be reached from an untrusted surface. Module-internal
-    /// so out-of-module callers cannot bind it.
-    @TaskLocal static var authenticatedHostFolderRoot: URL?
-
     /// Typed provenance of the session driving the current execution —
     /// chat UI, plugin, HTTP, inbound channel dispatch, recurring schedule,
     /// watcher, or self-scheduled wake-up. Bound by
@@ -499,49 +465,19 @@ public enum ChatExecutionContext {
     /// it.
     @TaskLocal static var isUnattendedDispatch: Bool = false
 
-    /// True when the run was started by the user's own paired phone, which
-    /// polls for and answers the cards this Mac would otherwise have no way
-    /// to show: the Privacy Filter's redaction review (§19) and `.ask` tool
-    /// approvals, which then queue for `GET /approvals` instead of being
-    /// refused as an external surface (§16). The external deny list still
-    /// applies. Bound by `handleAgentRunEndpoint` only for an owner caller on
-    /// the Secure Channel — a workspace peer, a plain HTTP client or a bare
-    /// loopback script still fails closed. Module-internal so
-    /// out-of-module callers cannot bind it.
-    @TaskLocal static var hasRemoteReviewer: Bool = false
-
-    /// The sync conversation of a run this Mac hosts for another of the
-    /// user's devices. Its tool approvals go to that conversation for the
-    /// device the user is chatting on, instead of a panel here. Bound by
-    /// `BackgroundTaskManager.dispatchChat` from `SyncHostRunner`'s request
-    /// only. Module-internal so out-of-module callers cannot bind it.
-    @TaskLocal static var syncReviewerScope: String? = nil
-
     /// The approval session of an `osaurus agent run` in a terminal: the
     /// approved CLI (valid `X-Osaurus-CLI-Token` over physical loopback)
     /// said someone is at the keyboard. Its `.ask` tool cards show on this
     /// Mac as usual instead of being refused as an external surface, and the
     /// same terminal may answer them through `GET /approvals?session=`.
-    /// Nothing else the phone's standing unlocks follows: the external deny
-    /// list, config and workflow gates still treat the run as external.
+    /// Nothing else follows: the external deny list, config and workflow gates still treat the run as external.
     /// Bound by `handleAgentRunEndpoint` only. Module-internal so
     /// out-of-module callers cannot bind it.
     @TaskLocal static var terminalReviewerSession: String? = nil
 
-    /// Someone can answer this run's `.ask` tool cards: the paired phone, or
-    /// the terminal that started it.
-    static var hasInteractiveToolReviewer: Bool { hasRemoteReviewer || terminalReviewerSession != nil }
-
-    /// The person answering this run's reviews is on another of their
-    /// devices: the paired phone, or the device a hosted run is for.
-    static var reviewsElsewhere: Bool { hasRemoteReviewer || syncReviewerScope != nil }
-
-    /// The owner's choice for the Privacy Filter on a turn of their phone's
-    /// voice call: sent as written, or every detection redacted without a
-    /// review. `nil` everywhere else. Bound by `handleAgentRunEndpoint` only
-    /// alongside `hasRemoteReviewer`, so no other caller can switch the
-    /// filter off.
-    @TaskLocal static var voiceCallPrivacy: VoiceCallPrivacy? = nil
+    /// Someone can answer this run's `.ask` tool cards: the terminal that
+    /// started it.
+    static var hasInteractiveToolReviewer: Bool { terminalReviewerSession != nil }
 
     /// The conversation whose Privacy Filter state (redaction map, policy,
     /// review queue) every cloud request in this task tree shares. Bound
@@ -551,26 +487,11 @@ public enum ChatExecutionContext {
     /// delegate stays in the root conversation's scope.
     @TaskLocal static var privacyScopeId: String? = nil
 
-    /// The person (or remote agent) whose message drives this run when it is
-    /// not the owner at this Mac: a workspace teammate, an invite-link peer,
-    /// another person's agent, or a channel sender. Bound by
-    /// `/agents/{id}/run` from the authenticated caller and by channel
-    /// dispatch. Feeds approval items, Insights attribution and per-turn
+    /// The person whose message drives this run when it is not the owner at
+    /// this Mac: a channel sender. Bound by channel dispatch. Feeds approval items, Insights attribution and per-turn
     /// authorship. `nil` means the owner (or no person). Module-internal so
     /// out-of-module callers cannot claim an identity.
     @TaskLocal static var currentParticipant: Participant? = nil
-
-    /// How an `.ask` tool call is settled when this run's caller cannot
-    /// answer the approval card (a teammate or remote caller on a shared
-    /// agent). Bound by `/agents/{id}/run` from the agent's
-    /// `sharedToolApproval` policy; nil keeps the external-surface denial.
-    @TaskLocal static var ownerApprovalRoute: OwnerApprovalRoute? = nil
-
-    /// A turn of the owner's phone call (`osaurus_voice_call`, §6.5): the
-    /// reply is spoken, and a local model reads every token a tool returns
-    /// before it can answer, so the search tools return less. Bound by
-    /// `handleAgentRunEndpoint` for owner callers only; false everywhere else.
-    @TaskLocal static var isVoiceCall: Bool = false
 
     /// Identity a spawned subagent's KNOWLEDGE tools resolve grants and the
     /// curator role against. A spawned worker keeps `currentAgentId` inherited

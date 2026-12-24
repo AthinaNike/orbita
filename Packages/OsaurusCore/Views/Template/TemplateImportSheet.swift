@@ -148,7 +148,7 @@ struct TemplateImportSheet: View {
                 note(
                     "exclamationmark.triangle.fill",
                     L(
-                        "Your copy of this template is signed by \(SharedAgentIdentity.shortAddress(address)) and this file is not. It can only be imported as a copy."
+                        "Your copy of this template is signed by \(ParticipantFormatter.shortAddress(address)) and this file is not. It can only be imported as a copy."
                     ),
                     tint: theme.status.warning.foreground
                 )
@@ -247,10 +247,6 @@ struct TemplateImportSheet: View {
                 }
             }()
             let saved = try store.importTemplate(parsed, resolution: resolution)
-            FeatureTelemetry.templateImported(
-                kind: parsed.kind.rawValue,
-                origin: sourceHost == nil ? "file" : "registry",
-                result: Self.importResultToken(disposition, keepBoth: keepBoth))
             onImported(saved, bundled)
         } catch {
             parseError = error.localizedDescription

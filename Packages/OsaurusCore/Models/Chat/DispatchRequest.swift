@@ -75,16 +75,11 @@ public struct DispatchRequest: Sendable {
     /// Host-only execution provenance; never persisted or supplied by a model
     /// or an HTTP payload. Delegation explicitly carries it across queued work.
     var inferenceSourceOverride: RequestSource? = nil
-    /// Who runs this: an agent hosted here, or a teammate's shared workspace
-    /// agent (run on their Mac over the relay). nil = anonymous, which every
-    /// non-Chat surface refuses (`Agent.rejectBuiltInForExternalSurface`).
+    /// Who runs this. nil = anonymous, which every non-Chat surface refuses
+    /// (`Agent.rejectBuiltInForExternalSurface`).
     public let target: AgentDispatchTarget?
-    /// The local agent id, for the many readers that only understand local
-    /// agents. nil for anonymous AND for workspace targets — callers that
-    /// must tell those apart read `target`.
+    /// The local agent id. nil for anonymous.
     public var agentId: UUID? { target?.localId }
-    /// The shared workspace agent this dispatch runs, or nil for local.
-    public var workspaceTarget: WorkspaceAgentRef? { target?.workspaceRef }
     public let title: String?
     public let parameters: [String: String]
     public let folderPath: String?
@@ -127,26 +122,6 @@ public struct DispatchRequest: Sendable {
     /// task-local binding at the HTTP layer were lost across the dispatch
     /// pipeline. Never used to relax an inherited external-surface context.
     public let externalSurface: Bool
-    /// An external run from a channel sender that the connection trusts
-    /// (Trust Allowlisted Senders), bound as
-    /// `ChatExecutionContext.isTrustedChannelSender`. Set by the channel
-    /// relay, and copied by delegation so a queued child keeps it. Ignored
-    /// when dispatched from an external context that is not itself trusted.
-    /// Module-internal so out-of-module callers cannot set it.
-    var trustedChannelSender: Bool = false
-    /// Whether this run's model load may evict a model someone else is using.
-    ///
-    /// Deliberately NOT derived from `source`. `source` records *where* a run
-    /// came from; this records whether anyone is *waiting on it*, and the two
-    /// genuinely differ: a cron-fired schedule and the user pressing "Run Now"
-    /// on that same schedule both arrive as `.schedule`, but only one of them
-    /// has a human watching a spinner. Inferring intent from `source` would
-    /// make the button refuse to load its own model.
-    ///
-    /// So it is set at the trigger boundary — the one place that knows. Timer
-    /// fires, watcher fires and agent self-wakes pass `.background`; every
-    /// hand-pressed button and every waiting API client keeps the default.
-    public let loadIntent: ModelLoadIntent
 
     /// True when this dispatch is a TRUE agent delegation (an orchestrating
     /// agent's `run_workflow` agent step). Derived from `source` —
@@ -196,23 +171,6 @@ public struct DispatchRequest: Sendable {
     /// new prompt. The dispatch is refused when the session can't be loaded
     /// or another run already drives it.
     public let continueSessionId: UUID?
-    /// Set by `SyncHostRunner`: the run's tool approvals go to this sync
-    /// conversation. Bound as `ChatExecutionContext.syncReviewerScope`.
-    let syncReviewerScope: String?
-    /// A hosted run's own choices (`HostRunRequest`), from one of the
-    /// user's own devices. Set by `SyncHostRunner` only.
-    var hostedRun: HostedRunChoices?
-
-    struct HostedRunChoices: Sendable, Equatable {
-        /// Picker id the run uses instead of the agent's model.
-        var model: String?
-        /// Instructions for this run only, appended to the system prompt.
-        var instructions: String?
-        var voiceCall = false
-        var privacy: VoiceCallPrivacy?
-        var image: HostRunRequest.ImageSettings?
-    }
-
     /// The enforced delegation contract carried by this request, or nil.
     /// All three caps must be present to form a contract — a partial
     /// contract is no contract (nothing is clamped, and admission priced
@@ -250,7 +208,6 @@ public struct DispatchRequest: Sendable {
         reattachSession: Bool = true,
         requestedToolNames: [String] = [],
         externalSurface: Bool = false,
-        loadIntent: ModelLoadIntent = .interactive,
         delegationResponseTokenCap: Int? = nil,
         delegationContextPositionCap: Int? = nil,
         delegationAssistantTurnCap: Int? = nil,
@@ -265,57 +222,7 @@ public struct DispatchRequest: Sendable {
         taskIntent: ChatTaskIntent? = nil,
         generationOverrides: ChatTurnOverrides? = nil
     ) {
-        self.init(
-            id: id, prompt: prompt, agentId: agentId, target: target, title: title, parameters: parameters,
-            folderPath: folderPath, folderBookmark: folderBookmark, showToast: showToast,
-            sourcePluginId: sourcePluginId, source: source, automationKind: automationKind,
-            externalSessionKey: externalSessionKey, reattachSession: reattachSession,
-            requestedToolNames: requestedToolNames, externalSurface: externalSurface, loadIntent: loadIntent,
-            delegationResponseTokenCap: delegationResponseTokenCap,
-            delegationContextPositionCap: delegationContextPositionCap,
-            delegationAssistantTurnCap: delegationAssistantTurnCap, delegationModel: delegationModel,
-            delegationWorkspaceMode: delegationWorkspaceMode,
-            unattended: unattended, queueId: queueId, taskOrigin: taskOrigin, subscriptionId: subscriptionId,
-            author: author, continueSessionId: continueSessionId, taskIntent: taskIntent,
-            generationOverrides: generationOverrides, syncReviewerScope: nil
-        )
-    }
-
-    init(
-        id: UUID = UUID(),
-        prompt: String,
-        agentId: UUID? = nil,
-        target: AgentDispatchTarget? = nil,
-        title: String? = nil,
-        parameters: [String: String] = [:],
-        folderPath: String? = nil,
-        folderBookmark: Data? = nil,
-        showToast: Bool = true,
-        sourcePluginId: String? = nil,
-        source: SessionSource = .chat,
-        automationKind: EventSourceKind? = nil,
-        externalSessionKey: String? = nil,
-        reattachSession: Bool = true,
-        requestedToolNames: [String] = [],
-        externalSurface: Bool = false,
-        loadIntent: ModelLoadIntent = .interactive,
-        delegationResponseTokenCap: Int? = nil,
-        delegationContextPositionCap: Int? = nil,
-        delegationAssistantTurnCap: Int? = nil,
-        delegationModel: String? = nil,
-        delegationWorkspaceMode: DelegationWorkspaceMode? = nil,
-        unattended: Bool = false,
-        queueId: UUID? = nil,
-        taskOrigin: TaskOrigin? = nil,
-        subscriptionId: UUID? = nil,
-        author: ParticipantRef? = nil,
-        continueSessionId: UUID? = nil,
-        taskIntent: ChatTaskIntent? = nil,
-        generationOverrides: ChatTurnOverrides? = nil,
-        syncReviewerScope: String?
-    ) {
         self.continueSessionId = continueSessionId
-        self.syncReviewerScope = syncReviewerScope
         self.author = author
         self.unattended = unattended
         self.queueId = queueId
@@ -338,7 +245,6 @@ public struct DispatchRequest: Sendable {
         self.reattachSession = reattachSession
         self.requestedToolNames = requestedToolNames
         self.externalSurface = externalSurface
-        self.loadIntent = loadIntent
         self.delegationResponseTokenCap = delegationResponseTokenCap
         self.delegationContextPositionCap = delegationContextPositionCap
         self.delegationAssistantTurnCap = delegationAssistantTurnCap

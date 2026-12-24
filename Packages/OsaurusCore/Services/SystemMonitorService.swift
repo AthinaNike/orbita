@@ -66,11 +66,9 @@ class SystemMonitorService: ObservableObject {
             let sampler = self.sampler
             Task.detached(priority: .utility) {
                 let snapshot = sampler.sample()
-                let memoryObservation = SwapPressureMonitor.shared.currentState()
                 await MainActor.run { [weak self] in
                     guard let self else { return }
                     self.publish(snapshot)
-                    FeatureTelemetry.observeModelMemory(memoryObservation)
                     self.isSampling = false
                 }
             }
@@ -243,14 +241,13 @@ private final class ResourceSampler: @unchecked Sendable {
         }
         let pageSize = rawPage
         let totalMemory = Double(ProcessInfo.processInfo.physicalMemory)
-        // Use the same reclaimable-capacity definition as normal loads and
-        // delegation admission. Free/inactive queues do not describe ownership:
+        // Free/inactive queues do not describe ownership:
         // ACTIVE file-backed pages can be reclaimed, while INACTIVE anonymous
         // pages still consume RAM. Adding purgeable pages to inactive pages can
         // also count the same capacity twice. Keep the host gauge separate from
         // appMemoryMB: GPU-resident mapped weights can raise system wired memory
         // without appearing in the process's phys_footprint ledger.
-        let availableMemory = Double(ChatResidencyHandoff.reclaimableMemoryBytes(
+        let availableMemory = Double(HostMemory.reclaimableMemoryBytes(
             physicalBytes: Int64(ProcessInfo.processInfo.physicalMemory),
             pageSize: Int64(pageSize),
             freePages: Int64(vmInfo.free_count),

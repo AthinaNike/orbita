@@ -110,7 +110,7 @@ struct ImageSubagentKindTests {
         )
 
         let scope = SubagentScope(sessionId: "s", toolCallId: "t", agentId: Agent.defaultId)
-        let resolved = ResolvedModel(name: "test-model", isLocal: true)
+        let resolved = ResolvedModel(name: "test-model")
 
         let gen = ImageSubagentKind(
             params: ImageTool.buildParams(args: ["prompt": "a cat"], prompt: "a cat"),
@@ -130,51 +130,6 @@ struct ImageSubagentKindTests {
         )
         let editDecision = await edit.permission(scope, resolved)
         #expect(editDecision == .denied("Image edit is denied by this agent's permission settings."))
-    }
-
-    /// The complementary always-allow path: a `.alwaysAllow` policy proceeds
-    /// straight to `.allow` with no interactive prompt (the "always allow" the
-    /// agent set in its Subagents tab).
-    @Test("main chat image .alwaysAllow → allow without a prompt")
-    func mainChatImagePermissionAlwaysAllow() async {
-        let lease = await acquireSubagentStoreSandbox("image-permission-always")
-        defer { lease.release() }
-        var perms = SubagentPermissionDefaults()
-        perms.setPolicy(.alwaysAllow, for: SubagentCapabilityRegistry.image.id)
-        SubagentConfigurationStore.save(
-            SubagentConfiguration(permissionDefaults: perms)
-        )
-
-        let scope = SubagentScope(sessionId: "s", toolCallId: "t", agentId: Agent.defaultId)
-        let resolved = ResolvedModel(name: "test-model", isLocal: true)
-        let gen = ImageSubagentKind(
-            params: ImageTool.buildParams(args: ["prompt": "a cat"], prompt: "a cat"),
-            argumentsJSON: "{}"
-        )
-        let decision = await gen.permission(scope, resolved)
-        #expect(decision == .allow)
-    }
-
-    /// A workflow step that lists `image` was approved with the workflow, so
-    /// a local job under `.ask` runs without prompting (unattended runs).
-    @Test("workflow-granted local image under .ask → allow without a prompt")
-    func workflowGrantedImageSkipsAskPrompt() async {
-        let lease = await acquireSubagentStoreSandbox("image-permission-workflow")
-        defer { lease.release() }
-        var perms = SubagentPermissionDefaults()
-        perms.setPolicy(.ask, for: SubagentCapabilityRegistry.image.id)
-        SubagentConfigurationStore.save(SubagentConfiguration(permissionDefaults: perms))
-
-        let scope = SubagentScope(
-            sessionId: "s", toolCallId: "t", agentId: Agent.defaultId, workflowGrantedToolNames: ["image"])
-        let resolved = ResolvedModel(name: "test-model", isLocal: true)
-        let gen = ImageSubagentKind(
-            params: ImageTool.buildParams(args: ["prompt": "a cat"], prompt: "a cat"), argumentsJSON: "{}")
-        #expect(await gen.permission(scope, resolved) == .allow)
-        let edit = ImageSubagentKind(
-            params: ImageTool.buildParams(args: ["prompt": "recolor", "source_paths": ["/tmp/a.png"]], prompt: "recolor"),
-            argumentsJSON: "{}")
-        #expect(await edit.permission(scope, resolved) == .allow)
     }
 
     @Test("ImageTool parses Nano Banana 3 parameters and builds remote edit/upscale/SVG requests")

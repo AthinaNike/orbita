@@ -49,14 +49,12 @@ struct AgentReasoningDefaultsGuardTests {
     {
         ChatEngine(
             services: services,
-            installedModelsProvider: { [] },
             remoteServicesProvider: {
                 await capture.fetchedRemoteServices()
                 return remote
             },
-            reasoningCapabilityProvider: { _ in .none },
             agentModelOptionsProvider: { _ in [:] },
-            agentReasoningChoicesProvider: { model, _ in
+            agentReasoningChoicesProvider: { model in
                 await capture.resolved(model)
                 return AgentGenerationReasoningChoices(modelID: model,
                     efforts: efforts, supportsThinking: supportsThinking)
@@ -208,40 +206,6 @@ struct AgentReasoningDefaultsGuardTests {
         #expect(await remoteCapture.choiceModels == [remote.id])
         #expect(await remoteCapture.remoteLookups == 1)
         #expect(await remoteCapture.parameters.count == 1)
-    }
-
-    @Test("a remote agent's log label is not an authoritative model contract")
-    func remoteAgentHostOwnsItsContract() async throws {
-        let capture = Capture()
-        let service = Service(id: "saved-agent-fixture", capture: capture)
-        let engine = makeEngine(capture: capture, services: [service])
-        var remoteAgent = request(settings: .init(reasoningEffort: "xhigh"))
-        remoteAgent.context.runAsRemoteAgent = true
-        remoteAgent.context.remoteAgentLogModel = "host-reported-label"
-        do {
-            _ = try await engine.completeChat(request: remoteAgent.chatCompletionsCompatibilityRequest())
-            Issue.record("The host's effective model cannot be guessed from a label")
-        } catch {
-            #expect(error.localizedDescription.contains("remote agent's host"))
-        }
-        #expect(await capture.choiceModels.isEmpty)
-        #expect(await capture.parameters.isEmpty)
-    }
-    @Test("local speculation preferences cannot silently dispatch to a remote provider")
-    func speculationRequiresLocalRoute() async throws {
-        let capture = Capture()
-        let service = Service(id: "saved-agent-fixture", capture: capture)
-        let engine = makeEngine(capture: capture, services: [service])
-        for enabled in [false, true] {
-            do {
-                _ = try await engine.completeChat(request: request(settings: .init(speculativeDecoding: enabled)).chatCompletionsCompatibilityRequest())
-                Issue.record("A local execution preference must not be ignored by a provider")
-            } catch {
-                #expect(error.localizedDescription.contains("require a local model"))
-            }
-        }
-        #expect(await capture.parameters.isEmpty)
-        #expect(await capture.choiceModels.isEmpty)
     }
 
 }

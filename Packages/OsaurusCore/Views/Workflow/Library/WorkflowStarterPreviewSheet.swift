@@ -154,11 +154,11 @@ struct WorkflowStarterPreviewSheet: View {
             let bindings = Self.startingBindings(template)
             let report = SetupChecker.check(
                 template, bindings: bindings, subjectId: template.id, secrets: .install, attended: true)
-            plan = await WorkflowInstallPlan.live(template: template, bindings: bindings, report: report)
+            plan = WorkflowInstallPlan.live(template: template, report: report)
         }
     }
 
-    /// What Osaurus gets ready by itself (with sizes), then what it asks.
+    /// What ORBITA gets ready by itself, then what it asks.
     @ViewBuilder
     private func beforeItRuns(_ plan: WorkflowInstallPlan, missing: Bool) -> some View {
         let questions = plan.questionSteps()
@@ -166,14 +166,10 @@ struct WorkflowStarterPreviewSheet: View {
             note(L("Nothing to set up. It works with what this Mac already has."))
         }
         if !plan.items.isEmpty {
-            note(
-                plan.totalBytes > 0
-                    ? L("Osaurus gets these ready for you when you add it, about \(ByteCountFormatter.string(fromByteCount: plan.totalBytes, countStyle: .file)) in all.")
-                    : L("Osaurus gets these ready for you when you add it."))
+            note(L("ORBITA gets these ready for you when you add it."))
             SettingsProgressChecklist(
                 items: plan.items.map {
-                    SettingsChecklistItem(
-                        id: $0.id, title: $0.title, detail: WorkflowInstallerView.size($0.sizeBytes), state: .waiting)
+                    SettingsChecklistItem(id: $0.id, title: $0.title, state: .waiting)
                 },
                 entrance: false)
         }
@@ -224,8 +220,6 @@ struct WorkflowStarterPreviewSheet: View {
 
     static func advisory(_ plan: WorkflowModelResolution.Plan) -> String {
         switch plan {
-        case .download(let repo):
-            return L("Suggests \(WorkflowModelChoices.displayName(repo)), which isn't downloaded. Setup can download it; until then it uses your default model.")
         case .connectProvider(let preset, let model):
             return L("Suggests \(model) on \(preset.name), which isn't connected. Setup can connect it; until then it uses your default model.")
         case .unavailable(let id):

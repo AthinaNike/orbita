@@ -186,35 +186,6 @@ struct ChatTurnOverridesTests {
         #expect(DispatchRequest(prompt: "inherit").generationOverrides == nil)
     }
 
-    @Test func workspaceOverridesRejectBeforePrepareAndDirectExecutionReportsFailure() async throws {
-        try await ChatHistoryTestStorage.run {
-            let controls = ChatTurnOverrides(temperature: 0, topK: 0)
-            try ChatTurnOverrides().validate(forWorkspaceAgent: true)
-            try controls.validate(forWorkspaceAgent: false)
-            #expect(throws: (any Error).self) { try controls.validate(forWorkspaceAgent: true) }
-            let ref = WorkspaceAgentRef(workspaceId: "controls-fixture", agentAddress: "0x1111111111111111111111111111111111111111")
-            let client = WorkspaceAgentRunClient.shared
-            let saved = client.routerEnabled
-            var prepareChecks = 0
-            client.routerEnabled = { prepareChecks += 1; return false }
-            defer { client.routerEnabled = saved }
-            let request = DispatchRequest(prompt: "extract", target: .workspace(ref), generationOverrides: controls)
-            #expect(await BackgroundTaskManager.shared.dispatchChat(request) == nil)
-            #expect(prepareChecks == 0)
-            let prepared = WorkspaceAgentRunClient.Prepared(ref: ref, providerId: UUID(),
-                displayName: "Fixture", effectiveModel: nil, workspaceName: nil)
-            let context = ExecutionContext(workspace: prepared, source: .chat)
-            let engine = TurnParameterRecordingEngine()
-            context.chatSession.chatEngineFactory = { _ in engine }
-            let failure = await context.start(prompt: "extract", generationOverrides: controls)
-            #expect(failure != nil)
-            #expect(context.chatSession.lastStreamError == failure)
-            #expect(context.chatSession.turns.isEmpty)
-            #expect(!context.isExecuting)
-            #expect(await engine.requests.isEmpty)
-        }
-    }
-
     @Test func abortedSendRestoresItsControlsWithoutReplacingANewerDraft() async throws {
         try await ChatHistoryTestStorage.run {
             let session = ChatSession()
@@ -353,7 +324,7 @@ private actor TurnParameterRecordingEngine: ChatEngineProtocol {
         continuation.yield(.outputTextDelta("Hello."))
         continuation.yield(.responseCompleted(.init(responseID: UUID().uuidString, status: .completed,
             functionCalls: [], tokenCount: 2, tokensPerSecond: 10, unclosedReasoning: false,
-            stopReason: "stop", promptTokensPerSecond: nil, mtp: nil)))
+            stopReason: "stop", promptTokensPerSecond: nil)))
         continuation.yield(.drained)
         continuation.finish()
     }

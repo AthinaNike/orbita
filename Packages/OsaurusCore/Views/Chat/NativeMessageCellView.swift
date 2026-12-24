@@ -801,36 +801,6 @@ final class HeaderCircleActionControl: NSView {
     }
 }
 
-// MARK: - Encrypted Reply Lock
-
-/// The tooltip is resolved on hover because the receipt check finishes
-/// after the reply has rendered.
-private final class EncryptedReplyLockView: NSImageView, NSViewToolTipOwner {
-    var requestId: String?
-
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        imageScaling = .scaleNone
-        setAccessibilityRole(.image)
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    override func layout() {
-        super.layout()
-        removeAllToolTips()
-        addToolTip(bounds, owner: self, userData: nil)
-    }
-
-    override func accessibilityLabel() -> String? {
-        NativeAssistantActionsView.encryptionSummary()
-    }
-
-    func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
-        NativeAssistantActionsView.encryptionSummary()
-    }
-}
-
 // MARK: - Native Assistant Actions View
 
 /// Copy + Regenerate pinned under every completed assistant turn.
@@ -847,17 +817,11 @@ final class NativeAssistantActionsView: NSView {
     /// the File Changes panel. Hidden until the journal reports this turn
     /// recorded something; refreshed when history changes (e.g. a revert).
     private let fileChangesButton = NSButton(frame: .zero)
-    /// Lock after the buttons on end-to-end encrypted replies; its tooltip
-    /// reads the receipt check live.
-    private let encryptedLock = EncryptedReplyLockView()
-    private var encryptedLockLeadingConstraint: NSLayoutConstraint?
-    private var encryptedLockWidthConstraint: NSLayoutConstraint?
     private var fileChangesSummary: FileChangeTurnSummary?
     private var fileChangesLookupTurnId: UUID?
     nonisolated(unsafe) private var fileChangesObservation: NSObjectProtocol?
 
     private var turnId: UUID = UUID()
-    private var encryptedRequestId: String?
     private var responseTimestamp: Date = Date()
     private var responseStatsForTurn: ((UUID) -> String?)?
     private var onCopy: ((UUID) -> Void)?
@@ -980,21 +944,6 @@ final class NativeAssistantActionsView: NSView {
             overflowButton.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
         ])
 
-        encryptedLock.translatesAutoresizingMaskIntoConstraints = false
-        encryptedLock.isHidden = true
-        addSubview(encryptedLock)
-        let lockLeading = encryptedLock.leadingAnchor.constraint(equalTo: overflowButton.trailingAnchor, constant: 0)
-        let lockWidth = encryptedLock.widthAnchor.constraint(equalToConstant: 0)
-        encryptedLockLeadingConstraint = lockLeading
-        encryptedLockWidthConstraint = lockWidth
-        NSLayoutConstraint.activate([
-            lockLeading,
-            lockWidth,
-            encryptedLock.centerYAnchor.constraint(equalTo: centerYAnchor),
-            encryptedLock.heightAnchor.constraint(equalToConstant: size),
-            encryptedLock.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
-        ])
-
         fileChangesButton.title = ""
         fileChangesButton.translatesAutoresizingMaskIntoConstraints = false
         fileChangesButton.isBordered = false
@@ -1010,7 +959,7 @@ final class NativeAssistantActionsView: NSView {
         let fileChangesHiddenWidth = fileChangesButton.widthAnchor.constraint(equalToConstant: 0)
         fileChangesHiddenWidthConstraint = fileChangesHiddenWidth
         NSLayoutConstraint.activate([
-            fileChangesButton.leadingAnchor.constraint(equalTo: encryptedLock.trailingAnchor, constant: 10),
+            fileChangesButton.leadingAnchor.constraint(equalTo: overflowButton.trailingAnchor, constant: 10),
             fileChangesButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             fileChangesHiddenWidth,
         ])
@@ -1141,11 +1090,9 @@ final class NativeAssistantActionsView: NSView {
         onRegenerate: ((UUID) -> Void)?,
         onSpeak: ((UUID) -> Void)?,
         onDeleteMessage: ((UUID) -> Void)?,
-        responseStatsForTurn: ((UUID) -> String?)? = nil,
-        encryptedRequestId: String? = nil
+        responseStatsForTurn: ((UUID) -> String?)? = nil
     ) {
         self.turnId = turnId
-        self.encryptedRequestId = encryptedRequestId
         self.responseTimestamp = timestamp
         self.hideSecondaryActions = hideSecondaryActions
         self.onCopy = onCopy
@@ -1193,26 +1140,6 @@ final class NativeAssistantActionsView: NSView {
         applyOverflowVisibility()
         refreshSpeakIcon()
         refreshFileChangesSummary()
-        applyEncryptedLock(theme: theme, side: side)
-    }
-
-    private func applyEncryptedLock(theme: any ThemeProtocol, side: CGFloat) {
-        let encrypted = encryptedRequestId != nil
-        encryptedLock.requestId = encryptedRequestId
-        encryptedLock.isHidden = !encrypted
-        encryptedLockWidthConstraint?.constant = encrypted ? side : 0
-        encryptedLockLeadingConstraint?.constant = encrypted ? theme.space.s4 : 0
-        guard encrypted else { return }
-        let cfg = NSImage.SymbolConfiguration(pointSize: theme.pointSize(.caption), weight: .semibold)
-        encryptedLock.image = SymbolImageCache.image("lock.fill", accessibilityDescription: L("End-to-end encrypted"))?
-            .withSymbolConfiguration(cfg)
-        encryptedLock.contentTintColor = NSColor(theme.status.success.foreground)
-    }
-
-    /// ORBITA: the enclave receipt check is gone with the TEE code, so only
-    /// the route is named.
-    static func encryptionSummary() -> String {
-        L("End-to-end encrypted")
     }
 
     /// Drops a ChatGPT-style overflow menu under the "…" button: a disabled
@@ -1228,16 +1155,6 @@ final class NativeAssistantActionsView: NSView {
         )
         header.isEnabled = false
         menu.addItem(header)
-        if encryptedRequestId != nil {
-            let privacy = NSMenuItem(title: Self.encryptionSummary(), action: nil, keyEquivalent: "")
-            privacy.isEnabled = false
-            if let theme = currentTheme {
-                let cfg = NSImage.SymbolConfiguration(pointSize: theme.pointSize(.caption), weight: .regular)
-                privacy.image = SymbolImageCache.image("lock.shield", accessibilityDescription: nil)?
-                    .withSymbolConfiguration(cfg)
-            }
-            menu.addItem(privacy)
-        }
         menu.addItem(.separator())
 
         let inspect = NSMenuItem(
@@ -2023,141 +1940,6 @@ final class NativeStatsView: NSView {
     }
 }
 
-// MARK: - NativeEmptyResponseNoticeView
-
-/// Footer shown when the Osaurus Router billed a turn that produced no visible
-/// text (and no reasoning/tools). Surfaces the charge honestly with a Retry
-/// affordance rather than letting the turn be silently dropped.
-final class NativeEmptyResponseNoticeView: NSView {
-    private let iconView = NSImageView()
-    private let titleLabel = NSTextField(labelWithString: "")
-    private let detailLabel = NSTextField(labelWithString: "")
-    private let retryButton = NSButton()
-    private var retryHost: NSHostingView<AnyView>?
-    static func inspectionHeight(_ theme: any ThemeProtocol) -> CGFloat {
-        let label = theme.assignedLineHeight(NativeComponentInspectionStyle.key(40, "label"), fallback: 18)
-        let caption = theme.assignedLineHeight(NativeComponentInspectionStyle.key(40, "caption"), fallback: 16)
-        return max(NativeComponentInspectionStyle.metric(40, "height", 36, theme), label + caption + NativeComponentInspectionStyle.metric(40, "gap", theme.space.s2, theme) + 2 * NativeComponentInspectionStyle.metric(40, "padding", theme.space.s0, theme))
-    }
-
-    private var turnId: UUID = UUID()
-    private var onRetry: ((UUID) -> Void)?
-
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        translatesAutoresizingMaskIntoConstraints = false
-
-        iconView.translatesAutoresizingMaskIntoConstraints = false
-        iconView.imageScaling = .scaleProportionallyUpOrDown
-
-        for label in [titleLabel, detailLabel] {
-            label.translatesAutoresizingMaskIntoConstraints = false
-            label.maximumNumberOfLines = 1
-            label.lineBreakMode = .byTruncatingTail
-            label.isSelectable = false
-            label.isEditable = false
-        }
-
-        retryButton.translatesAutoresizingMaskIntoConstraints = false
-        retryButton.bezelStyle = .rounded
-        retryButton.controlSize = .small
-        retryButton.title = L("Retry")
-        retryButton.target = self
-        retryButton.action = #selector(retryTapped)
-        retryButton.setContentHuggingPriority(.required, for: .horizontal)
-        retryButton.setContentCompressionResistancePriority(.required, for: .horizontal)
-
-        let textStack = NSStackView(views: [titleLabel, detailLabel])
-        textStack.orientation = .vertical
-        textStack.alignment = .leading
-        textStack.spacing = 1
-        textStack.translatesAutoresizingMaskIntoConstraints = false
-
-        addSubview(iconView)
-        addSubview(textStack)
-        let host = NSHostingView.embedded(rootView: AnyView(EmptyView()))
-        host.translatesAutoresizingMaskIntoConstraints = false
-        retryHost = host
-        let actionView: NSView = host
-        addSubview(actionView)
-
-        NSLayoutConstraint.activate([
-            iconView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            iconView.widthAnchor.constraint(equalToConstant: 16),
-            iconView.heightAnchor.constraint(equalToConstant: 16),
-
-            textStack.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 8),
-            textStack.centerYAnchor.constraint(equalTo: centerYAnchor),
-            textStack.trailingAnchor.constraint(lessThanOrEqualTo: actionView.leadingAnchor, constant: -8),
-
-            actionView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            actionView.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ])
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    @objc private func retryTapped() {
-        onRetry?(turnId)
-    }
-
-    func configure(
-        turnId: UUID,
-        outputTokens: Int,
-        costMicro: String,
-        theme: any ThemeProtocol,
-        onRetry: ((UUID) -> Void)?
-    ) {
-        let theme = theme.catalogFamily(40)
-        wantsLayer = true
-        layer?.backgroundColor = NSColor(AgentContentSurfaceAssignments.color(40, "emptyResponse", theme)).cgColor
-        catalogAssignmentTarget([AgentContentSurfaceAssignments.key(40, "emptyResponse")], name: "Empty agent response notice", theme: theme)
-        self.turnId = turnId
-        self.onRetry = onRetry
-
-        let cfg = theme.symbolConfiguration(.caption, weight: .medium)
-        iconView.image = NSImage(
-            systemSymbolName: "exclamationmark.bubble",
-            accessibilityDescription: nil
-        )?.withSymbolConfiguration(cfg)
-        iconView.contentTintColor = NSColor(theme.status.warning.foreground)
-
-        titleLabel.stringValue = L("The model returned no visible text")
-        titleLabel.font = theme.nsFont(.label, weight: .medium)
-        titleLabel.textColor = NSColor(theme.text.primary)
-
-        let formattedCost = OsaurusRouter.formatMicroAsCredits(costMicro)
-        let detail: String
-        if outputTokens > 0 {
-            detail = String(
-                format: L("You were charged %@ for %d tokens."),
-                formattedCost,
-                outputTokens
-            )
-        } else {
-            detail = String(format: L("You were charged %@."), formattedCost)
-        }
-        detailLabel.stringValue = detail
-        detailLabel.font = theme.nsFont(.caption, monospacedDigit: true)
-        detailLabel.textColor = NSColor(theme.text.tertiary)
-        NativeComponentInspectionStyle.label(titleLabel, family: 40, property: "label", theme: theme)
-        NativeComponentInspectionStyle.label(detailLabel, family: 40, property: "caption", theme: theme)
-        retryHost?.rootView = AnyView(Button(L("Retry")) { [weak self] in self?.retryTapped() }.assignedSettingsButtonStyle(.secondary, size: .compact).environment(\.theme, theme))
-        wantsLayer = true
-        layer?.backgroundColor = NSColor(theme.surface.raised).cgColor
-        layer?.borderColor = NSColor(theme.border.default).cgColor
-        layer?.borderWidth = theme.stroke.default
-        layer?.cornerRadius = theme.radius.medium
-        let pad = NativeComponentInspectionStyle.metric(40, "padding", theme.space.s0, theme)
-        for c in constraints {
-            if c.firstItem as? NSView === iconView, c.firstAttribute == .leading { c.constant = pad }
-            if c.firstItem as? NSView === retryHost, c.firstAttribute == .trailing { c.constant = -pad }
-        }
-        if let stack = titleLabel.superview as? NSStackView { stack.spacing = NativeComponentInspectionStyle.metric(40, "gap", theme.space.s2, theme) }
-    }
-}
-
 // MARK: - NativeMessageCellView
 
 final class NativeMessageCellView: NSTableCellView {
@@ -2204,7 +1986,6 @@ final class NativeMessageCellView: NSTableCellView {
     private var nativeFileDiffView: NativeFileDiffView?
     private var nativeStatsView: NativeStatsView?
     private var nativeAssistantActionsView: NativeAssistantActionsView?
-    private var nativeEmptyNoticeView: NativeEmptyResponseNoticeView?
     /// Follow-up suggestions are low-frequency (one per completed turn), so
     /// unlike the streaming-hot cells above this one hosts the SwiftUI
     /// `FollowUpSuggestionsBar` directly — its intrinsic size drives the row
@@ -2417,7 +2198,7 @@ final class NativeMessageCellView: NSTableCellView {
             )
 
         case let .typingIndicator(phase):
-            configureAsTypingIndicator(phase: phase, prefillProgress: block.prefillProgress, context: context, sameKind: sameKind)
+            configureAsTypingIndicator(phase: phase, context: context, sameKind: sameKind)
 
         case let .sharedArtifact(artifact):
             configureAsArtifact(block: block, artifact: artifact, context: context, sameKind: sameKind)
@@ -2453,21 +2234,11 @@ final class NativeMessageCellView: NSTableCellView {
                 sameKind: sameKind
             )
 
-        case let .assistantActions(turnId, imageOnly, timestamp, encryptedRequestId):
+        case let .assistantActions(turnId, imageOnly, timestamp):
             configureAsAssistantActions(
                 turnId: turnId,
                 imageOnly: imageOnly,
                 timestamp: timestamp,
-                encryptedRequestId: encryptedRequestId,
-                context: context,
-                sameKind: sameKind
-            )
-
-        case let .emptyResponseNotice(turnId, outputTokens, costMicro, _):
-            configureAsEmptyResponseNotice(
-                turnId: turnId,
-                outputTokens: outputTokens,
-                costMicro: costMicro,
                 context: context,
                 sameKind: sameKind
             )
@@ -3346,6 +3117,11 @@ final class NativeMessageCellView: NSTableCellView {
             let bubbleColor = NSColor(theme.chat.userBackground)
 
             container.layer?.cornerRadius = radius
+            // The corner beside the composer's edge stays square, so the
+            // bubble reads as coming from the person writing.
+            container.layer?.maskedCorners = container.isFlipped
+                ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner]
+                : [.layerMinXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
             container.layer?.backgroundColor = bubbleColor.cgColor
             container.layer?.masksToBounds = true
             container.catalogAssignmentTarget(["background", "radius", "padding", "height"].map { UserMessageInspectionStyle.key + $0 } + ["border", "borderWidth"].map { MessageBubbleInspectionStyle.key(28, $0) }, name: "User message bubble", theme: theme)
@@ -3537,7 +3313,6 @@ final class NativeMessageCellView: NSTableCellView {
 
     private func configureAsTypingIndicator(
         phase: TypingIndicatorPhase,
-        prefillProgress: PrefillProgressState?,
         context: CellRenderingContext,
         sameKind: Bool
     ) {
@@ -3554,7 +3329,7 @@ final class NativeMessageCellView: NSTableCellView {
             ])
             nativeTypingView = tv
         }
-        nativeTypingView?.configure(theme: context.theme, phase: phase, prefillProgress: prefillProgress)
+        nativeTypingView?.configure(theme: context.theme, phase: phase)
     }
 
     // MARK: - GenerationStats
@@ -3605,7 +3380,6 @@ final class NativeMessageCellView: NSTableCellView {
         turnId: UUID,
         imageOnly: Bool,
         timestamp: Date,
-        encryptedRequestId: String?,
         context: CellRenderingContext,
         sameKind: Bool
     ) {
@@ -3640,41 +3414,7 @@ final class NativeMessageCellView: NSTableCellView {
             onRegenerate: context.onRegenerate,
             onSpeak: context.onSpeak,
             onDeleteMessage: context.onDeleteMessage,
-            responseStatsForTurn: context.responseStatsForTurn,
-            encryptedRequestId: encryptedRequestId
-        )
-    }
-
-    // MARK: - EmptyResponseNotice
-
-    private func configureAsEmptyResponseNotice(
-        turnId: UUID,
-        outputTokens: Int,
-        costMicro: String,
-        context: CellRenderingContext,
-        sameKind: Bool
-    ) {
-        if !sameKind || nativeEmptyNoticeView == nil {
-            removeAllContentViews()
-            let nv = NativeEmptyResponseNoticeView()
-            nv.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(nv)
-            NSLayoutConstraint.activate([
-                nv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: context.rowHorizontalInset),
-                nv.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -context.rowHorizontalInset),
-                nv.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-                nv.heightAnchor.constraint(equalToConstant: NativeEmptyResponseNoticeView.inspectionHeight(context.theme)),
-                nv.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -8),
-            ])
-            nativeEmptyNoticeView = nv
-        }
-        nativeEmptyNoticeView?.constraints.first { $0.firstAttribute == .height }?.constant = NativeEmptyResponseNoticeView.inspectionHeight(context.theme)
-        nativeEmptyNoticeView?.configure(
-            turnId: turnId,
-            outputTokens: outputTokens,
-            costMicro: costMicro,
-            theme: context.theme,
-            onRetry: context.onRegenerate
+            responseStatsForTurn: context.responseStatsForTurn
         )
     }
 
@@ -3991,7 +3731,6 @@ final class NativeMessageCellView: NSTableCellView {
         nativeFileDiffView?.removeFromSuperview(); nativeFileDiffView = nil
         nativeStatsView?.removeFromSuperview(); nativeStatsView = nil
         nativeAssistantActionsView?.removeFromSuperview(); nativeAssistantActionsView = nil; assistantActionsTopConstraint = nil
-        nativeEmptyNoticeView?.removeFromSuperview(); nativeEmptyNoticeView = nil
         nativeFollowUpsView?.removeFromSuperview(); nativeFollowUpsView = nil
         nativeConversationEventView?.removeFromSuperview(); nativeConversationEventView = nil
         nativeOnboardingView?.removeFromSuperview(); nativeOnboardingView = nil
@@ -4336,7 +4075,7 @@ private func cgColorsEqual(_ lhs: CGColor?, _ rhs: CGColor?) -> Bool {
 enum ContentBlockKindTag: Equatable {
     case header, paragraph, toolCallGroup, thinking, activityGroup, userMessage, pendingToolCall
     case generationStats, typingIndicator, groupSpacer, sharedArtifact, chart
-    case assistantActions, emptyResponseNotice, fileDiff, compactionMarker, followUpSuggestions, conversationEvent
+    case assistantActions, fileDiff, compactionMarker, followUpSuggestions, conversationEvent
     case runLocation, onboardingPanel, runNotice, widgetOffer
     case other
 }
@@ -4358,7 +4097,6 @@ extension ContentBlockKind {
         case .chart: return .chart
         case .fileDiff: return .fileDiff
         case .assistantActions: return .assistantActions
-        case .emptyResponseNotice: return .emptyResponseNotice
         case .runNotice: return .runNotice
         case .compactionMarker: return .compactionMarker
         case .followUpSuggestions: return .followUpSuggestions
@@ -4418,10 +4156,6 @@ enum NativeCellHeightEstimator {
 
         case .assistantActions:
             return MessageBubbleInspectionStyle.layout(29, "actionsGap", fallback: theme.space.s8, theme: theme) + MessageHeaderInspectionStyle.side(theme) + 8
-
-        case .emptyResponseNotice:
-            // 4 top gap + 36 notice + 8 bottom gap
-            return NativeEmptyResponseNoticeView.inspectionHeight(theme) + 12
 
         case .typingIndicator:
             // Same minimum as the existing native generation indicator.

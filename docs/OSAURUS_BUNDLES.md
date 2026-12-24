@@ -569,11 +569,7 @@ Read `state` with `plutil -extract state raw -o - install.json`. It is built int
 
 Plugins aren't part of a bundle, and the CLI no longer installs them. A `plugins.enabled` entry only takes effect for a plugin that is already installed on the Mac.
 
-For models, prefer `strictness: preferred` (or no `model` at all): the agent uses the user's model and works right away. To ship a specific local model, download it in the script. Downloads are large, so tell the user:
-
-```bash
-"$CLI" pull mlx-community/Qwen3-4B-4bit
-```
+For models, prefer `strictness: preferred` (or no `model` at all): the agent uses the user's model and works right away. Local models come from Ollama: to need a specific one, run `ollama pull <model>` in the script. Downloads are large, so tell the user.
 
 ### 8.8 Open Osaurus (optional)
 
@@ -650,7 +646,7 @@ cat ~/.osaurus/import/results/<request-id>.json   # per-item result of an applie
 ## 12. Security checklist for authors
 
 - **Sign and notarize your installer**, and verify Osaurus's signature before installing it ([8.1](#81-install-and-verify-osaurus)).
-- **Keep high-risk items to a minimum.** Every MCP server, every harness runtime, and every agent with computer use, browser use, relay or a harness runtime is something the user didn't choose. Prefer HTTP servers you operate over local processes, and `execution_host: sandbox` over `host`.
+- **Keep high-risk items to a minimum.** Every MCP server, every harness runtime, and every agent with computer use, browser use or a harness runtime is something the user didn't choose. Prefer HTTP servers you operate over local processes, and `execution_host: sandbox` over `host`.
 - **Use `https://` MCP endpoints.**
 - **Keep `allowed_domains` narrow**, and leave `network_enabled` off unless the agent needs it.
 - **Grant only the tools an agent needs**: use exact `tools.enabled` lists rather than enabling whole servers.

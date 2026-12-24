@@ -13,9 +13,6 @@ struct ResponsesGenerationAccumulator: Sendable {
     var items: [JSONValue] = []
     var reasoningItem: StreamingReasoningItemHint.Item?
     var anthropicThinkingBlocks: [JSONValue] = []
-    var billing: RouterBillingSummary?
-    var artifacts: [RemoteRunArtifact] = []
-    var traces: [StreamingAgentToolHint.Trace] = []
     var toolsDone: [StreamingToolHint.ToolCallDone] = []
     var metadata: [String] = []
     private var drainStatus: DrainStatus = .notObserved
@@ -29,9 +26,6 @@ struct ResponsesGenerationAccumulator: Sendable {
             inputTokenCount: completion.inputTokenCount ?? inputTokens,
             providerOutputItems: items,
             reasoningItem: reasoningItem,
-            billing: billing,
-            artifacts: artifacts,
-            agentToolTraces: traces,
             remoteToolCompletions: toolsDone,
             compatibilityMetadata: metadata,
             drainStatus: drainStatus,
@@ -57,9 +51,6 @@ struct ResponsesGenerationAccumulator: Sendable {
         case .reasoningItem(let item):
             guard completion == nil else { throw CollectionError.outputAfterCompletion }
             reasoningItem = item
-        case .billing(let summary): billing = summary
-        case .artifacts(let values): artifacts.append(contentsOf: values)
-        case .agentTool(let trace): traces.append(trace)
         case .remoteToolCompleted(let tool): toolsDone.append(tool)
         case .compatibilityMetadata(let raw): metadata.append(raw)
         case .responseCompleted(let value):
@@ -72,8 +63,8 @@ struct ResponsesGenerationAccumulator: Sendable {
             guard completion != nil else { throw CollectionError.drainBeforeCompletion }
             drainStatus = .compatibilityStreamClosed
         case .drainFailed(let message): throw CollectionError.drainFailed(message)
-        case .providerEvent, .prefillProgress, .toolEnvelopeDelta, .functionCallAdded, .functionNamePreview,
-            .functionPreviewReset, .functionArgumentsPreview, .ownerApproval, .participantMessage:
+        case .providerEvent, .toolEnvelopeDelta, .functionCallAdded, .functionNamePreview,
+            .functionPreviewReset, .functionArgumentsPreview:
             break
         }
     }

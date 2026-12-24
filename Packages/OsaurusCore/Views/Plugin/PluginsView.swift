@@ -835,11 +835,8 @@ struct PluginsView: View {
 
     /// Repository plugins hidden from the Browse tab's discovery list (but
     /// not superseded — an installed copy still loads and keeps its
-    /// Installed-tab card). Telegram connections are set up from Settings →
-    /// Channels now, so its plugin card only confused discovery.
-    nonisolated static let hiddenFromBrowsePluginIds: Set<String> = [
-        TelegramCredentialStore.pluginId  // "osaurus.telegram"
-    ]
+    /// Installed-tab card). ORBITA has no Telegram channel.
+    nonisolated static let hiddenFromBrowsePluginIds: Set<String> = ["osaurus.telegram"]
 
     nonisolated private static func pluginMatchesQuery(_ plugin: PluginState, query: String) -> Bool {
         guard !query.isEmpty else { return true }

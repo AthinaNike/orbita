@@ -29,9 +29,9 @@ struct ChatWindowStateIdentityTests {
         )
     }
 
-    // MARK: - Local (Mode 0)
+    // MARK: - Identity
 
-    @Test("local agent → identity uses local name + avatar, isRemote false")
+    @Test("local agent → identity uses local name + avatar")
     func localIdentity_usesActiveAgent() async throws {
         try await ChatHistoryTestStorage.run {
             let custom = makeCustomAgent(name: "LocalCoder", avatar: "blue")
@@ -40,7 +40,6 @@ struct ChatWindowStateIdentityTests {
             let window = ChatWindowState(windowId: UUID(), agentId: custom.id)
             let identity = window.effectiveChatIdentity
 
-            #expect(identity.isRemote == false)
             #expect(identity.name == custom.name)
             #expect(identity.mascotId == "blue")
 
@@ -50,49 +49,4 @@ struct ChatWindowStateIdentityTests {
 
     // MARK: - Remote (Mode 2)
 
-    @Test("relay agent selected → identity uses remote name + pinned mascot, isRemote true")
-    func remoteIdentity_usesRelayAgent() async throws {
-        try await ChatHistoryTestStorage.run {
-            // Window opens on the local Default agent...
-            let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
-            #expect(window.effectiveChatIdentity.isRemote == false)
-
-            // ...then a relay agent is selected and its mascot pinned from
-            // live metadata (Mode 2). The thread identity must follow it.
-            let relay = PairedRelayAgent(
-                id: UUID(),
-                name: "Coco",
-                remoteAgentAddress: "remote-addr",
-                providerId: UUID()
-            )
-            window.selectedRelayAgent = relay
-            window.selectedRemoteAgentProviderId = relay.providerId
-            window.pinnedRemoteAgentAvatar = "green"
-
-            let identity = window.effectiveChatIdentity
-            #expect(identity.isRemote == true)
-            #expect(identity.name == "Coco")
-            #expect(identity.mascotId == "green")
-            // Remote agents never transfer a custom image — mascot/monogram only.
-            #expect(identity.customAvatarPath == nil)
-        }
-    }
-
-    @Test("remote selected without resolved peer → falls back to a remote label, never the local one")
-    func remoteIdentity_fallsBackToRemoteLabel() async throws {
-        try await ChatHistoryTestStorage.run {
-            let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
-            let localName = window.effectiveChatIdentity.name
-
-            // Provider id set but no relay agent resolved yet (mid-connect): the identity must still report
-            // remote — not silently fall through to the local "Osaurus" label.
-            window.selectedRemoteAgentProviderId = UUID()
-            window.pinnedRemoteAgentAvatar = nil
-
-            let identity = window.effectiveChatIdentity
-            #expect(identity.isRemote == true)
-            #expect(identity.name != localName)
-            #expect(identity.mascotId == nil)
-        }
-    }
 }

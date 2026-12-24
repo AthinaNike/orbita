@@ -481,7 +481,7 @@ public struct TemplateRequirements: Codable, Equatable, Sendable {
                 note(
                     TemplateRequirement(
                         kind: .agent, value: agent.id,
-                        label: agent.isShared ? L("\(agent.name) (shared in a workspace)") : agent.name)))
+                        label: agent.name)))
         }
         for app in apps {
             out.append(note(TemplateRequirement(kind: .app, value: app.bundleID, label: app.name)))

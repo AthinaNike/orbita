@@ -76,7 +76,7 @@ public struct SettingsSearchEntry: Identifiable, Sendable, Hashable {
             : [destination, section, title]
     }
 
-    /// Management path the Orchestrator should quote, e.g. `Server › Cache › Context Window Cap`.
+    /// Management path the Orchestrator should quote, e.g. `Server › Context Window › Context Window Cap`.
     public var breadcrumbPath: String {
         breadcrumb.joined(separator: " › ")
     }
@@ -376,7 +376,6 @@ public enum SettingsSearchIndex {
     /// Completeness tests allow these to lack a dedicated `settingsLandingAnchor`.
     public static let tabLevelEntryIDs: Set<String> = [
         "keys.overview",
-        "models.overview",
         "modelDefaults.overview",
         "providers.overview",
         "knowledge.overview",
@@ -399,51 +398,29 @@ public enum SettingsSearchIndex {
         "agents.description",
         "agents.database",
         "imageGeneration.tab",
-        "imageGeneration.download",
         "search.providers",
         "privacy.tab",
         "tools.services",
         "server.connection",
         "server.cors",
         "server.auth",
-        "server.generation",
-        "server.residency",
-        "server.concurrency",
         "server.proxy",
-        "server.cache",
-        "server.memorySafety",
-        "server.decode",
-        "server.speculative",
-        "server.liveActivity",
-        "server.multimodal",
-        "server.tools",
-        "server.power",
-        "server.requestLimits",
-        "server.peerInference",
         "computerUse.enable",
-        "themes.appearance",
         "memory.settings",
-        "workspaces.overview",
         "identity.keys",
         "settings.agents.delegation",
         "settings.agents.delegation.mainChat",
-        "settings.agents.delegation.handoff",
         "settings.agents.delegation.starterAgents",
         "settings.agents.delegation.permission",
         "settings.agents.delegation.limits",
         "settings.agents.delegation.advanced",
+        "workflows.share",
     ]
 
     /// Every searchable setting.
     public static var entries: [SettingsSearchEntry] {
-        catalog.filter { !orbitaRemovedIds.contains($0.id) && !orbitaRemovedTabs.contains($0.tab) }
+        catalog
     }
-
-    /// ORBITA: rows for Osaurus cloud surfaces that ORBITA does not ship
-    /// (the Osaurus Store, Workspaces, Credits). Kept out of search so it
-    /// never lands on a control that is not there.
-    static let orbitaRemovedIds: Set<String> = ["workflows.store", "workflows.storeCard"]
-    static let orbitaRemovedTabs: Set<ManagementTab> = [.workspaces, .credits]
 
     /// Every searchable setting, grouped by tab in declaration order.
     static let catalog: [SettingsSearchEntry] = [
@@ -455,10 +432,12 @@ public enum SettingsSearchIndex {
             title: "Theme",
             keywords: [
                 "themes", "custom theme", "color theme", "colour theme", "accent color", "palette", "skin",
-                "graphite", "nord", "paper", "terminal",
+                "graphite", "nord", "paper", "terminal", "orbita", "eclissi", "abisso", "tramonto", "alba",
+                "tema giorno", "tema chiaro",
             ],
             disambiguation:
-                "Which theme paints every window: colors, fonts and readability. Light or dark is Appearance; "
+                "Which theme paints every window: colors, fonts and readability. Five cards above it pick ORBITA's own "
+                + "themes (Orbita, Eclissi, Abisso, Tramonto, and Alba, the light one). Light or dark is Appearance; "
                 + "text zoom is Text Size. Also in View → Theme."
         ),
         .init(
@@ -629,18 +608,6 @@ public enum SettingsSearchIndex {
             declarativeSection: "app"
         ),
         .init(
-            id: "settings.general.updates",
-            tab: .settings,
-            section: "Updates",
-            title: "Update Channel",
-            keywords: [
-                "beta", "beta updates", "prerelease", "pre-release", "nightly", "nightly builds", "stable",
-                "updates", "channel", "sparkle", "release channel",
-            ],
-            disambiguation:
-                "Stable gets tested releases, Beta adds pre-releases, Nightly adds a build after every change merged to main. Leaving Nightly keeps the installed build until the next stable release."
-        ),
-        .init(
             id: "settings.general.coreModel",
             tab: .modelDefaults,
             section: "Text",
@@ -668,7 +635,7 @@ public enum SettingsSearchIndex {
                 "osaurus list unauthorized", "terminal access", "command line access",
             ],
             disambiguation:
-                "Whether the osaurus command was allowed to call this server without an access key, with Revoke. Not installing the command (Command Line Tool) and not the access key list."
+                "Whether the orbita command was allowed to call this server without an access key, with Revoke. Not installing the command (Command Line Tool) and not the access key list."
         ),
         .init(
             id: "settings.general.reset",
@@ -685,70 +652,7 @@ public enum SettingsSearchIndex {
             keywords: ["dock", "menu bar", "menubar", "hide dock"]
         ),
 
-        // MARK: Mobile (sidebar Sharing ▸ "Mobile"; ManagementTab.connect)
-        .init(
-            id: "settings.connect.pairedDevice",
-            tab: .connect,
-            section: "Your iPhone",
-            title: "Unpair",
-            keywords: ["unpair", "revoke phone", "paired device", "remove iphone", "mobile access"]
-        ),
-        .init(
-            id: "settings.connect.reachAnywhere",
-            tab: .connect,
-            section: "Availability",
-            title: "Remote Access for This iPhone",
-            keywords: ["relay", "remote access", "away from home", "cellular", "tunnel", "outside network"],
-            disambiguation: "Relay for the iPhone paired with the 6-digit code. An iPhone added in Devices reaches this Mac through Sync instead."
-        ),
-        .init(
-            id: "settings.connect.keepAwake",
-            tab: .connect,
-            section: "Availability",
-            title: "Keep Mac Awake for This iPhone",
-            keywords: ["sleep", "awake", "reachable", "phone", "remote", "idle sleep"],
-            disambiguation: "Only for the iPhone paired with the 6-digit code. Not Devices ▸ iPhone ▸ Keep Mac Awake for iPhone, which covers an iPhone added through Sync."
-        ),
 
-        // MARK: Access (sidebar Sharing ▸ "Access"; ManagementTab.access)
-        .init(
-            id: "access.remoteAccess",
-            tab: .access,
-            section: "Remote Access",
-            title: "Remote Access",
-            keywords: [
-                "reach from anywhere", "public url", "relay", "agent url", "remote", "tunnel",
-                "expose agent", "share outside", "internet access", "agent.osaurus.ai",
-            ],
-            disambiguation: "Per agent: gives the agent a public address through the ORBITA relay so guests and teammates can reach it when they aren't on your network. Off, only people on your network and your own devices (through Sync) reach it. Not Devices ▸ Find Devices, which is how your own devices sync."
-        ),
-        .init(
-            id: "access.guests",
-            tab: .access,
-            section: "Guests",
-            title: "Guests",
-            keywords: [
-                "guest link", "invite link", "who has access", "revoke access", "remote connections",
-                "paired clients", "access keys", "shared links", "guest list",
-            ],
-            disambiguation: "Everyone who redeemed a guest link to one of your agents, with when they last used it; revoke one to cut them off. Guest links are made from an agent's Share… menu. Teammates are under Workspaces, your own Macs and iPhones under Devices."
-        ),
-        .init(
-            id: "access.sharedWithYou",
-            tab: .access,
-            section: "Shared With You",
-            title: "Shared With You",
-            keywords: ["agents shared with me", "added agents", "remote agents", "guest agents", "other people's agents"],
-            disambiguation: "Agents other people shared with you through a guest link. They run on the owner's Mac. Agents teammates share are under Workspaces."
-        ),
-        .init(
-            id: "server.peerInference",
-            tab: .access,
-            section: "Model Sharing",
-            title: "Share My Models for Inference",
-            keywords: ["peer inference", "share models", "share my models", "lan inference", "expose models", "model sharing"],
-            disambiguation: "Lets teammates, guests and peers on your network run the models you expose in Server ▸ Models through this Mac. Off, they see no models. Chatting with agents you share works either way."
-        ),
 
         // MARK: Chat (sidebar "Chat"; ManagementTab.chat)
         .init(
@@ -773,8 +677,8 @@ public enum SettingsSearchIndex {
             section: "Identity",
             title: "Orchestrator Avatar",
             keywords: [
-                "avatar", "picture", "photo", "image", "icon", "mascot", "dino", "upload image",
-                "pick a dino", "orchestrator",
+                "avatar", "picture", "photo", "image", "icon", "mascot", "upload image",
+                "pick an icon", "icona", "orchestrator",
             ],
             disambiguation: "Avatar for the Orchestrator. Other agents set theirs in Agents ▸ the agent ▸ Identity."
         ),
@@ -802,8 +706,8 @@ public enum SettingsSearchIndex {
             section: "Identity",
             title: "Architect Avatar",
             keywords: [
-                "avatar", "picture", "photo", "image", "icon", "mascot", "dino", "upload image",
-                "pick a dino", "architect",
+                "avatar", "picture", "photo", "image", "icon", "mascot", "upload image",
+                "pick an icon", "icona", "architect",
             ]
         ),
         .init(
@@ -1033,14 +937,14 @@ public enum SettingsSearchIndex {
         .init(
             id: "settings.chat.contextLength",
             tab: .server,
-            section: "Cache",
+            section: "Context Window",
             title: "Context Window Cap (tokens)",
             keywords: [
                 "context window", "context", "context length", "context budget",
                 "token budget", "model maximum", "context window cap",
                 "context cap", "max context", "limit context",
             ],
-            subTab: "cache",
+            subTab: "context",
             disambiguation:
                 "Lowers every model's chat window. A custom agent can set a lower cap of its own (agents[].generation_settings.context_length_cap); the tighter of the two applies. Not Memory Budget, not Orchestrator max output tokens, not KV retention.",
             declarativeSection: "chat"
@@ -1048,24 +952,14 @@ public enum SettingsSearchIndex {
         .init(
             id: "settings.server.contextMetadataFallback",
             tab: .server,
-            section: "Cache",
+            section: "Context Window",
             title: "Unknown-Model Metadata Fallback (tokens)",
             keywords: [
                 "metadata fallback", "unknown model", "context length fallback",
             ],
-            subTab: "cache",
+            subTab: "context",
             disambiguation:
-                "Used only when a model does not report a maximum. Does not constrain local bundles — use Context Window Cap for that."
-        ),
-        .init(
-            id: "settings.server.kvRetention",
-            tab: .server,
-            section: "Cache",
-            title: "KV Retention Override (tokens)",
-            keywords: ["kv retention", "cache window", "kv cap", "retention override"],
-            subTab: "cache",
-            disambiguation:
-                "GPU/SSD KV retention, not the semantic chat context window."
+                "Used only when a model does not report a maximum. Does not lower a model whose maximum is known: use Context Window Cap for that."
         ),
         .init(
             id: "settings.chat.topP",
@@ -1099,7 +993,7 @@ public enum SettingsSearchIndex {
             ],
             subTab: "All",
             disambiguation:
-                "Global switch for every agent: tools set to Ask run without an approval card. Tools set to Deny, sends and deletes, MCP tools their server marks destructive, configuration changes, delegation, image and video costs, Computer or Browser Use, and teammates on a shared agent still ask. To turn approvals off or keep them on for one custom agent instead, use Tool Approvals on that agent's Tools tab, which can override this switch either way."
+                "Global switch for every agent: tools set to Ask run without an approval card. Tools set to Deny, sends and deletes, MCP tools their server marks destructive, configuration changes, delegation, image and video costs, and Computer or Browser Use still ask. To turn approvals off or keep them on for one custom agent instead, use Tool Approvals on that agent's Tools tab, which can override this switch either way."
         ),
         .init(
             id: "settings.chat.spellCheck",
@@ -1124,7 +1018,7 @@ public enum SettingsSearchIndex {
                 "env", "env var", "variables", "api key", "api keys", "token", "tokens", "password",
                 "keychain", "mcp credentials", "plugin secrets",
             ],
-            disambiguation: "Vault (General ▸ Vault) is the one place for API keys, tokens, passwords and variables that agents, MCP servers, plugins, channels and workflows use. A key is shared by all agents unless an agent has its own value. Model provider, web search, voice, Hugging Face and GitHub keys are listed under App Keys and still saved where they were. Not Access Keys (Server → Access Keys), which let other apps call this Osaurus."
+            disambiguation: "Vault (General ▸ Vault) is the one place for API keys, tokens, passwords and variables that agents, MCP servers, plugins, channels and workflows use. A key is shared by all agents unless an agent has its own value. Model provider, web search, voice and GitHub keys are listed under App Keys and still saved where they were. Not Access Keys (Server → Access Keys), which let other apps call this ORBITA."
         ),
         .init(
             id: "keys.add",
@@ -1218,22 +1112,11 @@ public enum SettingsSearchIndex {
             title: "Accounts",
             keywords: [
                 "accounts", "oauth", "signed in", "sign-ins", "mcp sign in", "provider sign in", "sessions",
-                "add session", "second account", "make default", "sign out", "sign in again", "discord bot",
-                "telegram bot", "slack workspace", "workflow connections",
+                "add session", "second account", "make default", "sign out", "sign in again", "workflow connections",
             ],
             subTab: "accounts",
             disambiguation:
-                "The Accounts tab of the Vault: every sign-in (MCP servers, model providers, workflow connections, channel bots) as sessions grouped by service, each with Add Session, a Default, Rename, Sign In Again, Sign Out and Remove. Discord and Telegram bots and Slack workspaces are listed here so an agent can post as one, but they are added, renamed and removed in Channels (Manage in Channels, or Open in Channels on a bot). API keys are on Your Keys."
-        ),
-        .init(
-            id: "keys.accounts.manageInChannels",
-            tab: .keys,
-            section: "Accounts",
-            title: "Manage in Channels",
-            keywords: ["add discord bot", "add telegram bot", "add slack workspace", "remove bot", "rename bot"],
-            subTab: "accounts",
-            disambiguation:
-                "On the Discord, Telegram and Slack cards of Vault → Accounts. Opens Settings → Channels, where bots and workspaces are added (Add Bot / Add Workspace on the channel's heading), renamed (Name) and removed. Open in Channels on a bot's … menu opens that bot's own settings."
+                "The Accounts tab of the Vault: every sign-in (MCP servers, model providers, workflow connections) as sessions grouped by service, each with Add Session, a Default, Rename, Sign In Again, Sign Out and Remove. API keys are on Your Keys."
         ),
         .init(
             id: "keys.accounts.agent",
@@ -1254,10 +1137,10 @@ public enum SettingsSearchIndex {
             title: "App Keys",
             keywords: [
                 "provider api key", "openai key", "anthropic key", "web search key", "tts key", "voice key",
-                "hugging face token", "github token",
+                "github token",
             ],
             subTab: "appKeys",
-            disambiguation: "The App Keys tab: keys ORBITA itself uses for model providers, web search, voice, Hugging Face and GitHub. Edit them here or where they were; agents cannot override them."
+            disambiguation: "The App Keys tab: keys ORBITA itself uses for model providers, web search, voice and GitHub. Edit them here or where they were; agents cannot override them."
         ),
         .init(
             id: "keys.appKeys.tts",
@@ -1276,26 +1159,12 @@ public enum SettingsSearchIndex {
         // Usage-analytics + crash-reporting consent now live at the top of the
         // Privacy tab's Overview, so these route there (and glow on landing).
         .init(
-            id: "settings.privacy.usage",
-            tab: .privacy,
-            section: "Data Collection",
-            title: "Share Anonymous Usage Data",
-            keywords: ["telemetry", "analytics", "tracking"]
-        ),
-        .init(
-            id: "settings.privacy.crash",
-            tab: .privacy,
-            section: "Data Collection",
-            title: "Send Crash Reports",
-            keywords: ["crash", "diagnostics", "freeze"]
-        ),
-        .init(
             id: "settings.notifications.toasts",
             tab: .settings,
             section: "Notifications",
             title: "Show Notifications",
             keywords: ["toast", "toasts", "notifications", "alerts", "banners", "popups"],
-            disambiguation: "General → Notifications → Show Notifications: the master switch for every toast inside the app. Off, the In the app choice in each row below (Approvals, Questions from Agents…) can't be picked. Desktop notifications and the iPhone follow each row's menu, not this switch; Desktop Notifications Only in the Background keeps desktop notifications quiet while ORBITA is frontmost.",
+            disambiguation: "General → Notifications → Show Notifications: the master switch for every toast inside the app. Off, the In the app choice in each row below (Approvals, Questions from Agents…) can't be picked. Desktop notifications follow each row's menu, not this switch; Desktop Notifications Only in the Background keeps desktop notifications quiet while ORBITA is frontmost.",
             declarativeSection: "app"
         ),
         .init(
@@ -1304,10 +1173,9 @@ public enum SettingsSearchIndex {
             section: "Notifications",
             title: "Approvals",
             keywords: [
-                "approval notifications", "tool approval", "owner approval", "teammate approval", "approve from phone",
-                "notification channels", "desktop notification", "push",
+                "approval notifications", "tool approval", "notification channels", "desktop notification", "push",
             ],
-            disambiguation: "General → Notifications → Approvals menu: check In the app (a toast and the Inbox badge), Desktop (macOS notifications with Allow / Deny) or iPhone; Push is listed as coming soon. Includes a teammate's tool call on your shared agent when that agent has Require Approval for Teammate Tool Calls on. Whether a tool needs approval is per tool under Tools, not here."
+            disambiguation: "General → Notifications → Approvals menu: check In the app (a toast and the Inbox badge) or Desktop (macOS notifications with Allow / Deny). Whether a tool needs approval is per tool under Tools, not here."
         ),
         .init(
             id: "settings.notifications.questions",
@@ -1323,18 +1191,9 @@ public enum SettingsSearchIndex {
             section: "Notifications",
             title: "Inbound Messages",
             keywords: [
-                "slack notifications", "discord notifications", "telegram notifications", "imessage", "whatsapp",
-                "email", "channel messages", "message notifications",
+                                "email", "channel messages", "message notifications",
             ],
-            disambiguation: "Notifications for messages arriving on any channel or from another participant in a shared conversation. Which channel messages run an agent is set by automations, not here."
-        ),
-        .init(
-            id: "settings.notifications.sharedConversations",
-            tab: .settings,
-            section: "Notifications",
-            title: "Shared Agent Conversations",
-            keywords: ["teammate using my agent", "shared agent", "workspace", "someone is using", "remote agent"],
-            disambiguation: "A notification when a teammate, an invite-link peer, or another person's agent starts talking to one of your shared agents. The conversation also opens as a read-only tab."
+            disambiguation: "Notifications for messages arriving on any channel. Which channel messages run an agent is set by automations, not here."
         ),
         .init(
             id: "settings.notifications.agentNotices",
@@ -1354,13 +1213,6 @@ public enum SettingsSearchIndex {
                 "only notify on desktop when osaurus is in the background",
             ],
             disambiguation: "General → Notifications. On (default), macOS notifications for requests that have a card in the chat are skipped while ORBITA is frontmost; the card and the toast (Show Notifications) show it. Off, Desktop notifications post even while you're in the app."
-        ),
-        .init(
-            id: "settings.legal",
-            tab: .settings,
-            section: "Legal",
-            title: "Terms & Privacy Policy",
-            keywords: ["terms", "privacy policy", "legal", "about"]
         ),
 
         // MARK: Voice (subTab values are VoiceTab raw values)
@@ -1540,7 +1392,7 @@ public enum SettingsSearchIndex {
             tab: .voice,
             section: "Models",
             title: "Voice Models",
-            keywords: ["download model", "speech model", "parakeet"],
+            keywords: ["speech model", "parakeet", "transcription model"],
             subTab: "Models"
         ),
 
@@ -1570,17 +1422,6 @@ public enum SettingsSearchIndex {
             subTab: "authentication"
         ),
         .init(
-            id: "server.localRouterSpend",
-            tab: .server,
-            section: "Overview",
-            title: "Allow local API access without a key",
-            keywords: [
-                "loopback", "unkeyed", "local api", "router spend", "credits", "osaurus router",
-                "no access key", "localhost",
-            ],
-            disambiguation: "Lets local processes spend Osaurus Router credits through the HTTP API without an access key. Formerly on Wallet & Credits."
-        ),
-        .init(
             id: "server.localAccessKey",
             tab: .server,
             section: "Authentication",
@@ -1595,343 +1436,12 @@ public enum SettingsSearchIndex {
                 "Makes callers on this Mac send an access key to /sessions, /agents, /attention, /conversations/*, /devices/*, /mcp/*, /admin/config/* and /admin/import/*, and refuses browser origins there unless listed by name in Allowed Origins (CORS). Not the access key list itself (Server → Overview) and not the CORS list (Server → Connection)."
         ),
         .init(
-            id: "server.generation",
-            tab: .server,
-            section: "Sampling Defaults",
-            title: "Generation Defaults",
-            keywords: [
-                "top p", "temperature", "sampling", "sampler", "top k", "min p",
-                "defaults", "max tokens",
-            ],
-            subTab: "sampling",
-            disambiguation:
-                "Server/API sampling defaults. Orchestrator Max Output Tokens and agent Max Tokens are separate."
-        ),
-        .init(
-            id: "server.residency",
-            tab: .server,
-            section: "Model Memory",
-            title: "Unload Model",
-            keywords: [
-                "model residency", "automatic", "keep model loaded", "never unload", "unload after", "eviction policy",
-                "idle", "close window", "memory pressure", "api model stays loaded", "keep alive",
-            ],
-            subTab: "modelMemory",
-            disambiguation:
-                "When a loaded model unloads. Under Automatic, models loaded by the API, plugins or agents have no idle limit; a fixed wait applies to them. Lock Model Memory (Memory Safety) is separate: it stops macOS swapping a model while it is loaded."
-        ),
-        .init(
-            id: "server.residency.idleLimit",
-            tab: .server,
-            section: "Model Memory",
-            title: "Idle Limit",
-            keywords: ["idle timeout", "unload when idle", "sleep", "automatic unload"],
-            subTab: "modelMemory",
-            disambiguation: "Applies to chat models under Unload Model → Automatic. Power & Sleep's Deep Sleep After is not wired."
-        ),
-        .init(
-            id: "server.residency.loadWhileTyping",
-            tab: .server,
-            section: "Model Memory",
-            title: "Load Model While Typing",
-            keywords: ["preload", "warm up", "warm model", "load on typing", "faster first reply"],
-            subTab: "modelMemory"
-        ),
-        .init(
-            id: "server.concurrency",
-            tab: .server,
-            section: "Concurrency & Batching",
-            title: "Concurrency",
-            keywords: ["parallel", "batch", "requests", "threads"],
-            subTab: "concurrency"
-        ),
-        .init(
-            id: "settings.server.concurrentSessions",
-            tab: .server,
-            section: "Concurrency & Batching",
-            title: "Concurrent Sessions",
-            keywords: ["parallel", "batch engine", "local subagents", "maximum requests"],
-            subTab: "concurrency",
-            disambiguation: "Shared engine ceiling for same-model local work; memory safety and Continuous Batching can reduce the effective limit."
-        ),
-        .init(
-            id: "settings.server.prefillChunkSize",
-            tab: .server,
-            section: "Concurrency & Batching",
-            title: "Prompt Prefill Chunk Size",
-            keywords: ["prompt processing", "prefill step", "tokens per step", "chunk"],
-            subTab: "concurrency"
-        ),
-        .init(
             id: "server.proxy",
             tab: .server,
             section: "Global Proxy",
             title: "Global Proxy",
             keywords: ["proxy", "http proxy", "socks"],
             subTab: "globalProxy"
-        ),
-        .init(
-            id: "server.cache",
-            tab: .server,
-            section: "Cache",
-            title: "Prompt Cache",
-            // The controls in this section are labelled "Disk Cache", "SSD
-            // Cache (L2)", "Disk Cache Size (% of disk)" and "Clear SSD
-            // Cache". None of those phrases resolved, so the section could
-            // not be found by any name it shows the user — the same defect
-            // D5 fixed for the sampler row.
-            keywords: [
-                "cache", "kv cache", "prefix",
-                "disk cache", "ssd cache", "l2 cache", "disk cache size",
-                "clear cache", "clear ssd cache", "disk cache directory",
-                "eviction", "evict", "paged kv", "gpu cache",
-            ],
-            subTab: "cache"
-        ),
-        .init(
-            id: "settings.server.prefixCache",
-            tab: .server,
-            section: "Cache",
-            title: "Prefix Cache",
-            keywords: ["prefix reuse", "master reuse switch"],
-            subTab: "cache"
-        ),
-        .init(
-            id: "settings.server.gpuCache",
-            tab: .server,
-            section: "Cache",
-            title: "Enable GPU Cache",
-            keywords: ["paged kv", "hot tier"],
-            subTab: "cache"
-        ),
-        .init(
-            id: "settings.server.gpuCacheBlockSize",
-            tab: .server,
-            section: "Cache",
-            title: "Block Size (tokens)",
-            keywords: ["paged block tokens"],
-            subTab: "cache"
-        ),
-        .init(
-            id: "settings.server.gpuCacheMaxBlocks",
-            tab: .server,
-            section: "Cache",
-            title: "Max Blocks",
-            keywords: ["gpu cache memory"],
-            subTab: "cache"
-        ),
-        .init(
-            id: "settings.server.diskCache",
-            tab: .server,
-            section: "Cache",
-            title: "Disk Cache",
-            keywords: ["ssd reuse", "l2"],
-            subTab: "cache"
-        ),
-        .init(
-            id: "settings.server.clearDiskCache",
-            tab: .server,
-            section: "Cache",
-            title: "Clear SSD Cache",
-            keywords: ["purge cached conversations", "save cache directory before clearing"],
-            subTab: "cache"
-        ),
-        .init(
-            id: "settings.server.diskCacheDirectory",
-            tab: .server,
-            section: "Cache",
-            title: "Disk Cache Directory",
-            keywords: ["ssd path", "cache folder"],
-            subTab: "cache"
-        ),
-        .init(
-            id: "settings.server.ssmReDerive",
-            tab: .server,
-            section: "Cache",
-            title: "Re-derive SSM State After Generation",
-            keywords: ["hybrid", "mamba", "companion"],
-            subTab: "cache"
-        ),
-        .init(
-            id: "settings.server.diskCacheSize",
-            tab: .server,
-            section: "Cache",
-            title: "Disk Cache Size (% of disk)",
-            keywords: ["ssd cache size", "increase cache size", "disk cache limit", "cache capacity"],
-            subTab: "cache"
-        ),
-        .init(
-            id: "settings.server.diskCacheAutomatic",
-            tab: .server,
-            section: "Cache",
-            title: "Use Automatic Cache Size",
-            keywords: ["automatic ssd", "reset cache size", "legacy cache size", "available disk space"],
-            subTab: "cache"
-        ),
-        .init(
-            id: "server.memorySafety.keepModelInMemory",
-            tab: .server,
-            section: "Memory Safety",
-            title: "Lock Model Memory",
-            keywords: ["keep model in memory", "pin weights", "wired memory", "gpu residency", "page eviction", "swap"],
-            subTab: "memorySafety",
-            disambiguation:
-                "Stops macOS swapping a model while it is loaded. When a model unloads is Model Memory → Unload Model."
-        ),
-        .init(
-            id: "server.memorySafety",
-            tab: .server,
-            section: "Memory Safety",
-            title: "Memory Safety",
-            keywords: ["memory", "ram", "guard", "oom", "limits"],
-            subTab: "memorySafety"
-        ),
-        .init(
-            id: "settings.server.memorySafetyMode",
-            tab: .server,
-            section: "Memory Safety",
-            title: "Mode",
-            keywords: ["memory safety mode", "safe auto", "strict memory", "performance mode", "no automatic limits"],
-            subTab: "memorySafety"
-        ),
-        .init(
-            id: "settings.server.memorySafetyLevel",
-            tab: .server,
-            section: "Memory Safety",
-            title: "Safety Level",
-            keywords: ["memory safety level", "memory slider", "ram safety", "oom protection"],
-            subTab: "memorySafety"
-        ),
-        .init(
-            id: "settings.server.failClosedUnknownEstimate",
-            tab: .server,
-            section: "Memory Safety",
-            title: "Fail Closed When Estimate Is Unknown",
-            keywords: ["unknown memory estimate", "refuse load", "fail closed"],
-            subTab: "memorySafety"
-        ),
-        .init(
-            id: "settings.server.physicalMemoryFraction",
-            tab: .server,
-            section: "Memory Safety",
-            title: "Custom Physical Memory Fraction",
-            keywords: ["memory fraction", "ram fraction", "physical memory limit", "ram cap"],
-            subTab: "memorySafety"
-        ),
-        .init(
-            id: "settings.server.allocatorCacheCap",
-            tab: .server,
-            section: "Memory Safety",
-            title: "Allocator Cache Cap (MB)",
-            keywords: ["allocator cache", "mlx cache cap", "metal cache"],
-            subTab: "memorySafety"
-        ),
-        .init(
-            id: "settings.server.maxConcurrentSequences",
-            tab: .server,
-            section: "Memory Safety",
-            title: "Max Concurrent Sequences",
-            keywords: ["concurrent sequences", "decode slots", "memory concurrency cap"],
-            subTab: "memorySafety"
-        ),
-        .init(
-            id: "server.memorySafety.loadAllocatorCap",
-            tab: .server,
-            section: "Memory Safety",
-            title: "Load Allocator Cap",
-            keywords: ["load allocator", "inference reuse", "allocator cache", "freed buffers", "memory limit"],
-            subTab: "memorySafety",
-            disambiguation:
-                "Load-time freed-buffer reuse target. Inference has a separate process-wide target. An explicit Allocator Cache Cap bounds the selected target; occupancy can exceed it until the next allocation trims the pool."
-        ),
-        .init(
-            id: "server.decode",
-            tab: .server,
-            section: "Decode Performance",
-            title: "Decode Performance",
-            keywords: [
-                "decode", "throughput", "speed", "tokens per second",
-                "deepseek", "dsv4", "activation qat", "graph fidelity",
-            ],
-            subTab: "decodePerformance"
-        ),
-        .init(
-            id: "server.decode.tiedHeadCodec",
-            tab: .server,
-            section: "Decode Performance",
-            title: "Tied LM Head Codec",
-            keywords: [
-                "tied head", "codec", "passthrough", "Passthrough (model load dtype)",
-                "model load dtype", "q4", "q6", "q8",
-            ],
-            subTab: "decodePerformance"
-        ),
-        .init(
-            id: "server.speculative",
-            tab: .server,
-            section: "Speculative Decoding",
-            title: "Speculative Decoding",
-            keywords: [
-                "speculative", "mtp", "native mtp", "draft model", "speculative depth", "bundle default", "default", "on adaptive", "off ar", "adaptive",
-                // The drafter picker lives in this card. Someone who has
-                // just downloaded a DFlash 2 checkpoint searches for its
-                // name, not for "speculative decoding".
-                "dflash", "dflash 2", "drafter", "block diffusion",
-            ],
-            subTab: "speculative"
-        ),
-        .init(
-            id: "server.liveActivity",
-            tab: .server,
-            section: "Live Activity",
-            title: "Live Activity",
-            keywords: [
-                "live activity", "dynamic island", "status", "sampler", "sampler last used",
-            ],
-            subTab: "liveActivity"
-        ),
-        .init(
-            id: "server.multimodal",
-            tab: .server,
-            section: "Multimodal",
-            title: "Multimodal",
-            keywords: ["vision", "image", "audio", "multimodal"],
-            subTab: "multimodal"
-        ),
-        .init(
-            id: "server.tools",
-            tab: .server,
-            section: "Tools & Templates",
-            title: "Tools & Templates",
-            // "Reasoning Parser Override" lives in this section, and reasoning
-            // was unfindable by ANY of its own words — `reasoning`, `thinking`,
-            // `effort` and `preserve thinking` all returned 0 matches while
-            // three real controls existed. Same defect D5 fixed for the
-            // sampler row.
-            keywords: [
-                "tool calling", "templates", "chat template",
-                "reasoning", "reasoning parser", "reasoning effort", "effort",
-                "thinking", "preserve thinking", "think tags",
-            ],
-            subTab: "tools"
-        ),
-        .init(
-            id: "server.power",
-            tab: .server,
-            section: "Power",
-            title: "Power",
-            keywords: ["power", "battery", "low power", "energy"],
-            subTab: "power",
-            disambiguation:
-                "Auto Sleep, Light Sleep After and Deep Sleep After are stored but not wired. To unload idle models, use Model Memory → Idle Limit."
-        ),
-        .init(
-            id: "server.requestLimits",
-            tab: .server,
-            section: "Request Limits",
-            title: "Request Limits",
-            keywords: ["body size", "request limits", "max body", "advanced http"],
-            subTab: "requestLimits"
         ),
 
         // MARK: Permissions / Computer Use / Privacy tabs
@@ -1955,7 +1465,7 @@ public enum SettingsSearchIndex {
                 "codex profile", "external client", "coding agent",
             ],
             disambiguation:
-                "Points OpenAI's Codex CLI at this ORBITA as a local model provider. Not the \"OpenAI Codex\" remote provider under Providers, which is ORBITA using a ChatGPT subscription."
+                "Points OpenAI's Codex CLI at this ORBITA as a model provider. Not the \"OpenAI Codex\" remote provider under Providers, which is ORBITA using a ChatGPT subscription."
         ),
         .init(
             id: "computerUse.enable",
@@ -1972,12 +1482,12 @@ public enum SettingsSearchIndex {
         .init(
             id: "computerUse.models",
             tab: .computerUse,
-            title: "Computer Use Models",
+            title: "Computer Use Model",
             keywords: [
-                "computer use model", "download computer use model", "grounding model", "gui agent model",
+                "computer use model", "grounding model", "gui agent model",
                 "screen model", "qwen3-vl",
             ],
-            disambiguation: "Opens Local Models → Computer Use. The model Computer Use runs on is chosen in Models → Model Defaults → Computer Use Model."
+            disambiguation: "A row that opens Models → Model Defaults → Computer Use Model, where the model Computer Use runs on is chosen."
         ),
         .init(
             id: "computerUse.lockApp",
@@ -2061,8 +1571,7 @@ public enum SettingsSearchIndex {
             tab: .agentChannels,
             title: "Channels",
             keywords: [
-                "agent channels", "integrations", "channels", "discord", "slack", "telegram",
-                "imessage", "whatsapp", "email", "custom json", "custom http", "remote channel",
+                "agent channels", "integrations", "channels", "email", "custom json", "custom http", "remote channel",
             ],
             declarativeSection: "channels"
         ),
@@ -2093,68 +1602,6 @@ public enum SettingsSearchIndex {
                 "Channels-only: brings the channel conversation's chat tab and window forward when a message arrives. Toast notifications are under Settings → General → Notifications."
         ),
         .init(
-            id: "agentChannels.discord",
-            tab: .agentChannels,
-            section: "Native Integrations",
-            title: "Discord",
-            keywords: ["discord bot token", "discord server ids", "discord channel allowlist"]
-        ),
-        .init(
-            id: "agentChannels.slack",
-            tab: .agentChannels,
-            section: "Native Integrations",
-            title: "Slack",
-            keywords: [
-                "slack bot token", "slack signing secret", "socket mode",
-                "slack workspace ids", "slack channel allowlist",
-                "accept messages sent through apps", "slack api", "chat.postmessage",
-                "user token", "bot_message_denied", "phone shortcut",
-            ]
-        ),
-        .init(
-            id: "agentChannels.telegram",
-            tab: .agentChannels,
-            section: "Native Integrations",
-            title: "Telegram",
-            keywords: [
-                "telegram bot token", "telegram chat ids", "sender allowlist",
-                "telegram channel allowlist", "telegram long polling",
-                "telegram getupdates", "store incoming messages",
-                "allow sending on telegram", "receive messages", "long poll limit",
-                "long poll timeout seconds", "default read limit", "ignore self messages",
-                "ignore bot messages",
-            ]
-        ),
-        .init(
-            id: "agentChannels.imessage",
-            tab: .agentChannels,
-            section: "Native Integrations",
-            title: "iMessage",
-            keywords: [
-                "imessage", "messages app", "imessage chats", "full disk access",
-                "messages automation", "imsg helper", "sender allowlist",
-                "tapback", "unsend", "sip", "library validation",
-                "allow sending on imessage", "receive messages", "store incoming messages",
-                "default read limit", "poll interval seconds", "ingest attachments",
-                "ignore messages you send", "enable advanced actions", "advanced actions",
-            ]
-        ),
-        .init(
-            id: "agentChannels.whatsapp",
-            tab: .agentChannels,
-            section: "Native Integrations",
-            title: "WhatsApp",
-            keywords: [
-                "whatsapp", "whatsapp web", "whatsapp qr code", "qr code", "link device",
-                "whatsmeow",
-                "osaurus-wa helper", "sender allowlist", "whatsapp chats",
-                "phone number", "group jid",
-                "allow sending on whatsapp", "receive messages", "default read limit",
-                "ignore messages you send", "send read receipts", "handle attachments",
-                "max attachment size",
-            ]
-        ),
-        .init(
             id: "agentChannels.email",
             tab: .agentChannels,
             section: "Native Integrations",
@@ -2172,45 +1619,6 @@ public enum SettingsSearchIndex {
             ],
             disambiguation:
                 "Channels → Email (replaces the old Email automation trigger). Each Email account watches one Mail app or IMAP account with its own mailboxes, allowed senders and switches; add more with Add Account on its heading in Channels. Each mailbox is a room and each mail thread a conversation. Only allowed senders (addresses or @domain) reach an agent. Agents reply in the thread: Mail app accounts send through Mail, IMAP accounts through their reply server (SMTP over TLS on port 465; no STARTTLS, not copied to Sent). Unsent replies can open as Mail drafts.",
-            declarativeSection: "channels"
-        ),
-        .init(
-            id: "agentChannels.discord.addAccount",
-            tab: .agentChannels,
-            section: "Connected",
-            title: "Add Bot",
-            keywords: [
-                "another discord bot", "second discord bot", "multiple discord bots", "extra discord bot",
-                "discord bot per agent", "one bot per agent",
-            ],
-            disambiguation:
-                "Channels → Connected → Discord heading → Add Bot (the Add Channel picker does the same once Discord is connected). Opens the same Discord setup: paste the bot token and press Connect; the bot becomes its own channel connection (discord-<id>), named after the bot, with its own servers, channels, senders, routing rules and sending. The heading appears once the first Discord bot is connected.",
-            declarativeSection: "channels"
-        ),
-        .init(
-            id: "agentChannels.telegram.addAccount",
-            tab: .agentChannels,
-            section: "Connected",
-            title: "Add Bot",
-            keywords: [
-                "another telegram bot", "second telegram bot", "multiple telegram bots", "extra telegram bot",
-                "telegram bot per agent",
-            ],
-            disambiguation:
-                "Channels → Connected → Telegram heading → Add Bot (the Add Channel picker does the same once Telegram is connected). Opens the same Telegram setup: paste the bot token and press Connect; the bot becomes its own channel connection (telegram-<id>), named after the bot, with its own chats, senders, routing rules and sending.",
-            declarativeSection: "channels"
-        ),
-        .init(
-            id: "agentChannels.slack.addAccount",
-            tab: .agentChannels,
-            section: "Connected",
-            title: "Add Workspace",
-            keywords: [
-                "another slack workspace", "second slack workspace", "multiple slack workspaces",
-                "extra workspace", "slack team",
-            ],
-            disambiguation:
-                "Channels → Connected → Slack heading → Add Workspace (the Add Channel picker does the same once Slack is connected). Opens the same Slack setup: paste the workspace's bot and app tokens and press Connect; it becomes its own channel connection (slack-<team id>), named after the workspace, with its own channels, senders, routing rules and sending.",
             declarativeSection: "channels"
         ),
         .init(
@@ -2232,11 +1640,10 @@ public enum SettingsSearchIndex {
             section: "Connect",
             title: "Name",
             keywords: [
-                "account name", "bot name", "workspace name", "rename bot", "rename workspace",
-                "rename email account", "work mail",
+                "account name", "rename email account", "work mail",
             ],
             disambiguation:
-                "Top of a Discord, Telegram, Slack or Email account's Connect tab. Filled in from the bot, workspace or mail account when it connects; what you type replaces it and shows in Channels, routing rules, triggers and history (\"Discord · Support bot\").",
+                "Top of an Email account's Connect tab. Filled in from the mail account when it connects; what you type replaces it and shows in Channels, routing rules, triggers and history.",
             declarativeSection: "channels"
         ),
         .init(
@@ -2253,26 +1660,13 @@ public enum SettingsSearchIndex {
             declarativeSection: "channels"
         ),
         .init(
-            id: "agentChannels.trustAllowlistedSenders",
-            tab: .agentChannels,
-            section: "Receiving",
-            title: "Trust Allowlisted Senders",
-            keywords: [
-                "trust senders", "trusted senders", "apple apps from telegram", "calendar from telegram",
-                "reminders from slack", "apple apps over channels", "channel apple apps", "calendar_events",
-                "tool call failed", "not available to external callers", "delegated agent apple apps",
-            ],
-            disambiguation:
-                "Receiving tab of a Telegram, Slack, Discord, iMessage or WhatsApp account, under the sender allowlist. Off by default. When on, runs started by that account's authorized senders (and subagents those runs start) can use Apple app tools on agents whose Apple Apps switch is on; each tool still follows its Tools policy, so tools set to Ask stay refused until set to Auto, and sends and deletes (which always ask) never run from a channel. Other personal tools (files, shell, channel tools) stay blocked. Email, n8n and custom HTTP don't offer it because their sender can't be verified."
-        ),
-        .init(
             id: "agentChannels.ruleAccount",
             tab: .agentChannels,
             section: "Routing",
             title: "Account",
-            keywords: ["which bot", "which workspace", "which email account", "rule account", "trigger account"],
+            keywords: ["which email account", "rule account", "trigger account"],
             disambiguation:
-                "In a channel rule's Edit… sheet, shown when the channel has more than one account (bots, workspaces or email accounts). Picks which account the rule listens on; the channel's first account is listed first.",
+                "In a channel rule's Edit… sheet, shown when the channel has more than one account. Picks which account the rule listens on; the channel's first account is listed first.",
             declarativeSection: "channels"
         ),
         .init(
@@ -2283,8 +1677,7 @@ public enum SettingsSearchIndex {
             keywords: [
                 "n8n", "workflow automation", "webhook bridge", "channel secret",
                 "hmac signature", "shared secret header", "poll url", "task poll",
-                "host.docker.internal", "plaintext allowed", "secure channel required",
-                "http request", "conversation_id", "topology", "docker desktop",
+                "host.docker.internal", "plaintext allowed", "http request", "conversation_id", "topology", "docker desktop",
                 "name it", "who answers", "pair", "prove it", "display name", "connection id",
                 "who may speak", "connect n8n", "remote callers",
             ],
@@ -2310,13 +1703,11 @@ public enum SettingsSearchIndex {
             title: "Where is your n8n?",
             keywords: [
                 "where is n8n", "n8n location", "caller location", "this mac", "docker desktop on this mac",
-                "another machine on my network", "remote (hosted or another network)", "lan n8n", "remote n8n",
-                "hosted n8n",
-                "n8n cloud", "relay", "expose to network", "allow plaintext http",
+                "another machine on my network", "lan n8n", "expose to network", "allow plaintext http",
                 "plaintext from other machines", "remote callers", "426",
             ],
             disambiguation:
-                "Step 2 of the n8n sheet. Picks which URL the pairing code carries (127.0.0.1, host.docker.internal, LAN address, or relay URL), whether Relay is required, and whether the plaintext toggle is shown (LAN only)."
+                "Step 2 of the n8n sheet. Picks which URL the pairing code carries (127.0.0.1, host.docker.internal or the LAN address) and whether the plaintext toggle is shown (LAN only)."
         ),
         .init(
             id: "agentChannels.n8n.plaintextAllowed",
@@ -2324,23 +1715,10 @@ public enum SettingsSearchIndex {
             section: "Native Integrations",
             title: "Allow plaintext HTTP from other machines",
             keywords: [
-                "plaintext http", "remote callers", "plaintext allowed", "secure channel required",
-                "426", "trusted lan", "lan plaintext", "n8n plaintext",
+                "plaintext http", "remote callers", "plaintext allowed", "426", "trusted lan", "lan plaintext", "n8n plaintext",
             ],
             disambiguation:
-                "Shown only when Where is your n8n? is 'Another machine on my network'. Off: non-loopback callers must speak Secure Channel or get 426. Remote uses Secure Channel via Relay and never needs this."
-        ),
-        .init(
-            id: "agentChannels.n8n.relay",
-            tab: .agentChannels,
-            section: "Native Integrations",
-            title: "Relay for the bound agent",
-            keywords: [
-                "enable relay", "n8n relay", "relay connected", "public url", "agent.osaurus.ai",
-                "hosted n8n relay", "expose agent to internet", "take over relay",
-            ],
-            disambiguation:
-                "Under Who answers? in the n8n sheet, shown for Remote (required) and LAN (optional). Enables Relay on the agent picked as the default target; the pairing code is issued once the relay reports connected."
+                "Shown only when Where is your n8n? is 'Another machine on my network'. Off: callers not on this Mac get 426. On: the channel secret alone is enough, so use it only on a network you trust."
         ),
         .init(
             id: "agentChannels.n8n.outboundWebhookURL",
@@ -2373,12 +1751,11 @@ public enum SettingsSearchIndex {
             title: "Pair with n8n",
             keywords: [
                 "pairing code", "pair n8n", "pair", "n8n node", "n8n credential", "osaurus channel credential",
-                "n8n-nodes-osaurus", "@osaurus/n8n-nodes-osaurus", "remote n8n", "hosted n8n",
-                "relay url", "secure channel", "channel secret", "rotate secret",
-                "end-to-end encrypted", "osrs-n8n", "ping", "credential test", "no pairing code yet",
+                "n8n-nodes-osaurus", "@osaurus/n8n-nodes-osaurus", "channel secret", "rotate secret",
+                "osrs-n8n", "ping", "credential test", "no pairing code yet",
             ],
             disambiguation:
-                "Inside the n8n channel sheet (Settings → Channels → n8n → Pair). One copyable string the ORBITA n8n community node decodes; it contains the channel secret and only the URL valid for Where is your n8n?. Withheld until it can work (e.g. Relay connected for Remote). Not the osk-v1 access key from Share Agent."
+                "Inside the n8n channel sheet (Settings → Channels → n8n → Pair). One copyable string the n8n community node decodes; it contains the channel secret and only the URL valid for Where is your n8n?. Withheld until it can work. Not an API access key (Server → Overview)."
         ),
         .init(
             id: "agentChannels.n8n.pendingApprovals",
@@ -2421,7 +1798,7 @@ public enum SettingsSearchIndex {
                 "duplicate rule", "custom routing", "message rules", "channel automations", "workflow on message",
             ],
             disambiguation:
-                "Open the channel under Channels (Discord, Slack, Telegram, iMessage, WhatsApp, or an n8n connection) → Routing. One row per rule: Where (rooms or Any room), Who answers (agent or workflow), Replies (Automatically / After approval). Rules that start with an alias win, then room rules, then Any room. Channel messages are not listed under Automations.",
+                "Open the channel under Channels (Email, custom HTTP, or an n8n connection) → Routing. One row per rule: Where (rooms or Any room), Who answers (agent or workflow), Replies (Automatically / After approval). Rules that start with an alias win, then room rules, then Any room. Channel messages are not listed under Automations.",
             declarativeSection: "channels"
         ),
         .init(
@@ -2430,10 +1807,8 @@ public enum SettingsSearchIndex {
             section: "Routing",
             title: "Add Rule",
             keywords: [
-                "add rule", "add agent to channel", "let agent answer", "agent respond on slack",
-                "agent respond on discord", "connect agent to channel", "assign agent", "answer messages",
-                "route room to agent", "run workflow on message", "slack trigger", "discord trigger", "imessage rule",
-            ],
+                "add rule", "add agent to channel", "let agent answer", "connect agent to channel", "assign agent", "answer messages",
+                "route room to agent", "run workflow on message",             ],
             disambiguation:
                 "In a channel's sheet → Routing. Pick an agent or workflow and the rooms it answers in (or Any room). Edit… on a row opens the full rule (aliases, filters, instructions, queueing).",
             declarativeSection: "channels"
@@ -2443,36 +1818,9 @@ public enum SettingsSearchIndex {
             tab: .agentChannels,
             section: "Routing",
             title: "Create Agent",
-            keywords: ["new agent", "no agent", "agent for channel", "create agent for slack", "create agent for telegram"],
+            keywords: ["new agent", "no agent", "agent for channel", ],
             disambiguation:
-                "Inside Add Rule in a channel's Routing, and in quick setup's Who answers step: makes an agent right there when none can answer yet. Its instructions are edited later under Agents."
-        ),
-        .init(
-            id: "agentChannels.quickSetup.sayHi",
-            tab: .agentChannels,
-            section: "Quick setup",
-            title: "Say hi",
-            keywords: ["quick setup", "message the bot", "first message", "approve myself", "telegram setup", "slack setup"],
-            disambiguation:
-                "Second step of quick setup for a new Telegram or Slack channel: send the bot a message, then Allow it under Waiting for approval. Other channels pick rooms or chats under Receiving instead."
-        ),
-        .init(
-            id: "agentChannels.quickSetup.whoAnswers",
-            tab: .agentChannels,
-            section: "Quick setup",
-            title: "Answer with This Agent",
-            keywords: ["quick setup", "who answers", "pick agent", "check for a reply", "live check"],
-            disambiguation:
-                "Last step of quick setup for a new Telegram or Slack channel: pick or create an agent, add a rule for the allowed chat, and check live that a reply came back. Later changes go to the channel's Routing."
-        ),
-        .init(
-            id: "agentChannels.quickSetup.moreOptions",
-            tab: .agentChannels,
-            section: "Quick setup",
-            title: "More Options",
-            keywords: ["full setup", "advanced setup", "skip quick setup", "all steps"],
-            disambiguation:
-                "Footer button in quick setup for a new Telegram or Slack channel: switches to the full Connect, Receiving, Routing, Sending and Test steps."
+                "Inside Add Rule in a channel's Routing: makes an agent right there when none can answer yet. Its instructions are edited later under Agents."
         ),
         .init(
             id: "agentChannels.pendingApprovals",
@@ -2484,7 +1832,7 @@ public enum SettingsSearchIndex {
                 "unknown sender", "pairing", "who wrote", "allow chat", "refused message",
             ],
             disambiguation:
-                "In a Telegram, Slack, Discord, iMessage, WhatsApp or Email sheet → Receiving. People and chats whose first message was refused; Allow adds their ids to that channel's allowlists. n8n workflows use Who may speak in the n8n sheet instead."
+                "In an Email account's sheet → Receiving. People and chats whose first message was refused; Allow adds their ids to that channel's allowlists. n8n workflows use Who may speak in the n8n sheet instead."
         ),
         .init(
             id: "agentChannels.writableRooms",
@@ -2535,7 +1883,7 @@ public enum SettingsSearchIndex {
             tab: .agentChannels,
             section: "Sending",
             title: "Add Agent",
-            keywords: ["add posting agent", "let agent post", "agent post to slack", "post only agent"],
+            keywords: ["add posting agent", "let agent post", "post only agent"],
             disambiguation:
                 "In a channel's sheet → Sending → Agents that post on their own. Adds an agent that may post to the channel without answering messages. Needs sending turned on for the channel.",
             declarativeSection: "channels"
@@ -2572,7 +1920,7 @@ public enum SettingsSearchIndex {
             title: "Images & Video",
             keywords: [
                 "image", "image generation", "text to image", "ideogram",
-                "diffusion", "mflux", "generate image", "edit image",
+                "generate image", "edit image",
             ]
         ),
         .init(
@@ -2603,77 +1951,7 @@ public enum SettingsSearchIndex {
             section: "Recent Video Jobs",
             title: "Recent Video Jobs",
             keywords: [
-                "video", "text to video", "image to video", "video model", "video jobs", "wan",
-                "local video",
-            ]
-        ),
-        .init(
-            id: "imageGeneration.loadPolicy",
-            tab: .modelDefaults,
-            section: "Images & Video",
-            title: "Keep Image Model Loaded",
-            keywords: [
-                "image model load policy", "load policy", "image jobs", "unload", "residency", "gpu",
-                "free memory after each job", "stay ready",
-            ]
-        ),
-        .init(
-            id: "imageGeneration.previews", tab: .models, section: "Image",
-            title: "Live previews", keywords: ["image preview", "denoising preview", "progress image"], subTab: "image"
-        ),
-        .init(
-            id: "imageGeneration.steps", tab: .models, section: "Image",
-            title: "Steps", keywords: ["flux 3", "klein", "denoising steps", "sampling steps"], subTab: "image",
-            disambiguation: "Denoising steps in the Generate/Edit panel and chat image controls. FLUX 3 accepts any positive count."
-        ),
-        .init(
-            id: "imageGeneration.width", tab: .models, section: "Image",
-            title: "Width", keywords: ["flux 3", "klein", "image width", "image size", "pixels"], subTab: "image",
-            disambiguation: "FLUX 3 local image dimensions in the Generate/Edit panel and chat size picker."
-        ),
-        .init(
-            id: "imageGeneration.height", tab: .models, section: "Image",
-            title: "Height", keywords: ["flux 3", "klein", "image height", "image size", "pixels"], subTab: "image",
-            disambiguation: "FLUX 3 local image dimensions in the Generate/Edit panel and chat size picker."
-        ),
-        .init(
-            id: "imageGeneration.sampler",
-            tab: .models,
-            section: "Image",
-            title: "Sampler",
-            keywords: ["image sampling", "heun", "euler"],
-            subTab: "image"
-        ),
-        .init(
-            id: "imageGeneration.scheduler",
-            tab: .models,
-            section: "Image",
-            title: "Scheduler",
-            keywords: ["image schedule", "sigma", "linear"],
-            subTab: "image"
-        ),
-        .init(
-            id: "imageGeneration.shift",
-            tab: .models,
-            section: "Image",
-            title: "Timestep shift",
-            keywords: ["image shift", "flow matching", "sigma shift"],
-            subTab: "image"
-        ),
-        .init(
-            id: "imageGeneration.upscale",
-            tab: .models,
-            section: "Image",
-            title: "Upscale",
-            keywords: ["seedvr2", "super resolution", "upscale image", "scale", "2x", "4x"],
-            subTab: "image"
-        ),
-        .init(
-            id: "imageGeneration.download",
-            tab: .imageGeneration,
-            section: "Models",
-            title: "Download Image Models",
-            keywords: ["download", "image model", "ideogram", "mflux", "catalog", "import"]
+                "video", "text to video", "image to video", "video model", "video jobs",                             ]
         ),
 
         // MARK: Subagents (Orchestrator delegation policy + runtime knobs)
@@ -2731,10 +2009,10 @@ public enum SettingsSearchIndex {
             title: "Use ORBITA Tools",
             keywords: [
                 "orchestrator osaurus tools", "default agent osaurus tools", "claude code delegation",
-                "claude code teammates", "run_workflow", "mcp bridge",
+                "run_workflow", "mcp bridge",
             ],
             disambiguation:
-                "Shown only when the Default agent runs on Claude Code. Gives Claude the Default agent's ORBITA tools and its teammates through run_workflow; on by default. Declarative key: `claude_code.osaurus_tools` on default_agent.",
+                "Shown only when the Default agent runs on Claude Code. Gives Claude the Default agent's ORBITA tools and its subagents through run_workflow; on by default. Declarative key: `claude_code.osaurus_tools` on default_agent.",
             declarativeSection: "default_agent"
         ),
         .init(
@@ -2857,7 +2135,7 @@ public enum SettingsSearchIndex {
                 "delete saved decisions", "show in finder",
             ],
             disambiguation:
-                "Shown when Confirm Before Delegating is on. Keeps each answer with the request and proposed hand-off in ~/.osaurus/training/delegation-decisions.jsonl on this Mac; never uploaded. Declarative: `delegation.save_decisions`.",
+                "Shown when Confirm Before Delegating is on. Keeps each answer with the request and proposed hand-off in ~/.orbita/training/delegation-decisions.jsonl on this Mac; never uploaded. Declarative: `delegation.save_decisions`.",
             declarativeSection: "delegation"
         ),
         .init(
@@ -2892,8 +2170,7 @@ public enum SettingsSearchIndex {
             title: "Allowed subagents",
             keywords: [
                 "default agent", "built-in chat", "spawn pool", "main chat spawn",
-                "allowed agents", "shared workspace agents", "workspace agents",
-                "teammate agents", "auto-join", "remove agent",
+                "allowed agents", "remove agent",
             ],
             declarativeSection: "delegation"
         ),
@@ -2928,8 +2205,7 @@ public enum SettingsSearchIndex {
             title: "Permission",
             keywords: [
                 "ask before delegating", "always allow", "approval card", "spawn permission",
-                "local agents permission", "shared agents permission", "workspace permission",
-                "permission for shared (workspace) agents", "deny delegation", "one approval per hand-off",
+                "local agents permission", "deny delegation", "one approval per hand-off",
             ],
             disambiguation: "Whether to ask before subagents run. For every tool, see Chat → Auto-allow all tools.",
             declarativeSection: "delegation"
@@ -2941,9 +2217,8 @@ public enum SettingsSearchIndex {
             title: "Limits",
             keywords: [
                 "max output tokens per subagent", "max turns per subagent",
-                "time limit per subagent (seconds)", "max local subagents at once",
-                "max remote subagents at once", "max parallel", "parallel subagents",
-                "remote parallel", "budgets", "subagent limits", "agents end too fast",
+                "time limit per subagent (seconds)", "max subagents at once", "max parallel", "parallel subagents",
+                "budgets", "subagent limits", "agents end too fast",
                 "delegation limits", "max delegate tokens", "elapsed seconds",
             ],
             declarativeSection: "delegation"
@@ -2957,43 +2232,6 @@ public enum SettingsSearchIndex {
                 "agent-target model override", "model override", "subagent model",
                 "run subagents on model", "override model", "advanced delegation",
             ],
-            declarativeSection: "delegation"
-        ),
-        .init(
-            id: "settings.agents.delegation.handoff",
-            tab: .delegation,
-            section: "Subagents",
-            title: "Local Models & Memory",
-            keywords: [
-                "handoff", "swap local models", "swap", "ram safety", "memory check",
-                "residency", "unload", "preflight", "coexistence", "keep chat model loaded",
-                "check memory before delegating",
-            ]
-        ),
-        .init(
-            id: "settings.agents.delegation.swapModels",
-            tab: .delegation,
-            section: "Local Models & Memory",
-            title: "Swap Local Models for Subagents",
-            keywords: [
-                "handoff", "browser use", "computer use", "batch", "unload", "restore", "keep loaded",
-                "coexistence",
-            ],
-            disambiguation:
-                "Shared by all agents for text, Browser Use, Computer Use, local image jobs and context compaction. Off retains the invoking model during the job, including under Server Strict; memory admission and image cleanup remain separate.",
-            declarativeSection: "delegation"
-        ),
-        .init(
-            id: "settings.agents.delegation.ramSafety",
-            tab: .delegation,
-            section: "Local Models & Memory",
-            title: "Check Memory Before Delegating",
-            keywords: [
-                "ram safety", "memory pressure", "stable_memory_refusal", "preflight", "subagent",
-                "disable memory check",
-            ],
-            disambiguation:
-                "One shared delegation RAM check for the Orchestrator and all agents. Separate from Server → Memory Safety load budgets.",
             declarativeSection: "delegation"
         ),
         .init(
@@ -3034,27 +2272,11 @@ public enum SettingsSearchIndex {
             subTab: "overview"
         ),
         .init(
-            id: "privacy.filter.aiDetection",
-            tab: .privacy,
-            section: "Filter",
-            title: "AI Detection (On-Device Model)",
-            keywords: ["ai detection", "on-device model", "names", "addresses", "secrets"],
-            subTab: "overview"
-        ),
-        .init(
             id: "privacy.filter.skipCode",
             tab: .privacy,
             section: "Filter",
             title: "Skip Code Blocks",
             keywords: ["code blocks", "skip code", "fenced code", "inline code"],
-            subTab: "overview"
-        ),
-        .init(
-            id: "privacy.filter.detectionModel",
-            tab: .privacy,
-            section: "Filter",
-            title: "Detection Model",
-            keywords: ["detection model", "install privacy model", "manage model", "privacy detection model"],
             subTab: "overview"
         ),
         .init(
@@ -3089,40 +2311,6 @@ public enum SettingsSearchIndex {
             keywords: [
                 "model output", "tool arguments", "assistant replies", "review model output",
                 "tool call arguments redaction",
-            ],
-            subTab: "overview"
-        ),
-        .init(
-            id: "privacy.filter.encrypted",
-            tab: .privacy,
-            section: "End-to-End Encryption",
-            title: "End-to-End Encryption",
-            keywords: [
-                "end-to-end encryption", "e2ee", "encrypted chat", "confidential inference", "tee",
-                "trusted execution environment", "enclave", "attestation",
-            ],
-            subTab: "overview"
-        ),
-        .init(
-            id: "privacy.filter.encryptedChat",
-            tab: .privacy,
-            section: "End-to-End Encryption",
-            title: "Encrypt Chats With Attested Models",
-            keywords: [
-                "encrypt chats", "attested models", "encrypted models", "verified enclave", "signed receipt",
-                "near ai", "router encryption", "private chat", "lock", "encrypted first",
-            ],
-            subTab: "overview"
-        ),
-        .init(
-            id: "privacy.filter.confidentialPolicy",
-            tab: .privacy,
-            section: "End-to-End Encryption",
-            title: "Filtering for Encrypted Turns",
-            keywords: [
-                "filtering for encrypted turns", "relaxed filtering", "encrypted turn redaction",
-                "confidential model policy", "skip review encrypted", "privacy filter off for encrypted models",
-                "filter encrypted chats",
             ],
             subTab: "overview"
         ),
@@ -3175,7 +2363,7 @@ public enum SettingsSearchIndex {
                 "prune",
             ],
             disambiguation:
-                "Privacy & Security → Activity Log. How many days of Insights activity (model requests, web searches, URL fetches, MCP calls, channel deliveries, Router calls) stay on disk before automatic pruning. Not Memory retention (Memory → Settings) and not File History (General → Advanced)."
+                "Privacy & Security → Activity Log. How many days of Insights activity (model requests, web searches, URL fetches, MCP calls, channel deliveries) stay on disk before automatic pruning. Not Memory retention (Memory → Settings) and not File History (General → Advanced)."
         ),
         .init(
             id: "privacy.activityLog.storeContent",
@@ -3260,25 +2448,8 @@ public enum SettingsSearchIndex {
             ],
             subTab: "rules"
         ),
-        .init(
-            id: "privacy.models",
-            tab: .privacy,
-            section: "Models",
-            title: "Detection Models",
-            keywords: ["privacy model", "pii model", "rampart", "aiguard", "chinese pii", "install detection model", "on-device detector"],
-            subTab: "model"
-        ),
 
         // MARK: Identity / Storage / Memory
-        .init(
-            id: "identity.osaurusId",
-            tab: .identity,
-            title: "Public Profile",
-            keywords: [
-                "osaurus id", "orbita id", "public profile", "handle", "username", "profile", "display name", "bio", "claim",
-                "public name",
-            ]
-        ),
         .init(
             id: "identity.keys",
             tab: .identity,
@@ -3301,180 +2472,9 @@ public enum SettingsSearchIndex {
             disambiguation:
                 "Switches back to a master this Mac used before, kept on this Mac only. Not Restore From Recovery Phrase, which needs the 24 words, and not Sharing ▸ Devices ▸ Restore From Phrase, which restores synced chats."
         ),
-        .init(
-            id: "identity.signInWithOsaurus",
-            tab: .identity,
-            title: "Sign In with ORBITA",
-            keywords: [
-                "log in with osaurus", "login with osaurus", "sign in", "sign-in", "recent sign-ins",
-                "web login", "website login", "connected apps", "store.osaurus.ai", "touch id",
-                "clear history",
-            ],
-            disambiguation:
-                "Websites asking you to sign in with your identity. Not Access Keys (Server → Access Keys) and not Connections (Main window → Workflows), which are sign-ins ORBITA uses."
-        ),
-        .init(
-            id: "workspaces.overview",
-            tab: .workspaces,
-            title: "Workspaces",
-            keywords: [
-                "workspace", "workspaces", "new workspace", "create workspace", "team", "teams",
-                "collaboration", "share agents",
-            ]
-        ),
-        .init(
-            id: "workspaces.invites",
-            tab: .workspaces,
-            section: "Members",
-            title: "Members",
-            keywords: [
-                "invite", "invite link", "invite links", "invites & members", "join", "join code", "member",
-                "role", "admin", "owner", "viewer", "join workspace", "join team", "teammate",
-            ],
-            subTab: "members"
-        ),
-        .init(
-            id: "workspaces.agents",
-            tab: .workspaces,
-            section: "Shared Agents",
-            title: "Shared Agents",
-            keywords: [
-                "share agent", "shared agent", "remote access", "presence", "workspace billing", "team billing",
-            ],
-            subTab: "sharedAgents"
-        ),
-        .init(
-            id: "workspaces.agents.billPool",
-            tab: .workspaces,
-            section: "Shared Agents",
-            title: "Bill Workspace Credits",
-            keywords: [
-                "pool billing", "workspace pool", "bill the workspace pool", "workspace credits", "shared credits",
-                "bill personal", "personal credits", "own balance", "who pays", "billing toggle", "team credits",
-            ],
-            subTab: "sharedAgents",
-            disambiguation:
-                "Per shared agent, shown only for agents hosted on this Mac, and in the Share Agent sheet when sharing. On by default; off bills your own chats with it to your personal balance. Teammates' runs always draw from workspace credits."
-        ),
-        .init(
-            id: "workspaces.agents.askOwnerApproval",
-            tab: .workspaces,
-            section: "Shared Agents",
-            title: "Require Approval for Teammate Tool Calls",
-            keywords: [
-                "ask me when teammates need approval", "owner approval", "approve teammate", "teammate tool approval", "shared agent approval",
-                "ask owner", "approval flow", "approve from phone", "tool denied for teammate",
-                "requires interactive approval",
-            ],
-            subTab: "sharedAgents",
-            disambiguation: "Per shared agent hosted on this Mac. When a teammate, a guest or another person's agent hits a tool that needs approval, the run waits for you (inline card, desktop notification, the Inbox, or your iPhone) instead of failing; unanswered requests are declined after Decline Unanswered Requests After (10 minutes by default). Tools set to Deny, and tools never allowed for remote callers, stay blocked. Where the request reaches you is Settings → General → Notifications → Approvals.",
-            declarativeSection: "agents"
-        ),
-        .init(
-            id: "workspaces.agents.ownerApprovalTimeout",
-            tab: .workspaces,
-            section: "Shared Agents",
-            title: "Decline Unanswered Requests After",
-            keywords: [
-                "approval timeout", "owner approval timeout", "approval wait", "how long to wait for approval",
-                "teammate approval expires", "declined after", "timeout seconds",
-            ],
-            subTab: "sharedAgents",
-            disambiguation: "Per shared agent hosted on this Mac, under Require Approval for Teammate Tool Calls (available once it is on): how long a teammate's tool call waits for you before it is declined (5 minutes to 24 hours, 10 minutes by default). Declaratively `agents[].shared_tool_approval.timeout_seconds` (30–86400).",
-            declarativeSection: "agents"
-        ),
-        .init(
-            id: "workspaces.agents.orchestratorAutoJoin",
-            tab: .workspaces,
-            section: "Shared Agents",
-            title: "Let the Orchestrator delegate to shared agents",
-            keywords: [
-                "auto-join", "auto join", "workspace auto join", "orchestrator shared agents",
-                "delegate to teammates", "shared agents pool", "stop joining", "workspace delegation",
-            ],
-            subTab: "sharedAgents",
-            disambiguation: "Per-workspace switch. The list itself is Agents ▸ Orchestrator ▸ Allowed subagents.",
-            declarativeSection: "delegation"
-        ),
-        .init(
-            id: "workspaces.workflows",
-            tab: .workspaces,
-            section: "Workflows",
-            title: "Workflows",
-            keywords: [
-                "workspace workflows", "team workflows", "shared workflows", "install teammate workflow",
-                "workspace catalog", "workspace templates", "shared agent templates", "remove from workspace",
-                "open in workflows",
-            ],
-            subTab: "workflows",
-            disambiguation: "Workflows and agent templates members shared with this workspace (Share → Who can see it → Workspace). Any member, viewers included, can Install a copy that runs on their own Mac with their own keys; Update appears when a newer version is shared. The author, and the workspace's owners and admins, can remove a listing; installed copies keep working. A suspended workspace can't install. Open in Workflows shows the same list on that workspace's page in Workflows. To let teammates run your workflow on your Mac instead, use Teammates can run this on the workflow and turn it on for the shared agent."
-        ),
-        .init(
-            id: "workspaces.audit",
-            tab: .workspaces,
-            section: "Audit (this Mac)",
-            title: "Audit (this Mac)",
-            keywords: ["audit", "audit trail", "audit log", "who changed what", "history", "verify chain", "export audit"],
-            subTab: "audit",
-            disambiguation: "What this Mac recorded for one workspace. Other members' Macs keep their own logs."
-        ),
         // The standalone Storage tab is gone. The models folder and models
         // already on this Mac live on Local Models → Sources; encryption,
         // backup and file history on Privacy & Security → Data & Storage.
-        .init(
-            id: "storage.externalModels",
-            tab: .models,
-            section: "Sources",
-            title: "Use Models Already on This Mac",
-            keywords: [
-                "hugging face", "hf cache", "lm studio", "external", "import models", "external models",
-                "models on this mac", "other apps", "model sources", "rescan",
-                "hugging face downloads and model folders", "model folders",
-            ]
-        ),
-        .init(
-            id: "models.sharing.share",
-            tab: .models,
-            section: "Nearby Macs",
-            title: "Share Models on This Network",
-            keywords: [
-                "share models", "lan", "local network", "nearby macs", "model sharing", "copy models to another mac",
-                "serve models", "wifi", "ethernet", "share with other macs",
-            ],
-            disambiguation: "Models → Local Models → Sources → Nearby Macs. Lets other ORBITA Macs on this local network copy the models picked under Shared Models; nothing is shared until a model is picked. Model files only, no chats or agents. Not Devices ▸ Sync Chats or Run Agents for My Other Devices, and not Remote Access."
-        ),
-        .init(
-            id: "models.sharing.sharedModels",
-            tab: .models,
-            section: "Nearby Macs",
-            title: "Shared Models",
-            keywords: [
-                "which models to share", "share this model", "stop sharing", "share on this network", "preparing",
-                "shared model list",
-            ],
-            disambiguation: "The per-model list under Share Models on This Network, grouped by kind. A model reads Preparing while its files are checksummed; it is offered once that finishes. Share on This Network / Stop Sharing on a model's row in Local Models changes the same list."
-        ),
-        .init(
-            id: "models.sharing.nearby",
-            tab: .models,
-            section: "Nearby Macs",
-            title: "Find Models on Nearby Macs",
-            keywords: [
-                "nearby", "download from another mac", "copy from mac", "models from my other mac", "offline download",
-                "skip hugging face", "lan download", "nearby models",
-            ],
-            disambiguation: "On (default): Local Models lists models other ORBITA Macs on this network share, with a Nearby chip and an On <Mac> badge, and downloads use a nearby Mac's copy when its files match Hugging Face. Off: downloads always come from the internet. Not Devices ▸ Find Devices, which is for chat sync."
-        ),
-        .init(
-            id: "storage.location",
-            tab: .models,
-            section: "Sources",
-            title: "Models Folder",
-            keywords: [
-                "disk", "data location", "models directory", "models folder", "move models", "cleanup",
-                "models size", "download location",
-            ]
-        ),
         .init(
             id: "storage.encryption",
             tab: .privacy,
@@ -3566,7 +2566,7 @@ public enum SettingsSearchIndex {
             ],
             subTab: "settings",
             disambiguation:
-                "Adds recall from one local MCP memory server (stdio or localhost only) next to built-in memory, inside the same Memory Budget; one store shared by every agent with memory on. The server itself is added under Tools. Not Search & Memory (the embedding model) and not a project's Shared Memory."
+                "Adds recall from one local MCP memory server (stdio or localhost only) next to built-in memory, inside the same Memory Budget; one store shared by every agent with memory on. The server itself is added under Tools. Not a project's Shared Memory."
         ),
 
         // MARK: Projects
@@ -3578,7 +2578,7 @@ public enum SettingsSearchIndex {
             title: "Projects",
             keywords: ["project", "group chats", "project settings", "manage projects"],
             disambiguation:
-                "Settings → Projects groups chats around shared instructions, knowledge, memory and a working folder; they appear in the chat sidebar below Agents. Not Workspaces (sharing with teammates)."
+                "Settings → Projects groups chats around shared instructions, knowledge, memory and a working folder; they appear in the chat sidebar below Agents."
         ),
         .init(
             id: "projects.new",
@@ -3703,44 +2703,20 @@ public enum SettingsSearchIndex {
             tab: .agents,
             title: "Templates",
             keywords: [
-                "agent templates", "import agent template", "agent starter", "share agent", "osaurustemplate",
-                "install agent link", "save as template", "export template", "import template", "add template",
+                "agent templates", "import agent template", "agent starter", "osaurustemplate",
+                "save as template", "export template", "import template", "add template",
             ],
-            disambiguation: "Agents header → Templates. Add template (Import Template) takes a file, a paste, or an install link from store.osaurus.ai. Save as Template is in an agent card's … menu and the agent page's Share menu. Workflow templates live in Workflows."
-        ),
-        .init(
-            id: "agents.templates.publish",
-            tab: .agents,
-            section: "Templates",
-            title: "Publish Template",
-            keywords: [
-                "publish agent", "publish agent template", "share agent template", "share agent online",
-                "agent template link", "agent page", "save as file", "live badge", "copy link", "open page",
-                "publish version",
-            ],
-            disambiguation: "Agents → Templates → a template card's Share button → Publish to store.osaurus.ai (also Publish… in its … menu). Needs an ORBITA ID, which signs the template; bundled workflows go with it. Afterward the button reads Live with who can see it and installs, and Manage Published…, Copy Link, Open Page, Publish Version N… and Take Down… are in the … menu. Built-in templates show Export instead; Save to Library first to publish your copy. Workflows publish from Workflows, or from Share… in the Architect chat once added."
+            disambiguation: "Agents header → Templates. Add template (Import Template) takes a file or a paste. Save as Template is in an agent card's … menu and the agent page's menu. Workflow templates live in Workflows."
         ),
         .init(
             id: "agents.templates.share",
             tab: .agents,
             section: "Templates",
-            title: "Share",
+            title: "Export",
             keywords: [
                 "share agent template", "share template", "export", "export agent template", "save as a file",
-                "two ways to share", "share button", "agent share sheet",
-            ],
-            disambiguation: "Share is the button on every template in your library. It offers two ways: Save as a file (.osaurustemplate) or Publish to store.osaurus.ai. Built-in templates show Export, which saves a file. Share in an agent's own header is different: it invites someone to use that running agent by a pairing link."
-        ),
-        .init(
-            id: "agents.templates.publishedByYou",
-            tab: .agents,
-            section: "Templates",
-            title: "Your author page",
-            keywords: [
-                "my published agents", "published agent templates", "agent author page", "agents published by you",
-                "agent template installs total",
-            ],
-            disambiguation: "A quiet line above the Templates grid once an agent template is published: how many are published, total installs, and a link to your page on store.osaurus.ai. The Published chip narrows the grid to them. Workflows has its own line."
+                            ],
+            disambiguation: "Export is the button on every template in your library: it saves the template as a .osaurustemplate file to keep or send."
         ),
         .init(
             id: "agents.templates.filter",
@@ -3748,135 +2724,20 @@ public enum SettingsSearchIndex {
             section: "Templates",
             title: "Template filter",
             keywords: [
-                "filter agent templates", "published templates", "built-in templates", "my templates",
+                "filter agent templates", "built-in templates", "my templates",
                 "yours", "yours chip", "template chips",
             ],
-            disambiguation: "All, Published, Built-in and Yours chips above the Templates grid, each with a count. They appear once a template is published or more than eight are in the library."
+            disambiguation: "All, Built-in and Yours chips above the Templates grid, each with a count. They appear once more than eight templates are in the library."
         ),
         .init(
             id: "agents.templates.shareAfterSave",
             tab: .agents,
             section: "Save as Template",
-            title: "Share…",
+            title: "Export File…",
             keywords: [
-                "share after save", "saved template share", "publish after saving template", "share new template",
+                "share after save", "saved template share", "share new template",
             ],
-            disambiguation: "After Save as Template, the sheet shows Saved with Share… and Done. Share… opens Templates with Share up for the template just saved."
-        ),
-        .init(
-            id: "agents.templates.visibility",
-            tab: .agents,
-            section: "Templates",
-            title: "Who can see it",
-            keywords: [
-                "agent template visibility", "unlisted agent", "password protected agent", "private agent template",
-            ],
-            disambiguation: "Chosen when publishing an agent template and changeable in its published dashboard (the Live badge or Manage Published…). Public is reviewed by the ORBITA team first: it starts unlisted (the link works right away) and is listed on store.osaurus.ai under Agents once approved. Unlisted opens only by link; Password asks for a password you set (6–128 characters); Workspace shows it only to members of the workspaces you pick. None of those is reviewed."
-        ),
-        .init(
-            id: "agents.templates.workspaces",
-            tab: .agents,
-            section: "Templates",
-            title: "Workspace",
-            keywords: [
-                "share agent with workspace", "share agent template with team", "team agent template",
-                "workspace agent template", "members only agent",
-            ],
-            disambiguation: "A Who can see it option when publishing an agent template. Pick workspaces where you're an owner, admin or member. Members install their own copy of the agent from Workspaces → workspace → Workflows; it runs on their Mac. This is different from Shared Agents, where teammates talk to your running agent on your Mac."
-        ),
-        .init(
-            id: "agents.templates.review",
-            tab: .agents,
-            section: "Templates",
-            title: "Store Review",
-            keywords: [
-                "agent template review", "agent in review", "agent changes requested", "agent approved",
-                "submit agent for review", "resubmit agent template", "agent unlisted until approved",
-            ],
-            disambiguation: "Public agent templates are reviewed by the ORBITA team before the store lists them; until then the link works but it isn't listed. The Store Review panel at the top of its published dashboard tracks the review and shows the reviewer's note when changes are requested. Change the agent, save it as a template with the same name, then Resubmit vN from the panel. Cards read In review or Changes requested, with a dot until you open the decision."
-        ),
-        .init(
-            id: "agents.templates.listingDetails",
-            tab: .agents,
-            section: "Templates",
-            title: "Listing Details",
-            keywords: [
-                "agent listing name", "agent listing description", "rename published agent", "edit agent listing",
-                "agent page title",
-            ],
-            disambiguation: "In the publish step of an agent template and its published dashboard: the Name and Description its store page shows instead of the template's own. No new version is published and the template people install doesn't change; new versions keep it. Use Original goes back to the template's own name and summary. In the dashboard, Save Listing applies it."
-        ),
-        .init(
-            id: "agents.templates.topics",
-            tab: .agents,
-            section: "Templates",
-            title: "Topics",
-            keywords: ["agent topics", "agent tags", "agent categories", "agent template topics"],
-            disambiguation: "In the publish step of an agent template and its published dashboard: up to 3 topics people browse store.osaurus.ai by. Not part of the template file. In the dashboard, Save Listing applies them."
-        ),
-        .init(
-            id: "agents.templates.exampleRuns",
-            tab: .agents,
-            section: "Templates",
-            title: "Example Runs",
-            keywords: [
-                "agent examples", "example conversations", "sample conversations", "agent screenshots",
-                "show agent results",
-            ],
-            disambiguation: "In the publish step of an agent template and its published dashboard: up to 6 conversations with an agent made from (or saved as) the template, each its first request, the reply, and the images it shared. Add Example Runs… picks them; each previews What leaves this Mac, and each image has Include. Secret values and local paths are left out and images lose their location and camera details. Nothing is shared until you confirm."
-        ),
-        .init(
-            id: "agents.templates.publishedStats",
-            tab: .agents,
-            section: "Templates",
-            title: "Installs",
-            keywords: [
-                "agent template installs", "agent installs", "published agent", "manage published agent",
-            ],
-            disambiguation: "The published dashboard for an agent template, from its Live badge or Manage Published… in the card's … menu: installs, versions, live since and updated."
-        ),
-        .init(
-            id: "agents.templates.takeDown",
-            tab: .agents,
-            section: "Templates",
-            title: "Take Down",
-            keywords: [
-                "take down agent", "unpublish agent", "unpublish agent template", "remove agent from registry",
-            ],
-            disambiguation: "Take Down… is in a published agent template's … menu and at the bottom of its dashboard. The page stops working; people who added it keep their copy. Publish Again brings it back at the same link."
-        ),
-        .init(
-            id: "agents.templates.publishWorkflows",
-            tab: .agents,
-            section: "Templates",
-            title: "Also publishes",
-            keywords: [
-                "give my workflows their own pages", "publish agent workflows", "publish bundled workflows",
-                "cascading share", "agent workflow pages", "link agent to workflow",
-            ],
-            disambiguation: "In the publish step of an agent template, under Also publishes: each workflow it bundles and what publishing does for it. Give my workflows their own pages (on by default) publishes the ones that are yours and not live yet first, with the agent's visibility (Public or Unlisted; a password-protected agent keeps them bundled only), so the agent's page links to each. Someone else's workflow is never republished; the agent's page links to the original author's page when it carries that exact version."
-        ),
-        .init(
-            id: "agents.templates.visibilityWorkflows",
-            tab: .agents,
-            section: "Templates",
-            title: "Also change its workflows",
-            keywords: [
-                "agent workflow visibility", "make agent workflows unlisted", "make agent workflows public",
-                "change visibility of bundled workflows", "workflow pages follow agent",
-            ],
-            disambiguation: "In a published agent template's dashboard, under Who can see it, after you pick a new visibility: on by default, Save also moves the workflow pages published with the agent to the same Public or Unlisted, so its page keeps linking to them. Workflow pages you protected with their own password, taken-down ones, and every one when the agent becomes password-protected stay as they are; change a single workflow in its own dashboard."
-        ),
-        .init(
-            id: "agents.templates.bundledPages",
-            tab: .agents,
-            section: "Templates",
-            title: "Workflows it brings",
-            keywords: [
-                "agent workflow pages", "bundled workflow page", "take down agent workflow",
-                "workflows in published agent", "used by agents",
-            ],
-            disambiguation: "In a published agent template's dashboard: each workflow it bundles, whether it has its own page and whether the agent's page links to it, with Open Page and Take Down… for each. Taking the agent down leaves these pages up. A workflow's own dashboard says when its page came with an agent."
+            disambiguation: "After Save as Template, the sheet shows Saved with Export File… and Done. Export File… saves the template just made as a file."
         ),
         .init(
             id: "agents.configure",
@@ -3976,7 +2837,7 @@ public enum SettingsSearchIndex {
             title: "Delete Agent",
             keywords: ["remove agent", "delete agent", "trash agent"],
             subTab: "advanced",
-            disambiguation: "Custom agent → Advanced → Danger Zone, also in the agent page's ⋯ menu and the agent card's menu. Removes the agent and any sandbox resources it uses after a confirmation. An agent shared with a workspace must be unshared first."
+            disambiguation: "Custom agent → Advanced → Danger Zone, also in the agent page's ⋯ menu and the agent card's menu. Removes the agent and any sandbox resources it uses after a confirmation."
         ),
         .init(
             id: "agents.generation.temperature",
@@ -4087,24 +2948,6 @@ public enum SettingsSearchIndex {
             declarativeSection: "agents"
         ),
         .init(
-            id: "agents.generation.speculativeDecoding",
-            tab: .agents,
-            section: "Generation Overrides",
-            title: "Speculative Decoding",
-            keywords: ["agent native mtp", "adaptive on off ar", "dspark", "dflash", "drafter", "per-agent speculation"],
-            disambiguation: "Custom agent → Advanced → Generation Overrides. Eligible local bundles only. Inherit uses Server settings; Off uses AR; On requests adaptive drafting for this agent without changing shared defaults.",
-            declarativeSection: "agents"
-        ),
-        .init(
-            id: "agents.generation.keepCacheInRAM",
-            tab: .agents,
-            section: "Generation Overrides",
-            title: "Keep Cache in RAM",
-            keywords: ["agent paged kv", "in ram cache", "ssd cache", "keep cache in ram", "per-agent cache"],
-            disambiguation: "Custom agent → Advanced → Generation Overrides. Local models only. Inherit uses Server settings; Off keeps KV cache on SSD; On enables the in-RAM paged KV cache tier for this agent.",
-            declarativeSection: "agents"
-        ),
-        .init(
             id: "agents.generation.templateKwargs",
             tab: .agents,
             section: "Generation Overrides",
@@ -4120,9 +2963,9 @@ public enum SettingsSearchIndex {
             title: "Avatar",
             keywords: [
                 "agent avatar", "change avatar", "agent picture", "agent photo", "agent icon",
-                "upload agent image", "agent mascot", "agent dino", "profile picture",
+                "upload agent image", "agent mascot", "icona agente", "profile picture",
             ],
-            disambiguation: "Custom agent → General → Identity: click the avatar (or the avatar in the page header) to upload an image, pick a dino, or use the first letter of the name. Picking a dino or the letter removes an uploaded image. The Orchestrator and Architect set theirs in their own settings. Declarative key: `avatar` on agents[] (a dino name, or \"\" for the letter); uploading an image is UI-only.",
+            disambiguation: "Custom agent → General → Identity: click the avatar (or the avatar in the page header) to upload an image, pick an icon, or use the first letter of the name. Picking an icon or the letter removes an uploaded image. The Orchestrator and Architect set theirs in their own settings. Declarative key: `avatar` on agents[] (an icon id such as `comet` or `rocket`, or \"\" for the letter); uploading an image is UI-only.",
             declarativeSection: "agents"
         ),
         .init(
@@ -4273,12 +3116,11 @@ public enum SettingsSearchIndex {
             title: "Workflows",
             keywords: [
                 "agent workflows", "workflow tools", "call a workflow", "enable workflow",
-                "workflow_", "workflow tool", "workspace workflow", "runs on their mac", "teammate workflow",
-                "workflow access", "workflows tab",
+                "workflow_", "workflow tool", "workflow access", "workflows tab",
             ],
             subTab: "workflows",
             disambiguation:
-                "Abilities → Workflows, the sub-tab after Tools: which installed workflows this custom agent can call as tools (On This Mac), plus workflows added from a workspace that run on a teammate's Mac (On Teammates' Macs), with Search workflows and All / On filters. Each workflow is off until turned on here: workflows are never auto-discovered, and Tools' Auto-discover doesn't reach them. Installing, adding and setting up workflows lives in Main window → Workflows.",
+                "Abilities → Workflows, the sub-tab after Tools: which installed workflows this custom agent can call as tools (On This Mac), with Search workflows and All / On filters. Each workflow is off until turned on here: workflows are never auto-discovered, and Tools' Auto-discover doesn't reach them. Installing, adding and setting up workflows lives in Main window → Workflows.",
             declarativeSection: "agents"
         ),
 
@@ -4364,8 +3206,7 @@ public enum SettingsSearchIndex {
             section: "Channels",
             title: "On Channels",
             keywords: [
-                "agent channels", "replies", "where it can post", "answers on", "agent slack", "agent discord",
-                "agent telegram", "agent imessage", "agent whatsapp", "edit in channels", "posting places",
+                "agent channels", "replies", "where it can post", "answers on", "edit in channels", "posting places",
             ],
             subTab: "channels",
             disambiguation:
@@ -4403,7 +3244,7 @@ public enum SettingsSearchIndex {
             ],
             subTab: "capabilities",
             disambiguation:
-                "Under Tool Settings (collapsed above the tool list) on a custom agent's Tools tab: Use Global Setting (follows Auto-Allow All Tool Calls under Tools & MCP → All Tools), Ask (always show approval cards for this agent, even with that switch on), or Never Ask (skip approval cards for this agent, after a confirmation). Never Ask skips only the standard card: tools set to Deny, sends and deletes, MCP tools their server marks destructive, configuration changes, delegation, image and video costs, Computer or Browser Use, and teammates on a shared agent still ask. Does not apply inside workflow runs or to built-in agents. Turning on Never Ask through a configuration change is marked high risk on its review card.",
+                "Under Tool Settings (collapsed above the tool list) on a custom agent's Tools tab: Use Global Setting (follows Auto-Allow All Tool Calls under Tools & MCP → All Tools), Ask (always show approval cards for this agent, even with that switch on), or Never Ask (skip approval cards for this agent, after a confirmation). Never Ask skips only the standard card: tools set to Deny, sends and deletes, MCP tools their server marks destructive, configuration changes, delegation, image and video costs, and Computer or Browser Use still ask. Does not apply inside workflow runs or to built-in agents. Turning on Never Ask through a configuration change is marked high risk on its review card.",
             declarativeSection: "agents"
         ),
         .init(
@@ -4431,11 +3272,11 @@ public enum SettingsSearchIndex {
             keywords: [
                 "calculator", "calculate", "math", "arithmetic", "numbers", "sum", "totals",
                 "percentages", "finance", "budget", "invoices", "accounting", "unit conversion",
-                "calculator_enabled",
+                "calculator_enabled", "calcolatrice", "calcoli", "somme", "totali", "percentuali",
             ],
             subTab: "abilities",
             disambiguation:
-                "Per-custom-agent card, off by default. On: the agent gets the `calculate` tool for exact arithmetic. Turn it on for finance, budgeting, invoicing, or data-analysis agents. Declarative: capabilities.calculator_enabled.",
+                "Per-custom-agent card, off by default except on Keeper and Ufficio. On: the agent gets the `calculate` tool for exact arithmetic. Turn it on for finance, budgeting, invoicing, or data-analysis agents. Declarative: capabilities.calculator_enabled.",
             declarativeSection: "agents"
         ),
         .init(
@@ -4533,18 +3374,6 @@ public enum SettingsSearchIndex {
             ]
         ),
         .init(
-            id: "credits.router",
-            tab: .credits,
-            section: "Osaurus Router",
-            title: "Use Osaurus Router",
-            keywords: [
-                "osaurus router", "router", "turn off router", "run fully local", "offline mode",
-                "cloud models", "routed services",
-            ],
-            disambiguation:
-                "Master switch for Osaurus-routed services. Off hides cloud models routed through ORBITA and every wallet card. ORBITA ID needs it on."
-        ),
-        .init(
             id: "search.tryIt",
             tab: .search,
             title: "Test Search",
@@ -4572,44 +3401,6 @@ public enum SettingsSearchIndex {
         ),
 
         // MARK: Tab-level rows for Management areas that had zero search hits
-        .init(
-            id: "models.automaticUpdates",
-            tab: .modelDefaults,
-            section: "Downloads & Updates",
-            title: "Automatically Check Model Updates",
-            keywords: ["background model updates", "huggingface", "model revision", "automatic checks", "offline"],
-            disambiguation: "Checks installed OsaurusAI model metadata only. Does not update the ORBITA application or download model files."
-        ),
-        .init(
-            id: "models.overview",
-            tab: .models,
-            title: "Local Models",
-            keywords: ["install model", "download model", "mlx", "huggingface", "catalog", "add model", "import model"],
-            disambiguation: "Local Models header → Add model imports a model from Hugging Face.",
-            declarativeSection: "models"
-        ),
-        .init(
-            id: "models.kind",
-            tab: .models,
-            title: "Model kind",
-            keywords: [
-                "chat models", "language models", "image models", "speech models", "search and memory models",
-                "embedding models", "privacy detection models", "computer use models", "on device", "catalog",
-                "whisper", "parakeet", "ideogram",
-            ],
-            disambiguation: "Switches Local Models between Chat, Image, Speech, Search & Memory, Privacy Detection and Computer Use models. Chat was called Language and Search & Memory was called Embedding."
-        ),
-        .init(
-            id: "models.embedding",
-            tab: .models,
-            title: "Search & Memory",
-            keywords: [
-                "embedding", "embedding models", "search and memory models", "download embedding model", "embedder", "vector model", "qwen3 embedding",
-                "bge", "mxbai", "modernbert", "e5", "minilm", "potion", "model2vec", "sentence transformers",
-            ],
-            subTab: "embedding",
-            disambiguation: "Downloads the models behind memory and knowledge search (embedding models). The one in use is chosen in Model Defaults → Search & Memory Model."
-        ),
 
         // MARK: Model Defaults (which model Osaurus uses for each kind of job)
         .init(
@@ -4627,14 +3418,14 @@ public enum SettingsSearchIndex {
             tab: .modelDefaults,
             section: "Images & Video",
             title: "Image Generation Model",
-            keywords: ["default image model", "text to image", "generate image", "ideogram", "mflux"]
+            keywords: ["default image model", "text to image", "generate image", "ideogram", ]
         ),
         .init(
             id: "modelDefaults.imageEdit",
             tab: .modelDefaults,
             section: "Images & Video",
             title: "Edit Model",
-            keywords: ["image edit model", "edit image", "qwen image edit", "inpaint"]
+            keywords: ["image edit model", "edit image", "inpaint"]
         ),
         .init(
             id: "modelDefaults.textToVideo",
@@ -4659,38 +3450,20 @@ public enum SettingsSearchIndex {
                 "computer use model", "default computer use model", "screen control model", "automation model",
                 "grounding model", "click model",
             ],
-            disambiguation: "The app-wide model for Computer Use. An agent's own Computer Use model wins; unset uses the agent's chat model. Downloads live in Local Models → Computer Use."
+            disambiguation: "The app-wide model for Computer Use. An agent's own Computer Use model wins; unset uses the agent's chat model."
         ),
         .init(
             id: "modelDefaults.speech",
             tab: .modelDefaults,
             section: "Speech",
             title: "Speech-to-Text Model",
-            keywords: ["transcription model", "dictation model", "whisper", "parakeet", "default speech model"]
-        ),
-        .init(
-            id: "modelDefaults.embedding",
-            tab: .modelDefaults,
-            section: "Search & Memory",
-            title: "Search & Memory Model",
-            keywords: [
-                "embedding model", "search and memory model", "embeddings", "embedder", "vector search", "semantic search", "memory search",
-                "knowledge search", "rag", "qwen3 embedding", "potion", "model2vec", "/v1/embeddings",
-            ],
-            disambiguation: "Chooses the model behind memory, knowledge, skill, method and tool search and the embeddings API. Applies after ORBITA restarts; indexes rebuild in the background. Download more in Local Models → Search & Memory."
-        ),
-        .init(
-            id: "modelDefaults.detection",
-            tab: .modelDefaults,
-            section: "Privacy Detection",
-            title: "Detection Model",
-            keywords: ["privacy model", "pii model", "rampart", "aiguard", "chinese pii", "redaction model", "ai detection"]
+            keywords: ["transcription model", "dictation model", "whisper", "parakeet", "download speech model", "download voice model", "default speech model"]
         ),
         .init(
             id: "providers.overview",
             tab: .providers,
             title: "Providers",
-            keywords: ["cloud models", "provider", "api key", "openai", "anthropic", "openrouter", "xai"],
+            keywords: ["cloud models", "provider", "api key", "ollama", "lm studio", "local models", "modelli locali", "add model", "openai", "anthropic", "openrouter", "xai"],
             declarativeSection: "providers"
         ),
         .init(
@@ -4790,32 +3563,9 @@ public enum SettingsSearchIndex {
             keywords: [
                 "inbox", "approvals", "waiting for me", "waiting on me", "needs attention", "pending approvals",
                 "approve requests", "allow requests", "agent questions", "attention", "requests for action",
-                "teammate requests", "unanswered",
-            ],
+                            ],
             disambiguation:
-                "Inbox → Needs You, under Automations in the sidebar: everything waiting on your answer, from every agent and teammate (tool calls, a teammate's tool call on your shared agent, an agent's question, a workflow form, a configuration change, a Computer Use step, a secret request, an MCP form). Approvals show Deny and Allow, with Allow for This Conversation under ⋯; questions take a Reply; forms open. The first answer from here, the chat card, the desktop notification or your iPhone wins. Messages and notices are not listed; they arrive as notifications and are in Insights → Interactions. Not the same as General → Notifications → Approvals (where these requests reach you) or the Approvals filter in a workspace's Audit (this Mac)."
-        ),
-        .init(
-            id: "approvals.waitingOnOthers",
-            tab: .approvals,
-            title: "Waiting on Others",
-            keywords: [
-                "waiting on owner", "waiting for approval", "owner approval pending", "paused chat",
-                "someone else's agent", "shared agent waiting",
-            ],
-            disambiguation:
-                "Inbox → Waiting on Others: your chats with someone else's shared agent that are paused while its owner decides whether to allow a tool. Open Chat goes to the conversation; the row clears when the owner answers or the chat stops."
-        ),
-        .init(
-            id: "approvals.liveNow",
-            tab: .approvals,
-            title: "Live Now",
-            keywords: [
-                "who is using my agent", "active guests", "active teammates", "live runs", "iphone using agent",
-                "people using my agents", "current sessions",
-            ],
-            disambiguation:
-                "Inbox → Live Now: people using your agents on this Mac right now: teammates in a workspace, guests on a guest link, and your own iPhone or other Macs over Sync. Open shows the conversation. Who may use an agent is under Sharing → Access."
+                "Inbox → Needs You, under Automations in the sidebar: everything waiting on your answer, from every agent (tool calls, an agent's question, a workflow form, a configuration change, a Computer Use step, a secret request, an MCP form). Approvals show Deny and Allow, with Allow for This Conversation under ⋯; questions take a Reply; forms open. The first answer from here, the chat card or the desktop notification wins. Messages and notices are not listed; they arrive as notifications and are in Insights → Interactions. Not the same as General → Notifications → Approvals (where these requests reach you)."
         ),
         .init(
             id: "approvals.history",
@@ -4869,11 +3619,11 @@ public enum SettingsSearchIndex {
             tab: .automations,
             title: "Webhook URL",
             keywords: [
-                "webhook", "incoming webhook", "http trigger", "relay url", "event url", "hmac",
+                "webhook", "incoming webhook", "http trigger", "event url", "hmac",
                 "signing secret", "rotate token", "github webhook", "zapier",
             ],
             disambiguation:
-                "Shown on a Webhook automation's detail. POST to /events/<token> locally or through the agent relay; HMAC-SHA256 or a shared-secret header is checked when set. The same card shows the secret (Show / Copy / Rotate Secret) and Try it, a ready-to-run curl command. Not the n8n outbound webhook (Channels → n8n).",
+                "Shown on a Webhook automation's detail. POST to /events/<token> from this Mac or your network; HMAC-SHA256 or a shared-secret header is checked when set. The same card shows the secret (Show / Copy / Rotate Secret) and Try it, a ready-to-run curl command. Not the n8n outbound webhook (Channels → n8n).",
             declarativeSection: "automations"
         ),
         .init(
@@ -4964,7 +3714,7 @@ public enum SettingsSearchIndex {
                 "how many run at once", "parallel tasks",
             ],
             disambiguation:
-                "Developer Tools → Tasks → Default (or another queue) → settings → Max Concurrent Tasks (Default: 20). How many of that queue's tasks run at the same time, across automations, background chats and plugin dispatch; each agent still runs at most 5 at once. Not Server → Concurrent Sessions, which caps simultaneous model generations. Formerly under Notifications."
+                "Developer Tools → Tasks → Default (or another queue) → settings → Max Concurrent Tasks (Default: 20). How many of that queue's tasks run at the same time, across automations, background chats and plugin dispatch; each agent still runs at most 5 at once. Formerly under Notifications."
         ),
         .init(
             id: "tasks.queue.maxWaiting",
@@ -5309,11 +4059,11 @@ public enum SettingsSearchIndex {
             keywords: [
                 "workflow", "installed workflows", "pipeline", "dag", "run workflow", "workflows home",
                 "run history", "workflow runs", "past runs", "workflows sidebar",
-                "manage workflows", "make workflows", "publish workflows", "studio", "library", "workflow library",
+                "manage workflows", "make workflows", "studio", "library", "workflow library",
                 "my workflows",
             ],
             subTab: "workflows",
-            disambiguation: "Main window ▸ Workflows: a sidebar (search, Home, Activity, Pinned, All Workflows with + for New Workflow, Drafts, Workspaces, then Osaurus Store at the foot) beside the page picked there. Home has New Workflow (⌘N) and a ⋯ menu (Import a Workflow File…, Connections, All Automations, Browse the Store) in its header, with one line saying what is running and what runs on its own (or how many workflows are ready to run); then Get Started until its steps are done or you hide it, Running Now, Needs Attention, Pinned, Your Workflows and Your Automations, each only when it has something, Ways to Automate until you have an automation, Find more in the Osaurus Store, and your author page at the foot. Picking a workflow opens its page; a row's Run starts it at once when it needs nothing, else asks for its input. The toolbar's sidebar button (⌃⌘S) hides or shows the sidebar. With no workflows and no drafts the page is New Workflow alone, without a sidebar."
+            disambiguation: "Main window ▸ Workflows: a sidebar (search, Home, Activity, Pinned, All Workflows with + for New Workflow, Drafts) beside the page picked there. Home has New Workflow (⌘N) and a ⋯ menu (Import a Workflow File…, Connections, All Automations) in its header, with one line saying what is running and what runs on its own (or how many workflows are ready to run); then Get Started until its steps are done or you hide it, Running Now, Needs Attention, Pinned, Your Workflows and Your Automations, each only when it has something, and Ways to Automate until you have an automation. Picking a workflow opens its page; a row's Run starts it at once when it needs nothing, else asks for its input. The toolbar's sidebar button (⌃⌘S) hides or shows the sidebar. With no workflows and no drafts the page is New Workflow alone, without a sidebar."
         ),
         .init(
             id: "workflows.runningNow",
@@ -5333,12 +4083,11 @@ public enum SettingsSearchIndex {
             section: "Workflows",
             title: "Installing",
             keywords: [
-                "installing workflow", "adding workflow", "download model for workflow", "workflow download",
-                "background install", "install progress", "installer", "minimise install", "cancel install",
+                "installing workflow", "adding workflow", "background install", "install progress", "installer", "minimise install", "cancel install",
                 "workflow needs a model", "set up workflow automatically",
             ],
             subTab: "workflows",
-            disambiguation: "On Workflows Home, above Running Now, while a workflow is being added in the background: each one with how far along it is, what ORBITA is doing (Downloading the image model) and the time left, Cancel, Answer when it needs one more answer, and Try Again when it stopped. Click a row (or Show in its toast) to reopen its installer. A finished one leaves for Your Workflows with a toast offering Try It. Adding a workflow opens the installer, which downloads its models, sets up the sandbox and installs packages by itself; Continue in Background minimises it."
+            disambiguation: "On Workflows Home, above Running Now, while a workflow is being added in the background: each one with how far along it is, what ORBITA is doing (Setting up the sandbox) and the time left, Cancel, Answer when it needs one more answer, and Try Again when it stopped. Click a row (or Show in its toast) to reopen its installer. A finished one leaves for Your Workflows with a toast offering Try It. Adding a workflow opens the installer, which sets up the sandbox and installs packages by itself; Continue in Background minimises it."
         ),
         .init(
             id: "workflows.getStarted",
@@ -5347,11 +4096,11 @@ public enum SettingsSearchIndex {
             title: "Get Started",
             keywords: [
                 "first workflow", "getting started", "checklist", "what to do next", "next step", "try a workflow",
-                "let one run on its own", "describe your own", "find more in the store", "you're all set", "hide get started",
+                "let one run on its own", "describe your own", "you're all set", "hide get started",
                 "onboarding", "first time",
             ],
             subTab: "workflows",
-            disambiguation: "The card at the top of Workflows Home on a new setup: four steps, each with one button, that check themselves off when they happen anywhere in Osaurus. Try a workflow (Run Morning Brief, or Set Up when it needs setup first), Let one run on its own (Turn it on makes the suggested schedule, with Undo), Describe your own (New Workflow), and Find more in the Store (Browse the Store). It shows how many are done; × hides it for good, and it says You're all set once all four are done, then leaves after the next relaunch. For a guided walk through building one, use the Creating a Workflow lesson (Home ▸ Start here ▸ Set Up a Workflow, or the Lessons window). Done steps and the hide stay on this Mac."
+            disambiguation: "The card at the top of Workflows Home on a new setup: three steps, each with one button, that check themselves off when they happen anywhere in ORBITA. Try a workflow (Run Riepilogo del mattino, or Set Up when it needs setup first), Let one run on its own (Turn it on makes the suggested schedule, with Undo), and Describe your own (New Workflow). It shows how many are done; × hides it for good, and it says You're all set once all three are done, then leaves after the next relaunch. For a guided walk through building one, use the Creating a Workflow lesson (Home ▸ Start here ▸ Set Up a Workflow, or the Lessons window). Done steps and the hide stay on this Mac."
         ),
         .init(
             id: "workflows.yourWorkflows",
@@ -5376,7 +4125,7 @@ public enum SettingsSearchIndex {
                 "one workflow", "more filters", "issues",
             ],
             subTab: "workflows.activity",
-            disambiguation: "Main window ▸ Workflows ▸ Activity in the sidebar (also osaurus://workflows/activity): every run of your workflows, newest first, by day, with All and Needs attention up front, and Ran on their own, Run by me and One Workflow in the filter menu beside them. Click a run to open it. A failure the workflow hasn't finished a run since opens with What happened, its steps, the fix when there is one, Run Again (from the failed step), Ask ORBITA to Fix It, and Technical details (the run page). The sidebar row shows how many workflows have an issue. Settings → Automations → History still lists every automation run."
+            disambiguation: "Main window ▸ Workflows ▸ Activity in the sidebar (also orbita://workflows/activity): every run of your workflows, newest first, by day, with All and Needs attention up front, and Ran on their own, Run by me and One Workflow in the filter menu beside them. Click a run to open it. A failure the workflow hasn't finished a run since opens with What happened, its steps, the fix when there is one, Run Again (from the failed step), Ask ORBITA to Fix It, and Technical details (the run page). The sidebar row shows how many workflows have an issue. Settings → Automations → History still lists every automation run."
         ),
         .init(
             id: "workflows.needsAttention",
@@ -5400,7 +4149,7 @@ public enum SettingsSearchIndex {
                 "stop an automation", "pause automation", "how it last went", "all activity",
             ],
             subTab: "workflows",
-            disambiguation: "On Workflows Home once you have an automation: every automation that starts a workflow, as a sentence (Mail Triage runs every weekday at 8:00 AM), how it last went, and a switch to turn it on or off. Click a row to open the workflow's page with that automation highlighted; See all opens Activity on what ran on its own. Automations that run an agent instead are in Settings → Automations (All Automations in Home's ⋯ menu)."
+            disambiguation: "On Workflows Home once you have an automation: every automation that starts a workflow, as a sentence (Smistamento della posta runs every weekday at 8:00 AM), how it last went, and a switch to turn it on or off. Click a row to open the workflow's page with that automation highlighted; See all opens Activity on what ran on its own. Automations that run an agent instead are in Settings → Automations (All Automations in Home's ⋯ menu)."
         ),
         .init(
             id: "workflows.waysToAutomate",
@@ -5426,7 +4175,7 @@ public enum SettingsSearchIndex {
                 "show workflows", "sort", "sort by", "order", "reorder", "drag", "my order", "last run", "date added",
             ],
             subTab: "workflows",
-            disambiguation: "The Workflows sidebar's list of every workflow not pinned, in the order Sort By picks (the arrows beside All Workflows on hover: Name, Last Run, Date Added or My Order; drag a row to a new place and it switches to My Order); click All Workflows to fold or unfold it (Pinned, Drafts and Workspaces fold the same way, and a search opens them all), and its + is New Workflow, with teammates' workflows (their owner's Mac on the second line). Each row: a dot that is filled when an automation runs it, marked when its last automated run failed, hollow when you run it by hand, and a setup mark while it needs setup; the few words that say how it runs (Not run yet or Last run today when you run it by hand, Weekdays at 8:00 AM, Needs attention), or a spinner and Step 4 of 6 while it runs; Automate (bolt) and Run (play, Set Up first when needed) appear on hover. Click the row for its page; right-click for Pin, Automate, Share, Run, Rename, Publish, Save as File, Uninstall and the rest."
+            disambiguation: "The Workflows sidebar's list of every workflow not pinned, in the order Sort By picks (the arrows beside All Workflows on hover: Name, Last Run, Date Added or My Order; drag a row to a new place and it switches to My Order); click All Workflows to fold or unfold it (Pinned and Drafts fold the same way, and a search opens them all), and its + is New Workflow. Each row: a dot that is filled when an automation runs it, marked when its last automated run failed, hollow when you run it by hand, and a setup mark while it needs setup; the few words that say how it runs (Not run yet or Last run today when you run it by hand, Weekdays at 8:00 AM, Needs attention), or a spinner and Step 4 of 6 while it runs; Automate (bolt) and Run (play, Set Up first when needed) appear on hover. Click the row for its page; right-click for Pin, Automate, Share, Run, Rename, Publish, Save as File, Uninstall and the rest."
         ),
         .init(
             id: "workflows.new",
@@ -5441,7 +4190,7 @@ public enum SettingsSearchIndex {
                 "research a company", "compare two contracts", "browse more in the osaurus store",
             ],
             subTab: "new",
-            disambiguation: "The New Workflow page, titled What would you like to automate?, opened from New Workflow in the Workflows header, the + beside All Workflows in the sidebar, Describe your own in Get Started, or ⌘N (with no workflows and no drafts it is the whole Workflows page): the Architect's composer (sending starts a new draft with your words as its first message); under it a few ideas (Organize my Downloads, Monthly expense report, Research a company, Compare two contracts), each putting its sentence in the box to finish, and How it works; then Or start from a ready-made one, the templates not set up yet, each opening a preview with Add; and at the foot Browse more in the Osaurus Store and Import a Workflow."
+            disambiguation: "The New Workflow page, titled What would you like to automate?, opened from New Workflow in the Workflows header, the + beside All Workflows in the sidebar, Describe your own in Get Started, or ⌘N (with no workflows and no drafts it is the whole Workflows page): the Architect's composer (sending starts a new draft with your words as its first message); under it a few ideas (Organize my Downloads, Monthly expense report, Research a company, Compare two contracts), each putting its sentence in the box to finish, and How it works; then Or start from a ready-made one, the templates not set up yet, each opening a preview with Add; and at the foot Import a Workflow."
         ),
         .init(
             id: "workflows.newHowItWorks",
@@ -5468,18 +4217,6 @@ public enum SettingsSearchIndex {
             disambiguation: "A section of the Workflows sidebar, shown while any draft is unfinished, newest first. Click a draft to continue it in the Architect; right-click for Continue Editing and Delete Draft…. The draft card's … menu in the Architect also has Delete Draft…."
         ),
         .init(
-            id: "workflows.workspaces",
-            tab: .workflows,
-            section: "Sidebar",
-            title: "Workspaces",
-            keywords: [
-                "workspace workflows", "team workflows", "shared with my workspace", "install from workspace",
-                "teammate workflows", "shared in workspace", "nothing shared yet", "workspace settings",
-            ],
-            subTab: "workflows.workspaces",
-            disambiguation: "A section of the Workflows sidebar, shown while you belong to a workspace: one row per workspace. Its page lists what members shared there (Install a copy, then Update, Set Up or Open) and what teammates' agents run on their own Macs (Runs on X's Mac), with Workspace settings and Refresh. The same list is in Settings → Workspaces → (workspace) → Workflows, which has Open in Workflows."
-        ),
-        .init(
             id: "workflows.search",
             tab: .workflows,
             section: "Sidebar",
@@ -5488,7 +4225,7 @@ public enum SettingsSearchIndex {
                 "filter workflows", "find a workflow", "tag filter", "workflow search", "search by tag",
             ],
             subTab: "workflows",
-            disambiguation: "The field at the top of the Workflows sidebar: narrows Pinned, All Workflows, Drafts and Workspaces by name, and workflows by their tags too. The Workflows lens in a chat's inspector has its own search field."
+            disambiguation: "The field at the top of the Workflows sidebar: narrows Pinned, All Workflows and Drafts by name, and workflows by their tags too. The Workflows lens in a chat's inspector has its own search field."
         ),
         .init(
             id: "workflows.pin",
@@ -5497,40 +4234,7 @@ public enum SettingsSearchIndex {
             title: "Pinned",
             keywords: ["pin", "unpin", "pin workflow", "favorite workflows", "keep at the top", "one click to run", "pinned tiles"],
             subTab: "workflows",
-            disambiguation: "Right-click a workflow in the Workflows sidebar and choose Pin, or choose Pin in the ⋯ menu at the top of its page: it moves to Pinned at the top, oldest pin first, with a filled Run button, and shows as a tile with Run on Workflows Home. Unpin moves it back to All Workflows. Pins stay on this Mac, survive relaunch and updates, and are never exported or shared. A teammate's workflow can be pinned too."
-        ),
-        .init(
-            id: "workflows.store",
-            tab: .workflows,
-            section: "Sidebar",
-            title: "Osaurus Store",
-            keywords: [
-                "workflows made by others", "browse workflows", "browse the store", "workflow store", "store.osaurus.ai",
-                "find workflows", "community workflows",
-            ],
-            subTab: "workflows",
-            disambiguation: "At the foot of the Workflows sidebar (and Browse the Store in Home's ⋯ menu, Find more in the Osaurus Store on Home, Find more in the Store in Get Started, and Browse more in the Osaurus Store on the New Workflow page): opens store.osaurus.ai in your browser. Add on a listing there comes back to ORBITA and opens setup, which shows what the workflow does and what it can use before anything is installed."
-        ),
-        .init(
-            id: "workflows.storeCard",
-            tab: .workflows,
-            section: "Workflows",
-            title: "Find more in the Osaurus Store",
-            keywords: ["browse the store", "more workflows", "workflows other people made", "store card"],
-            subTab: "workflows",
-            disambiguation: "The card near the foot of Workflows Home: Browse the Store opens store.osaurus.ai in your browser, the same as Osaurus Store at the foot of the sidebar."
-        ),
-        .init(
-            id: "workflows.addHosted",
-            tab: .workflows,
-            section: "Workspaces",
-            title: "Add to My Workflows",
-            keywords: [
-                "runs on their mac", "run on a teammate's mac", "hosted workflow", "run without installing",
-                "on teammates' macs", "remove from my workflows",
-            ],
-            subTab: "workflows.workspaces",
-            disambiguation: "On a workflow a teammate's shared agent runs for the workspace: adds it without installing a copy. It then lists under All Workflows in the Workflows sidebar (its owner's Mac on the second line) and in each agent's Abilities → Workflows; every run goes to its owner's Mac, which asks them first and uses their keys and folders. Remove from My Workflows is in its menu. Install instead keeps a copy that runs here."
+            disambiguation: "Right-click a workflow in the Workflows sidebar and choose Pin, or choose Pin in the ⋯ menu at the top of its page: it moves to Pinned at the top, oldest pin first, with a filled Run button, and shows as a tile with Run on Workflows Home. Unpin moves it back to All Workflows. Pins stay on this Mac, survive relaunch and updates, and are never exported or shared."
         ),
         .init(
             id: "workflows.importExport",
@@ -5545,7 +4249,7 @@ public enum SettingsSearchIndex {
                 "import a workflow",
             ],
             subTab: "workflows",
-            disambiguation: "Import a Workflow File… is in the ⋯ menu beside New Workflow on Workflows Home (and Import a workflow on the New Workflow page); a workflow file dropped anywhere on Workflows imports too. Saving a workflow as a file is Save as File… in a workflow's … menu, or Share… ▸ Save as a file in that menu. Agent templates live in Agents ▸ Templates. Template files also open from Finder. osaurus://templates-import links are accepted only from the store registry (store.osaurus.ai Install button)."
+            disambiguation: "Import a Workflow File… is in the ⋯ menu beside New Workflow on Workflows Home (and Import a workflow on the New Workflow page); a workflow file dropped anywhere on Workflows imports too. Saving a workflow as a file is Save as File… in a workflow's … menu. Agent templates live in Agents ▸ Templates. Template files also open from Finder."
         ),
         .init(
             id: "workflows.architect",
@@ -5590,7 +4294,7 @@ public enum SettingsSearchIndex {
                 "agent step", "ask an agent", "hand off to agent", "workflow agent", "choose an agent",
                 "shared agent in workflow", "teammate agent step", "not reachable",
             ],
-            disambiguation: "A step in a workflow's setup when it has agent steps. Each row is an agent the workflow asks, Reachable or Not reachable from this Mac; Choose… runs it as the workflow names it, as one of your agents, or as an agent shared in your workspaces. A teammate's shared agent runs on their Mac and gets only the task text. The Architect adds agent steps; Edit Step on one changes its Agent and Task."
+            disambiguation: "A step in a workflow's setup when it has agent steps. Each row is an agent the workflow asks, Reachable or Not reachable from this Mac; Choose… runs it as the workflow names it, or as one of your agents. The Architect adds agent steps; Edit Step on one changes its Agent and Task."
         ),
         .init(
             id: "workflows.setup.agentsUnattended",
@@ -5601,7 +4305,7 @@ public enum SettingsSearchIndex {
                 "agent step approval", "unattended agent step", "scheduled workflow agent", "skip agent approval",
                 "always allow agent step",
             ],
-            disambiguation: "In a workflow's Agents setup step. On lets this workflow's agent steps run without an approval card, including scheduled and event runs nobody watches. It is saved on the workflow and covers only its steps: it does not change Agents → Delegation → Permission or the Orchestrator's own hand-offs. An agent's Deny still applies, runs a teammate starts still need your approval, and an update that asks a new agent turns it off again."
+            disambiguation: "In a workflow's Agents setup step. On lets this workflow's agent steps run without an approval card, including scheduled and event runs nobody watches. It is saved on the workflow and covers only its steps: it does not change Agents → Delegation → Permission or the Orchestrator's own hand-offs. An agent's Deny still applies, and an update that asks a new agent turns it off again."
         ),
         .init(
             id: "workflows.stepBadges",
@@ -5626,7 +4330,7 @@ public enum SettingsSearchIndex {
                 "replaces files", "folder access", "your mac", "sandbox", "access summary", "least access",
                 "write scope", "read only folder",
             ],
-            disambiguation: "A row at the foot of the Architect's preview card (click it to open): what the draft reads, writes, deletes, and replaces on your Mac, read from its steps, and whether it works in the sandbox. Runs enforce it: file steps save only where it says, read-only folders stay read-only, and replacing an existing file asks first. The same rows show in the import review, and as one line under What It Does on a saved workflow's page, in the save card, starter previews, and the publish review. Not a setting. Folders always allowed for a saved workflow are on its page under More Options → Before It Runs."
+            disambiguation: "A row at the foot of the Architect's preview card (click it to open): what the draft reads, writes, deletes, and replaces on your Mac, read from its steps, and whether it works in the sandbox. Runs enforce it: file steps save only where it says, read-only folders stay read-only, and replacing an existing file asks first. The same rows show in the import review, and as one line under What It Does on a saved workflow's page, in the save card, and starter previews. Not a setting. Folders always allowed for a saved workflow are on its page under More Options → Before It Runs."
         ),
         .init(
             id: "workflows.draftChanges",
@@ -5664,160 +4368,24 @@ public enum SettingsSearchIndex {
         .init(
             id: "workflows.share",
             tab: .workflows,
-            title: "Share",
+            title: "Save as File…",
             keywords: [
-                "share workflow", "share online", "export", "export workflow", "save as a file", "save as file",
-                "share sheet", "share button", "two ways to share", "share a workflow", "share the recipe",
+                "share workflow", "export", "export workflow", "save as a file", "save as file",
+                "share a workflow", "share the recipe",
                 "never your data",
             ],
-            disambiguation: "Share… is in the ⋯ menu at the top of a workflow's page (Manage Published… once live) and in its right-click menu in the Workflows sidebar (with Save as File… and Publish…, or Manage Published… once live). Share offers two ways: Save as a file (.osaurustemplate) or Publish to store.osaurus.ai; the sheet says You share the recipe, never your data. Once published, the row's Live badge shows who can see it and installs, and opens the published dashboard. Theme sharing lives in Themes."
-        ),
-        .init(
-            id: "workflows.shareSummary",
-            tab: .workflows,
-            section: "Share",
-            title: "What gets shared",
-            keywords: [
-                "what stays on your mac", "what gets shared", "what is shared", "privacy when sharing",
-                "results and run history", "accounts and sign-ins", "what it needs access to", "steps it follows",
-            ],
-            disambiguation: "In Share, both Save as a file and Publish to store.osaurus.ai show What gets shared (the steps it follows and what it needs access to) beside What stays on your Mac (your accounts and sign-ins, and your results and run history unless you add Example Runs). Folder paths under your home folder are kept as ~/… in the recipe, so files and folders are not listed as staying behind."
-        ),
-        .init(
-            id: "workflows.publish",
-            tab: .workflows,
-            section: "Share",
-            title: "Publish to store.osaurus.ai",
-            keywords: [
-                "publish workflow", "publish", "store.osaurus.ai", "store registry", "registry", "share link",
-                "qr code", "copy link", "open page", "publish version", "update published version", "publish again",
-                "live badge", "install link", "install workflow link", "share card", "author page", "@handle",
-            ],
-            disambiguation: "Publish… is in a workflow row's … menu on the Workflows page and the second option in Share. It needs an ORBITA ID, which signs the workflow. Pick who can see it before publishing. Afterward the row shows a Live badge and appears under Published; Manage Published…, Copy Link, Open Page, Publish Version N… and Take Down… are in its … menu."
-        ),
-        .init(
-            id: "workflows.visibility",
-            tab: .workflows,
-            section: "Share",
-            title: "Who can see it",
-            keywords: [
-                "visibility", "public", "unlisted", "hidden", "password", "password protected", "private workflow",
-                "who can see", "listed on registry", "anyone with the link", "change visibility", "set password",
-            ],
-            disambiguation: "Chosen when publishing (Share ▸ Publish) and changeable any time in the published dashboard (a Live badge or Manage Published…). Public is reviewed by the ORBITA team first: it starts unlisted (the link works right away) and is listed and searchable once approved, so the button reads Submit for Review. Unlisted opens only by link; Password asks for a password you set (6–128 characters); Workspace shows it only to members of the workspaces you pick. None of those is reviewed. Saving the change asks for your ORBITA ID."
-        ),
-        .init(
-            id: "workflows.shareWorkspaces",
-            tab: .workflows,
-            section: "Share",
-            title: "Workspace",
-            keywords: [
-                "share workflow with workspace", "share with team", "share with teammates", "workspace visibility",
-                "team only workflow", "members only", "workspace listing",
-            ],
-            disambiguation: "A Who can see it option when publishing. Pick up to 20 workspaces where you're an owner, admin or member (viewers can install but not share). Members see it in Workspaces → workspace → Workflows and install their own copy, which runs on their Mac. Not listed on the store and not reviewed. Change the workspaces later under Who can see it in the published dashboard. Leaving a workspace takes your listings out of it. To let teammates run it on your Mac instead, use Teammates can run this."
-        ),
-        .init(
-            id: "workflows.review",
-            tab: .workflows,
-            section: "Published",
-            title: "Store Review",
-            keywords: [
-                "review", "in review", "submitted for review", "submit for review", "changes requested",
-                "rejected", "approved", "approval", "pending review", "unlisted until approved", "resubmit",
-                "revise with architect", "reviewer note", "why not listed", "not in the store",
-            ],
-            disambiguation: "Public workflows are reviewed by the ORBITA team before the store lists them. Until then the listing is unlisted: its link works, but it isn't in the store. The Store Review panel at the top of the published dashboard (and the Submitted view right after publishing) tracks Listing → Signed and uploaded → Review → In the store. Decisions arrive within seconds as a toast or notification. When changes are requested it shows the reviewer's note with Revise with Architect and, once a newer version is saved, Resubmit vN. Cards read In review or Changes requested, with a dot until you open the decision. An update to a listed workflow waits the same way while the approved version stays in the store."
-        ),
-        .init(
-            id: "workflows.listingDetails",
-            tab: .workflows,
-            section: "Share",
-            title: "Listing Details",
-            keywords: [
-                "listing name", "listing description", "store name", "store description",
-                "rename published workflow", "edit listing", "edit store listing", "page title", "use original",
-            ],
-            disambiguation: "In the publish step (Share ▸ Publish) and the published dashboard (Manage Published…): the Name and Description its store page shows instead of the workflow's own. No new version is published and the workflow people install doesn't change; new versions keep it. Use Original goes back to the workflow's own name and summary. In the dashboard, Save Listing applies it."
-        ),
-        .init(
-            id: "workflows.topics",
-            tab: .workflows,
-            section: "Share",
-            title: "Topics",
-            keywords: [
-                "store topics", "store tags", "listing tags", "categories", "browse by topic",
-                "writing", "research", "productivity", "automation",
-            ],
-            disambiguation: "In the publish step and the published dashboard: up to 3 topics (Writing, Research, Coding, Data, Design, Media, Marketing, Productivity, Education, Finance, Automation, Fun) people browse store.osaurus.ai by. Not part of the workflow file. In the dashboard, Save Listing applies them."
-        ),
-        .init(
-            id: "workflows.exampleRuns",
-            tab: .workflows,
-            section: "Share",
-            title: "Example Runs",
-            keywords: [
-                "examples", "example runs", "sample runs", "test runs", "show results", "screenshots", "example images",
-                "add example runs", "what leaves this mac", "showcase",
-            ],
-            disambiguation: "In the publish step and the published dashboard: up to 6 real runs from this Mac (Architect test runs included) shown on its page with what went in, what came out, and the images it made. Add Example Runs… picks them; each one previews What leaves this Mac and each image has Include. Secret inputs and local paths are left out and images lose their location and camera details. Nothing is shared until you confirm; remove them any time from the dashboard."
-        ),
-        .init(
-            id: "workflows.publishedStats",
-            tab: .workflows,
-            section: "Published",
-            title: "Installs",
-            keywords: [
-                "stats", "statistics", "install count", "installs", "how many installed", "published dashboard",
-                "manage published", "versions published", "live since", "last updated", "published workflow",
-            ],
-            disambiguation: "The published dashboard opens from a workflow row's Live badge, Manage Published… in its … menu, or Manage Published… in the ⋯ menu on the workflow's page. It shows installs, versions, live since and updated, with the registry's versions and your local version side by side."
-        ),
-        .init(
-            id: "workflows.takeDown",
-            tab: .workflows,
-            section: "Published",
-            title: "Take Down",
-            keywords: [
-                "take down", "unpublish", "unpublish workflow", "remove from registry", "delete published",
-                "stop sharing", "republish", "publish again", "taken down", "removed by osaurus",
-            ],
-            disambiguation: "Take Down… is at the bottom of the published dashboard and in a published workflow's … menu. The page stops working for everyone; people who installed it keep their copy. Its row then reads Taken down, and Publish Again brings it back at the same link. A workflow the ORBITA team removed cannot be published again from here."
-        ),
-        .init(
-            id: "workflows.shareCard",
-            tab: .workflows,
-            section: "Published",
-            title: "Copy Image",
-            keywords: [
-                "share card", "share image", "social card", "preview image", "og image", "copy image", "save image",
-                "share to", "post about", "announce workflow",
-            ],
-            disambiguation: "A 1200×630 image of the published workflow (name, summary, your handle, link and QR) shown after publishing and in the published dashboard. Copy Image puts it on the clipboard, Save Image… writes a PNG, Share… opens the macOS share menu."
-        ),
-        .init(
-            id: "workflows.publishedByYou",
-            tab: .workflows,
-            section: "Workflows",
-            title: "Your author page",
-            keywords: [
-                "published by you", "my published workflows", "author page", "my page on the registry",
-                "n published", "total installs", "published", "published workflows", "live workflows", "published mark",
-            ],
-            subTab: "workflows",
-            disambiguation: "A quiet line at the foot of Workflows Home once something is published: how many are published, total installs, and a link to your page on store.osaurus.ai. Published workflows have no list of their own: each shows a globe beside its name in the sidebar and a Live badge on its page (click it to manage the listing)."
+            disambiguation: "Save as File… is in the ⋯ menu at the top of a workflow's page and in its right-click menu in the Workflows sidebar: it saves the workflow as a .osaurustemplate file to keep or send. The file has the recipe, never your results, run history, accounts or sign-ins. Theme sharing lives in Themes."
         ),
         .init(
             id: "workflows.shareAfterSave",
             tab: .workflows,
             section: "Architect Draft",
-            title: "Share…",
+            title: "Save as File…",
             keywords: [
-                "share after save", "saved card share", "share from architect", "publish after save", "saved workflow share",
-                "resubmit for review", "resubmit after changes requested", "add to my workflows", "share it",
-                "publish from the architect", "copy link", "live",
-            ],
-            disambiguation: "Once a draft is in My Workflows (Add to My Workflows on the Architect's preview, or Add on its card in the chat), Share… opens Share right there in the Architect chat, beside Run… in the preview's footer. After it is published the preview's chip reads Live, Its page shows the link and installs, and the footer has Manage… and Copy Link. The saved card in the chat has the same Share…. When the ORBITA team asked for changes on its published listing, the button reads Resubmit for Review… and opens Share on the publish step for the new version."
+                "share after save", "saved card share", "share from architect", "saved workflow share",
+                "add to my workflows", "share it",
+                            ],
+            disambiguation: "Once a draft is in My Workflows (Add to My Workflows on the Architect's preview, or Add on its card in the chat), Save as File… sits beside Run… in the preview's footer and on the saved card in the chat."
         ),
         .init(
             id: "workflows.architectSteps",
@@ -5841,18 +4409,7 @@ public enum SettingsSearchIndex {
                 "visible to the orchestrator", "run_workflow", "orchestrator workflows", "who can start it", "more options", "hide workflow",
                 "let osaurus run",
             ],
-            disambiguation: "Per workflow, on its page under More Options (closed until you open it; a search result opens it): when you ask in chat, ORBITA may start it. Which agents get a workflow as a tool is set on each agent. For a workflow added from a workspace that runs on a teammate's Mac, it's in that row's right-click menu in the Workflows sidebar."
-        ),
-        .init(
-            id: "workflows.teammatesCanRun",
-            tab: .workflows,
-            section: "Workflow Details",
-            title: "Teammates can run this",
-            keywords: [
-                "share workflow with workspace", "teammate workflow", "workspace workflow", "guest workflow",
-                "shared agent workflow", "let teammates run", "remote workflow run",
-            ],
-            disambiguation: "Per workflow, off by default, under More Options → Who Can Start It on its page. Lets people chatting with one of your shared agents start this workflow through that agent's workflow tool; it runs on this Mac with your keys, connections and folders. Each call needs your approval, so the agent also needs Require Approval for Teammate Tool Calls (Workspaces → workspace → Shared Agents). To give teammates their own copy instead, use Share → Workspace."
+            disambiguation: "Per workflow, on its page under More Options (closed until you open it; a search result opens it): when you ask in chat, ORBITA may start it. Which agents get a workflow as a tool is set on each agent."
         ),
         .init(
             id: "workflows.selfHeal",
@@ -6053,7 +4610,7 @@ public enum SettingsSearchIndex {
             section: "Settings",
             title: "Workspace",
             keywords: ["sandbox files", "sandbox folder", "open workspace", "shared folder", "/workspace", "open sandbox in finder"],
-            disambiguation: "Developer Tools → Sandbox → Settings → Open in Finder: every agent's sandbox home folder and the shared folder (~/.osaurus/container/workspace/). Not an agent's Working Folder on the Mac."
+            disambiguation: "Developer Tools → Sandbox → Settings → Open in Finder: every agent's sandbox home folder and the shared folder (~/.orbita/container/workspace/). Not an agent's Working Folder on the Mac."
         ),
         .init(
             id: "sandbox.environments",
@@ -6125,7 +4682,7 @@ public enum SettingsSearchIndex {
                 "request history", "review activity",
             ],
             disambiguation:
-                "Main window ▸ Insights (the chart button in the window's left rail, just above Settings) is the activity log / audit dashboard; it is not in Settings. It shows every model request (local or cloud), web search, URL fetch, MCP tool call, channel delivery, Router call and inbound API request, with Local/Cloud badges, filters, Verify and Export. Retention and content policy live under Privacy & Security → Activity Log."
+                "Main window ▸ Insights (the chart button in the window's left rail, just above Settings) is the activity log / audit dashboard; it is not in Settings. It shows every model request (local or cloud), web search, URL fetch, MCP tool call, channel delivery and inbound API request, with Local/Cloud badges, filters, Verify and Export. Retention and content policy live under Privacy & Security → Activity Log."
         ),
         .init(
             id: "home.overview",
@@ -6133,11 +4690,11 @@ public enum SettingsSearchIndex {
             title: "Home",
             keywords: [
                 "home page", "start page", "dashboard", "overview", "needs you", "what needs me",
-                "from the osaurus team", "announcements",
-                "welcome", "osaurus://home", "spaces", "default space", "start here", "lessons",
+                "announcements",
+                "welcome", "orbita://home", "spaces", "default space", "start here", "lessons",
             ],
             disambiguation:
-                "Main window ▸ Spaces (the grid at the top of the window's left rail) ▸ Home is not in Settings. Home is the default Space, first in the Spaces sidebar, and can't be renamed or deleted. Under a greeting and one status line it shows Needs you (pending decisions and workflows that could not run), Start here (Get a Learning Plan and Set Up an Agent, a Workflow and a Space, or Go to Your Agents, Workflows and Spaces once you have them), Lessons (how many you've finished and the next lessons to take), Widgets (the workflow widgets you pick, each with its latest result) and From the ORBITA team. Customize in its header picks the sections. ORBITA always opens to Home at launch. Setup ends on Home with a welcome in place of the status line; while you work through the lessons, a line under the status says how many you've finished; a notice above Needs you says when no model is ready or setup moved you to Osaurus Cloud."
+                "Main window ▸ Spaces (Home, the orbit at the top of the window's left rail) ▸ Home is not in Settings. Home is the default Space, first in the Spaces sidebar, and can't be renamed or deleted. Under a greeting and one status line it shows Needs you (pending decisions and workflows that could not run), Start here (Get a Learning Plan and Set Up an Agent, a Workflow and a Space, or Go to Your Agents, Workflows and Spaces once you have them), Lessons (how many you've finished and the next lessons to take), Widgets (the workflow widgets you pick, each with its latest result). Customize in its header picks the sections. ORBITA always opens to Home at launch. Setup ends on Home with a welcome in place of the status line; while you work through the lessons, a line under the status says how many you've finished; a notice above Needs you says when no model is ready."
         ),
         .init(
             id: "home.customize",
@@ -6148,7 +4705,7 @@ public enum SettingsSearchIndex {
                 "home layout", "reset home",
             ],
             disambiguation:
-                "Main window ▸ Spaces ▸ Home ▸ Customize opens Customize Home: a switch for each of Start here, Lessons, Widgets and From the ORBITA team (Needs you is always on). Changes apply at once; Reset to default turns every section on. ORBITA always opens to Home at launch; that is not a choice."
+                "Main window ▸ Spaces ▸ Home ▸ Customize opens Customize Home: a switch for each of Start here, Lessons and Widgets (Needs you is always on). Changes apply at once; Reset to default turns every section on. ORBITA always opens to Home at launch; that is not a choice."
         ),
         .init(
             id: "home.section.board",
@@ -6175,15 +4732,6 @@ public enum SettingsSearchIndex {
             ],
             disambiguation:
                 "Main window ▸ Spaces ▸ Home ▸ Widgets ▸ Edit Widgets (also on the No widgets yet card) is not in Settings. A Space you make has the same Edit Widgets beside its name, and its Add widget adds to that Space. Edit Widgets keeps each widget live with a toolbar at its corner: a handle to drag it into a new place (a bar shows where it lands), Full width or Half width, Remove Widget (with Undo), and More with Move up and Move down. Add widget and Done take Edit Widgets' place beside the title and stay at the top while the widgets scroll (Return or Escape also finishes); a dashed Add widget slot ends them. Add widget opens a gallery: workflows on the left with Search workflows and widgets (a check marks one already added); pick one to see each of its widgets drawn at its size from its latest run (or its sample, tagged Sample), with Half width or Full width and Add (On Home, or In this Space, with Remove once added). A workflow with no widget offers its Last result card and Design a widget. Removing a widget never changes the workflow. The layout is saved on this Mac."
-        ),
-        .init(
-            id: "home.section.fromTeam",
-            tab: .home,
-            section: "Customize Home",
-            title: "From the ORBITA team",
-            keywords: ["announcements", "release notes", "news", "hide announcements", "whats new"],
-            disambiguation:
-                "Main window ▸ Spaces ▸ Home ▸ Customize: shows or hides From the ORBITA team on Home. It does not affect the announcement dialog."
         ),
         .init(
             id: "home.section.startHere",
@@ -6233,7 +4781,7 @@ public enum SettingsSearchIndex {
             keywords: [
                 "create space", "add space", "make a space", "new board", "widget board", "group widgets",
                 "another board", "multiple boards", "spaces", "delete space", "reorder spaces", "move space",
-                "osaurus://spaces",
+                "orbita://spaces",
             ],
             disambiguation:
                 "Main window ▸ Spaces sidebar ▸ the + beside Spaces (or New Space while there are none) is not in Settings. A Space is a board of widgets from your workflows with a name of its own: New Space makes an Untitled Space and opens it with the cursor in its name; an empty Space offers Add widget. Each Space's row shows how many widgets it holds; its ⋯ (on hover, or right-click) has Rename Space, Change Icon… and Delete Space (Undo in the toast brings it back), and dragging a row reorders the Spaces. The same widget can be on Home and on several Spaces. Home is the default Space and keeps its other sections. Spaces are saved on this Mac. Not to be confused with Instances, the separate ORBITA environments in the Dock menu, which used to be called Spaces."

@@ -93,7 +93,6 @@ enum SessionStateExtraction {
         previous: SessionState,
         turn: [Line],
         model: String,
-        speculativeDecoding: Bool? = nil,
         using modelService: CoreModelService = .shared
     ) async -> SessionState? {
         var options: [String: ModelOptionValue] = [:]
@@ -110,7 +109,6 @@ enum SessionStateExtraction {
                 intent: .background,
                 modelOverride: model,
                 modelOptions: options,
-                speculativeDecoding: speculativeDecoding,
                 purpose: "session_state")
             let state = parse(answer)
             if state == nil { print("[Osaurus][State] extraction answered without a state object") }

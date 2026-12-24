@@ -12,85 +12,15 @@ import Foundation
 import OsaurusRepository
 import SwiftUI
 
-/// Lifecycle of a Mode 2 remote-agent connection, surfaced in chat so the user
-/// sees progress/errors and the composer can gate the first send.
-public enum RemoteAgentConnectionPhase: Equatable, Sendable {
-    /// Not in remote-agent mode (or fully torn down).
-    case idle
-    /// Connect + effective-model pin in flight; send is gated.
-    case connecting
-    /// Provider connected and model pinned; send is allowed.
-    case connected
-    /// Connect or secure-channel handshake failed; carries a user-facing reason.
-    case failed(String)
-}
-
-/// The display identity (name + avatar) of whoever currently "owns" the chat
-/// thread: the local agent in Mode 1, or the paired remote agent in
-/// Mode 2. Lets message bubbles, the empty state, and the toolbar pill render a
-/// single coherent identity instead of always showing the local agent.
+/// The display identity (name + avatar) of the agent that owns the chat
+/// thread, rendered the same by message bubbles, the empty state and the
+/// toolbar pill.
 public struct ChatThreadIdentity: Equatable, Sendable {
     public let name: String
     /// Mascot avatar id (e.g. "green") or nil for the name-initial monogram.
     public let mascotId: String?
-    /// Absolute path to a user-supplied avatar image (local agents only;
-    /// remote agents never transfer custom images, so this is nil for them).
+    /// Absolute path to a user-supplied avatar image.
     public let customAvatarPath: String?
-    /// True when this identity is a remote agent (Mode 2).
-    public let isRemote: Bool
-}
-
-/// Why the composer refuses input right now. nil = the user can type and
-/// send. Rendered by `ChatView` as a notice above the (disabled) composer;
-/// the card keeps its shape so the layout doesn't jump.
-public enum ComposerLock: Equatable, Sendable {
-    /// The teammate's Osaurus that hosts this shared agent isn't reachable.
-    /// History stays readable; new messages wait for the host to come back.
-    case agentOffline(agentName: String, ownerName: String?, lastSeen: Date?)
-    /// The shared agent hasn't been paired on this device yet (auto-connect
-    /// failed or hasn't run); carries the last failure reason, if any.
-    case agentNotConnected(agentName: String, reason: String?)
-    /// The Mode 2 connect + model pin is in flight.
-    case connecting(agentName: String)
-    /// This is a remote caller's conversation that this instance served for
-    /// them (host side) — a workspace teammate (`isWorkspace`) or an
-    /// invite-link peer. Read-only: replying here would inject into their
-    /// chat. While the run is live the notice shows its step and a Stop.
-    case teammateConversation(callerName: String?, agentName: String, isWorkspace: Bool)
-    /// The agent is no longer reachable through the workspace at all: its
-    /// owner unshared it, or the user is no longer a member. History stays
-    /// readable; there is nothing to retry.
-    case agentUnavailable(agentName: String, reason: String)
-    /// The user's other Mac that runs this chat's agent isn't connected.
-    /// Sending waits for it to be awake and online.
-    case hostOffline(hostName: String)
-
-    /// Whether the user may retry a connection from the notice.
-    public var offersRetry: Bool {
-        switch self {
-        case .agentOffline, .agentNotConnected: return true
-        case .connecting, .teammateConversation, .agentUnavailable, .hostOffline: return false
-        }
-    }
-}
-
-/// A Mode 2 connect the window state asked the view layer to perform. The
-/// connect flow (provider update → connect → effective-model pin) lives in
-/// `ChatView` because it drives the session's picker; the window state only
-/// records the intent so a freshly mounted `ChatView` (tab remount) can pick
-/// it up on appear instead of racing a notification.
-struct PendingRelayConnect: Equatable {
-    let id: UUID
-    let relay: PairedRelayAgent
-    /// Keep the current transcript (reopening history) instead of resetting
-    /// the session for a fresh chat.
-    let preserveSession: Bool
-
-    init(relay: PairedRelayAgent, preserveSession: Bool) {
-        self.id = UUID()
-        self.relay = relay
-        self.preserveSession = preserveSession
-    }
 }
 
 /// One browser-style tab in a chat window. Identity is the tab's own id —
@@ -128,30 +58,13 @@ enum ChatTabKind: Equatable, Codable {
 
 /// Which agent a tab belongs to. The tab strip is scoped to the window's
 /// active agent: only tabs in the same scope are visible, and the sidebar's
-/// agent rows switch between scopes. A local agent's chats (including the
-/// host-side read-only copies of a teammate's chats with a shared local
-/// agent) scope by agent id; a chat with a teammate's shared agent scopes
-/// by that agent's workspace address.
+/// agent rows switch between scopes.
 enum ChatTabScope: Hashable {
     case local(UUID)
-    case workspace(String, workspaceId: String = "")
-    /// An agent another of the user's Macs runs (`device`), by its id there.
-    case hosted(device: String, agentId: UUID)
-
-    var isHosted: Bool {
-        if case .hosted = self { return true }
-        return false
-    }
 
     @MainActor
     static func of(_ session: ChatSession) -> ChatTabScope {
-        if let device = session.hostDeviceElsewhere ?? session.servedElsewhere, let agentId = session.agentId {
-            return .hosted(device: device, agentId: agentId)
-        }
-        if let context = session.workspaceContext, !context.isServedForTeammate {
-            return .workspace(context.agentAddress.lowercased(), workspaceId: context.workspaceId)
-        }
-        return .local(session.agentId ?? Agent.defaultId)
+        .local(session.agentId ?? Agent.defaultId)
     }
 }
 
@@ -215,16 +128,9 @@ final class ChatWindowState: ObservableObject {
     /// purely imperative, no view re-renders.
     var onTabLayoutChanged: (() -> Void)?
 
-    /// The agent whose tabs the strip currently shows: the active tab's
-    /// agent on another of the user's Macs, else the workspace agent the
-    /// window's remote mode is bound to, else the window's local agent.
-    /// Both follow the active tab (`adoptTabSession` / `reconcileRemoteMode`).
-    var activeScope: ChatTabScope {
-        let sessionScope = ChatTabScope.of(session)
-        if case .hosted = sessionScope { return sessionScope }
-        if let address = workspaceAgentAddress { return .workspace(address.lowercased(), workspaceId: session.workspaceContext?.workspaceId ?? "") }
-        return .local(agentId)
-    }
+    /// The agent whose tabs the strip currently shows. Follows the active
+    /// tab (`adoptTabSession`).
+    var activeScope: ChatTabScope { .local(agentId) }
 
     /// The tabs visible in the strip: those belonging to the active agent,
     /// in global order. The active tab is always included so the strip can
@@ -422,12 +328,6 @@ final class ChatWindowState: ObservableObject {
         }
     }
 
-    /// Drives the "a local model is already running in another window" alert
-    /// raised when the user tries to start a second local generation. Only one
-    /// local generation can run at a time across windows; the alert is
-    /// dismissed by its OK button in `ChatView`.
-    @Published var showLocalModelBusyAlert: Bool = false
-
     /// Imperative hook set by `ChatView` while the inline message editor
     /// is active (and cleared on save/cancel). The window-level Esc
     /// monitor invokes it so Esc cancels the edit even when the editor's
@@ -452,17 +352,17 @@ final class ChatWindowState: ObservableObject {
     /// Main navigation is independent of the live chat/session lifecycle.
     /// `newAgent` is the New Agent creator: no rail entry, reached from New
     /// Agent buttons, with the way back in the title bar.
-    enum MainSurface: String { case home, chat, workflows, insights, help, newAgent, settings }
+    enum MainSurface: String { case home, chat, workflows, insights, newAgent, settings }
     @Published var mainSurface: MainSurface = .chat {
         willSet {
             recordSurfaceReturn(to: newValue)
             if mainSurface == .home, newValue != .home { HomeLastVisitStore.record() }
         }
     }
-    /// Home, Insights, Help, New Agent and Settings are full-window pages
+    /// Home, Insights, New Agent and Settings are full-window pages
     /// over the window's chat: Cmd+F and Esc belong to the page, not that chat.
     var showsPageSurface: Bool {
-        mainSurface == .home || mainSurface == .insights || mainSurface == .help || mainSurface == .newAgent
+        mainSurface == .home || mainSurface == .insights || mainSurface == .newAgent
             || mainSurface == .settings
     }
     /// A New Agent chat whose card was opened to fill in by hand.
@@ -502,8 +402,6 @@ final class ChatWindowState: ObservableObject {
         /// New Workflow: describe a task to the Architect, or add a
         /// ready-made workflow.
         case create
-        /// What one workspace this Mac belongs to shares.
-        case workspace(String)
         /// Everything workflows did, newest first.
         case activity
 
@@ -511,20 +409,19 @@ final class ChatWindowState: ObservableObject {
             switch self {
             case .workflow(let id): return id
             case .run(let id, _, _): return id
-            case .create, .workspace, .activity: return nil
+            case .create, .activity: return nil
             }
         }
     }
 
     /// The tabs the Workflows home had before its sidebar. Kept so old
     /// `osaurus://workflows/<tab>` links and search rows still land.
-    enum WorkflowsTab: String, CaseIterable { case all, drafts, published, workspaces }
+    enum WorkflowsTab: String, CaseIterable { case all, drafts, published }
 
     /// What the Workflows sidebar marks as on screen.
     enum WorkflowsSidebarSelection: Equatable, Hashable {
         case home
         case workflow(UUID)
-        case workspace(String)
         case create
         case activity
     }
@@ -534,7 +431,6 @@ final class ChatWindowState: ObservableObject {
         switch path.last {
         case nil: return .home
         case .workflow(let id)?, .run(let id, _, _)?: return .workflow(id)
-        case .workspace(let id)?: return .workspace(id)
         case .create?: return .create
         case .activity?: return .activity
         }
@@ -608,12 +504,10 @@ final class ChatWindowState: ObservableObject {
 
     /// Where a Settings search row's `subTab` lands in the Workflows window:
     /// `workflows` or `workflows.<tab>` for the home (an old tab name),
-    /// `workflows.workspaces.<id>` for one workspace, `workflows.workflow.<id>`
-    /// for one workflow's page, `workflows.activity` for Activity, `new` for
+    /// `workflows.workflow.<id>` for one workflow's page, `workflows.activity` for Activity, `new` for
     /// the New Workflow page.
     enum WorkflowsDestination: Equatable {
         case home(WorkflowsTab?)
-        case workspace(String)
         case workflow(UUID)
         case newWorkflow
         case activity
@@ -639,16 +533,11 @@ final class ChatWindowState: ObservableObject {
                 self = .workflow(id)
                 return
             }
-            guard let tab = WorkflowsTab(rawValue: parts[1]) else { return nil }
-            if parts.count == 3 {
-                guard tab == .workspaces, !parts[2].isEmpty else { return nil }
-                self = .workspace(parts[2])
-                return
-            }
+            guard parts.count == 2, let tab = WorkflowsTab(rawValue: parts[1]) else { return nil }
             self = .home(tab)
         }
 
-        /// `osaurus://workflows[/<tab>[/<workspace id>]]`,
+        /// `osaurus://workflows[/<tab>]`,
         /// `osaurus://workflows/workflow/<id>`, or `osaurus://workflows/activity`.
         init?(url: URL) {
             guard OrbitaIdentity.isAppScheme(url.scheme), url.host == "workflows" else { return nil }
@@ -671,15 +560,10 @@ final class ChatWindowState: ObservableObject {
     }
 
     /// The Workflows home, with nothing pushed. An old tab name still
-    /// lands: Drafts scrolls the sidebar to its drafts, Workspaces opens
-    /// the first workspace, All and Published are the home.
+    /// lands: Drafts scrolls the sidebar to its drafts, the others are the
+    /// home.
     func showWorkflowsHome(tab: WorkflowsTab? = nil) {
         switch tab {
-        case .workspaces?:
-            if let first = WorkspacesService.shared.workspaces.first {
-                selectWorkflowsPage(.workspace(first.id))
-                return
-            }
         case .drafts?:
             workflowsSidebarScrollTarget = WorkflowsSidebarSection.drafts
         case .all?, .published?, nil:
@@ -754,7 +638,6 @@ final class ChatWindowState: ObservableObject {
         switch destination {
         case .newWorkflow?: showNewWorkflow()
         case .home(let tab)?: showWorkflowsHome(tab: tab)
-        case .workspace(let id)?: selectWorkflowsPage(.workspace(id))
         case .workflow(let id)?: selectWorkflowsPage(.workflow(id))
         case .activity?: showWorkflowsActivity()
         case nil: showMainSurface(.workflows)
@@ -848,31 +731,7 @@ final class ChatWindowState: ObservableObject {
 
     func showMainSurface(_ surface: MainSurface) {
         if surface == .workflows {
-            if mainSurface != .workflows { FeatureTelemetry.workflowsOpened(page: workflowsPageToken) }
             showsWorkflowLibrary = true
-        } else if surface == .settings {
-            if mainSurface != .settings {
-                // Tab switches while Settings is up are counted by
-                // `ManagementView.handleTabChange`.
-                let tab = ManagementStateManager.shared.selectedTab
-                CrashReportingService.recordBreadcrumb(category: "navigation", message: "management.window \(tab.rawValue)")
-                FeatureTelemetry.settingsOpened(tab: tab)
-            }
-        } else if surface == .insights {
-            if mainSurface != .insights {
-                // Keeps the `insights` token Settings used, so the series
-                // stays continuous now that Insights is its own surface.
-                CrashReportingService.recordBreadcrumb(category: "navigation", message: "insights.window")
-                FeatureTelemetry.settingsOpened(tab: .insights)
-            }
-        } else if surface == .help {
-            if mainSurface != .help {
-                CrashReportingService.recordBreadcrumb(category: "navigation", message: "help.window")
-            }
-        } else if surface == .home {
-            if mainSurface != .home {
-                CrashReportingService.recordBreadcrumb(category: "navigation", message: "home.window")
-            }
         } else if surface == .chat, activeTab?.workflowID != nil || agentId == Agent.architectId {
             if let recent = tabs.filter({ $0.workflowID == nil && $0.session.agentId != Agent.architectId })
                 .max(by: { $0.lastActivatedAt < $1.lastActivatedAt }) {
@@ -902,7 +761,6 @@ final class ChatWindowState: ObservableObject {
         case .workflow?: return "workflow"
         case .run?: return "run"
         case .create?: return "new"
-        case .workspace?: return "workspace"
         case .activity?: return "activity"
         }
     }
@@ -932,7 +790,6 @@ final class ChatWindowState: ObservableObject {
             case .home: L("Spaces")
             case .chat: L("Chat")
             case .insights: L("Insights")
-            case .help: L("Help")
             case .newAgent: L("New Agent")
             case .settings: settingsTab.label
             case .workflows: showedWorkflowLibrary ? WorkflowsView.backTitle(to: workflowsPath.last) : L("Workflows")
@@ -999,17 +856,6 @@ final class ChatWindowState: ObservableObject {
         }
     }
 
-    /// The toolbar's Help button. Help opens as a jump, so the toolbar
-    /// offers the way back to the page it was clicked on; clicked on Help,
-    /// it goes back there (to Chat when Help was opened some other way).
-    func toggleHelp() {
-        guard mainSurface == .help else {
-            showMainSurface(.help)
-            return
-        }
-        if !returnToPreviousSurface() { showMainSurfaceFromRail(.chat) }
-    }
-
     /// Back to the page the jump on screen came from. False when the
     /// page on screen was not opened by one.
     @discardableResult
@@ -1021,7 +867,7 @@ final class ChatWindowState: ObservableObject {
         switch back.surface {
         case .settings:
             showSettings(tab: back.settingsTab)
-        case .home, .insights, .help, .newAgent:
+        case .home, .insights, .newAgent:
             showMainSurface(back.surface)
         case .workflows:
             workflowsPath = back.workflowsPath
@@ -1190,78 +1036,6 @@ final class ChatWindowState: ObservableObject {
 
     @Published var agentId: UUID
     @Published private(set) var agents: [Agent] = []
-    @Published var selectedRemoteAgentProviderId: UUID?
-    @Published private(set) var pairedRelayAgents: [PairedRelayAgent] = []
-    @Published var selectedRelayAgent: PairedRelayAgent?
-    /// Mode 2 only: the *unprefixed* live effective model id of the selected
-    /// remote agent (e.g. `mlx-community/Qwen3-4B-...`), resolved from
-    /// `GET /agents/{address}` on connect. Used to pin the model chip to the
-    /// agent's own model. `nil` until resolved (or when it can't be resolved),
-    /// in which case the picker falls back to the provider's first chat-capable
-    /// model. Cleared whenever the window leaves remote-agent mode.
-    @Published var pinnedRemoteAgentEffectiveModel: String?
-
-    /// Mode 2 only: the selected remote agent's mascot avatar id (e.g. "green"),
-    /// resolved from `GET /agents/{address}` on connect so the chat surfaces the
-    /// remote agent's own avatar instead of a generic icon. `nil` falls back to
-    /// the remote name's initial monogram. Cleared when leaving remote-agent mode.
-    @Published var pinnedRemoteAgentAvatar: String?
-
-    /// Mode 2 only: the selected remote agent's custom Action Bar (chat quick
-    /// actions), resolved from `GET /agents/{address}` on connect so the empty
-    /// state offers the remote agent's own prompt shortcuts. `nil` falls back to
-    /// the neutral chat defaults. Cleared when leaving remote-agent mode.
-    @Published var pinnedRemoteAgentQuickActions: [AgentQuickAction]?
-
-    /// Mode 2 only: lifecycle of the selected remote agent's connection so the
-    /// chat can show "connecting"/error and gate the first send until the
-    /// provider is connected and its model is pinned (otherwise the first
-    /// message races the async connect and fails with a misleading "model not
-    /// found"). Driven by `pinRemoteAgentModelAfterConnect` and kept in sync
-    /// with later disconnects via the `.remoteProviderStatusChanged` observer.
-    @Published var remoteAgentConnectionPhase: RemoteAgentConnectionPhase = .idle {
-        didSet { mirrorPhaseToConnectService() }
-    }
-
-    /// Keep `WorkspaceAgentConnectService.connectFailures` — the one failure
-    /// map every list row reads — in step with THIS window's relay connect
-    /// for a workspace agent. Without this the sidebar/Workspaces rows show a
-    /// paired agent as ready (green dot, "owner · model") while the composer
-    /// says the connect was rejected: two surfaces, two verdicts.
-    private func mirrorPhaseToConnectService() {
-        guard let address = workspaceAgentAddress else { return }
-        let connect = WorkspaceAgentConnectService.shared
-        switch remoteAgentConnectionPhase {
-        case .failed(let message):
-            connect.recordFailure(message, for: address, workspaceId: session.workspaceContext?.workspaceId)
-        case .connected:
-            connect.clearFailure(for: address, workspaceId: session.workspaceContext?.workspaceId)
-            // A later key expiry may be repaired again.
-            pairingRepairAttemptedFor = nil
-        case .connecting:
-            // A fresh attempt supersedes the previous verdict; a failure
-            // re-records above if it comes back.
-            connect.clearFailure(for: address, workspaceId: session.workspaceContext?.workspaceId)
-        case .idle:
-            break
-        }
-    }
-
-    // MARK: - Workspace (team) agent state
-
-    /// Lowercased address of the workspace teammate's shared agent the
-    /// window's remote mode is currently bound to, or nil when the active
-    /// tab is a local chat (or a relay Mode 2 chat). Drives
-    /// the sidebar's selected row and the composer lock; kept in step with
-    /// the active tab's `session.workspaceContext` by `reconcileRemoteMode`.
-    @Published private(set) var workspaceAgentAddress: String?
-
-    /// A connect the view layer should run (see `PendingRelayConnect`).
-    /// `ChatView` consumes and clears it on appear / change.
-    @Published var pendingRelayConnect: PendingRelayConnect?
-    /// Whether this window holds a `WorkspaceRosterStore` observer (poll
-    /// lease); released in `cleanup()`.
-    private var isObservingRoster = false
 
     /// The size the chat layout is designed to fit into at minimum. Below
     /// the compact breakpoint the sidebar and context panel become
@@ -1311,6 +1085,21 @@ final class ChatWindowState: ObservableObject {
     /// the way until then. Past chats live in the sidebar, not here.
     @Published var inspectorPane: ChatInspectorPane? = .fileChanges {
         didSet { if let inspectorPane { lastInspectorPane = inspectorPane } }
+    }
+
+    /// Whether a wide window shows the instruments (context, speed, route)
+    /// beside the chat. File Changes takes the same column while it is open.
+    /// One choice for every window, kept across launches.
+    static let instrumentsHiddenKey = "orbitaChatInstrumentsHidden"
+    @Published var showsInstruments = !UserDefaults.standard.bool(forKey: instrumentsHiddenKey) {
+        didSet { UserDefaults.standard.set(!showsInstruments, forKey: Self.instrumentsHiddenKey) }
+    }
+
+    /// Whether the instruments have a column to sit in: a wide window, on a
+    /// conversation of the person's own agents.
+    var hasInstrumentsPanel: Bool {
+        mainSurface == .chat && !isArchitect && ChatShellLayout.contextReservesColumn(shellBreakpoint)
+            && activeTab?.workflowID == nil
     }
 
     /// The pane the inspector reopens on.
@@ -1412,22 +1201,19 @@ final class ChatWindowState: ObservableObject {
 
     /// Count shown on the toolbar's inspector toggle: the files this chat
     /// changed, only while the inspector is closed (open, the lens bar
-    /// carries it), only for local chats (remote agents' files live on
-    /// another machine), and never zero.
+    /// carries it), and never zero.
     nonisolated static func inspectorBadgeCount(
         fileChangesCount: Int,
-        isInspectorOpen: Bool,
-        isRemoteAgentChat: Bool
+        isInspectorOpen: Bool
     ) -> Int? {
-        guard fileChangesCount > 0, !isInspectorOpen, !isRemoteAgentChat else { return nil }
+        guard fileChangesCount > 0, !isInspectorOpen else { return nil }
         return fileChangesCount
     }
 
     var inspectorBadgeCount: Int? {
         Self.inspectorBadgeCount(
             fileChangesCount: fileChangesCount,
-            isInspectorOpen: isContextPanelOpen,
-            isRemoteAgentChat: selectedRemoteAgentProviderId != nil
+            isInspectorOpen: isContextPanelOpen
         )
     }
 
@@ -1470,7 +1256,6 @@ final class ChatWindowState: ObservableObject {
     private var sessionRefreshWorkItem: DispatchWorkItem?
     private var agentsCancellable: AnyCancellable?
     private var sessionsCancellable: AnyCancellable?
-    private var workspaceCancellables: Set<AnyCancellable> = []
 
     // MARK: - Initialization
 
@@ -1554,10 +1339,7 @@ final class ChatWindowState: ObservableObject {
         setupNotificationObservers()
         observeAgentManager()
         observeSessionsManager()
-        observeWorkspaceState()
-        refreshPairedRelayAgents()
         refreshFileChanges()
-        reconcileRemoteMode()
         if let pendingInitialHydrationId {
             hydrateSessionInBackground(self.session, sessionId: pendingInitialHydrationId)
         }
@@ -1594,10 +1376,7 @@ final class ChatWindowState: ObservableObject {
         setupNotificationObservers()
         observeAgentManager()
         observeSessionsManager()
-        observeWorkspaceState()
-        refreshPairedRelayAgents()
         refreshFileChanges()
-        reconcileRemoteMode()
     }
 
     deinit {
@@ -1611,13 +1390,6 @@ final class ChatWindowState: ObservableObject {
             entry.task.cancel()
         }
         hydrationTasks.removeAll()
-        if isObservingRoster {
-            isObservingRoster = false
-            WorkspaceRosterStore.shared.endObserving()
-        }
-        pendingRelayConnect = nil
-        selectedRemoteAgentProviderId = nil
-        selectedRelayAgent = nil
         // Inactive tabs first: each of their sessions is saved and stopped
         // (or handed to the background registry / unlinked when shared) —
         // the single-session logic below only covers the active tab.
@@ -1648,10 +1420,6 @@ final class ChatWindowState: ObservableObject {
         // first keeps the message; for a mid-stream close the post-cleanup
         // save then overwrites this snapshot with the cancel-stamped turns.
         if !session.turns.isEmpty { session.save() }
-        // Shut the warm-up controller BEFORE stop(): stop() on an idle session
-        // runs completeRunCleanup(), whose run-completed hook would otherwise
-        // schedule a fresh warm-up for a session that is being torn down.
-        session.warmupController.shutdown()
         session.stop()
         session.closeHarnessSession()
         session.onSessionChanged = nil
@@ -1681,15 +1449,9 @@ final class ChatWindowState: ObservableObject {
                 installFreshSession(agentId: newAgentId)
             } else {
                 session.reset(for: newAgentId)
-                // A blank team-agent or hosted tab repurposed for a local
-                // agent drops that identity (reset keeps it for New Chat).
-                session.workspaceContext = nil
-                session.hostDevice = nil
-                session.servedBy = nil
                 adoptAgentWorkingFolder()
             }
-            reconcileRemoteMode()
-            refreshSessions()
+                refreshSessions()
             refreshFileChanges()
             return
         }
@@ -1709,50 +1471,6 @@ final class ChatWindowState: ObservableObject {
         }
         TTSService.shared.stop()
         newTab(agentId: newAgentId)
-    }
-
-    /// Pick a workspace teammate's shared agent from the sidebar, exactly
-    /// like picking a local agent: the agent's existing tabs are shown when
-    /// it has any; otherwise a blank active tab is repurposed, else a new
-    /// tab opens. The tab's session is stamped with the agent's
-    /// `WorkspaceSessionContext` (so its history lives under that agent) and
-    /// the window's remote mode is bound to the agent's paired provider.
-    /// Offline / unpaired agents still open — history stays browsable and
-    /// the composer explains why sending is locked.
-    ///
-    /// Also the path for agents shared directly through an invite link (on
-    /// no workspace roster): the stamped context then carries an empty
-    /// workspace id, which the composer lock and pool chip treat as "no
-    /// workspace" rather than "workspace lost".
-    func switchToWorkspaceAgent(address rawAddress: String, workspaceId requestedWorkspaceId: String? = nil) {
-        showConversation()
-        let address = rawAddress.lowercased()
-        TTSService.shared.stop()
-        let matches = WorkspaceRosterStore.shared.workspacesSharing(agentAddress: address)
-        let workspaceId = requestedWorkspaceId ?? (matches.count == 1 ? matches.first?.id : nil) ?? ""
-        let scope = ChatTabScope.workspace(address, workspaceId: workspaceId)
-        if scope == activeScope { return }
-        if focusExistingTab(in: scope) { return }
-        if isBlank(session) {
-            if agentId != Agent.defaultId { adoptAgent(Agent.defaultId) }
-            if releaseSharedSessionIfNeeded() || detachRunningSessionIfNeeded() {
-                installFreshSession(agentId: Agent.defaultId, restoresDraft: false)
-            } else {
-                session.reset(for: Agent.defaultId)
-            }
-            stampWorkspaceContext(address: address, workspaceId: workspaceId, on: session)
-            reconcileRemoteMode()
-            refreshSessions()
-            refreshFileChanges()
-            return
-        }
-        // The tab is stamped as the team agent's right below; the hosting
-        // local agent's own New Chat draft must not land in it.
-        newTab(agentId: Agent.defaultId, restoresDraft: false)
-        stampWorkspaceContext(address: address, workspaceId: workspaceId, on: session)
-        reconcileRemoteMode()
-        ChatWindowManager.shared.syncProtectedDiskCacheChains()
-        refreshSessions()
     }
 
     /// Show an agent's existing tabs: focus the one waiting for input, else
@@ -1796,291 +1514,14 @@ final class ChatWindowState: ObservableObject {
         teardownTabSession(tab.session)
     }
 
-    /// A fresh blank tab for `scope` (not yet inserted): a local agent's
-    /// chat, or a chat stamped with a workspace agent's context.
+    /// A fresh blank tab for `scope` (not yet inserted).
     private func makeBlankTab(in scope: ChatTabScope) -> ChatTab {
         switch scope {
         case .local(let id):
             let fresh = makeFreshSession(agentId: id)
             adoptAgentWorkingFolder(on: fresh)
             return ChatTab(id: UUID(), session: fresh)
-        case .workspace(let address, let workspaceId):
-            let fresh = makeFreshSession(agentId: Agent.defaultId, restoresDraft: false)
-            stampWorkspaceContext(address: address, workspaceId: workspaceId, on: fresh)
-            return ChatTab(id: UUID(), session: fresh)
-        case .hosted(let device, let agentId):
-            let fresh = makeFreshSession(agentId: Agent.defaultId, restoresDraft: false)
-            stampHostedAgent(device: device, agentId: agentId, on: fresh)
-            return ChatTab(id: UUID(), session: fresh)
         }
-    }
-
-    /// Pick an agent another of the user's Macs runs, from its sidebar
-    /// section. Same tab handling as a workspace agent: its existing tabs
-    /// are shown, else a blank tab is repurposed, else a new tab opens. The
-    /// window stays on the Default agent; the tab's session carries the
-    /// host's agent id and device, and that Mac answers its turns.
-    func switchToHostedAgent(device: String, agentId hostedAgentId: UUID) {
-        showConversation()
-        TTSService.shared.stop()
-        let scope = ChatTabScope.hosted(device: device, agentId: hostedAgentId)
-        if scope == activeScope, activeTab?.workflowID == nil { return }
-        if focusExistingTab(in: scope) { return }
-        if isBlank(session) {
-            if agentId != Agent.defaultId { adoptAgent(Agent.defaultId) }
-            if releaseSharedSessionIfNeeded() || detachRunningSessionIfNeeded() {
-                installFreshSession(agentId: Agent.defaultId, restoresDraft: false)
-            } else {
-                session.reset(for: Agent.defaultId)
-            }
-            stampHostedAgent(device: device, agentId: hostedAgentId, on: session)
-            reconcileRemoteMode()
-            refreshSessions()
-            refreshFileChanges()
-            return
-        }
-        newTab(agentId: Agent.defaultId, restoresDraft: false)
-        stampHostedAgent(device: device, agentId: hostedAgentId, on: session)
-        reconcileRemoteMode()
-        ChatWindowManager.shared.syncProtectedDiskCacheChains()
-        refreshSessions()
-    }
-
-    /// The agent the window takes on for a chat. A chat another Mac runs or
-    /// served keeps the window on the Default agent: its agent id is one of
-    /// that Mac's, and only the tab's session carries it.
-    private static func windowAgentId(agentId: UUID?, elsewhere: Bool) -> UUID {
-        elsewhere ? Agent.defaultId : agentId ?? Agent.defaultId
-    }
-
-    private func stampHostedAgent(device: String, agentId hostedAgentId: UUID, on target: ChatSession) {
-        target.workspaceContext = nil
-        target.servedBy = nil
-        target.folderState.clearFolder()
-        target.agentId = hostedAgentId
-        target.hostDevice = device
-    }
-
-    /// Re-run the Mode 2 connect for the active team-agent tab (Retry on
-    /// the composer lock notice). Refreshes presence first so a host that
-    /// came back is picked up without waiting for the poll.
-    func retryWorkspaceAgentConnection() {
-        guard let context = session.workspaceContext else { return }
-        let address = context.agentAddress
-        let originalSession = session
-        Task { @MainActor [weak self] in
-            await WorkspaceRosterStore.shared.refresh(reason: .manual)
-            guard let self, self.session === originalSession,
-                self.session.workspaceContext == context else { return }
-            // A manual Retry re-runs the workspace handshake even for an
-            // agent that is already paired: the usual reason a paired agent
-            // fails is a stale attested key (the host refuses it), and
-            // reconnecting the same provider with the same key can never
-            // recover from that. Direct shares (no workspace) have no
-            // handshake to re-run and just reconnect.
-            if let workspaceId = self.workspaceId(forRetry: address) {
-                let roster = WorkspaceRosterStore.shared.agent(forAddress: address, workspaceId: workspaceId)
-                await WorkspaceAgentConnectService.shared.connect(
-                    workspaceId: workspaceId,
-                    agentAddress: roster?.agentAddress ?? address,
-                    displayName: roster?.displayName
-                )
-                guard self.session === originalSession, self.session.workspaceContext == context else { return }
-                self.refreshPairedRelayAgents()
-            }
-            self.pairingRepairAttemptedFor = nil
-            self.bindRemoteMode(toWorkspaceAgent: address, preserveSession: true, force: true)
-        }
-    }
-
-    /// The workspace to handshake against for `address`: the roster that
-    /// lists it, else the id stamped on the tab. nil for direct shares.
-    private func workspaceId(forRetry address: String) -> String? {
-        guard let context = session.workspaceContext, context.agentAddress == address,
-            !context.workspaceId.isEmpty
-        else { return nil }
-        return context.workspaceId
-    }
-
-    /// Address for which an automatic pairing repair already ran during the
-    /// current bind, so a host that keeps refusing us gets one silent repair
-    /// and then a visible failure — never a connect/repair loop.
-    private var pairingRepairAttemptedFor: String?
-
-    /// The host answered but refused our credentials. For a workspace pairing
-    /// that means the attested key expired or was revoked (the refresh loop
-    /// only re-arms after a connect in this process, so a key can silently
-    /// die across a relaunch). Re-run the handshake to mint a fresh key and
-    /// provider, then rebind so the connect runs again. Returns false when
-    /// there is nothing to repair or a repair already ran for this bind —
-    /// the caller then surfaces the failure.
-    func repairWorkspacePairingAfterRejection() async -> Bool {
-        guard let address = workspaceAgentAddress, pairingRepairAttemptedFor != address else { return false }
-        let context = session.workspaceContext
-        let originalSession = session
-        pairingRepairAttemptedFor = address
-        guard let workspaceId = workspaceId(forRetry: address) else { return false }
-        let roster = WorkspaceRosterStore.shared.agent(forAddress: address, workspaceId: workspaceId)
-        let repaired = await WorkspaceAgentConnectService.shared.connect(
-            workspaceId: workspaceId,
-            agentAddress: roster?.agentAddress ?? address,
-            displayName: roster?.displayName
-        )
-        guard repaired != nil, session === originalSession, session.workspaceContext == context else { return false }
-        refreshPairedRelayAgents()
-        bindRemoteMode(toWorkspaceAgent: address, preserveSession: true, force: true)
-        return true
-    }
-
-    private func stampWorkspaceContext(address: String, workspaceId: String, on target: ChatSession) {
-        target.workspaceContext = WorkspaceSessionContext(workspaceId: workspaceId, agentAddress: address)
-    }
-
-    /// Keep the window's remote mode in step with the ACTIVE session's
-    /// workspace identity. A team-agent tab binds remote mode to that agent's
-    /// paired provider (and asks the view to connect); a local tab that
-    /// follows a team-agent tab clears it, so a send can never route to the
-    /// wrong agent after a tab switch. Legacy (non-workspace) Mode 2
-    /// selections are left alone — they carry no per-session marker.
-    func reconcileRemoteMode() {
-        if let context = session.workspaceContext, !context.isServedForTeammate {
-            bindRemoteMode(toWorkspaceAgent: context.agentAddress, preserveSession: !session.turns.isEmpty)
-        } else if workspaceAgentAddress != nil {
-            clearRemoteMode()
-        }
-        refreshFileChanges()
-    }
-
-    /// Bind remote mode to a workspace agent's paired provider. No-op when
-    /// already bound to the same address unless `force`.
-    private func bindRemoteMode(toWorkspaceAgent address: String, preserveSession: Bool, force: Bool = false) {
-        let workspaceId = session.workspaceContext?.workspaceId
-        let paired = RemoteAgentManager.shared.remoteAgent(
-            forAddress: address,
-            workspaceId: workspaceId?.isEmpty == false ? workspaceId : nil
-        )
-        if !force, workspaceAgentAddress == address,
-            selectedRemoteAgentProviderId == paired?.providerId
-        { return }
-        workspaceAgentAddress = address
-        refreshPairedRelayAgents()
-        guard let relay = pairedRelayAgents.first(where: {
-            $0.providerId == paired?.providerId
-            }) else {
-            // Not paired yet: the composer lock explains; auto-connect or
-            // Retry will pair it, after which `reconcileRemoteMode` re-runs.
-            selectedRelayAgent = nil
-            selectedRemoteAgentProviderId = nil
-            pinnedRemoteAgentEffectiveModel = nil
-            pinnedRemoteAgentAvatar = nil
-            pinnedRemoteAgentQuickActions = nil
-            remoteAgentConnectionPhase = .idle
-            return
-        }
-        // Route sends to the agent even before the connect resolves; the
-        // composer stays locked until the phase reaches `.connected`.
-        selectedRelayAgent = relay
-        selectedRemoteAgentProviderId = relay.providerId
-        if WorkspaceRosterStore.shared.presence(forAddress: address, workspaceId: workspaceId).isOffline {
-            // Don't hammer a host the router says is down; Retry / the
-            // presence poll flipping online re-issues the connect.
-            remoteAgentConnectionPhase = .idle
-            return
-        }
-        pendingRelayConnect = PendingRelayConnect(relay: relay, preserveSession: preserveSession)
-    }
-
-    /// Leave remote mode (the same fields `adoptAgent` clears).
-    private func clearRemoteMode() {
-        workspaceAgentAddress = nil
-        pendingRelayConnect = nil
-        selectedRemoteAgentProviderId = nil
-        selectedRelayAgent = nil
-        pinnedRemoteAgentEffectiveModel = nil
-        pinnedRemoteAgentAvatar = nil
-        pinnedRemoteAgentQuickActions = nil
-        remoteAgentConnectionPhase = .idle
-    }
-
-    /// Why the composer is locked for the active tab, or nil when the user
-    /// can send. Evaluated by the view on every relevant publisher change
-    /// (roster presence, pairing, connection phase, session swap).
-    var composerLock: ComposerLock? {
-        guard let context = session.workspaceContext, let status = sharedAgentStatus else { return nil }
-        let identity = sharedAgentIdentity ?? SharedAgentIdentity.resolve(address: context.agentAddress)
-        let agentName = identity.name
-        switch status {
-        case .ready:
-            return nil
-        case .checking, .connecting:
-            return .connecting(agentName: agentName)
-        case .offline(let lastSeen):
-            return .agentOffline(agentName: agentName, ownerName: identity.ownerName, lastSeen: lastSeen)
-        case .notConnected(let reason, _):
-            return .agentNotConnected(agentName: agentName, reason: reason)
-        case .unavailable(let reason, _):
-            return .agentUnavailable(agentName: agentName, reason: reason)
-        case .accessRevoked:
-            return .agentUnavailable(agentName: agentName, reason: L("its owner revoked your guest link."))
-        case .readOnlyTeammate(let callerName):
-            // Hosted here for a remote caller: the agent is one of ours. An
-            // invite-link row may carry no resolvable address, so fall back
-            // to the row's agent id before the identity's short address.
-            let resolvedName = identity.name == identity.shortAddress ? nil : identity.name
-            let hostedName =
-                identity.localAgent?.displayName
-                ?? resolvedName
-                ?? session.agentId.flatMap { AgentManager.shared.agent(for: $0)?.displayName }
-                ?? agentName
-            return .teammateConversation(
-                callerName: callerName,
-                agentName: hostedName,
-                isWorkspace: !context.isDirectShare
-            )
-        }
-    }
-
-    /// Identity of the shared agent the ACTIVE tab talks to, or nil for a
-    /// local tab. Resolved live (cheap) so a rename/re-pair shows at once.
-    var sharedAgentIdentity: SharedAgentIdentity? {
-        guard let context = session.workspaceContext else { return nil }
-        return SharedAgentIdentity.resolve(
-            address: context.agentAddress,
-            workspaceId: context.workspaceId,
-            liveEffectiveModel: remoteAgentConnectionPhase == .connected ? pinnedRemoteAgentEffectiveModel : nil
-        )
-    }
-
-    /// Connection status of the shared agent the ACTIVE tab talks to, or
-    /// nil for a local tab. The single derivation every surface renders
-    /// (composer lock notice, empty-state badge, sidebar row); the pure
-    /// `SharedAgentStatus.derive` carries the precedence rules.
-    var sharedAgentStatus: SharedAgentStatus? {
-        guard let context = session.workspaceContext else { return nil }
-        let roster = WorkspaceRosterStore.shared
-        let connect = WorkspaceAgentConnectService.shared
-        let address = context.agentAddress
-        return SharedAgentStatus.derive(
-            isServedForTeammate: context.isServedForTeammate,
-            callerLabel: context.callerLabel,
-            workspaceId: context.workspaceId,
-            rosterLists: roster.agent(forAddress: address, workspaceId: context.workspaceId) != nil,
-            rosterHasLoaded: roster.lastRefreshedAt != nil,
-            routerEnabled: OsaurusRouter.isEnabled,
-            workspaceName: roster.rosters.first(where: { $0.id == context.workspaceId })?.workspace.name,
-            presence: roster.presence(forAddress: address, workspaceId: context.workspaceId),
-            isPaired: RemoteAgentManager.shared.remoteAgent(forAddress: address,
-                workspaceId: context.workspaceId.isEmpty ? nil : context.workspaceId
-            ) != nil,
-            isBoundToProvider: selectedRemoteAgentProviderId != nil,
-            isPairing: connect.isConnecting(address, workspaceId: context.workspaceId),
-            connectFailure: connect.connectFailure(for: address, workspaceId: context.workspaceId),
-            hasAttempted: connect.hasAttempted(address, workspaceId: context.workspaceId),
-            phase: remoteAgentConnectionPhase,
-            accessRevokedAt: context.workspaceId.isEmpty
-                ? RemoteAgentManager.shared.remoteAgent(forAddress: address, workspaceId: nil)?.accessRevokedAt
-                : nil
-        )
     }
 
     /// An untouched chat: nothing sent, nothing running, nothing pending.
@@ -2162,8 +1603,7 @@ final class ChatWindowState: ObservableObject {
     func adoptAgentWorkingFolder(on target: ChatSession? = nil) -> Task<Void, Never>? {
         let target = target ?? session
         let agentId = target.agentId ?? Agent.defaultId
-        guard target.workspaceContext == nil,
-            let folder = AgentManager.shared.workingFolder(for: agentId),
+        guard let folder = AgentManager.shared.workingFolder(for: agentId),
             !target.folderState.hasActiveFolder,
             target.folderState.pendingRestore == nil,
             target.folderState.persistedBookmark == nil,
@@ -2248,25 +1688,14 @@ final class ChatWindowState: ObservableObject {
         TTSService.shared.stop()
         if !session.turns.isEmpty { session.save() }
         flushCurrentSession()
-        // A new chat inside a team-agent tab stays with that agent ("as if
-        // local"); a host-side read-only copy of a teammate's chat does not
-        // carry over — New Chat there is a plain chat with the local agent.
-        let carriedWorkspace = session.workspaceContext.flatMap { $0.isServedForTeammate ? nil : $0 }
         if releaseSharedSessionIfNeeded() || detachRunningSessionIfNeeded() {
             installFreshSession(agentId: agentId)
         } else {
             session.reset(for: agentId)
         }
-        session.workspaceContext = carriedWorkspace
-        // Seed the agent's sticky working folder AFTER the workspace context
-        // is settled: a team-agent tab never gets the local agent's folder.
         adoptAgentWorkingFolder()
-        reconcileRemoteMode()
-        ChatWindowManager.shared.syncProtectedDiskCacheChains()
         refreshSessions()
         refreshFileChanges()
-        // KPI: user started a new chat conversation. Count only.
-        FeatureTelemetry.chatSessionStarted()
     }
 
     /// The sidebar is about to delete conversation `id`. If this window is
@@ -2291,7 +1720,6 @@ final class ChatWindowState: ObservableObject {
                 doomed.windowState = nil
                 doomed.onSessionChanged = nil
             } else {
-                doomed.warmupController.shutdown()
                 doomed.stop()
                 doomed.onSessionChanged = nil
                 doomed.windowState = nil
@@ -2365,12 +1793,7 @@ final class ChatWindowState: ObservableObject {
         if !session.turns.isEmpty { session.save() }
         flushCurrentSession()
 
-        let me: String? = nil  // ORBITA: no device sync, no device key
-        let targetAgentId = Self.windowAgentId(
-            agentId: resolvedData.agentId,
-            elsewhere: resolvedData.hostDevice.map { !$0.isEmpty && $0 != me } == true
-                || resolvedData.servedElsewhere(me: me) != nil
-        )
+        let targetAgentId = resolvedData.agentId ?? Agent.defaultId
 
         // Browser-style, like `startNewChat` / `switchAgent`: a run in flight
         // (or paused on a clarify prompt) keeps its own tab, still owned by
@@ -2398,22 +1821,12 @@ final class ChatWindowState: ObservableObject {
         // in-memory session instead of hydrating a stale copy from disk —
         // the stream keeps rendering into the reopened view, and disk state
         // lags behind the in-flight turns.
-        let isHostedRow = sessionData.source == .workspace
         if let liveTask, let liveSession = liveTask.chatSession {
-            if isHostedRow {
-                MobileConnectLog.hostedRun(
-                    "window opened \(sessionData.id) on the live task \(liveTask.id) "
-                        + "(turns=\(liveSession.turns.count), streaming=\(liveSession.isStreaming))"
-                )
-            }
             cancelHydration(for: session)
             releaseSharedSessionIfNeeded()
             detachRunningSessionIfNeeded()
             attachSession(liveSession, registryTaskId: liveTask.id)
         } else if let sharedSession {
-            if isHostedRow {
-                MobileConnectLog.hostedRun("window opened \(sessionData.id) on another surface's live session")
-            }
             // Another surface owns a live
             // instance of this conversation: attach that exact object so
             // both surfaces render one session and never race saves.
@@ -2427,27 +1840,15 @@ final class ChatWindowState: ObservableObject {
             // brand-new session so the two never share transcript state.
             installFreshSession(agentId: targetAgentId, loading: resolvedData)
             if needsBackgroundHydration {
-                hydrateSessionInBackground(session, sessionId: sessionData.id, isHostedRow: isHostedRow)
-            } else if isHostedRow {
-                MobileConnectLog.hostedRun(
-                    "window opened \(sessionData.id) from disk into a fresh session "
-                        + "(turns=\(resolvedData.turns.count)); no live task for it"
-                )
+                hydrateSessionInBackground(session, sessionId: sessionData.id)
             }
         } else {
             cancelHydration(for: session)
             session.load(from: resolvedData)
             if needsBackgroundHydration {
-                hydrateSessionInBackground(session, sessionId: sessionData.id, isHostedRow: isHostedRow)
-            } else if isHostedRow {
-                MobileConnectLog.hostedRun(
-                    "window opened \(sessionData.id) from disk (turns=\(resolvedData.turns.count)); "
-                        + "no live task for it"
-                )
+                hydrateSessionInBackground(session, sessionId: sessionData.id)
             }
         }
-        reconcileRemoteMode()
-        ChatWindowManager.shared.syncProtectedDiskCacheChains()
         refreshSessions()
         refreshFileChanges()
     }
@@ -2464,7 +1865,7 @@ final class ChatWindowState: ObservableObject {
     /// Open a new tab with a fresh empty chat and make it active. The
     /// outgoing tab keeps its session untouched (no detach — the tab still
     /// owns it).
-    func newTab(agentId newAgentId: UUID? = nil, startsConversation: Bool = true, restoresDraft: Bool = true) {
+    func newTab(agentId newAgentId: UUID? = nil, startsConversation: Bool = true) {
         defer {
             if agentId == Agent.architectId { showWorkflowDetail() }
             else { mainSurface = .chat }
@@ -2474,36 +1875,11 @@ final class ChatWindowState: ObservableObject {
         persistActiveSessionForTabSwitch()
         let abandoned = activeTab.flatMap { isAbandonedOnLeave($0) ? $0 : nil }
         abandoned?.session.stashDraft()
-        // A new tab from a team-agent tab stays with that agent, same as
-        // sidebar New Chat (`startNewChat`). Without the carried context the
-        // fresh session scopes as a local tab, so the strip switches scope
-        // and the user lands in an unrelated local chat. A host-side
-        // read-only copy of a teammate's chat does not carry over, and an
-        // explicit agent pick means a local tab for that agent.
-        let carriedWorkspace =
-            newAgentId == nil
-            ? session.workspaceContext.flatMap { $0.isServedForTeammate ? nil : $0 }
-            : nil
-        // Likewise a new tab from a hosted tab stays with the other Mac's agent.
-        let carriedHost: (device: String, agentId: UUID)? =
-            newAgentId == nil
-            ? session.hostDeviceElsewhere.flatMap { device in session.agentId.map { (device, $0) } }
-            : nil
         if let newAgentId, newAgentId != agentId {
             adoptAgent(newAgentId)
         }
-        let fresh = makeFreshSession(
-            agentId: agentId,
-            restoresDraft: restoresDraft && carriedWorkspace == nil && carriedHost == nil
-        )
-        fresh.workspaceContext = carriedWorkspace
-        if let carriedHost {
-            stampHostedAgent(device: carriedHost.device, agentId: carriedHost.agentId, on: fresh)
-        } else if carriedWorkspace == nil {
-            // Local tabs only: a new tab that stays with a team agent must not
-            // inherit the hosting local agent's working folder.
-            adoptAgentWorkingFolder(on: fresh)
-        }
+        let fresh = makeFreshSession(agentId: agentId)
+        adoptAgentWorkingFolder(on: fresh)
         let tab = ChatTab(id: UUID(), session: fresh)
         // One un-animated update for strip + content: letting SwiftUI's
         // implicit animations interpolate the strip growing while ChatView
@@ -2517,16 +1893,9 @@ final class ChatWindowState: ObservableObject {
             session = fresh
             if let abandoned { dropTab(abandoned) }
         }
-        reconcileRemoteMode()
-        ChatWindowManager.shared.syncProtectedDiskCacheChains()
         refreshSessions()
         refreshFileChanges()
         hibernateColdTabsIfNeeded()
-        // KPI: a new tab starts a new conversation, same as sidebar New Chat
-        // (not counted when the tab is about to load an existing chat).
-        if startsConversation {
-            FeatureTelemetry.chatSessionStarted()
-        }
     }
 
     /// Reorder a tab (drag-to-reorder in the strip). `newIndex` is the
@@ -2846,7 +2215,7 @@ final class ChatWindowState: ObservableObject {
     /// per-agent chrome (theme, pills, dropdown, sidebar filter) the same
     /// way `loadSession` does for in-tab switches.
     private func adoptTabSession(_ target: ChatSession) {
-        let targetAgentId = Self.windowAgentId(agentId: target.agentId, elsewhere: ChatTabScope.of(target).isHosted)
+        let targetAgentId = target.agentId ?? Agent.defaultId
         if targetAgentId != agentId {
             adoptAgent(targetAgentId)
         }
@@ -2861,8 +2230,6 @@ final class ChatWindowState: ObservableObject {
         } else {
             BackgroundTaskManager.shared.unbindWindow(windowId)
         }
-        reconcileRemoteMode()
-        ChatWindowManager.shared.syncProtectedDiskCacheChains()
         refreshSessions()
         refreshFileChanges()
     }
@@ -2911,7 +2278,6 @@ final class ChatWindowState: ObservableObject {
             return
         }
         if !closingSession.turns.isEmpty { closingSession.save() }
-        closingSession.warmupController.shutdown()
         closingSession.stop()
         closingSession.closeHarnessSession()
         closingSession.onSessionChanged = nil
@@ -3028,7 +2394,6 @@ final class ChatWindowState: ObservableObject {
         // Share (not copy) the saved scroll position: the tab's table may
         // unmount and save after this swap, and the write must still land.
         cold.scrollPositionStore = live.scrollPositionStore
-        live.warmupController.shutdown()
         live.stop()
         live.onSessionChanged = nil
         live.windowState = nil
@@ -3118,8 +2483,7 @@ final class ChatWindowState: ObservableObject {
     /// (`APPLE-MACOS-409`).
     private func hydrateSessionInBackground(
         _ target: ChatSession,
-        sessionId sid: UUID,
-        isHostedRow: Bool = false
+        sessionId sid: UUID
     ) {
         let key = ObjectIdentifier(target)
         hydrationTasks[key]?.task.cancel()
@@ -3142,16 +2506,9 @@ final class ChatWindowState: ObservableObject {
             else { return }
             if let full {
                 target.load(from: full)
-                if isHostedRow {
-                    MobileConnectLog.hostedRun(
-                        "window hydrated \(sid) from disk off-main (turns=\(full.turns.count)); "
-                            + "no live task for it"
-                    )
-                }
             }
             self.tabs[liveIdx].isHibernated = false
             if self.session === target {
-                self.reconcileRemoteMode()
                 self.refreshFileChanges()
             }
         }
@@ -3187,13 +2544,9 @@ final class ChatWindowState: ObservableObject {
 
     /// Build a fresh, window-linked `ChatSession` (shared by `newTab` and
     /// `installFreshSession`).
-    /// `restoresDraft` is false for sessions about to be stamped with a
-    /// workspace agent's context: those are keyed by the hosting local
-    /// agent until stamped, and must not pick up that agent's own draft.
     private func makeFreshSession(
         agentId: UUID,
-        loading data: ChatSessionData? = nil,
-        restoresDraft: Bool = true
+        loading data: ChatSessionData? = nil
     ) -> ChatSession {
         let fresh = ChatSession()
         fresh.windowState = self
@@ -3201,7 +2554,7 @@ final class ChatWindowState: ObservableObject {
         fresh.applyInitialModelSelection()
         if let data {
             fresh.load(from: data)
-        } else if restoresDraft {
+        } else {
             // A fresh New Chat for this agent picks up the draft the user
             // left in an earlier New Chat for the same agent (a blank tab
             // repurposed or dropped on the way to another agent), so
@@ -3228,8 +2581,7 @@ final class ChatWindowState: ObservableObject {
     /// count, set count, and active-job flag. Cheap (actor cache hit) and
     /// safe to call on every chat switch / journal notification.
     func refreshFileChanges() {
-        // Remote-agent chats never mutate local files; a new chat has no
-        // session id until the first send.
+        // A new chat has no session id until the first send.
         if let pending = pendingChangesPanelRequest {
             if Date().timeIntervalSince(pending.at) > 3 {
                 pendingChangesPanelRequest = nil
@@ -3238,8 +2590,7 @@ final class ChatWindowState: ObservableObject {
                 openChangesPanel(focusing: pending.setId)
             }
         }
-        guard selectedRemoteAgentProviderId == nil,
-            let sessionId = session.sessionId?.uuidString
+        guard let sessionId = session.sessionId?.uuidString
         else {
             fileChangesCount = 0
             fileChangeSetCount = 0
@@ -3318,10 +2669,9 @@ final class ChatWindowState: ObservableObject {
     /// registry.
     private func installFreshSession(
         agentId: UUID,
-        loading data: ChatSessionData? = nil,
-        restoresDraft: Bool = true
+        loading data: ChatSessionData? = nil
     ) {
-        session = makeFreshSession(agentId: agentId, loading: data, restoresDraft: restoresDraft)
+        session = makeFreshSession(agentId: agentId, loading: data)
         // A blank replacement (not a history load) starts in the agent's
         // sticky working folder; a loaded session keeps its own.
         if data == nil {
@@ -3344,22 +2694,11 @@ final class ChatWindowState: ObservableObject {
     }
 
     /// Switch every per-agent piece of window state (`agentId`,
-    /// relay-agent pills, theme, system-prompt cache, global
-    /// active-agent pointer) to `newAgentId` WITHOUT touching the
+    /// theme, system-prompt cache, global active-agent pointer) to `newAgentId` WITHOUT touching the
     /// session's content. `switchAgent` calls this before resetting the
     /// session for a brand-new chat; `loadSession` calls it before
     /// loading turns from disk.
     private func adoptAgent(_ newAgentId: UUID) {
-        // Leaving remote mode wholesale; `reconcileRemoteMode` re-binds a
-        // team-agent tab afterwards from its session's workspace context.
-        workspaceAgentAddress = nil
-        pendingRelayConnect = nil
-        selectedRemoteAgentProviderId = nil
-        selectedRelayAgent = nil
-        pinnedRemoteAgentEffectiveModel = nil
-        pinnedRemoteAgentAvatar = nil
-        pinnedRemoteAgentQuickActions = nil
-        remoteAgentConnectionPhase = .idle
         agentId = newAgentId
         refreshTheme()
         refreshAgentConfig()
@@ -3399,17 +2738,7 @@ final class ChatWindowState: ObservableObject {
 
     func refreshSessions() {
         onTabLayoutChanged?()
-        // A team-agent tab lists that agent's history (keyed by address);
-        // everything else lists the local agent's.
-        let next: [ChatSessionData]
-        if case .hosted(let device, let hostedAgentId) = ChatTabScope.of(session) {
-            next = ChatSessionsManager.shared.sessions(forHost: device, agentId: hostedAgentId)
-        } else if let context = session.workspaceContext, !context.isServedForTeammate {
-            next = ChatSessionsManager.shared.sessions(
-                forRemoteAgentAddress: context.agentAddress).filter { $0.workspace?.workspaceId == context.workspaceId }
-        } else {
-            next = ChatSessionsManager.shared.sessions(for: agentId)
-        }
+        let next = ChatSessionsManager.shared.sessions(for: agentId)
         // Publishing re-renders the whole chat shell; a save to another
         // agent's chat leaves this list unchanged.
         guard !ChatSessionData.sameListRows(filteredSessions, next) else { return }
@@ -3480,69 +2809,6 @@ final class ChatWindowState: ObservableObject {
             .sink { [weak self] latest in
                 self?.applyAgentsUpdate(latest)
             }
-    }
-
-    /// A team-agent tab opened before its agent was paired (auto-connect
-    /// still running) or while its host was offline must come alive on its
-    /// own once the pairing lands / presence flips online — without the user
-    /// clicking the row again. Both signals re-run the remote-mode binding
-    /// for the active tab; `bindRemoteMode` is idempotent for an already
-    /// connected tab (`force` only when something actually changed).
-    private func observeWorkspaceState() {
-        // The roster/presence poll runs while any chat window is open — not
-        // only while its sidebar is showing — so a team-agent tab's composer
-        // lock tracks presence even with the sidebar collapsed.
-        // Skipped under tests: the poll would hit the router (or, with no
-        // identity, wipe the fixture rosters suites install on the store).
-        if !isObservingRoster, !RuntimeEnvironment.isUnderTests {
-            isObservingRoster = true
-            WorkspaceRosterStore.shared.beginObserving()
-        }
-        RemoteAgentManager.shared.$remoteAgents
-            .dropFirst()
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    guard let self, let address = self.workspaceAgentAddress,
-                        self.selectedRemoteAgentProviderId == nil
-                    else { return }
-                    self.refreshPairedRelayAgents()
-                    self.bindRemoteMode(
-                        toWorkspaceAgent: address,
-                        preserveSession: !self.session.turns.isEmpty,
-                        force: true
-                    )
-                }
-            }
-            .store(in: &workspaceCancellables)
-        // Presence can flip back online two ways: a poll changes the
-        // roster, or a poll clears the local force-offline mark while the
-        // router's roster is unchanged. Watch both so a parked tab reconnects
-        // either way.
-        WorkspaceRosterStore.shared.objectWillChange
-            .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    guard let self, let address = self.workspaceAgentAddress else { return }
-                    // Only a tab that was parked (offline / unpaired → phase
-                    // idle) needs a fresh connect when presence returns.
-                    self.objectWillChange.send()
-                    guard
-                        WorkspaceRosterStore.shared.presence(
-                            forAddress: address,
-                            workspaceId: self.session.workspaceContext?.workspaceId
-                        ) == .online
-                    else { return }
-                    switch self.remoteAgentConnectionPhase {
-                    case .idle, .failed: break
-                    case .connecting, .connected: return }
-                    self.refreshPairedRelayAgents()
-                    self.bindRemoteMode(
-                        toWorkspaceAgent: address,
-                        preserveSession: !self.session.turns.isEmpty,
-                        force: true
-                    )
-                }
-            }
-            .store(in: &workspaceCancellables)
     }
 
     private func observeSessionsManager() {
@@ -3620,24 +2886,6 @@ final class ChatWindowState: ObservableObject {
         session.invalidateTokenCache(preservingPromptShapeBaseline: true)
     }
 
-    func refreshPairedRelayAgents() {
-        let manager = RemoteProviderManager.shared
-        pairedRelayAgents = manager.configuration.providers.compactMap { provider in
-            guard provider.providerType == .osaurus,
-                !manager.isEphemeral(id: provider.id),
-                let agentId = provider.remoteAgentId,
-                let relayAddress = provider.remoteAgentAddress
-            else { return nil }
-            return PairedRelayAgent(
-                id: agentId,
-                name: provider.name,
-                remoteAgentAddress: relayAddress,
-                providerId: provider.id,
-                avatar: RemoteAgentManager.shared.remoteAgent(forProviderId: provider.id)?.avatar
-            )
-        }
-    }
-
     /// Built-in default agent renders its localized display name (the
     /// "Osaurus" brand label, or the user's custom Orchestrator name from
     /// Settings → Orchestrator) so the chat header carries the product
@@ -3648,26 +2896,11 @@ final class ChatWindowState: ObservableObject {
     }
 
     /// The identity that should head the chat thread / empty state right now.
-    /// In a hosted chat it's the agent on the other Mac, from its directory;
-    /// in Mode 2 (a relay agent is selected) the *remote* agent's
-    /// name + fetched mascot; otherwise it's the local active agent.
-    /// Drives message-bubble headers so a remote conversation isn't mislabeled
-    /// "Osaurus" with the local avatar.
     var effectiveChatIdentity: ChatThreadIdentity {
-        if selectedRemoteAgentProviderId != nil {
-            let remoteName = selectedRelayAgent?.name ?? L("Remote Agent")
-            return ChatThreadIdentity(
-                name: remoteName,
-                mascotId: pinnedRemoteAgentAvatar,
-                customAvatarPath: nil,
-                isRemote: true
-            )
-        }
-        return ChatThreadIdentity(
+        ChatThreadIdentity(
             name: cachedAgentDisplayName,
             mascotId: cachedActiveAgent.avatar,
-            customAvatarPath: cachedActiveAgent.customAvatarURL?.path,
-            isRemote: false
+            customAvatarPath: cachedActiveAgent.customAvatarURL?.path
         )
     }
 
@@ -3753,63 +2986,5 @@ final class ChatWindowState: ObservableObject {
         // diffing the published `agents` array, and the
         // `.appConfigurationChanged` observer above covers Default-agent
         // updates (whose settings live in `ChatConfiguration`).
-
-        // Clear the selected paired/relay agent pill when its provider is
-        // removed from settings.
-        notificationObservers.append(
-            NotificationCenter.default.addObserver(
-                forName: .remoteProviderStatusChanged,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor in
-                    guard let self,
-                        let providerId = self.selectedRemoteAgentProviderId
-                    else { return }
-                    let manager = RemoteProviderManager.shared
-                    let providerExists = manager.configuration.providers
-                        .contains(where: { $0.id == providerId })
-                    guard providerExists else {
-                        // Provider was removed from settings — leave remote-agent mode.
-                        self.selectedRelayAgent = nil
-                        self.selectedRemoteAgentProviderId = nil
-                        self.pinnedRemoteAgentEffectiveModel = nil
-                        self.pinnedRemoteAgentAvatar = nil
-                        self.pinnedRemoteAgentQuickActions = nil
-                        self.remoteAgentConnectionPhase = .idle
-                        self.refreshPairedRelayAgents()
-                        return
-                    }
-                    // Provider still selected: mirror later connect/disconnect/
-                    // error transitions (e.g. the peer drops or reconnects) so
-                    // chat keeps showing an accurate status without overwriting
-                    // the optimistic `.connecting`/`.connected` set by the
-                    // connect flow before the manager publishes its first state.
-                    if let state = manager.providerStates[providerId] {
-                        if let lastError = state.lastError, !lastError.isEmpty,
-                            !state.isConnected, !state.isConnecting
-                        {
-                            self.remoteAgentConnectionPhase = .failed(
-                                ChatErrorMessages.remoteConnectFailure(message: lastError)
-                            )
-                        } else if state.isConnected {
-                            // Don't pre-empt the in-flight connect+pin: while
-                            // we're still `.connecting`, the pin flow owns the
-                            // final `.connected` transition (it flips only once
-                            // the model pin resolves, so the gated send releases
-                            // with the right model). Only reflect a *later*
-                            // reconnect (phase was `.failed`/`.connected`) here.
-                            if self.remoteAgentConnectionPhase != .connecting {
-                                self.remoteAgentConnectionPhase = .connected
-                            }
-                        } else if state.isConnecting,
-                            self.remoteAgentConnectionPhase != .connected
-                        {
-                            self.remoteAgentConnectionPhase = .connecting
-                        }
-                    }
-                }
-            }
-        )
     }
 }

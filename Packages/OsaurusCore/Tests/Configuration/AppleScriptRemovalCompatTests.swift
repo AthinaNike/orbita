@@ -46,14 +46,6 @@ struct AppleScriptRemovalCompatTests {
         #expect(!reencoded.contains("applescript"))
     }
 
-    @Test func installedAppleScriptBundlesAreRetired() {
-        #expect(RetiredModelBundles.isRetired(id: "OsaurusAI/Osaurus-AppleScript-16B-A4B-JANG_4M"))
-        #expect(RetiredModelBundles.isRetired(id: "osaurusai/osaurus-applescript-4b"))
-        #expect(RetiredModelBundles.isRetired(id: "JANGQ-AI/AppleScript-8B"))
-        #expect(!RetiredModelBundles.isRetired(id: "mlx-community/Qwen3-VL-8B-Instruct-4bit"))
-        #expect(!RetiredModelBundles.isRetired(id: "someone/not-OsaurusAI/Osaurus-AppleScript-4B"))
-    }
-
     @Test func savedAppleScriptRunLogStillDecodes() throws {
         let saved = SubagentRunLog(
             kindId: "applescript", title: "Create a note", startedAt: Date(timeIntervalSince1970: 0),

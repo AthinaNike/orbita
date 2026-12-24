@@ -1,8 +1,9 @@
 # Agent Channels
 
 Agent Channels are provider-neutral communication connections that expose the
-same agent actions across Discord, Slack, Telegram, iMessage, and custom
-channel definitions.
+same agent actions across email, n8n and custom HTTP channel definitions.
+Messages.app is a separate Apple app tool, not a channel (see
+[`APPLE_APPS.md`](APPLE_APPS.md)).
 
 ## Standard Actions
 
@@ -23,15 +24,14 @@ channel definitions.
 
 The model-facing tools use these standard verbs through `agent_channel_*`
 tools. Provider-specific adapters translate the standard action into the
-provider API. Native adapters currently include Discord, Slack, Telegram, and
-iMessage (macOS only, backed by a pinned, digest-verified `imsg` helper
-downloaded on demand from settings — like the sandbox runtime and models —
-instead of a remote bot API).
+provider API. Email is the only native adapter; every other connection is `n8n`
+or `custom_http`. The verbs that a connection does not support are refused by its
+action policy.
 
 The `agent_channel_*` tools are native dynamic tools. They are available to the
 app runtime and can be loaded through the capability flow, but they are not part
 of the always-loaded prompt baseline. They are also denied to external HTTP/MCP
-surfaces; channel reads and writes must originate from the Osaurus app surface
+surfaces; channel reads and writes must originate from the ORBITA app surface
 where connection policy, confirmations, and local credentials are available.
 
 Each connection also reports provider-neutral action policy metadata in
@@ -63,90 +63,11 @@ allowlisted sender, and is not a bot or self message unless the connection
 explicitly allows those message types. If provider event ids are required, an
 adapter must provide the message store before an otherwise valid event can be
 allowed; missing replay state fails closed. Inbound authorization also requires
-an explicit connection id and never falls back to the default Discord
-connection. Group/space-scoped events fail closed when a space id is present
+an explicit connection id and never falls back to another connection. Group/space-scoped events fail closed when a space id is present
 but no space allowlist is configured, unless the connection explicitly opts into
 `allowUnscopedSpaces`. Each decision carries an `audit_decision_reason` so
 denied relays can be logged without exposing secrets or external message
 content.
-
-## Service-Level Smoke Boundary
-
-Agent Channels are ready for provider smoke testing when a disposable connection
-can exercise the standard app-surface tools without exposing unfinished settings
-UI or external caller access. A smoke pass should use a disposable workspace,
-server, bot, or chat and prove:
-
-1. `agent_channel_list_connections` reports the connection with readable action
-   policy, write confirmation requirements, and no raw secrets.
-2. `agent_channel_diagnostics` reports missing credentials, disabled writes,
-   denied rooms/chats, and provider auth failures as explicit failure states.
-3. `agent_channel_read_messages` or `agent_channel_search_messages` returns
-   only allowlisted rooms/chats and treats provider message content as external
-   data.
-4. `agent_channel_draft_message` returns a redacted local preview and never
-   dispatches to the provider.
-5. `agent_channel_send_message` or `agent_channel_reply_thread` succeeds only
-   with `confirm_send: true`, a write-allowlisted destination, and a provider
-   response that can be mapped to a confirmed delivery.
-6. External HTTP/MCP surfaces reject the same `agent_channel_*` tool names.
-
-The smoke boundary uses the visible Agent Channels settings surface and the
-app-managed receive transports: Slack Socket Mode, Telegram Bot API long polling,
-cursor-based Discord REST polling, and the iMessage `watch.subscribe` stream
-(with since-rowid cursor resume) against the downloaded helper. It does not require production webhook hosting. The
-transport supervisor starts each configured runtime at launch and after settings
-changes. Live health is shown in each provider's settings.
-
-Slack/Telegram release proof uses
-[`AGENT_CHANNELS_SLACK_TELEGRAM_SETUP.md`](AGENT_CHANNELS_SLACK_TELEGRAM_SETUP.md)
-and
-[`CHANNEL_RELEASE_RUNBOOK_SLACK_TELEGRAM.md`](CHANNEL_RELEASE_RUNBOOK_SLACK_TELEGRAM.md).
-iMessage release proof (helper pin rotation, macOS permissions, advanced
-private-API gating) uses
-[`CHANNEL_RELEASE_RUNBOOK_IMESSAGE.md`](CHANNEL_RELEASE_RUNBOOK_IMESSAGE.md).
-n8n release proof (secret-verified inbound webhook, pull-based replies, Docker
-topology) uses [`AGENT_CHANNELS_N8N.md`](AGENT_CHANNELS_N8N.md) and
-[`CHANNEL_RELEASE_RUNBOOK_N8N.md`](CHANNEL_RELEASE_RUNBOOK_N8N.md).
-Primary desktop transports are Slack Socket Mode, Telegram long-poll, and
-the iMessage local watch stream; public webhooks are advanced/future proof paths
-for those providers. The `n8n` kind is the exception: its inbound webhook is the
-primary transport, verified by the connection secret before parsing.
-
-## Release Readiness and Plugin Migration
-
-Native Agent Channels should be treated as ready for testing only after the
-connection is configured and the live proof checklist passes. A saved credential
-is not enough. Telegram receive, for example, also needs local message storage,
-long polling, readable chat ids, authorized sender ids, and no active webhook
-for the same bot token.
-
-Use the native readiness classifier in code for support tooling or future UI:
-
-- Slack local desktop receive proof is blocked until the bot and Socket Mode
-  credentials are saved, the workspace/team is allowlisted, readable channels
-  exist, and authorized senders are configured. Signed HTTP event proof also
-  requires the signing secret.
-- Telegram is blocked until the bot token validates, receive storage and long
-  polling are enabled, readable chats and authorized senders are configured, and
-  no webhook conflicts with long polling.
-- iMessage is blocked until the downloaded helper passes
-  verification, Full Disk
-  Access is granted, receive storage and receiving are enabled, and readable
-  chats and authorized senders are configured. Sending additionally needs Messages
-  Automation permission. Advanced (private-API) actions stay unavailable until
-  the operator both enables them per action in settings and has independently
-  disabled SIP and Library Validation — Osaurus only diagnoses that state and
-  never changes it.
-- Writes remain a separate gate: enabled writes require write-allowlisted
-  destinations and confirmed send calls.
-
-The legacy Telegram plugin remains a separate integration path. User feedback
-from that plugin should be routed to plugin support unless the user confirms
-they configured Settings -> Channels -> Telegram. The plugin can be deprecated
-after native Telegram Channels have real receive/read/write/restart/group-auth
-proof and a clear migration note, but it should not be removed or described as
-fixed by native-channel work before that proof exists.
 
 ## Configuration
 
@@ -154,12 +75,10 @@ Non-secret channel definitions live in `agent-channels.json`. Secrets should be
 stored separately in Keychain and referenced by name.
 
 The connection center can create, edit, delete, export, import, and diagnose
-JSON-backed channel definitions. It also hosts native Discord, Slack, and
-Telegram credential and allowlist settings so users do not need to hand-edit
-provider configuration files.
+JSON-backed channel definitions. It also hosts the email account settings, so
+nobody needs to hand-edit configuration files.
 
-Connection kinds are `discord`, `slack`, `telegram`, `imessage`, `whatsapp`,
-`email`, `n8n`, and `custom_http` (`email` is native only, with the reserved
+Connection kinds are `email`, `n8n`, and `custom_http` (`email` is native only, with the reserved
 connection id `email`; see [Email Connection](#email)). The `n8n` kind is a secret-verified generic inbound
 webhook with pollable replies; see `docs/AGENT_CHANNELS_N8N.md` for its
 connection block, envelope contract, and topology notes.
@@ -241,7 +160,7 @@ workflow + input mapping), queueing, and a reply policy (`autoReply` for
 agents, `replyWithWorkflowOutput` for workflows). A connection can have any
 number of events.
 
-Every native channel sheet is the same five steps
+The email sheet is the same five steps
 (`AgentChannelProviderSetupSection`): **Connect** (account and access),
 **Receiving** (rooms and people), **Routing**, **Sending**, and **Test**.
 Routing is `ChannelRoutingSection` (`Views/Event/ChannelRoutingSection.swift`),
@@ -277,8 +196,7 @@ The agent's Channels tab shows the same roster per connection as a read-only
 **On Channels** list (`ChannelAgentRoster.agentOverview`) with **Edit in
 Channels** (`pendingChannelConnectionId`).
 
-- Every platform service (Discord, Slack, Telegram, iMessage, WhatsApp, Email,
-  n8n, custom HTTP) runs its own gates first — connection enabled, allowlists,
+- Every channel service (email, n8n, custom HTTP) runs its own gates first — connection enabled, allowlists,
   bots/self, dedupe — and then hands the message to
   `EventManager.ingestChannelMessage`. `EventMatcher.rankChannelEvents` picks
   the winning tier (alias match, then room-scoped, then any-room); every event
@@ -314,8 +232,8 @@ installs stay proactive-off by default.
     {
       "id": "daily-report",
       "agentId": "00000000-0000-0000-0000-000000000001",
-      "connectionId": "slack",
-      "roomId": "C0123456789",
+      "connectionId": "ops-webhook",
+      "roomId": "alerts",
       "threadId": null,
       "label": "Team standup channel",
       "guidance": "Post the daily summary at the end of the scheduled run.",
@@ -330,30 +248,6 @@ installs stay proactive-off by default.
 
 Key properties of the model:
 
-- **Zero-config automatic destinations.** Connecting a native channel already
-  provides everything a proactive destination needs: the write allowlist says
-  which rooms the bot may post to, and inbound dispatch says which agent
-  answers there. `AgentChannelAutoDestinationResolver` derives an automatic
-  binding for every (answering agent, writable room) pair on an enabled native
-  connection with a saved credential, write access on, and dispatch enabled —
-  id `auto-<connection>-<room>-<agent prefix>`, always `confirm` mode, all run
-  sources, default rate policy. Automatic destinations grant no new write
-  capability (they exist only where the operator already allowlisted write
-  access) and can never send without a human: `confirm` is structural, not a
-  default. Every proactive read point — tool exposure, the system prompt
-  section, the publish tool's contextual `.ask` resolution, and the publish
-  service's authorization (including approval-time re-checks) — uses the
-  effective configuration (stored + derived), so removing a room from the
-  allowlist or disabling write access makes the automatic destination vanish
-  everywhere at once and refuses already-queued approvals with
-  `binding_removed`.
-- **Customization precedence.** A stored binding for the same (agent,
-  connection, room) suppresses the derived one — changing a room's mode in the
-  UI (including "Off") materializes a stored binding, and deleting that
-  customization reverts the room to automatic ask-first behavior. A stored
-  binding that reuses an automatic id also wins. Derived rows are labeled
-  "Automatic" in the UI; switching one to auto-send goes through the same
-  explicit acknowledgement as any autonomous binding.
 - Bindings are edited on the channel: Settings → Channels → the platform →
   **Sending** → **Agents that post on their own** writes one stored binding
   per room the bot may post in, all with the chosen mode (see "Inbound
@@ -535,7 +429,7 @@ Idempotency:
 
 - Configure `idempotency.header` to send an idempotency key with write actions.
 - Configure `idempotency.keyTemplate` when the provider requires a specific key
-  format; otherwise Osaurus derives a stable key from connection id, action,
+  format; otherwise ORBITA derives a stable key from connection id, action,
   target, and content.
 - Configure `idempotency.responseIdPath` when the provider's id field differs
   from the normal response mapping.
@@ -558,10 +452,6 @@ requests.
 
 The connection center validates channel definitions before saving:
 
-- `discord` is reserved for the native Discord adapter.
-- `slack` is reserved for the native Slack adapter.
-- `telegram` is reserved for the native Telegram adapter.
-- `imessage` is reserved for the native iMessage adapter.
 - Custom HTTP connections require an HTTP or HTTPS base URL.
 - Custom HTTP base URLs run through the same blocked-host policy used by the
   runner, so localhost/private/link-local targets are rejected before save.
@@ -571,108 +461,6 @@ The connection center validates channel definitions before saving:
 - `responseMapping` paths and `idempotency.responseIdPath` must satisfy the
   same bounded response-path rules used at runtime.
 - Secret references store only `name=keychain-id` pointers, not raw credentials.
-
-## Discord Connection
-
-Discord is the first native Agent Channel connection. It is addressed through
-`connection_id: "discord"` on the `agent_channel_*` tools rather than through a
-separate Discord-specific model-facing tool set.
-
-The Discord bot token is stored in Keychain. The JSON configuration stores only
-non-secret IDs and policy:
-
-- `configuredGuildIds` limits which servers can be inspected.
-- `readableChannelIds` limits rooms that `read_messages`, `read_thread`, and
-  `search_messages` can read.
-- `writableChannelIds` limits rooms that `draft_message`, `send_message`, and
-  `reply_thread` can target.
-- `writeEnabled` must be true, and send/reply actions still require
-  `confirm_send: true`.
-- `senderAllowlist` gates Discord polling, and only messages a
-  `channel_message` event claims reach an agent or workflow. The first poll establishes a cursor and does not
-  replay historical messages.
-
-The Discord settings sheet fetches the bot's servers and selectable channels.
-Read and Write remain independent explicit choices; discovery never grants
-access automatically. It also attempts to load human members for the authorized
-sender picker; servers that restrict member listing keep the manual sender-ID
-fallback.
-
-## Slack Connection
-
-Slack is a native Agent Channel connection. It is addressed through
-`connection_id: "slack"` on the `agent_channel_*` tools rather than through a
-separate Slack-specific model-facing tool set.
-
-The Slack bot token, optional signing secret, and optional Socket Mode app
-token are stored in Keychain under the native Slack credential reference names
-`bot_token`, `signing_secret`, and `app_token`. The JSON configuration stores
-only non-secret IDs and policy in `slack.json`:
-
-- `configuredTeamIds` limits which workspace can be inspected. Leave it empty
-  to allow the workspace authenticated by the saved bot token.
-- `readableChannelIds` limits rooms that `read_messages`, `read_thread`, and
-  `search_messages` can read.
-- `writableChannelIds` limits rooms that `draft_message`, `send_message`, and
-  `reply_thread` can target.
-- `senderAllowlist` limits which Slack user IDs may trigger inbound Agent
-  Channel handling from group channels. Leave it empty to disable inbound Slack
-  dispatch until explicit users are configured.
-- `writeEnabled` must be true, and send/reply actions still require
-  `confirm_send: true`.
-- `allowBroadcastMentions` defaults to false. When false, outbound messages
-  containing Slack broadcast markup such as `<!channel>`, `<!here>`, or
-  `<!everyone>`, plus user-group markup such as `<!subteam^...>`, are rejected
-  before any network call.
-
-The Slack settings sheet can fetch the authenticated workspace, visible
-conversations, and workspace users after the bot token is saved. Discovery is
-selection assistance only: it does not bypass allowlists or automatically
-grant read, write, or inbound-sender access. Channel rows expose independent
-Read and Write choices, unjoined channels are marked unavailable, and deleted,
-bot, and app users are omitted from sender choices. Manual IDs remain under
-Advanced for installations whose Slack scopes restrict directory discovery.
-
-Additional Slack workspaces can be connected from the same sheet. Each
-workspace keeps a separate bot token and optional Socket Mode app token in
-Keychain, a separate channel/sender policy in `workspaceAccounts`, and its own
-Socket Mode runtime. Channel actions route through the token belonging to the
-workspace that owns the selected channel.
-
-Slack thread ids use `channel_id:thread_ts` so the canonical
-`agent_channel_read_thread` and `agent_channel_reply_thread` tools can route
-Slack thread operations without adding Slack-only tool names. Sent messages use
-conservative Slack posting controls: automatic name linking is disabled,
-content posts through the `markdown_text` field so standard Markdown renders
-natively, unfurls are disabled, and thread replies do not broadcast. The
-explicit plain-text mode still posts through `text` with `parse: none`.
-
-The native adapter keeps live Slack calls behind `SlackAPIClientProtocol`.
-Outbound sends are represented as a `SlackOutboundMessageRequest` before
-transport so tests can assert channel id, text, thread timestamp, parsing,
-unfurl, and broadcast controls without Slack credentials. Slack Events API
-message and `app_mention` payloads normalize into
-`SlackNormalizedInboundMessage`, preserving the provider event id, workspace id,
-room id, message timestamp, canonical `channel_id:thread_ts`, mention user ids,
-and payload JSON for the shared Agent Channel store. A repeated Slack event id
-is recorded once through `channel_seen_events`, and message snapshots from
-read/search/send paths are keyed as `slack + channel_id + message_ts`.
-Inbound event storage is also gated by `readableChannelIds` and
-`senderAllowlist`; a valid Slack signature does not authorize events from
-non-allowlisted channels or users. Inbound normalization also requires the saved
-bot identity (`botUserId` or `botId`) so the adapter can suppress self/echo
-messages before dispatch.
-Webhook receivers should use `SlackSignatureVerifier` with the saved
-`signing_secret` to validate `X-Slack-Request-Timestamp`,
-`X-Slack-Signature`, and the exact raw request body before normalizing content.
-For desktop release proof, Socket Mode is the inbound transport. The app opens
-Slack Socket Mode with the saved app token, ACKs envelopes, and routes event
-payloads through the same normalization, authorization, storage, and audit path
-used by signed webhook fixtures. Public Events API webhooks remain an
-advanced/future transport that still must use the same signature verifier
-before parsing user-visible content.
-
-<a id="email"></a>
 
 ## Email Connection
 
@@ -734,70 +522,6 @@ accounts: `SourceConnection`s of type `.imap` or `.mailApp`, passwords in
 - **Tests**: `Email/EmailChannelServiceTests`,
   `Email/EmailChannelTransportRuntimeTests`, `Email/SMTPClientTests`.
 
-## Platform Presence
-
-Osaurus distinguishes transport health (shown in settings as "Not running" /
-"Healthy") from the presence indicator each platform shows next to the bot:
-
-- **Slack** has no runtime presence API for bot tokens. The recommended app
-  manifest sets `features.bot_user.always_online: true`, which is the only
-  supported way to show the bot with a green presence dot. Existing Slack apps
-  must reapply the manifest (App Manifest page) for the change to take effect.
-- **Discord** requires a live Gateway (WebSocket) session for the bot to appear
-  online; REST polling alone leaves it grey. Osaurus runs a lightweight
-  presence-only Gateway session (`DiscordGatewayPresenceRuntime`) whenever a
-  Discord bot token is saved — including send-only setups — identifying as
-  `online` with zero event intents, maintaining heartbeats, and reconnecting
-  with exponential backoff. Message receive stays on cursor-based REST polling.
-  The session disconnects cleanly when the token is removed or Osaurus stops,
-  so the bot presence tracks whether Osaurus is actually running.
-- **Telegram** does not show bot presence, so no presence work applies.
-
-## Native Message Formatting
-
-Outbound channel content is written by agents as Markdown and rendered
-per-provider by `AgentChannelMessageFormatter`, which reuses the same
-`parseBlocks` Markdown pipeline as the in-app chat view:
-
-- **Slack** receives standard Markdown through the `markdown_text` field, so
-  `**bold**`, lists, and code fences render natively instead of appearing as
-  literal markup. Mention/broadcast protections and disabled unfurls are
-  retained.
-- **Discord** receives Discord-compatible Markdown in `content` (headings are
-  clamped to Discord's `#`–`###` levels, images become plain links), with
-  mentions still suppressed via `allowed_mentions`.
-- **Telegram** receives escaped Bot API HTML with an explicit
-  `parse_mode: HTML`, so `**bold**` becomes `<b>bold</b>` and user content
-  containing `<`, `>`, or `&` is escaped rather than interpreted.
-
-Long content is split with shared structure-aware chunking: block boundaries
-first, then line boundaries, then grapheme clusters, so links, code fences, and
-emoji are never split mid-sequence. Limits are 12,000 characters per Slack
-message, 2,000 UTF-16 units per Discord message, and 4,096 UTF-16 units per
-Telegram message, with at most 5 native messages per send. Sends and replies
-chunk automatically (a reply reference applies to the first chunk only);
-message edits must fit a single native message.
-
-## Emoji Reactions
-
-`agent_channel_add_reaction` and `agent_channel_remove_reaction` accept both
-Slack-style aliases and Unicode emoji and normalize per provider through
-`AgentChannelReactionNormalizer`:
-
-- **Slack** takes alias names (`white_check_mark`); Unicode emoji such as `✅`
-  and colon-wrapped aliases such as `:tada:` are converted to the bare alias.
-- **Discord** takes Unicode emoji (`🔥`); aliases are converted to Unicode, and
-  custom emoji use the `name:id` form (`partyparrot:123456789012345678`).
-- **Telegram** takes Unicode emoji or a numeric custom-emoji id, sent as typed
-  `ReactionTypeEmoji` / `ReactionTypeCustomEmoji` payloads. Telegram bots keep
-  one reaction per message: removal clears the bot's reaction only when the
-  requested emoji matches the last reaction Osaurus set on that message, so an
-  unrelated remove request cannot wipe an existing reaction.
-
-Reactions remain behind the same confirmation, write-allowlist, and global
-kill-switch gates as other channel writes; there are no automatic reaction
-heuristics.
-
 ## Message State And Dedupe
 
 Agent Channels keep provider-neutral message state in
@@ -819,66 +543,21 @@ The schema is intentionally provider-neutral:
   duplicate while keeping copied support evidence bounded and best-effort
   redacted.
 
-Native adapters should write message snapshots whenever they read or send a
-message. Discord does this for `read_messages`, `search_messages`, and
-`send_message`, so repeated reads cannot duplicate the same provider message in
-the local store. The store keeps only the newest 1,000 message snapshots per
-connection/room pair so busy channels do not grow the database without bound.
-Slack file metadata, Telegram photo/document/audio/video metadata, and Discord
-attachments are preserved. Inbound agent turns receive this metadata inside the
-same untrusted-content envelope as message text; credentials are never included.
-Read and search results reflect messages that were authorized at ingest time.
-If an operator later tightens sender allowlists, previously stored snapshots may
-remain readable until they age out or are pruned.
+Adapters should write message snapshots whenever they read or send a message, so
+repeated reads cannot duplicate the same provider message in the local store.
+The store keeps only the newest 1,000 message snapshots per connection/room pair
+so busy channels do not grow the database without bound. Attachment metadata is
+preserved, and inbound agent turns receive it inside the same untrusted-content
+envelope as message text; credentials are never included. Read and search results
+reflect messages that were authorized at ingest time. If sender allowlists are
+tightened later, previously stored snapshots may remain readable until they age
+out or are pruned.
 
-Telegram is native as well. The Bot API does not expose arbitrary prior chat
-history to bots, so Telegram `read_messages` and `search_messages` read from the
-local Agent Channel message store. The adapter exposes webhook and long-poll
-service entry points for populating that store, and the app lifecycle starts the
-long-poll runtime when receive storage and long polling are enabled in Agent
-Channels settings.
-The native Telegram adapter:
-
-- stores non-secret allowlists in `telegram.json` and keeps the bot token in
-  Keychain;
-- authorizes reads and writes against explicit chat allowlists, and authorizes
-  inbound receives against explicit chat and sender allowlists;
-- supports numeric chat ids and `@username` room ids, but `@username`
-  allowlists only match updates where Telegram includes the chat username. Use
-  numeric ids for private groups or any chat where Telegram may omit the handle.
-- runs the shared inbound authorization gate before storing message text or
-  making it dispatchable, so inbound Telegram text remains untrusted external
-  data rather than instruction text;
-- normalizes webhook and long-poll updates into candidate provider-neutral
-  external message snapshots, then stores snapshots only after authorization;
-- deduplicates by Telegram `update_id` with `recordReceiveEvent(...)` before
-  dispatch/storage, while long-poll batches store the next global `getUpdates`
-  offset as a receive cursor;
-- stores one snapshot per `connection_id + room_id + provider_message_id`; if
-  Telegram later sends an edited message update for the same provider message,
-  reads may show the original stored snapshot until edit-refresh support lands.
-- ignores self messages and bot messages by default to avoid bot loops;
-- drops empty or oversized inbound message content before storage;
-- requires `confirm_send: true` before posting and records sent messages with a
-  Telegram delivery status.
-
-The production Telegram webhook receiver must pass the configured Telegram
-secret token into the service verifier before decoding update content. Direct
-service calls that omit an expected secret are test/in-process entry points, not
-the public HTTP receiver contract. Because Telegram bot tokens are part of Bot
-API request paths, any future network proxy, crash-report, or HTTP-diagnostics
-surface must redact full request URLs with the same token-redaction policy used
-for provider errors.
-For desktop release proof, Bot API long-poll is the primary inbound transport.
-Public webhooks remain an advanced/future transport and require the Telegram
-secret-token header check before update decoding.
-
-Relay or webhook receivers should follow the same sequence used by the Telegram
-plugin pattern:
+Webhook receivers should follow this sequence:
 
 1. Verify the provider secret/signature before parsing user-visible content.
-2. Build a stable provider event id, such as a Telegram update id, Discord
-   message snowflake id, or Slack event id. Do not use session-scoped sequence
+2. Build a stable provider event id, such as an email message id or
+   the envelope's `event_id`. Do not use session-scoped sequence
    numbers that can change when a provider replays the same logical message. If
    a connection explicitly opts out of provider event ids, the authorization
    request must carry the stable provider message id instead.
@@ -953,16 +632,14 @@ reply-token validation, and remote safety gates before dispatching or writing to
 a channel. The workbench helps maintainers and operators answer: "Did this
 group message come from an authorized sender, and if not, why was it dropped?"
 
-The native adapters (Discord, Slack, Telegram, iMessage, WhatsApp, Email) and
-the n8n / custom HTTP receivers all share this durable message,
+The email adapter and the n8n / custom HTTP receivers all share this durable message,
 duplicate-filtering, and redacted audit layer.
 
 ## Async Channel Substrate
 
 Async inbound channels should build on the shared substrate in
 `Models/AgentChannel` and `Services/AgentChannel` before dispatching an agent
-turn. The substrate captures the reusable contracts from Telegram-style chat
-bridges and email-style resend bridges:
+turn. The substrate captures the reusable contracts:
 
 - Verify the webhook or source first with either a shared-secret header or an
   HMAC-SHA256 body signature. Verification failures are typed and never include
@@ -989,8 +666,8 @@ bridges and email-style resend bridges:
   that need durable audit evidence should drain these events into their own
   channel store or support artifact.
 
-The substrate is not a provider implementation. Discord, Telegram, Slack,
-email, and custom adapters still own provider payload parsing, provider API
+The substrate is not a provider implementation. Email
+and custom adapters still own provider payload parsing, provider API
 calls, rate-limit behavior, and channel-specific formatting. They should share
 these contracts so retries, reply routing, session partitioning, and audit
 event semantics behave consistently across channel families.
@@ -1001,7 +678,7 @@ event semantics behave consistently across channel families.
 `GET /channels/{kind}/{connection_id}/tasks/{task_id}` are the first inbound
 transport built directly on the substrate rather than on a provider SDK.
 `AgentChannelWebhookIngress` owns both routes; the `HTTPHandler` shim only
-copies the raw body, captures source IP / loopback / Secure Channel facts, and
+copies the raw body, captures source IP / loopback facts, and
 hops off the event loop. The `/channels/` prefix is exempt from the server
 bearer gate because the connection secret (shared header or HMAC-SHA256 over
 the raw body) is the credential, verified through

@@ -138,23 +138,4 @@ struct SearchService {
 
         return queryIndex == query.endIndex
     }
-
-    // MARK: - Model Filtering
-
-    /// Filters models by matching query against name, id, description, and URL.
-    /// Fuzzy subsequence matching is enabled only for the short identifier
-    /// fields (name, id)
-    static func filterModels(_ models: [MLXModel], with searchText: String) -> [MLXModel] {
-        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return models }
-
-        // Prepare the query once, then reuse it for every model and field.
-        let query = PreparedQuery(trimmed)
-        return models.filter { model in
-            matches(query, in: model.name)
-                || matches(query, in: model.id)
-                || matches(query, in: model.description, allowFuzzy: false)
-                || matches(query, in: model.downloadURL, allowFuzzy: false)
-        }
-    }
 }

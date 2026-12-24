@@ -1,5 +1,4 @@
 import Foundation
-import MLXLMCommon
 import Testing
 
 @testable import OsaurusCore
@@ -101,15 +100,18 @@ struct ReasoningBudgetRequestTests {
         ) async throws -> AsyncThrowingStream<ResponsesGenerationEvent, Error> {
             await capture.record(parameters)
             let report = report
-            let events = AsyncThrowingStream<ModelRuntimeEvent, Error> { c in
+            var completion = ResponsesGenerationCompletion(
+                responseID: "resp_budget", status: .completed, functionCalls: [], tokenCount: 3, tokensPerSecond: 10,
+                unclosedReasoning: false, stopReason: "stop", promptTokensPerSecond: 100, inputTokenCount: 12)
+            completion.reasoningBudget = report
+            let done = completion
+            return AsyncThrowingStream { c in
                 c.yield(.inputTokenCount(12))
-                if let report { c.yield(.reasoningBudget(report)) }
-                c.yield(.tokens("answer"))
-                c.yield(.completionInfo(tokenCount: 3, tokensPerSecond: 10, unclosedReasoning: false,
-                    stopReason: "stop", promptTokensPerSecond: 100, mtp: nil))
+                c.yield(.outputTextDelta("answer"))
+                c.yield(.responseCompleted(done))
+                c.yield(.drained)
                 c.finish()
             }
-            return ResponsesGenerationStream.native(events, responseID: "resp_budget")
         }
     }
 
@@ -118,7 +120,7 @@ struct ReasoningBudgetRequestTests {
     {
         let capture = Capture()
         let engine = ChatEngine(services: [BudgetService(capture: capture, report: report)],
-            installedModelsProvider: { [] }, remoteServicesProvider: { [] })
+            remoteServicesProvider: { [] })
         var request = ResponsesInferenceRequest(model: "budget-fixture", input: [ChatMessage(role: "user", content: "hi")])
         request.generation.reasoningBudgetTokens = budget
         var completion: ResponsesGenerationCompletion?
@@ -148,39 +150,12 @@ struct ReasoningBudgetRequestTests {
 
     // MARK: - Runtime report
 
-    @Test func mapperAnnouncesTheReportBeforeOutput() async throws {
-        let report = ReasoningBudgetReport(requestedTokens: 64, applied: false)
-        let source = AsyncStream<Generation> { c in
-            c.yield(.chunk("ok"))
-            c.yield(.info(GenerateCompletionInfo(promptTokenCount: 4, generationTokenCount: 1,
-                promptTime: 0, generationTime: 0, stopReason: .stop)))
-            c.finish()
-        }
-        var events: [ModelRuntimeEvent] = []
-        for try await event in GenerationEventMapper.map(events: source, promptTokenCount: 4, reasoningBudget: report) {
-            events.append(event)
-        }
-        guard events.count > 1, case .reasoningBudget(let seen) = events[1] else {
-            Issue.record("Expected the budget report right after the input count, got \(events)")
-            return
-        }
-        #expect(seen == report)
-        let silent = AsyncStream<Generation> { c in
-            c.yield(.info(GenerateCompletionInfo(promptTokenCount: 4, generationTokenCount: 0,
-                promptTime: 0, generationTime: 0, stopReason: .stop)))
-            c.finish()
-        }
-        for try await event in GenerationEventMapper.map(events: silent) {
-            if case .reasoningBudget = event { Issue.record("No budget requested, no report") }
-        }
-    }
-
     @Test func requestedBudgetWithoutRuntimeReportIsNotApplied() throws {
         var accumulator = ResponsesGenerationAccumulator()
         try accumulator.consume(.outputTextDelta("answer"))
         try accumulator.consume(.responseCompleted(.init(responseID: "resp_remote", status: .completed,
             functionCalls: [], tokenCount: 3, tokensPerSecond: 10, unclosedReasoning: false,
-            stopReason: "stop", promptTokensPerSecond: nil, mtp: nil, inputTokenCount: 5)))
+            stopReason: "stop", promptTokensPerSecond: nil, inputTokenCount: 5)))
         let result = try accumulator.result()
         #expect(result.reasoningBudgetReport(requestedTokens: nil) == nil)
         #expect(result.reasoningBudgetReport(requestedTokens: 300)
@@ -193,45 +168,6 @@ struct ReasoningBudgetRequestTests {
             .generation_metrics?["reasoning_budget"] != nil)
     }
 
-    @Test func mtpFallbackNamesTheBudget() {
-        #expect(
-            MLXBatchAdapter.nativeMTPFallbackReason(
-                requestedDraftStrategy: .nativeMTP(depth: 2), effectiveDraftStrategy: nil,
-                promptTokenCount: 4096, coldWarmup: true, reasoningBudgetArmed: true
-            ) == "reasoning_budget")
-    }
-
-    // MARK: - vmlx arm check
-
-    private struct VocabTokenizer: MLXLMCommon.Tokenizer {
-        let vocab: [String: Int]
-        let tail: String
-        func encode(text: String, addSpecialTokens: Bool) -> [Int] { [] }
-        func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String { tail }
-        func convertTokenToId(_ token: String) -> Int? { vocab[token] ?? 0 }
-        func convertIdToToken(_ id: Int) -> String? { vocab.first { $0.value == id }?.key ?? "<unk>" }
-        var bosToken: String? { nil }
-        var eosToken: String? { nil }
-        var unknownToken: String? { "<unk>" }
-        func applyChatTemplate(
-            messages: [[String: any Sendable]], tools: [[String: any Sendable]]?,
-            additionalContext: [String: any Sendable]?
-        ) throws -> [Int] { [] }
-    }
-
-    @Test func armsOnlyWhenTheBundleCanCloseReasoning() {
-        let think = ["<think>": 7, "</think>": 8]
-        func arms(_ vocab: [String: Int], tail: String) -> Bool {
-            MLXBatchAdapter.reasoningBudgetArms(tokenCount: 300, promptTokens: [1, 2, 3],
-                tokenizer: VocabTokenizer(vocab: vocab, tail: tail))
-        }
-        #expect(arms(think, tail: "<|assistant|><think>\n"), "Primed tail counts at once")
-        #expect(arms(think, tail: "<|assistant|>"), "Self-opening family arms on the open tag")
-        #expect(!arms(["</think>": 8], tail: "<|assistant|>"), "No way to start a block")
-        #expect(!arms([:], tail: "<|assistant|><think>"), "No close tag in vocab")
-        #expect(!MLXBatchAdapter.reasoningBudgetArms(tokenCount: 0, promptTokens: [1],
-            tokenizer: VocabTokenizer(vocab: think, tail: "<think>")))
-    }
 }
 
 @Suite("API thinking budget: HTTP report", .serialized, .timeLimit(.minutes(2)))
@@ -260,7 +196,7 @@ struct ReasoningBudgetHTTPTests {
     private static func events(report: ReasoningBudgetReport?) -> [ResponsesGenerationEvent] {
         var completion = ResponsesGenerationCompletion(responseID: "resp_engine", status: .completed,
             functionCalls: [], tokenCount: 17, tokensPerSecond: 40, unclosedReasoning: false,
-            stopReason: "stop", promptTokensPerSecond: nil, mtp: nil, inputTokenCount: 113)
+            stopReason: "stop", promptTokensPerSecond: nil, inputTokenCount: 113)
         completion.reasoningBudget = report
         return [.inputTokenCount(113), .reasoningDelta("brief"), .outputTextDelta("answer"),
             .responseCompleted(completion)]

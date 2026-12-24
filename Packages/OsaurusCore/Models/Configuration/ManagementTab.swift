@@ -6,7 +6,7 @@
 //  group (`ManagementSection`) > category (a sidebar `ManagementTab`) >
 //  item (a child `ManagementTab` reached from its parent's page, or a
 //  page's own inner items). The sidebar, the category pages' drill-in
-//  rows, settings search breadcrumbs and telemetry all read from here.
+//  rows, and settings search breadcrumbs all read from here.
 //
 
 import Foundation
@@ -21,7 +21,6 @@ import SwiftUI
 public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
     case home
     case general
-    case sharing
     case models
     case capabilities
     case context
@@ -34,7 +33,6 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .home: ""
         case .general: LCached("General")
-        case .sharing: LCached("Sharing")
         case .models: LCached("Models")
         case .capabilities: LCached("Capabilities")
         case .context: LCached("Context")
@@ -48,9 +46,7 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .home: [.agents, .automations, .approvals]
         case .general: [.settings, .chat, .keys, .identity, .privacy]
-        // ORBITA: no Workspaces (an Osaurus cloud service).
-        case .sharing: [.access, .connect]
-        case .models: [.models, .providers, .modelDefaults]
+        case .models: [.providers, .modelDefaults]
         case .capabilities:
             [.browser, .computerUse, .tools, .agentChannels, .agentRuntimes, .search, .voice, .imageGeneration]
         case .context: [.memory, .projects, .knowledge, .skills]
@@ -73,7 +69,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     case architect
     case configurator
     case delegation
-    case models
     case providers
     case modelDefaults
     case imageGeneration
@@ -98,10 +93,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     case privacy
     case permissions
     case identity
-    case credits
-    case workspaces
-    case access
-    case connect
     case insights
     case keys
     case home
@@ -133,7 +124,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .orchestrator, .architect, .configurator, .delegation: .agents
         case .commands: .chat
-        case .credits: .identity
         case .permissions: .privacy
         default: nil
         }
@@ -144,7 +134,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .agents: [.orchestrator, .architect, .configurator, .delegation]
         case .chat: [.commands]
-        // ORBITA: no Credits (Osaurus Cloud billing).
         case .privacy: [.permissions]
         default: []
         }
@@ -160,12 +149,10 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// Resolves a tab id, including legacy raw values whose destination has
-    /// moved (`"dashboard"` → Credits, `"channels"` → Channels, `"storage"`
+    /// moved (`"channels"` → Channels, `"storage"`
     /// → Privacy & Security, whose Data & Storage page hosts encryption and
     /// file history (see `legacySubTab(from:)`), `"themes"` → General →
-    /// Themes, `"schedules"` / `"watchers"` / `"events"` → Automations,
-    /// `"teams"` → Workspaces, `"sync"` → Devices, `"mobile"` → Devices →
-    /// Mobile, `"relays"` → Access).
+    /// Themes, `"schedules"` / `"watchers"` / `"events"` → Automations).
     /// The inner page a legacy tab id opens when it became a drill-in inside
     /// another tab. Pair with `resolved(from:)`.
     public static func legacySubTab(from rawValue: String) -> String? {
@@ -178,17 +165,13 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
 
     public static func resolved(from rawValue: String) -> ManagementTab? {
         switch rawValue {
-        case "dashboard": .credits
         case "channels", "integrations", "agent-channels": .agentChannels
         case "runtimes", "agent-runtimes", "harnesses": .agentRuntimes
         case "storage": .privacy
         case "themes": .settings
-        case "teams": .workspaces
-        case "sync": .connect
-        case "mobile": .connect
-        case "relays", "relay", "remote-access": .access
         case "events", "schedules", "watchers": .automations
         case "defaults", "model-defaults": .modelDefaults
+        case "models": .providers
         case "needsYou", "needs-you", "inbox": .approvals
         default: ManagementTab(rawValue: rawValue)
         }
@@ -196,11 +179,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
 
     public var icon: String {
         switch self {
-        case .credits: "creditcard.fill"
-        case .workspaces: "rectangle.3.group.fill"
-        case .access: "person.badge.key.fill"
-        case .connect: "iphone.radiowaves.left.and.right"
-        case .models: "cube.box.fill"
         case .providers: "cloud.fill"
         case .modelDefaults: "slider.horizontal.3"
         case .agents: "person.2.fill"
@@ -243,11 +221,6 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     /// the leaf of main-thread hang samples.
     public var label: String {
         switch self {
-        case .credits: LCached("Wallet & Credits")
-        case .workspaces: LCached("Workspaces")
-        case .access: LCached("Access")
-        case .connect: LCached("Mobile")
-        case .models: LCached("Local Models")
         case .providers: LCached("Providers")
         case .modelDefaults: LCached("Model Defaults")
         case .agents: LCached("Agents")
@@ -289,13 +262,11 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     public var subtitle: String {
         switch self {
         case .orchestrator: LCached("The built-in agent every chat starts with: identity, model and folder.")
-        case .delegation: LCached("Which agents Osaurus hands work to, whether it asks first, limits, and local model handoff.")
+        case .delegation: LCached("Which agents Osaurus hands work to, whether it asks first, and limits.")
         case .architect: LCached("The built-in workflow designer: instructions, model and permissions.")
         case .configurator: LCached("The built-in helper that explains Osaurus and changes settings: instructions, model and temperature.")
         case .commands: LCached("Your / commands: reusable prompts you type in the composer.")
-        case .credits: LCached("Osaurus Router, balance, top-ups and search credits.")
         case .permissions: LCached("macOS access Osaurus has been granted: Accessibility, Microphone, Calendar and more.")
-        case .connect: LCached("The iPhone paired with a 6-digit code, and keeping this Mac reachable for it.")
         default: ""
         }
     }

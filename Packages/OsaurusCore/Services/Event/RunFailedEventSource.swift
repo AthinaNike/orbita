@@ -60,7 +60,7 @@ final class RunFailedEventSource: EventSourceAdapter {
             ?? EventTriggerValues.samplePayload(for: event, now: now)
         return manager.submit(
             EventOccurrence(
-                eventId: event.id, firedAt: now, payload: payload, trigger: .manual, loadIntent: .interactive,
+                eventId: event.id, firedAt: now, payload: payload, trigger: .manual,
                 summary: Self.summary(payload)))
     }
 
@@ -120,7 +120,7 @@ final class RunFailedEventSource: EventSourceAdapter {
             manager.submit(
                 EventOccurrence(
                     eventId: event.id, firedAt: now, payload: payload, dedupeKey: "failure:" + failure.runId.uuidString,
-                    loadIntent: .background, summary: Self.summary(payload)))
+                    summary: Self.summary(payload)))
         }
     }
 

@@ -59,7 +59,7 @@ struct GenerationLimitInsightsTests {
         let model = "limit-provenance-\(UUID().uuidString)"
         let capture = Capture()
         let service = FixtureService(model: model, route: route, capture: capture)
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         if route == .responses {
             var request = ResponsesInferenceRequest(
                 model: model, input: [ChatMessage(role: "user", content: "fixture")])

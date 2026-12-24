@@ -31,7 +31,6 @@ struct WorkflowStepEdits: Equatable {
     var replyCaption = ""
     var media = MediaSpec()
     var agentName = ""
-    var agentRef: WorkspaceAgentRef?
     var agentTask = ""
     var bypassed = false
 
@@ -70,7 +69,6 @@ struct WorkflowStepEdits: Equatable {
             media = spec
         case .agent(let spec):
             agentName = spec.agent
-            agentRef = spec.workspace
             agentTask = spec.task
         case .http, .wait, .map, nil:
             break
@@ -130,7 +128,7 @@ struct WorkflowStepEdits: Equatable {
         case .media:
             edited.kind = .media(media)
         case .agent:
-            edited.kind = .agent(AgentNodeSpec(agent: agentName, workspace: agentRef, task: agentTask))
+            edited.kind = .agent(AgentNodeSpec(agent: agentName, task: agentTask))
         case .http, .wait, .map, nil:
             break
         }

@@ -178,35 +178,12 @@ final class ChatSessionsManager: ObservableObject {
     ///   When Default agent (or nil) is selected, returns ALL sessions from all agents.
     ///   Otherwise returns only sessions belonging to the specified agent.
     func sessions(for agentId: UUID?) -> [ChatSessionData] {
-        // Chats the user had WITH a workspace teammate's shared agent are
-        // keyed by that agent's address (see `sessions(forRemoteAgentAddress:)`),
-        // never by the local agent whose tab hosted them. Host-side rows
-        // served FOR a teammate (`source == .workspace`) stay under the
-        // local shared agent, tagged with the caller.
-        // Chats another Mac hosts or served list under that Mac's agent instead.
-        let me: String? = nil
-        let local = sessions.filter {
-            !$0.isWorkspaceAgentChat && ($0.hostDevice == nil || $0.hostDevice == me) && $0.servedElsewhere(me: me) == nil
-        }
         // When Default agent is selected, show ALL sessions
         if agentId == nil || agentId == Agent.defaultId {
-            return local
+            return sessions
         }
         // Otherwise filter by agent
-        return local.filter { $0.agentId == agentId }
-    }
-
-    /// History with a workspace teammate's shared agent, keyed by its
-    /// lowercased address.
-    func sessions(forRemoteAgentAddress address: String) -> [ChatSessionData] {
-        let lowered = address.lowercased()
-        return sessions.filter { $0.isWorkspaceAgentChat && $0.workspace?.agentAddress == lowered }
-    }
-
-    /// History with `agentId`, an agent the Mac `device` runs: the user's
-    /// chats it hosts and the ones it served for other people.
-    func sessions(forHost device: String, agentId: UUID) -> [ChatSessionData] {
-        sessions.filter { ($0.hostDevice == device || $0.servedBy == device) && $0.agentId == agentId }
+        return sessions.filter { $0.agentId == agentId }
     }
 
     /// Save a session (updates the in-memory list without full disk reload)
@@ -344,27 +321,6 @@ final class ChatSessionsManager: ObservableObject {
         // Same live-instance sync as `rename` — see the note there.
         LiveChatSessionRegistry.shared.registeredSession(for: id)?.title = title
         upsertInMemory(session)
-    }
-
-    /// Phone chats saved before they were titled from their first message
-    /// all read "Osaurus Connect → <agent>", in History here and in the
-    /// phone's list. Retitles them once from what was asked; the transcript
-    /// is read off the main thread, and `updatedAt` is left alone.
-    func retitleLegacyPhoneChats() {
-        let legacyPrefix = "Osaurus Connect → "
-        let stale = sessions.filter {
-            $0.title.hasPrefix(legacyPrefix) && RemoteSessionContinuation.isFromPairedPhone($0)
-        }.map(\.id)
-        guard !stale.isEmpty else { return }
-        Task {
-            for id in stale {
-                guard let data = await ChatSessionStore.loadAsync(id: id) else { continue }
-                let title = ChatSessionData.generateTitle(from: data.turns)
-                guard title != "New Chat" else { continue }
-                renameQuietly(id: id, title: title)
-                ChatWindowManager.shared.syncOpenSessions(id: id) { $0.title = title }
-            }
-        }
     }
 
     /// Toggle a session's archive flag. Same in-memory-first lookup as

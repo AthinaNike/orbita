@@ -53,7 +53,7 @@
     {
       "id": "basics",
       "title": "The Basics",
-      "lessons": ["picking-a-model", "choosing-effort", "start-a-chat", "private-cloud-chats"]
+      "lessons": ["picking-a-model", "choosing-effort", "start-a-chat"]
     },
     {
       "id": "connect",

@@ -77,23 +77,3 @@ struct AttachmentImageChrome: ViewModifier {
         content.assignedBaseChrome(24, fallback: nil, element: "image")
     }
 }
-
-#if OSAURUS_DESIGN_INSPECTOR
-/// Local attachment bytes for the existing composer and real native chat screen.
-/// No file picker, model request, or account changes are needed for this state.
-@MainActor enum InspectorAttachmentSamples {
-    static var items: [Attachment] {
-        var result: [Attachment] = [
-            .document(filename: "A-long-local-attachment-filename-for-truncation.txt", content: "Local attachment preview.\nSecond line.", fileSize: 2048),
-            .pastedContent("Local pasted content.\nSecond line.\nThird line.")
-        ]
-        let image = NSImage(size: NSSize(width: 80, height: 40), flipped: false) { rect in
-            NSColor.systemBlue.setFill(); rect.fill()
-            NSColor.systemYellow.setFill(); NSRect(x: 10, y: 8, width: 20, height: 20).fill()
-            return true
-        }
-        if let data = image.tiffRepresentation { result.append(.image(data)) }
-        return result
-    }
-}
-#endif

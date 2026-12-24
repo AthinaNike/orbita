@@ -32,6 +32,6 @@ ORBITA ships nine: Web Researcher, Content Summarizer, Mac Automator, Personal O
 
 ## On disk and caveats
 
-- Stored at `~/.osaurus/skills/<skill-name>/SKILL.md` (plus `references/`, `assets/`; reference files up to 100 KB each).
+- Stored at `~/.orbita/skills/<skill-name>/SKILL.md` (plus `references/`, `assets/`; reference files up to 100 KB each).
 - Skills auto-load when the agent's Tools are on in **Auto** tool mode; **Custom** tool mode won't auto-load them.
 - A brand-new skill may need a new chat to enter the session manifest — or force it with `/skill-name`.

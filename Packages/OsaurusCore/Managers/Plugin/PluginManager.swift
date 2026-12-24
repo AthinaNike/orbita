@@ -72,62 +72,9 @@ final class PluginManager {
     /// Plugins that failed to load, keyed by plugin ID
     private(set) var failedPlugins: [String: FailedPlugin] = [:]
 
-    private var tunnelObserver: AnyCancellable?
-
     /// NotificationCenter tokens for `.agentAdded` / `.agentRemoved`. Held for
     /// the lifetime of the singleton so the closures stay live.
     private var agentLifecycleObservers: [NSObjectProtocol] = []
-
-    /// Last `tunnel_url` value we pushed to each `(pluginId, agentId)` pair.
-    /// Used to dedup `pushTunnelURL` calls *against the host's own delivery
-    /// history* rather than against the keychain entry — which the plugin
-    /// can mutate via `config_delete`, defeating the dedup and causing
-    /// repeated webhook setups during launch races. The inner Optional
-    /// stores `String?` (nil = "tunnel down was the last thing we pushed").
-    /// Internal so unit tests can inspect the cache structure.
-    var lastPushedTunnelURL: [String: [UUID: String?]] = [:]
-
-    /// Last `AgentRelayStatus` per agent, so `handleTunnelStatusChange`
-    /// can detect `non-.connected -> .connected(U)` reconnect
-    /// transitions (the agent's URL is usually unchanged across the
-    /// gap, so value-equality dedup would otherwise swallow the
-    /// redelivery and leave Telegram-style webhooks stale).
-    /// Internal for unit tests.
-    var lastObservedTunnelStatus: [UUID: AgentRelayStatus] = [:]
-
-    /// True when `status` is `.connected(_)`.
-    static func isConnectedStatus(_ status: AgentRelayStatus?) -> Bool {
-        guard let status else { return false }
-        if case .connected = status { return true }
-        return false
-    }
-
-    /// Relay-reconnect signal: `non-.connected -> .connected(_)` for
-    /// an agent we've already observed. First-ever observations
-    /// (`from == nil`) are NOT reconnects — `runFirstDeliverySweep`
-    /// already pushed the launch snapshot.
-    static func isReconnectTransition(
-        from old: AgentRelayStatus?,
-        to new: AgentRelayStatus
-    ) -> Bool {
-        guard old != nil else { return false }
-        return !isConnectedStatus(old) && isConnectedStatus(new)
-    }
-
-    /// Pure decision function for `handleTunnelStatusChange`: returns
-    /// true when the host should push `url` to `(pluginId, agentId)`,
-    /// false when the prior push was identical and we should dedup.
-    /// Extracted as a static helper so the dedup contract can be unit
-    /// tested without a real plugin.
-    static func shouldPushTunnelURL(
-        url: String?,
-        pluginId: String,
-        agentId: UUID,
-        cache: [String: [UUID: String?]]
-    ) -> Bool {
-        let lastPushed: String? = cache[pluginId]?[agentId] ?? nil
-        return lastPushed != url
-    }
 
     /// Serializes reload operations to prevent concurrent `performPluginScan`
     /// calls from overwriting and deallocating each other's host contexts.
@@ -253,7 +200,6 @@ final class PluginManager {
                 }
                 await loaded.plugin.shutdown()
                 PluginHostContext.getContext(for: loaded.plugin.id)?.teardown()
-                lastPushedTunnelURL.removeValue(forKey: loaded.plugin.id)
                 // Do not dlclose here. The plugin is already unloaded from the
                 // registry, but dlclose on macOS ARM64 causes stale PAC
                 // signatures if the same path is ever reloaded.
@@ -292,7 +238,6 @@ final class PluginManager {
                 }
                 await loaded.plugin.shutdown()
                 PluginHostContext.getContext(for: loaded.plugin.id)?.teardown()
-                lastPushedTunnelURL.removeValue(forKey: loaded.plugin.id)
                 // Do not dlclose here. The plugin is already unloaded from the
                 // registry, but dlclose on macOS ARM64 causes stale PAC
                 // signatures if the same path is ever reloaded.
@@ -355,7 +300,7 @@ final class PluginManager {
         }
         if loadedNew { CredentialMigration.scheduleRun() }
 
-        observeTunnelStatus()
+        observeAgentLifecycle()
         // Every model-facing tool/skill registry mutation is complete here.
         // Publish readiness before first-delivery callbacks: a plugin is
         // allowed to invoke host inference from a callback, and making that
@@ -483,10 +428,9 @@ final class PluginManager {
     /// crash-loop signature where `host->free_string` resolves to the
     /// wrong slot and `libc free()` aborts on a non-malloc pointer —
     /// quarantines the plugin on the next launch instead of crash-
-    /// looping the host. The real per-agent config snapshot and the
-    /// relay tunnel URL push run AFTER the probe via the existing
-    /// async path so a plugin's expensive `on_config_changed` work
-    /// (Telegram `setupWebhook`, OAuth refresh, etc.) does not block
+    /// looping the host. The real per-agent config snapshot runs AFTER the
+    /// probe via the existing async path so a plugin's expensive
+    /// `on_config_changed` work (OAuth refresh, etc.) does not block
     /// the launch sequence.
     ///
     /// The probe is fast (a single `(__osaurus_abi_probe__, <UUID>)`
@@ -504,7 +448,6 @@ final class PluginManager {
     /// the plugin currently inside the danger zone.
     private func runFirstDeliverySweep(from scanResult: PluginScanResult) {
         let agents = AgentManager.shared.agents
-        let statuses = RelayTunnelManager.shared.agentStatuses
         let agentIds = agents.map(\.id)
         let probeAgentId = agents.first?.id ?? Agent.defaultId
 
@@ -514,17 +457,6 @@ final class PluginManager {
         }
         guard !loadedPlugins.isEmpty else { return }
 
-        // Tunnel URLs for routed plugins, resolved on the main actor now so
-        // the off-main sweep below doesn't need `RelayTunnelManager` state.
-        let tunnelPushes: [(pluginId: String, agentId: UUID, url: String)] = loadedPlugins
-            .filter { !$0.routes.isEmpty }
-            .flatMap { loaded in
-                agents.compactMap { agent -> (String, UUID, String)? in
-                    guard case .connected(let url) = statuses[agent.id] else { return nil }
-                    return (loaded.plugin.id, agent.id, url)
-                }
-            }
-
         // The whole sweep runs off the main actor: the ABI handshake probe
         // (`notifyConfigBatchSync`) blocks until the plugin's C
         // `on_config_changed` returns, and a plugin doing heavy work there
@@ -532,7 +464,7 @@ final class PluginManager {
         // launch — one plugin at a time. The secret reads behind the config
         // delivery also round-trip to the authentication daemon over
         // blocking XPC. Nothing on this path needs the main thread; the
-        // per-plugin ordering (marker → probe → clear → config → tunnel)
+        // per-plugin ordering (marker → probe → clear → config)
         // is preserved because the sweep stays sequential inside one task,
         // keeping the crash-loop quarantine contract: a SIGABRT inside the
         // probe leaves the marker on disk for the next launch to read.
@@ -552,19 +484,6 @@ final class PluginManager {
                 // this fan-out runs outside the marker window.
                 for agentId in agentIds {
                     self.deliverInitialConfig(to: loaded, agentId: agentId)
-                }
-
-                // Tunnel pushes after the probe, so an ABI-misaligned
-                // plugin aborts inside the marker window (quarantine on
-                // next launch) rather than on this uncovered path. The
-                // dedup cache lives on the main actor.
-                let pushes = tunnelPushes.filter { $0.pluginId == pluginId }
-                if !pushes.isEmpty {
-                    await MainActor.run {
-                        for push in pushes {
-                            self.pushTunnelURL(push.url, to: loaded, agentId: push.agentId)
-                        }
-                    }
                 }
             }
         }
@@ -647,39 +566,15 @@ final class PluginManager {
         }
     }
 
-    // MARK: - Tunnel URL Propagation
+    // MARK: - Agent Lifecycle
 
-    /// Observes relay tunnel status changes and propagates the tunnel URL
-    /// to plugins that declare routes, so they can register webhooks with
-    /// external services (e.g. Telegram). Also subscribes to agent
-    /// lifecycle notifications so newly added / removed agents trigger a
-    /// per-agent config push (or webhook deregister) on every loaded plugin.
-    private func observeTunnelStatus() {
-        guard tunnelObserver == nil else { return }
-
-        // Seed before wiring the sink so the first delivery on launch
-        // hits the no-op first-observation branch in
-        // `isReconnectTransition` instead of force-redelivering work
-        // `runFirstDeliverySweep` just performed synchronously.
-        lastObservedTunnelStatus = RelayTunnelManager.shared.agentStatuses
-
-        tunnelObserver = RelayTunnelManager.shared.$agentStatuses
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] statuses in
-                self?.handleTunnelStatusChange(statuses)
-            }
-
-        // Idempotent — the only writer is `_loadAll`, which only ever
-        // calls this once because of the `tunnelObserver == nil` guard
-        // above. The same guard protects the agent observers.
-        if agentLifecycleObservers.isEmpty {
-            agentLifecycleObservers.append(
-                subscribeAgentLifecycle(.agentAdded) { $0.handleAgentAdded($1) }
-            )
-            agentLifecycleObservers.append(
-                subscribeAgentLifecycle(.agentRemoved) { $0.handleAgentRemoved($1) }
-            )
-        }
+    /// Subscribes to agent lifecycle notifications so a newly added agent
+    /// gets its config pushed on every loaded plugin. Idempotent.
+    private func observeAgentLifecycle() {
+        guard agentLifecycleObservers.isEmpty else { return }
+        agentLifecycleObservers.append(
+            subscribeAgentLifecycle(.agentAdded) { $0.handleAgentAdded($1) }
+        )
     }
 
     /// Wires a `NotificationCenter` observer for `name` that decodes
@@ -701,197 +596,17 @@ final class PluginManager {
         }
     }
 
-    /// Deliver the full per-agent config + current tunnel URL to every
-    /// loaded plugin for a freshly added agent. Mirrors what `_loadAll`
-    /// does at startup, scoped to a single agent.
+    /// Deliver the full per-agent config to every loaded plugin for a freshly
+    /// added agent. Mirrors what `_loadAll` does at startup, scoped to a
+    /// single agent. Off the main actor: the secret reads behind it block on
+    /// authentication-daemon XPC.
     private func handleAgentAdded(_ agentId: UUID) {
-        deliverFullAgentSnapshot(
-            agentId: agentId,
-            status: RelayTunnelManager.shared.agentStatuses[agentId],
-            force: false
-        )
-    }
-
-    /// Tear down per-agent state on every loaded plugin when an agent is
-    /// deleted: push `tunnel_url=""` so plugins can deregister their
-    /// webhooks. `AgentManager.delete(id:)` already ran the awaitable
-    /// `tearDownPluginsForRemovedAgent` before sweeping keychain secrets;
-    /// this notification-driven pass is a belt-and-braces repeat for any
-    /// other `.agentRemoved` poster — the plugin-side delivery dedup
-    /// filters the duplicate `tunnel_url=""` so `on_config_changed`
-    /// doesn't re-fire.
-    private func handleAgentRemoved(_ agentId: UUID) {
-        for loaded in plugins where !loaded.routes.isEmpty {
-            pushTunnelURL(nil, to: loaded, agentId: agentId)
-        }
-        // Drop the dedup entry for this agent across every plugin slot
-        // so a future agent re-using this UUID (extremely unlikely, but
-        // possible if a user restores from backup) gets a fresh push.
-        for pluginId in lastPushedTunnelURL.keys {
-            lastPushedTunnelURL[pluginId]?.removeValue(forKey: agentId)
-        }
-    }
-
-    /// Awaitable per-agent plugin teardown for agent deletion. Pushes
-    /// `tunnel_url=""` to every routed plugin through the SYNCHRONOUS
-    /// config-delivery path and returns only after each plugin's
-    /// `on_config_changed` has run.
-    ///
-    /// Ordering contract: `AgentManager.delete(id:)` must call this
-    /// BEFORE `ToolSecretsKeychain.deleteAllSecrets(forAgent:)`. Plugins
-    /// deregister webhooks inside this callback and read their config
-    /// (e.g. Telegram's `bot_token`) while doing so — sweeping the
-    /// keychain first made those reads return nothing, leaving the
-    /// webhook registered upstream forever.
-    func tearDownPluginsForRemovedAgent(agentId: UUID) async {
-        // Drop the host-side tunnel-push dedup entries regardless of
-        // whether any plugin needs a delivery.
-        for pluginId in lastPushedTunnelURL.keys {
-            lastPushedTunnelURL[pluginId]?.removeValue(forKey: agentId)
-        }
-
-        let routed = plugins.filter { !$0.routes.isEmpty }
-        guard !routed.isEmpty else { return }
-
-        // Off the main actor: the keychain write blocks on security-daemon
-        // XPC and `notifyConfigBatchSync` blocks until the plugin's C
-        // callback returns.
-        await Task.detached(priority: .userInitiated) {
-            for loaded in routed {
-                Self.persistTunnelURLSecret(nil, pluginId: loaded.plugin.id, agentId: agentId)
-                loaded.plugin.notifyConfigBatchSync(
-                    [(key: "tunnel_url", value: "")],
-                    agentId: agentId
-                )
-            }
-        }.value
-    }
-
-    private func handleTunnelStatusChange(_ statuses: [UUID: AgentRelayStatus]) {
-        for (agentId, status) in statuses {
-            let oldStatus = lastObservedTunnelStatus[agentId]
-            lastObservedTunnelStatus[agentId] = status
-
-            // Reconnect: force-redeliver the full per-agent snapshot
-            // so plugins re-assert upstream registrations (Telegram
-            // `setWebhook`, OAuth refresh) even when the URL is
-            // unchanged across the disconnect window.
-            if Self.isReconnectTransition(from: oldStatus, to: status) {
-                deliverFullAgentSnapshot(agentId: agentId, status: status, force: true)
-                continue
-            }
-
-            for loaded in plugins where !loaded.routes.isEmpty {
-                let tunnelURL: String? = if case .connected(let url) = status { url } else { nil }
-
-                // Dedup against the value we last pushed for this
-                // `(plugin, agent)` pair, NOT the keychain entry — the
-                // plugin can mutate the keychain via `config_delete` and
-                // we still need to deliver the next status change.
-                guard
-                    Self.shouldPushTunnelURL(
-                        url: tunnelURL,
-                        pluginId: loaded.plugin.id,
-                        agentId: agentId,
-                        cache: lastPushedTunnelURL
-                    )
-                else { continue }
-
-                pushTunnelURL(tunnelURL, to: loaded, agentId: agentId)
-            }
-        }
-    }
-
-    /// Push the full per-agent config snapshot to every loaded plugin
-    /// and (if `status` is connected) the tunnel URL to plugins that
-    /// declare routes. Shared body for `handleAgentAdded` (force=false)
-    /// and the relay-reconnect branch in `handleTunnelStatusChange`
-    /// (force=true). With `force: true` both dedup layers are bypassed
-    /// so plugins re-fire `on_config_changed` on identical values;
-    /// plugins must keep `on_config_changed` idempotent for repeat values.
-    private func deliverFullAgentSnapshot(
-        agentId: UUID,
-        status: AgentRelayStatus?,
-        force: Bool
-    ) {
-        // Resolve and deliver each plugin's config off the main actor;
-        // the secret reads behind it block on authentication-daemon XPC
-        // and must not stall the main thread when an agent is added or a
-        // relay reconnects.
         let loadedPlugins = plugins
         Task.detached(priority: .userInitiated) { [weak self] in
             guard let self else { return }
             for loaded in loadedPlugins {
-                self.deliverInitialConfig(to: loaded, agentId: agentId, force: force)
+                self.deliverInitialConfig(to: loaded, agentId: agentId, force: false)
             }
-        }
-        guard case .connected(let url) = status else { return }
-        for loaded in plugins where !loaded.routes.isEmpty {
-            pushTunnelURL(url, to: loaded, agentId: agentId, force: force)
-        }
-    }
-
-    /// `sync == true` routes through `notifyConfigBatchSync` so the call
-    /// returns inside the load-time loading marker window, matching the
-    /// crash-loop-guard contract `runFirstDeliverySweep` relies on.
-    /// Runtime callers (`handleAgentAdded`, `handleTunnelStatusChange`)
-    /// leave `sync == false` to preserve the existing fire-and-forget
-    /// semantics.
-    private func pushTunnelURL(
-        _ url: String?,
-        to loaded: LoadedPlugin,
-        agentId: UUID,
-        sync: Bool = false,
-        force: Bool = false
-    ) {
-        let pluginId = loaded.plugin.id
-
-        // Record the value we pushed so `handleTunnelStatusChange` can
-        // dedup. Setting `[agentId] = nil` removes the entry; that's
-        // intentional — an absent entry is treated as "last pushed = nil"
-        // by the dedup, which preserves correctness.
-        lastPushedTunnelURL[pluginId, default: [:]][agentId] = url
-
-        NotificationCenter.default.post(
-            name: .pluginConfigDidChange,
-            object: nil,
-            userInfo: ["pluginId": pluginId, "key": "tunnel_url", "value": url ?? ""]
-        )
-
-        if sync {
-            Self.persistTunnelURLSecret(url, pluginId: pluginId, agentId: agentId)
-            loaded.plugin.notifyConfigBatchSync(
-                [(key: "tunnel_url", value: url ?? "")],
-                agentId: agentId,
-                force: force
-            )
-        } else {
-            // The keychain write blocks on security-daemon XPC and has
-            // hung the main thread for seconds on relay reconnects, so the
-            // fire-and-forget path persists and notifies off the main
-            // actor. The write lands before the notify so plugins that
-            // read the secret back see the new value.
-            Task.detached(priority: .userInitiated) {
-                Self.persistTunnelURLSecret(url, pluginId: pluginId, agentId: agentId)
-                loaded.plugin.notifyConfigChanged(
-                    key: "tunnel_url",
-                    value: url ?? "",
-                    agentId: agentId,
-                    force: force
-                )
-            }
-        }
-    }
-
-    private nonisolated static func persistTunnelURLSecret(
-        _ url: String?,
-        pluginId: String,
-        agentId: UUID
-    ) {
-        if let url {
-            ToolSecretsKeychain.saveSecret(url, id: "tunnel_url", for: pluginId, agentId: agentId)
-        } else {
-            ToolSecretsKeychain.deleteSecret(id: "tunnel_url", for: pluginId, agentId: agentId)
         }
     }
 

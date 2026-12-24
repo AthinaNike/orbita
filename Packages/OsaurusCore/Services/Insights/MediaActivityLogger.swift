@@ -178,18 +178,14 @@ enum MediaActivityLogger {
     /// recorded in the embedding row's details.
     @TaskLocal static var embeddingPurpose: String?
 
-    /// Runs `operation` with the Insights purpose and the retrieval role the
-    /// embedder applies its query or document prompt for.
+    /// Runs `operation` with the Insights purpose.
     static func withEmbedding<T>(
         purpose: String,
-        role: EmbeddingRole,
         isolation: isolated (any Actor)? = #isolation,
         _ operation: () async throws -> T
     ) async rethrows -> T {
-        try await EmbeddingRole.$current.withValue(role) {
-            try await $embeddingPurpose.withValue(purpose) {
-                try await operation()
-            }
+        try await $embeddingPurpose.withValue(purpose) {
+            try await operation()
         }
     }
 
@@ -262,7 +258,7 @@ enum MediaActivityLogger {
             return copy
         }
 
-        func finish(producedCount: Int?, jobId: String? = nil, images: [GeneratedImage] = [], error: String?) {
+        func finish(producedCount: Int?, jobId: String? = nil, error: String?) {
             let durationMs = Date().timeIntervalSince(started) * 1000
             let host = EgressInfo.host(from: endpoint)
             let isRemote = host != nil
@@ -279,7 +275,6 @@ enum MediaActivityLogger {
             if let durationSeconds, durationSeconds > 0 { details["duration_seconds"] = String(format: "%.0f", durationSeconds) }
             if let jobId, !jobId.isEmpty { details["job_id"] = jobId }
             if let prompt { details["prompt_chars"] = String(prompt.count) }
-            details = ImageEffectiveParameters.activityDetails(details, images: images)
             let egress = isRemote
                 ? EgressInfo(
                     destinationLabel: provider,

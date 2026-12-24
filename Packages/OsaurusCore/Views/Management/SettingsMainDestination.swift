@@ -48,7 +48,6 @@ struct SettingsMainDestination: View, Equatable {
                 )
             )
             .environmentObject(app.serverController)
-            .environmentObject(app.updater)
             // Collected here, inside the equatable boundary: a page opened in
             // another tab by a link or search result published its back, but
             // the change never reached a collector outside this view.

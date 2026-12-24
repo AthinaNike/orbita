@@ -12,80 +12,27 @@ struct CompactionDeadlineTests {
         }
     }
 
-    @Test func admissionTimeDoesNotConsumeGenerationBudget() async throws {
-        let value = try await CompactionDeadline.run(waitingSeconds: 10) { enter in
-            try await Task.sleep(for: .milliseconds(1250))
-            enter(.preparing, 10)
-            enter(.generating, 1)
+    @Test func anAnswerInsideTheLimitIsReturned() async throws {
+        let value = try await CompactionDeadline.run(seconds: 10) {
+            try await Task.sleep(for: .milliseconds(50))
             return "summary"
         }
         #expect(value == "summary")
     }
 
-    @Test func restorationHasItsOwnBudget() async throws {
-        let value = try await CompactionDeadline.run(waitingSeconds: 3) { enter in
-            enter(.generating, 1)
-            // Transition synchronously: a loaded CI runner can resume even a
-            // 120 ms sleep after a 200 ms generation budget has expired.
-            // Restoration itself exceeds that budget, but has its own ample
-            // deadline. This tests phase ownership, not scheduler precision.
-            enter(.restoring, 10)
-            try await Task.sleep(for: .milliseconds(1250))
-            return "summary after parent restoration"
-        }
-        #expect(value == "summary after parent restoration")
-    }
-
-    @Test func waitingTimeoutDoesNotClaimGenerationFailed() async throws {
-        do {
-            _ = try await CompactionDeadline.run(waitingSeconds: 0.05) { _ in
+    @Test func aSlowRequestExpiresWithItsLimit() async throws {
+        await #expect(throws: CompactionDeadline.Expired(seconds: 0.05)) {
+            try await CompactionDeadline.run(seconds: 0.05) {
                 try await Task.sleep(for: .seconds(2))
                 return "not reached"
             }
-            Issue.record("waiting should time out")
-        } catch let error as CompactionDeadline.Expired {
-            #expect(error.phase == .waiting)
-            #expect(error.seconds == 0.05)
-        }
-    }
-
-    @Test(arguments: [CompactionDeadline.Phase.preparing, .generating, .restoring])
-    func timeoutIdentifiesActualPhase(_ phase: CompactionDeadline.Phase) async throws {
-        do {
-            _ = try await CompactionDeadline.run(waitingSeconds: 3) { enter in
-                enter(phase, 0.05)
-                try await Task.sleep(for: .seconds(2))
-                return "not reached"
-            }
-            Issue.record("phase should time out")
-        } catch let error as CompactionDeadline.Expired {
-            #expect(error.phase == phase)
-            #expect(error.seconds == 0.05)
-        }
-    }
-
-    @Test func duplicateAndBackwardPhasesCannotExtendDeadline() async throws {
-        do {
-            _ = try await CompactionDeadline.run(waitingSeconds: 3) { enter in
-                enter(.generating, 0.1)
-                try await Task.sleep(for: .milliseconds(30))
-                enter(.generating, 300)
-                enter(.waiting, 300)
-                enter(.preparing, 300)
-                try await Task.sleep(for: .seconds(2))
-                return "not reached"
-            }
-            Issue.record("duplicate phases must not postpone expiry")
-        } catch let error as CompactionDeadline.Expired {
-            #expect(error.phase == .generating)
-            #expect(error.seconds == 0.1)
         }
     }
 
     @Test func immediateCallerCancellationCannotBeLostBeforeContinuationInstall() async throws {
         for _ in 0 ..< 100 {
             let task = Task {
-                try await CompactionDeadline.run(waitingSeconds: 10) { _ in
+                try await CompactionDeadline.run(seconds: 10) {
                     try await Task.sleep(for: .seconds(10))
                     return 1
                 }
@@ -101,59 +48,49 @@ struct CompactionDeadlineTests {
     }
 
     @Test func upstreamErrorIsPreserved() async throws {
-        do {
-            _ = try await CompactionDeadline.run(waitingSeconds: 3) { enter -> String in
-                enter(.generating, 3)
+        await #expect(throws: ProbeError.upstream) {
+            try await CompactionDeadline.run(seconds: 3) { () -> String in
                 throw ProbeError.upstream
             }
-            Issue.record("upstream failure should be preserved")
-        } catch let error as ProbeError {
-            #expect(error == .upstream)
         }
     }
 
-    @Test func noncooperativeCleanupCanDrainWithoutRejoiningTimedOutCaller() async throws {
+    /// Work that ignores cancellation is left to finish on its own: the caller
+    /// has its answer when the limit passes.
+    @Test func noncooperativeWorkDoesNotHoldTheTimedOutCaller() async throws {
         actor Probe {
             var drained = false
             func finish() { drained = true }
         }
         let probe = Probe()
-        let started = Date()
         do {
-            _ = try await CompactionDeadline.run(waitingSeconds: 3) { enter in
-                enter(.restoring, 0.05)
-                await uncancellableSleep(0.4)
+            _ = try await CompactionDeadline.run(seconds: 0.05) {
+                await uncancellableSleep(1)
                 await probe.finish()
                 return 1
             }
-            Issue.record("restore should exceed its budget")
-        } catch let error as CompactionDeadline.Expired {
-            #expect(error.phase == .restoring)
-            #expect(Date().timeIntervalSince(started) < 0.35)
+            Issue.record("the request should exceed its limit")
+        } catch is CompactionDeadline.Expired {
             #expect(await probe.drained == false)
         }
-        await uncancellableSleep(0.5)
+        await uncancellableSleep(1.5)
         #expect(await probe.drained)
     }
 
     @Test func completedOperationDoesNotReceiveLateTimerCancellation() async throws {
-        let answer = try await CompactionDeadline.run(waitingSeconds: 0.1) { _ in "done" }
+        let answer = try await CompactionDeadline.run(seconds: 0.1) { "done" }
         #expect(answer == "done")
         try await Task.sleep(for: .milliseconds(150))
         #expect(!Task.isCancelled)
     }
 
     @Test(arguments: [0.0, -1.0, Double.nan, Double.infinity])
-    func invalidOrElapsedBudgetCannotBeRescuedByANewStage(_ seconds: Double) async throws {
-        do {
-            _ = try await CompactionDeadline.run(waitingSeconds: seconds) { enter in
-                enter(.generating, 100)
+    func aLimitThatIsNotAPositiveNumberExpiresAtOnce(_ seconds: Double) async throws {
+        await #expect(throws: CompactionDeadline.Expired(seconds: 0)) {
+            try await CompactionDeadline.run(seconds: seconds) {
+                try await Task.sleep(for: .seconds(2))
                 return "late result"
             }
-            Issue.record("an expired admission budget was extended")
-        } catch let error as CompactionDeadline.Expired {
-            #expect(error.phase == .waiting)
-            #expect(error.seconds == 0)
         }
     }
 }

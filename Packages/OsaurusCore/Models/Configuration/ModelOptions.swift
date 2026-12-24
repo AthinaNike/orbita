@@ -184,34 +184,19 @@ struct ModelReasoningCapabilities: Sendable, Equatable, Hashable {
 /// `ModelPickerItemCache` atomically replaces the whole catalog on every
 /// rebuild, which also clears entries for removed/disconnected providers.
 enum RemoteReasoningCapabilityCatalog {
-    private struct State {
-        var capabilities: [String: ModelReasoningCapabilities] = [:]
-        /// Models whose route publishes its own reasoning contract (the Osaurus
-        /// Router). Name-matched static profiles never apply to them: no entry
-        /// in `capabilities` means the route takes no reasoning control.
-        var authoritative: Set<String> = []
-    }
+    private static let box = OSAllocatedUnfairLock<[String: ModelReasoningCapabilities]>(initialState: [:])
 
-    private static let box = OSAllocatedUnfairLock<State>(initialState: State())
-
-    static func replaceAll(
-        _ capabilities: [String: ModelReasoningCapabilities],
-        authoritative: Set<String> = []
-    ) {
-        box.withLock { $0 = State(capabilities: capabilities, authoritative: authoritative) }
+    static func replaceAll(_ capabilities: [String: ModelReasoningCapabilities]) {
+        box.withLock { $0 = capabilities }
     }
 
     static func capabilities(for modelId: String) -> ModelReasoningCapabilities? {
-        box.withLock { $0.capabilities[modelId] }
-    }
-
-    static func isAuthoritative(_ modelId: String) -> Bool {
-        box.withLock { $0.authoritative.contains(modelId) }
+        box.withLock { $0[modelId] }
     }
 
     /// Current contents, for save/restore around tests.
     static func snapshot() -> [String: ModelReasoningCapabilities] {
-        box.withLock { $0.capabilities }
+        box.withLock { $0 }
     }
 }
 
@@ -265,15 +250,13 @@ enum ModelProfileRegistry {
     /// The lookup walks every registered profile and calls `matches`, and
     /// those matchers lowercase the id and run family regexes. SwiftUI reads
     /// this from composer and picker body getters on every evaluation, so the
-    /// scan showed up on the main thread in hang samples. Only the name-only
-    /// profiles above are stable for the life of the process. AutoThinkingProfile
-    /// depends on asynchronous, invalidatable bundle discovery and must NEVER
-    /// be memoized here (including its provisional cold miss).
+    /// scan showed up on the main thread in hang samples. The
+    /// profiles match on the name only, so results are stable for the life of
+    /// the process.
     private static let profileMemoLock = NSLock()
     private nonisolated(unsafe) static var profileMemo: [String: (any ModelProfile.Type)?] = [:]
 
     static func profile(for modelId: String) -> (any ModelProfile.Type)? {
-        if RemoteReasoningCapabilityCatalog.isAuthoritative(modelId) { return nil }
         profileMemoLock.lock()
         let cached = profileMemo[modelId]
         profileMemoLock.unlock()
@@ -286,8 +269,7 @@ enum ModelProfileRegistry {
             profileMemo.updateValue(named, forKey: modelId)
             profileMemoLock.unlock()
         }
-        if let named { return named }
-        return AutoThinkingProfile.matches(modelId: modelId) ? AutoThinkingProfile.self : nil
+        return named
     }
 
     static func defaults(for modelId: String) -> [String: ModelOptionValue] {
@@ -295,19 +277,9 @@ enum ModelProfileRegistry {
     }
 
     /// Catalog-driven reasoning capabilities for a (full, provider-prefixed)
-    /// model id, when a connected provider published them. Local bundles get
-    /// the same treatment from their stamped effort contract
-    /// (`jang_config.reasoning.supported_reasoning_efforts`, with a
-    /// template-derived fallback for raw HF bundles): Qwen3.8 accepts ONLY
-    /// low/medium/xhigh and its template raises on anything else, so the
-    /// picker must offer exactly the declared set rather than the generic
-    /// ladder.
+    /// model id, when a connected provider published them.
     static func reasoningCapabilities(for modelId: String) -> ModelReasoningCapabilities? {
-        if let remote = RemoteReasoningCapabilityCatalog.capabilities(for: modelId) {
-            return remote
-        }
-        if RemoteReasoningCapabilityCatalog.isAuthoritative(modelId) { return nil }
-        return DeclaredReasoningEffort.capabilities(forModelId: modelId)
+        RemoteReasoningCapabilityCatalog.capabilities(for: modelId)
     }
 
     /// The effort id the UI should display as active: the explicit persisted
@@ -385,17 +357,8 @@ enum ModelProfileRegistry {
                 acc[def.id] = Set(segments.map(\.id))
             }
         }
-        // A bundle can declare native low as its Off rail. Preserve old saved
-        // selections when discovery replaces the native effort list with modes.
-        if let effort = persisted["reasoningEffort"]?.stringValue,
-            let mode = DeclaredReasoningEffort.mode(
-                forNativeEffort: effort, control: DeclaredReasoningEffort.control(forModelId: modelId)),
-            allowedSegmentValues["reasoningEffort"]?.contains(mode) == true
-        {
-            persisted["reasoningEffort"] = .string(mode)
-        }
-        // An explicit Off from the older toggle remains Off when asynchronous
-        // bundle discovery replaces it with an effort picker. Do not convert
+        // An explicit Off from the older toggle remains Off when the provider
+        // catalog replaces it with an effort picker. Do not convert
         // an absent choice into a default or invent an unsupported direct rail.
         // The boolean took precedence in the adapter when both keys existed;
         // retain that intent while migrating to the single offered control.
@@ -448,41 +411,13 @@ enum ModelProfileRegistry {
 
     /// The stored option that turns reasoning OFF for a background request
     /// (titles, follow-ups, session state, judges): the profile's thinking
-    /// toggle when it has one, else the bundle's declared off rail on its
-    /// `reasoning_effort` ladder (e.g. Inkling-2-Mini's `effort_map` `none`
-    /// level, Nemotron-style `reasoning_modes` off). Without this a
-    /// ladder-only model ran every housekeeping call at its default (high)
-    /// effort, spending most of its budget thinking. Nil when the model
-    /// declares no way to turn reasoning off — nothing is invented.
+    /// toggle. Nil when the model has none — nothing is invented.
     static func thinkingOffStoredOption(
         for modelId: String
     ) -> (id: String, value: ModelOptionValue)? {
-        if let toggle = thinkingStoredOption(for: modelId, enabled: false) { return toggle }
-        switch DeclaredReasoningEffort.control(forModelId: modelId) {
-        case .modeKwargs(_, _, let kwargs)? where kwargs["none"] != nil:
-            return ("reasoningEffort", .string("none"))
-        case .levels(let levels, _)?:
-            guard let off = levels.first(where: { DeclaredReasoningEffort.isOffEffort($0) }) else {
-                return nil
-            }
-            return ("reasoningEffort", .string(off))
-        default:
-            return nil
-        }
+        thinkingStoredOption(for: modelId, enabled: false)
     }
 
-    /// The reasoning state the Thinking control (picker row + model-chip
-    /// suffix) should show when the user has made no explicit choice.
-    /// Requests intentionally send nothing in that case (see
-    /// `normalizedOptions`), so the engine runs the model's chat-template
-    /// default — ornith / qwen3.5 default thinking-ON, gemma-4 defaults OFF.
-    /// Reporting that here keeps the control honest instead of the old
-    /// hardcoded "off" that lied for default-on models. Reads the local bundle's template
-    /// via `LocalReasoningCapability`, so it is a view-layer helper (potential
-    /// disk touch) rather than part of the pure registry lookups above.
-    static func thinkingDefaultOn(for modelId: String) -> Bool {
-        LocalReasoningCapability.capability(forModelId: modelId).defaultThinkingOn
-    }
 }
 
 // MARK: - DSV4 Reasoning Profile
@@ -1148,36 +1083,6 @@ struct Gemma4RuntimeProfile: ModelProfile {
 
     static let defaults: [String: ModelOptionValue] = [
         "disableThinking": .bool(true)
-    ]
-
-    static let thinkingOption: (id: String, inverted: Bool)? = ("disableThinking", true)
-}
-
-// MARK: - Auto Thinking Profile (chat-template driven)
-
-/// Fallback profile that activates for locally-installed models whose chat
-/// template exposes an `enable_thinking` kwarg and uses thinking markers the
-/// runtime can process. Registered last so that explicit family profiles
-/// (Qwen, Venice, etc.) still win when they match.
-struct AutoThinkingProfile: ModelProfile {
-    static let displayName = "Thinking"
-
-    static func matches(modelId: String) -> Bool {
-        LocalReasoningCapability.capability(forModelId: modelId).isToggleableThinking
-    }
-
-    static let options: [ModelOptionDefinition] = [
-        ModelOptionDefinition(
-            id: "disableThinking",
-            label: L("Disable Thinking"),
-            icon: "brain.head.profile",
-            kind: .toggle(default: false),
-            help: disableThinkingHelp
-        )
-    ]
-
-    static let defaults: [String: ModelOptionValue] = [
-        "disableThinking": .bool(false)
     ]
 
     static let thinkingOption: (id: String, inverted: Bool)? = ("disableThinking", true)

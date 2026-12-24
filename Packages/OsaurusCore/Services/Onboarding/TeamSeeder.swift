@@ -82,31 +82,10 @@ public enum TeamSeeder {
         guard !hasSeeded(defaults) else { return [] }
         let wanted = options.teammates
         let created = await create(wanted, bookmarkingGuardedFolders: false)
-        let workflows = installDefaultWorkflows(options)
+        installDefaultWorkflows(options)
         writePrivacyFilterIfMissing()
         let seeded = seedCounts(wanted: wanted, present: Set(AgentManager.shared.agents.compactMap(\.teammate)))
         if seeded { defaults.set(true, forKey: seededDefaultsKey) }
-        FeatureTelemetry.teamSeeded(
-            source: seeded ? "fresh_install" : "fresh_install_failed", teammates: created.count,
-            workflows: workflows, developerMac: options.developerMac)
-        return created
-    }
-
-    /// The upgrade seed, for an install that came from Classic and chose
-    /// the team on the upgrade screen: the team and the default workflows.
-    /// The Privacy Filter is left alone, so an existing setup keeps behaving
-    /// as it did. Marked seeded by the same rule as the fresh seed.
-    @discardableResult
-    public static func seedClassicUpgrade(_ options: Options, defaults: UserDefaults = .standard) async -> [Agent] {
-        guard !hasSeeded(defaults) else { return [] }
-        let wanted = options.teammates
-        let created = await create(wanted, bookmarkingGuardedFolders: false)
-        let workflows = installDefaultWorkflows(options)
-        let seeded = seedCounts(wanted: wanted, present: Set(AgentManager.shared.agents.compactMap(\.teammate)))
-        if seeded { defaults.set(true, forKey: seededDefaultsKey) }
-        FeatureTelemetry.teamSeeded(
-            source: seeded ? "classic_upgrade" : "classic_upgrade_failed", teammates: created.count,
-            workflows: workflows, developerMac: options.developerMac)
         return created
     }
 
@@ -125,8 +104,6 @@ public enum TeamSeeder {
     @discardableResult
     public static func createTeam(developerMac: Bool) async -> [Agent] {
         let created = await create(teammates(developerMac: developerMac))
-        FeatureTelemetry.teamSeeded(
-            source: "starter_agents", teammates: created.count, workflows: 0, developerMac: developerMac)
         return created
     }
 
@@ -178,10 +155,8 @@ public enum TeamSeeder {
         }
         guard !entries.isEmpty else { return [] }
         document.agents = entries
-        _ = await TelemetryContext.$agentCreationOrigin.withValue("team_seed") {
-            await ConfigApplier.apply(
-                document: document, prune: false, caller: .templateInstall(templateId: slugs.joined(separator: ", ")))
-        }
+        _ = await ConfigApplier.apply(
+            document: document, prune: false, caller: .templateInstall(templateId: slugs.joined(separator: ", ")))
 
         var created: [Agent] = []
         for (teammate, name) in planned {
@@ -361,6 +336,62 @@ public enum TeamSeeder {
         return upgraded
     }
 
+    /// The English name and summary each default workflow had before ORBITA
+    /// shipped them in Italian, by template id.
+    nonisolated static let englishStarterWords: [UUID: (name: String, summary: String)] = {
+        let words: [Int: (String, String)] = [
+            201: ("Morning Brief", "Your day on one page: today's events, what is due, and the mail that needs a reply."),
+            202: ("Meeting Prep", "For your next event: who, when, where, related notes, and recent mail with those people."),
+            203: ("Mail Triage", "Your unread mail in three groups: needs a reply, for information, and can wait."),
+            204: ("New Download", "For each new file in Downloads: what it is, and a suggested name and place. Nothing is moved."),
+            205: ("End of Day", "What happened today, what is still due, and tomorrow's first event."),
+            206: ("Research Brief", "A note on one topic: the short answer, the findings, and a source for every claim."),
+            207: ("Repo Digest", "What changed in your project this week, and what is still uncommitted."),
+        ]
+        var byID: [UUID: (name: String, summary: String)] = [:]
+        for (number, word) in words {
+            guard let id = UUID(uuidString: "0f5c1a4e-6b7d-4c1a-9a01-000000000\(number)") else { continue }
+            byID[id] = word
+        }
+        return byID
+    }()
+
+    /// Gives installed default workflows their Italian name and summary,
+    /// each only where it is still the English one ORBITA wrote. The name
+    /// goes through the store's rename, so agents still find the workflow by
+    /// its old one, and a workflow changed outside the app stays flagged.
+    /// Steps, bindings and automations stay as they are. Returns the ids it
+    /// changed.
+    @discardableResult
+    static func translateDefaultWorkflows(
+        store: InstalledWorkflowStore = .shared, bundled templates: [Template]? = nil,
+        english words: [UUID: (name: String, summary: String)] = englishStarterWords
+    ) -> [UUID] {
+        var changed: [UUID] = []
+        for bundled in templates ?? bundledDefaultWorkflows() {
+            guard let english = words[bundled.id], let installed = store.workflow(templateID: bundled.id)
+            else { continue }
+            var template = installed.template
+            if template.name == english.name { template.name = bundled.name }
+            if template.summary == english.summary { template.summary = bundled.summary }
+            let rewords = template.name != installed.template.name || template.summary != installed.template.summary
+            let renames = installed.name == english.name
+            guard rewords || renames else { continue }
+            do {
+                if rewords {
+                    var next = installed
+                    next.template = template.sealed()
+                    try store.save(next)
+                }
+                if renames { _ = try store.rename(id: installed.id, to: bundled.name) }
+                changed.append(installed.id)
+            } catch {
+                print("[Osaurus] Default workflow \(bundled.name) was not renamed: \(error)")
+            }
+        }
+        return changed
+    }
+
     /// `installed` on the bundled version, keeping its slots' locality; nil
     /// when it is edited, already current, or not a default.
     static func upgrade(
@@ -387,13 +418,12 @@ public enum TeamSeeder {
         return next
     }
 
-    /// The first-run Privacy Filter: on, regex layer only, review sheet on.
+    /// The first-run Privacy Filter: on, review sheet on.
     /// Written only when no file exists, so a choice already made stands.
     static func writePrivacyFilterIfMissing() {
         guard PrivacyFilterStore.load() == nil else { return }
         var config = PrivacyFilterConfiguration.freshInstall()
         config.enabled = true
-        config.aiDetectionEnabled = false
         config.defaultReviewPolicy = .ask
         PrivacyFilterStore.save(config)
     }

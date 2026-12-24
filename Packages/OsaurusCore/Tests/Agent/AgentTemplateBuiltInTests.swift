@@ -30,7 +30,6 @@ struct AgentTemplateBuiltInTests {
             #expect(template.agent.tools?.mode == "auto")
             #expect(template.agent.sandbox?.enabled == true)
             #expect(template.modelPolicy == .preferred)
-            #expect(template.agent.capabilities?.relayEnabled == nil)
             #expect(template.agent.capabilities?.knowledgeCollectionIds == nil)
         }
     }

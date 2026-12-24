@@ -23,13 +23,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     private lazy var center: UNUserNotificationCenter? =
         Bundle.main.bundleIdentifier != nil && !RuntimeEnvironment.isUnderTests ? .current() : nil
 
-    private let categoryId = "OSU_MODEL_READY"
-    private let actionOpenId = "OSU_OPEN_MODELS"
-    private let reviewChangesCategoryId = "OSU_PUBLISH_CHANGES_REQUESTED"
-    private let reviewApprovedCategoryId = "OSU_PUBLISH_APPROVED"
-    private let actionReviseId = "OSU_PUBLISH_REVISE"
-    private let actionOpenListingId = "OSU_PUBLISH_OPEN"
-
     private override init() {
         super.init()
     }
@@ -37,35 +30,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     func configureOnLaunch() {
         guard let center else { return }
         center.delegate = self
-        // Register category with an action to open the Model Manager window
-        let openAction = UNNotificationAction(
-            identifier: actionOpenId,
-            title: L("Open Models"),
-            options: [.foreground]
-        )
-        let category = UNNotificationCategory(
-            identifier: categoryId,
-            actions: [openAction],
-            intentIdentifiers: [],
-            options: []
-        )
-        let revise = UNNotificationAction(
-            identifier: actionReviseId, title: L("Revise with Architect"), options: [.foreground])
-        let openListing = UNNotificationAction(
-            identifier: actionOpenListingId, title: L("Open Listing"), options: [.foreground])
-        center.setNotificationCategories(
-            Set(
-                [
-                    category,
-                    UNNotificationCategory(
-                        identifier: reviewChangesCategoryId, actions: [revise, openListing], intentIdentifiers: [],
-                        options: []),
-                    UNNotificationCategory(
-                        identifier: reviewApprovedCategoryId, actions: [openListing], intentIdentifiers: [],
-                        options: []),
-                ] + DesktopNotificationChannel.categories()
-            )
-        )
+        center.setNotificationCategories(Set(DesktopNotificationChannel.categories()))
 
         // Request authorization (best-effort; user may have already granted/denied)
         authorization = Task.detached {
@@ -114,24 +79,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             identifier: "plugin-verify-fail-\(UUID().uuidString)",
             content: content,
             trigger: nil
-        )
-        center.add(request, withCompletionHandler: nil)
-    }
-
-    func postModelReady(modelId: String, modelName: String) {
-        guard let center else { return }
-        let content = UNMutableNotificationContent()
-        content.title = L("Model ready")
-        content.body = L("\(modelName) is downloaded and ready to use.")
-        content.userInfo = ["modelId": modelId]
-        content.categoryIdentifier = categoryId
-
-        // Deliver shortly after scheduling
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.2, repeats: false)
-        let request = UNNotificationRequest(
-            identifier: "model-ready-\(modelId)",
-            content: content,
-            trigger: trigger
         )
         center.add(request, withCompletionHandler: nil)
     }
@@ -202,19 +149,15 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     /// A background run parked on a form. Tapping opens the run's tab,
     /// where the form can be answered.
-    /// `phoneOnly`: a form a Mac window already shows (a run started on this
-    /// Mac). It goes to the iPhone so it can be answered there too, and the
-    /// Mac shows no toast or notification for it.
-    func postWorkflowNeedsInput(_ dialog: PendingDialog, phoneOnly: Bool = false) {
+    func postWorkflowNeedsInput(_ dialog: PendingDialog) {
         var item = AttentionItem(
             id: dialog.id,
             kind: .workflowDialog,
-            // The chat that started the run (one the iPhone hosts, say), so
-            // the form shows in that chat.
+            // The chat that started the run, so the form shows in that chat.
             sessionId: dialog.caller.sessionID.flatMap(UUID.init(uuidString:)),
             title: L("\(dialog.workflowName) needs your input"),
             body: dialog.title,
-            hasInlineCard: phoneOnly,
+            hasInlineCard: false,
             // A draft's test (the Architect's) has no run page to open, and its path picker no run at all: its
             // chat shows the form instead (`ChatSession.syncWorkflowDialogs`).
             link: dialog.caller.kind == .test
@@ -222,14 +165,12 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
                     ?? .workflowRun(dialog.runID)
                 : .workflowRun(dialog.runID)
         )
-        if phoneOnly { item.onlyChannels = [.phone] }
         item.workflowRunId = dialog.caller.rootRunID ?? dialog.runID
-        // The form's fields, for the iPhone to show and answer it (`submit`).
+        // The form's fields.
         item.detail = WorkflowDialogAttention.detail(for: dialog)
         AttentionCenter.shared.raise(item) { resolution in
-            // A dismiss from the phone or notification ends the form the
-            // same way the form's own Dismiss does, instead of leaving the
-            // run parked.
+            // A dismiss from the notification ends the form the same way the
+            // form's own Dismiss does, instead of leaving the run parked.
             switch resolution.outcome {
             case .dismissed, .denied:
                 DialogCoordinator.shared.dismiss(dialog.id)
@@ -257,23 +198,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     }
 
     // MARK: - Publishing review
-
-    /// The Osaurus team approved or asked for changes on a submission.
-    /// Changes requested offers Revise with Architect beside Open Listing.
-    func postPublishReviewDecision(_ decision: PublishReviewDecision) {
-        guard let center else { return }
-        let content = UNMutableNotificationContent()
-        content.title = decision.title
-        content.body = decision.body
-        content.userInfo = [
-            "publishedTemplateId": decision.templateID.uuidString,
-            "publishedKind": decision.kind.rawValue,
-        ]
-        content.categoryIdentifier = decision.changesRequested ? reviewChangesCategoryId : reviewApprovedCategoryId
-        let request = UNNotificationRequest(
-            identifier: "publish-review-\(decision.templateID.uuidString)", content: content, trigger: nil)
-        center.add(request, withCompletionHandler: nil)
-    }
 
     // MARK: - UNUserNotificationCenterDelegate
 
@@ -303,23 +227,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             return
         }
 
-        if let raw = info["publishedTemplateId"] as? String, let templateID = UUID(uuidString: raw) {
-            let kind = (info["publishedKind"] as? String).flatMap(TemplateKind.init(rawValue:)) ?? .workflow
-            let revise = response.actionIdentifier == actionReviseId
-            Task { @MainActor in
-                if revise {
-                    PublishReviewRouter.revise(templateID: templateID, kind: kind)
-                } else {
-                    PublishReviewRouter.open(templateID: templateID, kind: kind)
-                }
-            }
-            return
-        }
-
-        guard
-            response.actionIdentifier == actionOpenId
-                || response.actionIdentifier == UNNotificationDefaultActionIdentifier
-        else {
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else {
             return
         }
 
@@ -362,21 +270,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             return
         }
 
-        let isPluginNotification = info["pluginCount"] != nil
-        let modelId = info["modelId"] as? String
+        guard info["pluginCount"] != nil else { return }
 
         Task { @MainActor in
-            // The standalone Plugins section was retired; native plugins now
-            // live under Tools → Native Plugins, so route plugin notifications
-            // there.
-            if isPluginNotification {
-                ManagementStateManager.shared.pendingToolsSubTab = ToolsTab.nativePlugins.rawValue
-            }
-            // Model links ride shared state (see `pendingModelDeepLink`).
-            AppDelegate.shared?.showManagementWindow(initialTab: isPluginNotification ? .tools : .models)
-            if let modelId, !isPluginNotification {
-                ManagementStateManager.shared.pendingModelDeepLink = .init(modelId: modelId, file: nil)
-            }
+            ManagementStateManager.shared.pendingToolsSubTab = ToolsTab.nativePlugins.rawValue
+            AppDelegate.shared?.showManagementWindow(initialTab: .tools)
         }
     }
 }

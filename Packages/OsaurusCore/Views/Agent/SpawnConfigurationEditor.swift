@@ -7,9 +7,8 @@
 //  target pools, permissions, and limits cannot drift into two independently
 //  maintained control stacks.
 //
-//  Layout (top to bottom): Allowed subagents (agents, then teammates' shared
-//  agents) → Permission (local, then shared) → Limits (open by default) →
-//  Advanced (model override). Every control carries a settings anchor when
+//  Layout (top to bottom): Allowed subagents → Permission → Limits
+//  (open by default) → Advanced (model override). Every control carries a settings anchor when
 //  `anchorPrefix` is set so Management search can scroll to it.
 //
 
@@ -19,23 +18,12 @@ struct SpawnConfigurationEditor: View {
     @Environment(\.theme) private var theme
     @ObservedObject private var agentManager = AgentManager.shared
     @ObservedObject private var modelPickerCache = ModelPickerItemCache.shared
-    /// Shared-agent roster (names, workspace membership, cached presence).
-    /// Presence is rendered on the chips ONLY — it never reaches the prompt
-    /// or the tool schema, so a teammate going offline cannot reset the KV
-    /// prefix (see `SpawnDescriptors.resolveWorkspaceTargets`).
-    @ObservedObject private var roster = WorkspaceRosterStore.shared
 
     /// A custom agent cannot spawn itself. `nil` identifies the built-in
     /// Orchestrator, whose picker contains custom agents only.
     let excludedAgentID: UUID?
-    let localHandoffEnabled: Bool
     @Binding var modelOverride: String?
     @Binding var spawnableAgentIDs: [UUID]
-    @Binding var spawnableWorkspaceAgents: [WorkspaceAgentRef]
-    /// Tombstones for shared agents the user removed (Orchestrator only; the
-    /// pool auto-joins roster agents, so a removal must be remembered).
-    /// `nil` for custom agents, whose workspace list is manual opt-in.
-    var removedWorkspaceAgents: Binding<[WorkspaceAgentRef]>? = nil
     @Binding var permissionDefaults: SubagentPermissionDefaults
     @Binding var budgets: SubagentBudgets
     /// When set (Orchestrator tab), every control gets
@@ -45,7 +33,7 @@ struct SpawnConfigurationEditor: View {
     /// `.groupRows` emits each part as a direct child, so a `SettingsGroup`
     /// parent draws them as rows; `.stacked` is one self-contained column.
     var layout: Layout = .stacked
-    /// Mount only the original picker composition, without roster/model tasks.
+    /// Mount only the original picker composition, without model tasks.
     var inspectionDisplay = false
 
     enum Layout {
@@ -54,30 +42,16 @@ struct SpawnConfigurationEditor: View {
     }
 
     @State private var agentPickerPresented = false
-    @State private var workspaceAgentPickerPresented = false
     @State private var agentSearch = ""
-    @State private var workspaceAgentSearch = ""
     @State private var advancedExpanded = false
     @State private var isRefreshingModels = false
     @State private var connectedSpawnTargetIndex =
         RemoteProviderManager.ConnectedSpawnModelTargetIndex.empty
-    /// Bumped when `server-runtime.json` is saved so the "Configured
-    /// same-model local ceiling" row re-reads the runtime snapshot. The
-    /// Max-local stepper mirrors into Server Concurrent Sessions
-    /// asynchronously (`ServerController.applySpawnBatchLimit`), after this
-    /// body has already rendered; without a re-render the row kept showing
-    /// the pre-edit ceiling until the user left and came back (live proof,
-    /// 2026-09-29: stepper 2, row "up to 1").
-    @State private var runtimeSettingsRevision = 0
-
     private var isOrchestrator: Bool { excludedAgentID == nil }
 
     var body: some View {
         if inspectionDisplay {
-            VStack(alignment: .leading, spacing: theme.space.s12) {
-                allowedAgents
-                allowedWorkspaceAgents
-            }
+            allowedAgents
         } else {
             liveContent
         }
@@ -92,12 +66,9 @@ struct SpawnConfigurationEditor: View {
                     allowedAgents
                 }
             )
-            allowedWorkspaceAgents
             permissionRow
-            workspacePermissionRow
             limitsHeader
             budgetSteppers
-            currentLocalExecutionContract
             advancedSection
         case .stacked:
             observingLifecycle(
@@ -105,15 +76,11 @@ struct SpawnConfigurationEditor: View {
                     allowedSubagentsHeading
                     allowedAgents
                     divider
-                    allowedWorkspaceAgents
-                    divider
                     permissionRow
-                    workspacePermissionRow
                     divider
                     VStack(alignment: .leading, spacing: theme.space.s8) {
                         limitsHeader
                         budgetSteppers
-                        currentLocalExecutionContract
                     }
                     divider
                     advancedSection
@@ -135,25 +102,9 @@ struct SpawnConfigurationEditor: View {
                     migrateLegacyRemoteOverride()
                 }
             }
-            .task(id: workspaceAgentPickerPresented) {
-                // Opening the picker is the user's "is this list current?"
-                // affordance; the roster otherwise refreshes on its own poll.
-                if workspaceAgentPickerPresented {
-                    await roster.refresh(reason: .manual)
-                }
-            }
             .onAppear {
-                roster.beginObserving()
                 pruneMissingAgents()
             }
-            .onDisappear { roster.endObserving() }
-            .onReceive(agentManager.$agents) { _ in pruneMissingAgents() }
-            .onReceive(
-                NotificationCenter.default.publisher(
-                    for: ServerRuntimeSettingsStore.didSaveNotification
-                )
-                .receive(on: DispatchQueue.main)
-            ) { _ in runtimeSettingsRevision &+= 1 }
     }
 
     private func anchor(_ suffix: String) -> String? {
@@ -329,203 +280,6 @@ struct SpawnConfigurationEditor: View {
         }
     }
 
-    // MARK: - Allowed workspace agents
-
-    /// A shared agent the user may delegate to: every roster row minus this
-    /// instance's own agents, once per `(workspace, address)`.
-    private struct WorkspaceAgentCandidate: Identifiable {
-        let ref: WorkspaceAgentRef
-        let name: String
-        let description: String?
-        let workspaceName: String
-        let ownerName: String?
-        var id: String { ref.key }
-    }
-
-    private var workspaceAgentCandidates: [WorkspaceAgentCandidate] {
-        var seen = Set<WorkspaceAgentRef>()
-        var out: [WorkspaceAgentCandidate] = []
-        for entry in roster.rosters {
-            for agent in entry.agents where !roster.isHostedHere(address: agent.agentAddress) {
-                let ref = WorkspaceAgentRef(workspaceId: entry.id, agentAddress: agent.agentAddress)
-                guard seen.insert(ref).inserted else { continue }
-                let description = agent.description?.trimmingCharacters(in: .whitespacesAndNewlines)
-                out.append(
-                    WorkspaceAgentCandidate(
-                        ref: ref,
-                        name: AgentTargetResolver.displayName(for: ref),
-                        description: (description?.isEmpty == false) ? description : nil,
-                        workspaceName: entry.workspace.name,
-                        ownerName: agent.owner?.friendlyName
-                    )
-                )
-            }
-        }
-        return out
-    }
-
-    private var allowedWorkspaceAgents: some View {
-        let candidates = workspaceAgentCandidates
-        // Once the roster has loaded, a ref it does not list is stale
-        // (unshared / teammate left) and must never render as a bare address.
-        let selected = spawnableWorkspaceAgents.filter { ref in
-            !roster.hasWorkspaces || candidates.contains { $0.ref == ref }
-        }
-        let addable = candidates.filter { !selected.contains($0.ref) }
-        return VStack(alignment: .leading, spacing: theme.space.s8) {
-            SettingsFieldLabel("Allowed shared agents")
-            if selected.isEmpty {
-                emptyHint(
-                    isOrchestrator
-                        ? "Teammates' shared agents join here automatically. They run on their owner's Mac with their prompt and model; results come back over the relay."
-                        : "None yet. Add a teammate's shared agent to delegate a task to it. It runs on their Mac with their prompt and model; results come back over the relay."
-                )
-            } else {
-                FlowLayout(spacing: theme.space.s6) {
-                    ForEach(selected, id: \.key) { ref in
-                        let candidate = candidates.first { $0.ref == ref }
-                        workspaceAgentChip(ref: ref, candidate: candidate) {
-                            setWorkspaceAgent(ref, included: false)
-                        }
-                    }
-                }
-            }
-            if !roster.hasWorkspaces {
-                emptyHint("No workspaces yet — join one in Sharing → Workspaces to delegate to shared agents.")
-            } else if candidates.isEmpty {
-                emptyHint("No teammate agents are shared into your workspaces yet.")
-            } else {
-                addButton(
-                    title: "Add shared agent",
-                    isPresented: $workspaceAgentPickerPresented,
-                    disabled: addable.isEmpty
-                ) {
-                    workspaceAgentAddList
-                }
-            }
-        }
-        .settingsLandingAnchor(anchor("allowedWorkspaceAgents"))
-    }
-
-    /// Chip label: name @ workspace, owner, with a cached presence dot.
-    /// Presence is advisory (the spawn-time probe is authoritative) and
-    /// UI-only.
-    private func workspaceAgentChip(
-        ref: WorkspaceAgentRef,
-        candidate: WorkspaceAgentCandidate?,
-        onRemove: @escaping () -> Void
-    ) -> some View {
-        let presence = roster.presence(forAddress: ref.agentAddress, workspaceId: ref.workspaceId)
-        let name = candidate?.name ?? AgentTargetResolver.displayName(for: ref)
-        let workspaceName = candidate?.workspaceName ?? AgentTargetResolver.workspaceName(for: ref)
-        return HStack(spacing: theme.space.s6) {
-            if candidate != nil {
-                Circle()
-                    .fill(presenceColor(presence))
-                    .frame(width: 7, height: 7)
-                    .help(presenceLabel(presence))
-                    .accessibilityLabel(Text(presenceLabel(presence)))
-            }
-            Text(name)
-                .font(SettingsFont.smallLabel)
-                .foregroundColor(theme.text.primary)
-                .lineLimit(1)
-            if let workspaceName, !workspaceName.isEmpty {
-                Text("@\(workspaceName)")
-                    .font(SettingsFont.footnote)
-                    .foregroundColor(theme.text.tertiary)
-                    .lineLimit(1)
-            }
-            if let owner = candidate?.ownerName, !owner.isEmpty {
-                Text("· \(owner)")
-                    .font(SettingsFont.footnote)
-                    .foregroundColor(theme.text.tertiary)
-                    .lineLimit(1)
-            }
-            SettingsIconButton("xmark", help: "Remove", size: .compact, action: onRemove)
-        }
-        .padding(.horizontal, theme.space.s8)
-        .padding(.vertical, theme.space.s6)
-        .settingsChrome(.control)
-        .help(ref.agentAddress)
-    }
-
-    private func presenceColor(_ presence: WorkspaceRosterStore.Presence) -> Color {
-        presence.indicatorColor(theme: theme)
-    }
-
-    private func presenceLabel(_ presence: WorkspaceRosterStore.Presence) -> String {
-        switch presence {
-        case .online: return L("Online")
-        case .offline: return L("Offline")
-        case .unknown: return L("Presence unknown")
-        }
-    }
-
-    private var workspaceAgentAddList: some View {
-        let selected = spawnableWorkspaceAgents
-        let query = workspaceAgentSearch.trimmingCharacters(in: .whitespacesAndNewlines)
-        let filtered = workspaceAgentCandidates.filter { candidate in
-            !selected.contains(candidate.ref)
-                && (query.isEmpty
-                    || candidate.name.localizedCaseInsensitiveContains(query)
-                    || candidate.workspaceName.localizedCaseInsensitiveContains(query)
-                    || (candidate.description ?? "").localizedCaseInsensitiveContains(query)
-                    || candidate.ref.agentAddress.localizedCaseInsensitiveContains(query))
-        }
-        return AgentPickerPanel(search: $workspaceAgentSearch, searchPlaceholder: "Search shared agents") {
-            if roster.isLoading, workspaceAgentCandidates.isEmpty {
-                HStack(spacing: theme.space.s8) {
-                    SettingsSpinner()
-                    AgentPickerHint(text: "Loading workspace rosters…")
-                }
-                .padding(.leading, theme.space.s8)
-            } else if filtered.isEmpty {
-                AgentPickerHint(text: "No matching shared agents.")
-            } else {
-                ForEach(filtered) { candidate in
-                    let presence = roster.presence(
-                        forAddress: candidate.ref.agentAddress,
-                        workspaceId: candidate.ref.workspaceId
-                    )
-                    AgentPickerRow(
-                        name: "\(candidate.name)@\(candidate.workspaceName)",
-                        subtitle: workspaceAgentSubtitle(candidate, presence: presence),
-                        art: .symbol("person.2.fill"),
-                        presence: presence,
-                        presenceHelp: presenceLabel(presence),
-                        trailing: .add
-                    ) {
-                        setWorkspaceAgent(candidate.ref, included: true)
-                    }
-                }
-            }
-        }
-    }
-
-    private func workspaceAgentSubtitle(
-        _ candidate: WorkspaceAgentCandidate,
-        presence: WorkspaceRosterStore.Presence
-    ) -> String {
-        var parts: [String] = []
-        if let owner = candidate.ownerName, !owner.isEmpty { parts.append(owner) }
-        parts.append(presenceLabel(presence))
-        if let description = candidate.description { parts.append(description) }
-        return parts.joined(separator: " · ")
-    }
-
-    private func setWorkspaceAgent(_ ref: WorkspaceAgentRef, included: Bool) {
-        var refs = spawnableWorkspaceAgents.filter { $0 != ref }
-        if included { refs.append(ref) }
-        spawnableWorkspaceAgents = SubagentConfiguration.normalizedWorkspaceAgents(refs)
-        if let removed = removedWorkspaceAgents {
-            var tombstones = removed.wrappedValue.filter { $0 != ref }
-            if !included { tombstones.append(ref) }
-            removed.wrappedValue = SubagentConfiguration.normalizedWorkspaceAgents(tombstones)
-        }
-        onChange()
-    }
-
     // MARK: - Permission
 
     private var permissionRow: some View {
@@ -542,22 +296,6 @@ struct SpawnConfigurationEditor: View {
             .accessibilityLabel(Text("Permission", bundle: .module))
         }
         .settingsLandingAnchor(anchor("permission"))
-    }
-
-    private var workspacePermissionRow: some View {
-        controlRow(
-            "Permission for shared (workspace) agents",
-            subtitle:
-                "A shared agent runs on a teammate's Mac and spends that workspace's credits. Ask is the default; each hand-off to a shared agent asks on its own card."
-        ) {
-            AssignedBaseSegmentedPicker(
-                selection: permissionSelection(for: SubagentPermissionDefaults.workspaceSpawnKindId),
-                options: SubagentPermissionPolicy.allCases.map { .init($0, $0.displayName) }
-            )
-            .fixedSize()
-            .accessibilityLabel(Text("Permission for shared (workspace) agents", bundle: .module))
-        }
-        .settingsLandingAnchor(anchor("workspacePermission"))
     }
 
     // MARK: - Limits
@@ -593,27 +331,19 @@ struct SpawnConfigurationEditor: View {
         )
         budgetStepper(
             title: "Time limit per subagent (seconds)",
-            help: "Wall-clock limit for one subagent, including model loading.",
+            help: "Wall-clock limit for one subagent, including the time its model takes to load.",
             keyPath: \.maxElapsedSeconds,
             range: SubagentBudgets.elapsedBounds,
             step: 15,
             anchor: "timeLimit"
         )
         budgetStepper(
-            title: "Max local subagents at once",
-            help: "Local (on-device) subagents this agent runs at the same time; more wait for a slot. Shares the Server Concurrent Sessions ceiling.",
+            title: "Max subagents at once",
+            help: "Subagents this agent runs at the same time; more wait for a slot. Models in Ollama or LM Studio share this Mac's memory, so a low number is safer with a large one.",
             keyPath: \.maxParallelSpawns,
             range: SubagentBudgets.parallelSpawnBounds,
             step: 1,
-            anchor: "maxLocal"
-        )
-        budgetStepper(
-            title: "Max remote subagents at once",
-            help: "Cloud, provider, and shared workspace subagents this agent runs at the same time; more wait for a slot.",
-            keyPath: \.maxRemoteParallelSpawns,
-            range: SubagentBudgets.remoteParallelSpawnBounds,
-            step: 1,
-            anchor: "maxRemote"
+            anchor: "maxParallel"
         )
     }
 
@@ -624,55 +354,7 @@ struct SpawnConfigurationEditor: View {
             "\(normalized.maxDelegateTokens.formatted()) tok · "
             + "\(turns) turn\(turns == 1 ? "" : "s") · "
             + "\(normalized.maxElapsedSeconds)s · "
-            + "\(normalized.maxParallelSpawns) local / \(normalized.maxRemoteParallelSpawns) remote"
-    }
-
-    private var currentLocalExecutionContract: some View {
-        let plan = currentLocalCapacityPlan
-        return controlRow(
-            "Configured same-model local ceiling",
-            subtitle: localExecutionContractSubtitle
-        ) {
-            Text("up to \(plan.localParallelism)")
-                .font(SettingsFont.monoSmall)
-                .foregroundColor(theme.text.primary)
-                .frame(width: 76, alignment: .trailing)
-        }
-        // Re-read the runtime snapshot after the mirrored Server save lands.
-        .id(runtimeSettingsRevision)
-    }
-
-    private var localExecutionContractSubtitle: String {
-        if isOrchestrator {
-            return
-                "The Orchestrator and Server Concurrent Sessions share one configured local limit. Existing engine work and the memory check can queue or split it into smaller waves at run time. Different local models run one model at a time. Remote subagents use the separate remote limit and run concurrently."
-        }
-        return
-            "This agent and Server Concurrent Sessions share one configured local limit. Existing engine work and the memory check can queue or split it into smaller waves at run time. Different local models run one model at a time. Remote subagents use the separate remote limit and run concurrently."
-    }
-
-    /// Reuse the runtime admission planner for the static settings-level
-    /// ceiling. Target-specific RAM facts are intentionally absent here; the
-    /// live preparation path supplies those and may clamp this value further.
-    private var currentLocalCapacityPlan: SubagentBatchAdmissionPlan {
-        let runtime = ServerRuntimeSettingsStore.snapshot()
-        let requested = budgets.normalized.maxParallelSpawns
-        let engineSlots = InferenceFeatureFlags.mlxBatchEngineMaxBatchSize(
-            in: .standard,
-            runtime: runtime
-        )
-        return SubagentBatchAdmissionPlanner.plan(
-            SubagentBatchAdmissionInput(
-                localJobCount: requested,
-                remoteJobCount: 0,
-                agentParallelLimit: requested,
-                engineParallelLimit: engineSlots,
-                continuousBatchingEnabled: runtime.concurrency.continuousBatching,
-                ramSafetyEnabled: false,
-                failClosedWhenEstimateUnknown: false,
-                memory: nil
-            )
-        )
+            + "\(normalized.maxParallelSpawns)×"
     }
 
     private func budgetStepper(
@@ -720,7 +402,6 @@ struct SpawnConfigurationEditor: View {
             if advancedExpanded {
                 VStack(alignment: .leading, spacing: theme.space.s10) {
                     modelOverrideRow
-                    handoffWarning
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -744,27 +425,6 @@ struct SpawnConfigurationEditor: View {
             )
         }
         .settingsLandingAnchor(anchor("modelOverride"))
-    }
-
-    @ViewBuilder
-    private var handoffWarning: some View {
-        if !localHandoffEnabled {
-            HStack(alignment: .top, spacing: theme.space.s8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .glyphSize(.footnote)
-                    .foregroundColor(theme.status.warning.foreground)
-                Text(
-                    "\"Swap Local Models for Subagents\" is off. The invoking model stays loaded while a different local subagent runs, including under Server Strict. This uses more memory; memory checks can still refuse the child without evicting the parent. Change the shared setting in Settings → Orchestrator.",
-                    bundle: .module
-                )
-                .font(SettingsFont.rowDescription)
-                .foregroundColor(theme.text.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(theme.space.s8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .settingsChrome(.status(.warning))
-        }
     }
 
     // MARK: - Bindings and candidates
@@ -813,7 +473,7 @@ struct SpawnConfigurationEditor: View {
                 forPickerModelId: item.id,
                 providerId: providerId
             )
-        case .local, .foundation, .imageGeneration:
+        case .foundation:
             return item.id
         }
     }
@@ -861,7 +521,7 @@ struct SpawnConfigurationEditor: View {
         if modelCandidates.contains(where: { item in
             guard item.id == current else { return false }
             switch item.source {
-            case .local, .foundation, .imageGeneration: return true
+            case .foundation: return true
             case .remote: return false
             }
         }) {

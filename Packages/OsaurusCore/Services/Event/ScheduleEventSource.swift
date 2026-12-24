@@ -41,7 +41,7 @@ final class ScheduleEventSource: EventSourceAdapter {
             EventOccurrence(
                 eventId: event.id, firedAt: now,
                 payload: EventPayload.schedule(event: event, firedAt: now, scheduledFor: nil),
-                trigger: .manual, loadIntent: .interactive))
+                trigger: .manual))
     }
 
     func status(_ eventId: UUID) -> EventSourceStatus {
@@ -166,7 +166,6 @@ final class ScheduleEventSource: EventSourceAdapter {
                 dedupeKey: EventPayload.iso8601(slot),
                 // Nobody is waiting on a timer fire: it must not evict the
                 // model the user is chatting with.
-                loadIntent: .background,
                 summary: ["scheduled_for": EventPayload.iso8601(slot)]
             ))
     }

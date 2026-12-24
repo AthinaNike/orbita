@@ -219,7 +219,7 @@ struct WebhookSourceDescriptor: EventSourceDescriptor {
     var kind: EventSourceKind { .webhook }
     var displayName: String { L("Webhook") }
     var icon: String { "link" }
-    var subtitle: String { L("When a URL is called (local or relay)") }
+    var subtitle: String { L("When a URL is called") }
     /// The card for the named services; a generic webhook is under Advanced.
     var friendlyTitle: String { L("When an app has news") }
     var friendlyExample: String {

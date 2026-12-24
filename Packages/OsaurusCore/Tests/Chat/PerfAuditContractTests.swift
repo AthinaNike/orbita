@@ -95,22 +95,6 @@ struct PerfAuditContractTests {
 
     // MARK: Swap episode records
 
-    @Test func unloadDropsThatModelsFinishedRecords() {
-        let monitor = SwapPressureMonitor()
-        monitor.swapSampler = { (used: 1 << 30, total: 8 << 30) }
-        monitor.beginResidencyEpisode(model: "B")
-        monitor.markLoadCompleted(model: "B")
-        for _ in 0 ..< 5 {
-            monitor.beginResidencyEpisode(model: "A")
-            monitor.markLoadCompleted(model: "A")
-            monitor.endEpisodeIfIdle(residentCount: 1, unloaded: "A")
-        }
-        let state = monitor.currentState()
-        #expect(state.phase == .resident)
-        #expect(state.modelName == "B")
-        monitor.endEpisodeIfIdle(residentCount: 0, unloaded: "B")
-        #expect(monitor.currentState().phase == .idle)
-    }
 }
 
 // MARK: - Drafts across quit

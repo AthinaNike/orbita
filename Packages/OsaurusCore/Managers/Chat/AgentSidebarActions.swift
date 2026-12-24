@@ -39,18 +39,9 @@ enum AgentSidebarActions {
         AgentManager.shared.update(current)
     }
 
-    /// One confirmation naming what goes with the agent. A shared agent
-    /// must be unshared from its workspace first, as in Settings.
+    /// One confirmation naming what goes with the agent.
     static func requestDelete(_ agent: Agent, chatCount: Int, scope: ThemedAlertScope) {
         guard !agent.isBuiltIn else { return }
-        if let address = agent.agentAddress,
-            !WorkspaceRosterStore.shared.workspacesSharing(agentAddress: address).isEmpty
-        {
-            ToastManager.shared.errorLocalized(
-                "Agent is shared", message: "Unshare it from its workspace before deleting."
-            )
-            return
-        }
         let requestId = UUID()
         ThemedAlertCenter.shared.present(
             ThemedAlertRequest(

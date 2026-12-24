@@ -95,15 +95,10 @@ public actor OsaurusServer: Sendable {
             .childChannelInitializer { channel in
                 childChannels.track(channel)
                 return channel.pipeline.configureHTTPServerPipeline().flatMap {
-                    // Outbound encryption stage for Secure Channel calls.
-                    // Must sit between the HTTP encoder and HTTPHandler so
-                    // every response part the routes write can be sealed.
-                    let responseEncryptor = SecureChannelResponseEncryptor()
                     return channel.pipeline.addHandlers([
                         // Connection cap (first handler): a flood of idle-held
                         // sockets can't exhaust file descriptors / pin memory.
                         ConnectionLimitHandler(),
-                        responseEncryptor,
                         // Slow-loris / idle-hold defense cannot use NIO idle
                         // timeouts on this pipeline: long local non-streaming
                         // model calls intentionally produce no response bytes
@@ -115,8 +110,7 @@ public actor OsaurusServer: Sendable {
                             configuration: serverConfiguration,
                             apiKeyValidatorProvider: { validatorSnapshot.value() },
                             eventLoop: channel.eventLoop,
-                            trustLoopback: trustLoopback,
-                            responseEncryptor: responseEncryptor
+                            trustLoopback: trustLoopback
                         ),
                     ])
                 }

@@ -40,77 +40,28 @@ struct ChatEngineTests {
         )
     }
 
-    @Test func insightsLoggingPolicy_excludesOnlyChatPrefillWarmups() {
+    @Test func insightsLoggingPolicy_excludesOnlyRowsHTTPHandlerWrites() {
         #expect(
             ChatEngine.shouldLogInferenceToInsights(
-                source: .chatUI,
-                warmupPrefill: false
-            )
-        )
-        #expect(
-            !ChatEngine.shouldLogInferenceToInsights(
-                source: .chatUI,
-                warmupPrefill: true
-            )
+                source: .chatUI)
         )
         // HTTP API and inbound P2P rows are written by HTTPHandler with
         // request-level attribution; the engine must not double-log them.
         #expect(
             !ChatEngine.shouldLogInferenceToInsights(
-                source: .httpAPI,
-                warmupPrefill: false
-            )
+                source: .httpAPI)
         )
         #expect(
             !ChatEngine.shouldLogInferenceToInsights(
-                source: .p2p,
-                warmupPrefill: false
-            )
+                source: .p2p)
         )
         // Every other in-process caller is part of the device activity log.
         for source in [RequestSource.agent, .scheduled, .channel, .schedule, .watcher, .selfSchedule, .plugin] {
             #expect(
-                ChatEngine.shouldLogInferenceToInsights(source: source, warmupPrefill: false),
+                ChatEngine.shouldLogInferenceToInsights(source: source),
                 "\(source)"
             )
-            #expect(!ChatEngine.shouldLogInferenceToInsights(source: source, warmupPrefill: true))
         }
-    }
-
-    @Test func streamChat_excludesWarmupPrefillButLogsRealBackgroundLoad() async throws {
-        let model = "insights-stream-\(UUID().uuidString)"
-        let service = FakeModelService(
-            supportedModel: model,
-            deltas: ["visible"]
-        )
-        let engine = ChatEngine(
-            services: [service],
-            installedModelsProvider: { [] },
-            source: .chatUI
-        )
-
-        let warmupTurnId = UUID()
-        var warmupRequest = inferenceRequest(model: model, stream: true)
-        warmupRequest.turnId = warmupTurnId
-        warmupRequest.warmupPrefill = true
-        warmupRequest.backgroundModelLoad = true
-
-        let warmupStream = try await engine.streamChat(request: warmupRequest)
-        for try await _ in warmupStream {}
-        await settleInsights()
-
-        #expect(await hasInsightsLog(turnId: warmupTurnId) == false)
-
-        let realTurnId = UUID()
-        var realRequest = inferenceRequest(model: model, stream: true)
-        realRequest.turnId = realTurnId
-        realRequest.backgroundModelLoad = true
-
-        let realStream = try await engine.streamChat(request: realRequest)
-        for try await _ in realStream {}
-        await settleInsights()
-
-        #expect(await hasInsightsLog(turnId: realTurnId))
     }
 
     /// Delegated subagents / helper loops build their engine with
@@ -122,7 +73,6 @@ struct ChatEngineTests {
         let service = FakeModelService(supportedModel: model, deltas: ["ok"])
         let engine = ChatEngine(
             services: [service],
-            installedModelsProvider: { [] },
             source: .chatUI,
             activitySource: .agent
         )
@@ -144,7 +94,7 @@ struct ChatEngineTests {
     @Test func explicitTurnIdWinsOverInheritedParentTurn() async throws {
         let model = "insights-turn-\(UUID().uuidString)"
         let service = FakeModelService(supportedModel: model)
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         let ownTurn = UUID()
         var request = inferenceRequest(model: model, stream: false)
         request.turnId = ownTurn
@@ -163,7 +113,7 @@ struct ChatEngineTests {
     @Test func delegatedSessionRowsAreAgentWithParentTurnDetail() async throws {
         let model = "insights-delegation-\(UUID().uuidString)"
         let service = FakeModelService(supportedModel: model)
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         let parentTurn = UUID()
         let helperTurn = UUID()
         var request = inferenceRequest(model: model, stream: false)
@@ -179,50 +129,6 @@ struct ChatEngineTests {
         #expect(row.turnId == helperTurn)
         #expect(row.egress?.details["parent_turn_id"] == parentTurn.uuidString)
         #expect(row.locality == .local)
-    }
-
-    @Test func completeChat_excludesWarmupPrefillFromInsights() async throws {
-        let model = "insights-complete-\(UUID().uuidString)"
-        let service = FakeModelService(supportedModel: model)
-        let engine = ChatEngine(
-            services: [service],
-            installedModelsProvider: { [] },
-            source: .chatUI
-        )
-        let turnId = UUID()
-        var request = inferenceRequest(model: model, stream: false)
-        request.turnId = turnId
-        request.warmupPrefill = true
-
-        _ = try await engine.completeChat(request: request)
-        await settleInsights()
-
-        #expect(await hasInsightsLog(turnId: turnId) == false)
-    }
-
-    @Test func toolCallResponse_excludesWarmupPrefillFromInsights() async {
-        let turnId = UUID()
-        _ = ChatEngine.makeToolCallResponse(
-            invocations: [
-                ServiceToolInvocation(
-                    toolName: "warmup_probe",
-                    jsonArguments: #"{"value":"ignored"}"#
-                )
-            ],
-            responseId: "chatcmpl-warmup",
-            created: 1,
-            effectiveModel: "insights-tool-\(UUID().uuidString)",
-            inputTokens: 10,
-            startTime: Date(),
-            inferenceSource: .chatUI,
-            temperature: 0,
-            maxTokens: 1,
-            turnId: turnId,
-            warmupPrefill: true
-        )
-        await settleInsights()
-
-        #expect(await hasInsightsLog(turnId: turnId) == false)
     }
 
     @Test func chatCompletionRequest_decodesReasoningEffortAndEnableThinking() throws {
@@ -470,7 +376,7 @@ struct ChatEngineTests {
 
     @Test func streamChat_yields_deltas_success() async throws {
         let svc = FakeModelService(deltas: ["a", "b", "c"])
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -513,7 +419,7 @@ struct ChatEngineTests {
     @Test func streamChat_preserves_reasoning_sentinel_for_endpoint_routing() async throws {
         let reasoning = StreamingReasoningHint.encode("private chain")
         let svc = FakeModelService(deltas: [reasoning, "visible"])
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -540,7 +446,7 @@ struct ChatEngineTests {
 
     @Test func completeChat_returns_choice_success() async throws {
         let svc = FakeModelService()
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -572,7 +478,7 @@ struct ChatEngineTests {
                 "visible answer",
             ]
         )
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -608,7 +514,7 @@ struct ChatEngineTests {
                 ),
             ]
         )
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -635,94 +541,6 @@ struct ChatEngineTests {
         #expect(resp.usage.tokens_per_second == 52.5)
     }
 
-    @Test func completeChat_omittedMaxTokensPreservesModelDefaultContract() async throws {
-        actor Capture {
-            var params: GenerationParameters?
-            func set(_ params: GenerationParameters) { self.params = params }
-        }
-        struct CaptureService: ModelService {
-            let capture: Capture
-            var id: String { "fake" }
-            func isAvailable() -> Bool { true }
-            func handles(requestedModel: String?) -> Bool { requestedModel == "fake" }
-            func generateOneShot(
-                messages: [ChatMessage],
-                parameters: GenerationParameters,
-                requestedModel: String?
-            ) async throws -> String {
-                await capture.set(parameters)
-                return "ok"
-            }
-            func streamDeltas(
-                messages: [ChatMessage],
-                parameters: GenerationParameters,
-                requestedModel: String?,
-                stopSequences: [String]
-            ) async throws -> AsyncThrowingStream<String, Error> {
-                await capture.set(parameters)
-                return AsyncThrowingStream { continuation in
-                    continuation.yield("ok")
-                    continuation.finish()
-                }
-            }
-        }
-
-        let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
-        let req = ChatCompletionRequest(
-            model: "fake",
-            messages: [ChatMessage(role: "user", content: "hi")],
-            temperature: nil,
-            max_tokens: nil,
-            stream: false,
-            top_p: nil,
-            frequency_penalty: nil,
-            presence_penalty: nil,
-            stop: nil,
-            n: nil,
-            tools: nil,
-            tool_choice: nil,
-            session_id: nil
-        )
-
-        _ = try await engine.completeChat(request: req)
-        let params = await capture.params
-        #expect(params?.maxTokens == 16_384)
-        #expect(params?.maxTokensExplicit == false)
-        #expect(params?.implicitOutputFillsContext == true)
-        #expect(params?.admissionOutputTokensAreImplicit == false)
-
-        var childJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(req)) as? [String: Any])
-        childJSON["max_tokens"] = 8192
-        var child = try JSONDecoder().decode(
-            ChatCompletionRequest.self, from: JSONSerialization.data(withJSONObject: childJSON))
-        child.admissionPositionLimit = 8192
-        child.admissionOutputTokensAreImplicit = true
-        _ = try await engine.completeChat(request: child)
-        let childParams = try #require(await capture.params)
-        #expect(childParams.maxTokens == 8192)
-        #expect(childParams.maxTokensExplicit) // Keep the contract ceiling during default resolution.
-        #expect(!childParams.implicitOutputFillsContext)
-        #expect(childParams.admissionOutputTokensAreImplicit)
-        #expect(try AdmissionPositionLimit.resolveOutputTokens(
-            promptTokens: 1788, outputTokens: childParams.maxTokens, limit: 8192,
-            isExplicit: childParams.maxTokensExplicit && !childParams.admissionOutputTokensAreImplicit
-        ) == 6404)
-
-        // Internal provenance cannot be supplied by an API caller or leak to a provider.
-        let encoded = try JSONEncoder().encode(child)
-        let decoded = try JSONDecoder().decode(ChatCompletionRequest.self, from: encoded)
-        #expect(!decoded.admissionOutputTokensAreImplicit)
-        child.admissionOutputTokensAreImplicit = false
-        _ = try await engine.completeChat(request: child)
-        let explicit = try #require(await capture.params)
-        #expect(throws: AdmissionPositionLimit.self) {
-            try AdmissionPositionLimit.resolveOutputTokens(
-                promptTokens: 1788, outputTokens: explicit.maxTokens, limit: 8192,
-                isExplicit: explicit.maxTokensExplicit && !explicit.admissionOutputTokensAreImplicit)
-        }
-    }
-
     @Test func completeChat_routesLocalModelWithoutFetchingRemoteServices() async throws {
         actor RemoteProbe {
             private(set) var called = false
@@ -737,7 +555,6 @@ struct ChatEngineTests {
         let svc = FakeModelService()
         let engine = ChatEngine(
             services: [svc],
-            installedModelsProvider: { [] },
             remoteServicesProvider: { await probe.services() }
         )
         let req = ChatCompletionRequest(
@@ -795,7 +612,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         var req = ChatCompletionRequest(
             model: "hy3",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -859,7 +676,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         let req = ChatCompletionRequest(
             model: "qwen3.6-27b-mxfp4-mtp",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -958,7 +775,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         var req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1039,7 +856,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         var req = ChatCompletionRequest(
             model: "hy3",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1100,7 +917,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         var req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1168,7 +985,7 @@ struct ChatEngineTests {
         }
 
         let capture = Capture()
-        let engine = ChatEngine(services: [CaptureService(capture: capture)], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [CaptureService(capture: capture)])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1238,7 +1055,7 @@ struct ChatEngineTests {
             }
         }
 
-        let engine = ChatEngine(services: [FakeToolService()], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [FakeToolService()])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1330,7 +1147,7 @@ struct ChatEngineTests {
             }
         }
 
-        let engine = ChatEngine(services: [FakeLengthToolService()], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [FakeLengthToolService()])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1397,7 +1214,7 @@ struct ChatEngineTests {
             }
         }
 
-        let engine = ChatEngine(services: [FakeReasoningToolService()], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [FakeReasoningToolService()])
         let req = ChatCompletionRequest(
             model: "fake",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1426,7 +1243,7 @@ struct ChatEngineTests {
     }
 
     @Test func streamChat_throws_when_no_route() async throws {
-        let engine = ChatEngine(services: [], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [])
         let req = ChatCompletionRequest(
             model: "unknown",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1448,7 +1265,7 @@ struct ChatEngineTests {
     }
 
     @Test func completeChat_throws_when_no_route() async throws {
-        let engine = ChatEngine(services: [], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [])
         let req = ChatCompletionRequest(
             model: "unknown",
             messages: [ChatMessage(role: "user", content: "hi")],
@@ -1471,7 +1288,7 @@ struct ChatEngineTests {
 
     @Test func streamChat_throws_when_service_not_throwing_streaming() async throws {
         let svc = FakeModelService()
-        let engine = ChatEngine(services: [svc], installedModelsProvider: { [] })
+        let engine = ChatEngine(services: [svc])
         let req = ChatCompletionRequest(
             model: "plain",
             messages: [ChatMessage(role: "user", content: "hi")],

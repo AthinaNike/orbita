@@ -13,9 +13,7 @@ import SwiftUI
 
 struct ServerSettingsActionBar: View {
     let hasUnsavedChanges: Bool
-    let hasBlockingIssues: Bool
     let requiresRestart: Bool
-    let requiresModelReload: Bool
     let saving: Bool
     let onSave: () -> Void
     let onReset: () -> Void
@@ -28,9 +26,6 @@ struct ServerSettingsActionBar: View {
 
             if requiresRestart {
                 restartChip
-            }
-            if requiresModelReload {
-                modelReloadChip
             }
 
             Spacer(minLength: 12)
@@ -54,7 +49,7 @@ struct ServerSettingsActionBar: View {
                 }
             }
             .assignedSettingsButtonStyle(.primary)
-            .disabled(saving || !hasUnsavedChanges || hasBlockingIssues)
+            .disabled(saving || !hasUnsavedChanges)
             .keyboardShortcut("s", modifiers: .command)
         }
         .padding(.vertical, theme.space.s12)
@@ -90,16 +85,6 @@ struct ServerSettingsActionBar: View {
         StatusChip(L("Restart required"), tone: .warning, icon: "arrow.triangle.2.circlepath")
             .help(
                 "Saving these changes will restart the NIO server to bind the new socket and refresh middleware."
-            )
-    }
-
-    /// Container-owned cache and Memory Safety inputs are captured at model
-    /// load. Say what Save will do instead of presenting these controls as
-    /// live mutation.
-    private var modelReloadChip: some View {
-        StatusChip(L("Models reload after Save"), tone: .warning, icon: "arrow.clockwise.circle")
-            .help(
-                "Saving unloads resident local models whose cache or Memory Safety policy changed. The next request reloads them with the saved policy."
             )
     }
 }

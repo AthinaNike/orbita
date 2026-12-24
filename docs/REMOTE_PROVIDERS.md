@@ -1,6 +1,6 @@
 # Remote Providers
 
-Remote Providers allow you to connect Osaurus to external APIs (OpenAI, Anthropic, Open Responses, and compatible endpoints), giving you access to cloud models alongside your local MLX models.
+Remote Providers allow you to connect Osaurus to external APIs (OpenAI, Anthropic, Open Responses, and compatible endpoints), giving you access to cloud models alongside your local models (Ollama, LM Studio).
 
 ---
 
@@ -9,7 +9,6 @@ Remote Providers allow you to connect Osaurus to external APIs (OpenAI, Anthropi
 With Remote Providers, you can:
 
 - Access cloud models (ChatGPT, Claude via OpenRouter, etc.) through Osaurus
-- Use Osaurus Router, the hosted inference path tied to your Osaurus identity
 - Use multiple inference backends simultaneously
 - Switch between local and remote models seamlessly
 - Keep API keys secure in the macOS Keychain
@@ -187,7 +186,7 @@ model-list endpoint.
 ### Provider Diagnostics
 
 Each provider card and the connectivity center include copy buttons. Copied
-reports are safe to paste in GitHub or Discord: they list connection state,
+reports are safe to paste in GitHub: they list connection state,
 authentication state, model-discovery path, request format, and global proxy
 state without including API keys, OAuth tokens, request bodies, callback URLs,
 or raw headers.
@@ -203,7 +202,7 @@ Useful rows:
 - **Request format** shows the outbound API format and endpoint family. Local
   OpenAI-compatible API validation returns typed 400 errors for unsupported
   sampler settings such as `n > 1`, `response_format=json_schema`, `logprobs`,
-  or `top_logprobs` (log-probabilities are not surfaced by local MLX decode or
+  or `top_logprobs` (log-probabilities are not surfaced by
   the remote proxy).
 - **Global proxy** shows whether provider requests use a validated proxy, use
   direct networking, or ignore an invalid saved proxy URL.
@@ -214,7 +213,7 @@ Caller-supplied `seed` and `response_format: {type: "json_object"}` are
 forwarded rather than silently dropped, with per-format support:
 
 - **OpenAI-compatible chat completions** (OpenAI, Azure, xAI, OpenRouter,
-  Mistral, DeepSeek, custom OpenAI-compatible, Osaurus Router, Osaurus peers):
+  Mistral, DeepSeek, custom OpenAI-compatible):
   `seed` and `response_format` are sent as standard OpenAI fields. Whether the
   upstream honors them is provider-specific; unsupported values surface as
   the upstream's own error.
@@ -232,9 +231,6 @@ forwarded rather than silently dropped, with per-format support:
   which has no faithful mapping from schema-free `json_object` mode — so
   JSON mode is omitted on that wire and the model may still fence or
   preface its JSON.
-- **Remote agent runs (Mode 2)**: the remote agent owns its generation config.
-  Explicit seed or repetition-penalty overrides are rejected; the existing
-  host-owned handling of other sampling and JSON-mode settings is unchanged.
 
 Media inputs follow the same reject-loudly rule: audio (`input_audio`) and
 video (`video_url`) content parts have no mapping on the Anthropic and Gemini
@@ -245,12 +241,10 @@ the upstream's own validation.
 ### Prompt Caching on Remote Routes
 
 Multi-turn chats and agent loops re-send the same system prompt, tool schemas,
-and history every turn. Osaurus keeps that prefix byte-stable (see
-[JSON Determinism](JSON_DETERMINISM.md)) and then enables each provider's own
+and history every turn. Osaurus keeps that prefix byte-stable and then enables each provider's own
 prompt cache so repeated input bills at the provider's cached rate:
 
-- **OpenAI (`api.openai.com`), Azure OpenAI Foundry, OpenRouter, Osaurus
-  Router**: a session-scoped `prompt_cache_key` (`osaurus-session-{id}`) is
+- **OpenAI (`api.openai.com`), Azure OpenAI Foundry, OpenRouter**: a session-scoped `prompt_cache_key` (`osaurus-session-{id}`) is
   sent on every turn so one conversation stays on one cache shard. OpenRouter
   additionally receives `session_id` for sticky upstream routing. Other
   OpenAI-compatible hosts (xAI, DeepSeek, Fireworks, Mistral, custom) get
@@ -261,9 +255,6 @@ prompt cache so repeated input bills at the provider's cached rate:
   default 5 minutes when the last message is a tool result (tight agent loop),
   balancing the 2x / 1.25x write premium against the 0.1x read rate.
 - **Gemini**: implicit context caching only; no request field is needed.
-- **Osaurus Router**: forwards the key and injects `cache_control` upstream,
-  then bills cached input at the discounted rate and echoes the split — see
-  [Osaurus Router → Prompt Cache Contract](OSAURUS_ROUTER.md#prompt-cache-contract).
 
 What the provider reports back is parsed into the turn's stats — OpenAI
 `prompt_tokens_details.cached_tokens` / `input_tokens_details.cached_tokens`,
@@ -276,51 +267,6 @@ zero.
 ---
 
 ## Provider-Specific Notes
-
-### Osaurus Router
-
-Osaurus Router is the hosted Osaurus inference service. It is injected from the
-local Osaurus identity and should connect automatically at app startup, after
-identity changes, and when the app becomes active again.
-
-Router uses the OpenAI-compatible chat completions path with Router-only request
-normalization for billing and upstream compatibility. It also records
-metadata-only billing events in an encrypted local ledger so support can debug
-charged-but-empty reports without storing prompts or responses on Osaurus
-servers.
-
-See [Osaurus Router](OSAURUS_ROUTER.md) for the Router request contract,
-streaming diagnostics, billing hints, idempotency behavior, and local ledger.
-
-### Osaurus Agents (paired)
-
-A native Osaurus peer — paired through a relay invite — is added as an `.osaurus` provider and can be used **two ways**:
-
-- **Inference backend (Mode 1).** Treated like any OpenAI-compatible provider:
-  requests go to `/chat/completions`, your selected model and sampling settings
-  are honored, and the **local** agent loop drives any tools. Pick one of the
-  peer's models from the model selector.
-- **Remote agent run (Mode 2).** When you select a paired *agent*
-  (not just one of its models), the conversation runs **fully server-side** on
-  the peer via `/agents/{address}/run`: the remote agent uses its **own** model,
-  system prompt, memory, and tools, and only text deltas (plus sanitized
-  tool-progress hints) stream back. Tool calls execute on the remote machine and
-  are never forwarded to you.
-
-In Mode 2:
-
-- The model chip is **pinned** to the remote agent's live effective model
-  (resolved on connect from `GET /agents/{address}`) and is read-only — the
-  agent owns its model, so the `/model` command is disabled. The caller's
-  sampling/reasoning settings are intentionally **not** sent: the remote agent's
-  own `generation_config.json` and settings apply.
-- The first message **waits for the connection** to establish and the model to
-  pin, so it can't race the async connect and fail with a misleading "model not
-  found." A connecting/error pill is shown until the peer is ready.
-- All traffic is end-to-end encrypted by the [Secure Channel](SECURE_CHANNEL.md).
-  If the agent's owner granted it a host workspace folder, the remote run can
-  also read and write files there (host **file** tools only — shell and git stay
-  disabled). See [`OpenAI_API_GUIDE.md` → External surface deny list](OpenAI_API_GUIDE.md).
 
 ### OpenAI
 
@@ -458,5 +404,4 @@ Toggle the switch on the provider card to enable or disable without deleting.
 ## Related Documentation
 
 - [OpenAI API Guide](OpenAI_API_GUIDE.md) — API usage and SDK examples
-- [FEATURES.md](FEATURES.md) — Feature inventory
 - [README](../README.md) — Quick start guide

@@ -55,9 +55,6 @@ struct AgentChannelInboundRelayRequest: Sendable {
     /// auto-reply is off. Nothing leaves the Mac.
     var draftReply: AgentChannelInboundReplyHandler?
     var onOutcome: AgentChannelTurnOutcomeHandler?
-    /// The sender passed an allowlist on a connection with Trust Allowlisted
-    /// Senders on; the run may use Apple app tools.
-    var senderTrusted: Bool
 
     init(
         identity: ChannelIdentity,
@@ -78,8 +75,7 @@ struct AgentChannelInboundRelayRequest: Sendable {
         reply: AgentChannelInboundReplyHandler? = nil,
         replyAttachment: AgentChannelInboundAttachmentReplyHandler? = nil,
         draftReply: AgentChannelInboundReplyHandler? = nil,
-        onOutcome: AgentChannelTurnOutcomeHandler? = nil,
-        senderTrusted: Bool = false
+        onOutcome: AgentChannelTurnOutcomeHandler? = nil
     ) {
         self.identity = identity
         self.connectionId = connectionId.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -100,7 +96,6 @@ struct AgentChannelInboundRelayRequest: Sendable {
         self.replyAttachment = replyAttachment
         self.draftReply = draftReply
         self.onOutcome = onOutcome
-        self.senderTrusted = senderTrusted
     }
 }
 
@@ -207,22 +202,11 @@ final class AgentChannelInboundRelay {
     func submit(_ request: AgentChannelInboundRelayRequest) async -> AgentChannelInboundRelaySubmission {
         let target = request.target
         let rule = request.rule
-        // A local target must name a real custom agent; a workspace target
-        // must still be a shared agent in one of our rosters (the owner may
-        // have unshared it or we may have left the workspace). Liveness is
-        // NOT checked here — `BackgroundTaskManager.dispatchChat` runs the
-        // relay probe and the failure text flows back as the reply.
+        // The target must name a real custom agent.
         switch target {
         case .local(let id):
             guard let agent = AgentManager.shared.agent(for: id), !agent.isBuiltIn else {
                 return .suppressed("inbound_agent_unavailable")
-            }
-        case .workspace(let ref):
-            let roster = WorkspaceRosterStore.shared
-            guard roster.agent(forAddress: ref.agentAddress, workspaceId: ref.workspaceId) != nil,
-                !roster.isHostedHere(address: ref.agentAddress)
-            else {
-                return .suppressed("inbound_workspace_agent_unavailable")
             }
         }
         let agentId = target.localId
@@ -363,12 +347,11 @@ final class AgentChannelInboundRelay {
             assessment: safety.contentAssessment
         )
         let prompt = request.instructions.isEmpty ? wrapped : request.instructions + "\n\n" + wrapped
-        var startedMetadata = [
+        let startedMetadata = [
             "conversation_hash": partition.conversationHash,
             "external_session_key": partition.externalSessionKey,
             "dispatch_rule": rule,
         ]
-        if let ref = target.workspaceRef { startedMetadata["workspace_agent"] = ref.key }
         await auditLog.record(
             AgentChannelAuditEvent(
                 kind: .dispatchStarted,
@@ -573,13 +556,12 @@ final class AgentChannelInboundRelay {
             target: target
         ),
             taskManager.submitChannelReply(
-                replyableId, text: prompt, author: Self.author(of: request),
-                trustedChannelSender: request.senderTrusted)
+                replyableId, text: prompt, author: Self.author(of: request))
         {
             taskId = replyableId
             try? await Task.sleep(for: .milliseconds(100))
         } else {
-            var dispatch = DispatchRequest(
+            let dispatch = DispatchRequest(
                 id: partition.sessionId,
                 prompt: prompt,
                 target: target,
@@ -596,8 +578,6 @@ final class AgentChannelInboundRelay {
                 // loaded-tools set. Pre-load the agent's granted plugin tools
                 // so calendar/mail/etc. work without the model having to
                 // discover and load them itself every turn (#2443).
-                // A workspace agent's tools are the host's business; nothing
-                // to pre-load on this side.
                 requestedToolNames: agentId.map { id in
                     Self.preloadedPluginToolNames(
                         registered: ToolRegistry.shared.registeredPluginToolNames,
@@ -605,18 +585,10 @@ final class AgentChannelInboundRelay {
                     )
                 } ?? [],
                 externalSurface: true,
-                loadIntent: .background,
                 author: Self.author(of: request)
             )
-            dispatch.trustedChannelSender = request.senderTrusted
             guard let handle = await taskManager.dispatchChat(dispatch) else {
-                // A refused workspace run carries the real reason (host
-                // offline, unshared, key lapsed); surface it as the reply so
-                // the sender learns why nothing answered.
-                let refusal = target.workspaceRef.flatMap {
-                    taskManager.consumeWorkspaceDispatchRefusal(for: $0)
-                }
-                let message = refusal ?? "The selected agent could not accept this channel message."
+                let message = "The selected agent could not accept this channel message."
                 request.onOutcome?(
                     .finished(status: .failed, sessionId: nil, error: message, reason: "dispatch_unavailable"))
                 await recordFailure(
@@ -626,21 +598,6 @@ final class AgentChannelInboundRelay {
                     code: .dispatchUnavailable,
                     message: message
                 )
-                if let refusal, request.autoReplyEnabled, writeGate.snapshot().writeEnabled,
-                    let responder = request.reply
-                {
-                    let activity = Self.replyActivity(for: request, agentId: agentId, sessionId: partition.sessionId)
-                    do {
-                        try await responder(refusal)
-                        activity.finish(
-                            contentLength: refusal.utf8.count, outcome: "refusal_sent", error: nil,
-                            extraDetails: ["reason": "dispatch_unavailable"])
-                    } catch {
-                        activity.finish(
-                            contentLength: refusal.utf8.count, outcome: "failed",
-                            error: error.localizedDescription, extraDetails: ["reason": "dispatch_unavailable"])
-                    }
-                }
                 return
             }
             taskId = handle.id
@@ -661,7 +618,7 @@ final class AgentChannelInboundRelay {
             turnStartedAt = Date()
             guard
                 taskManager.submitChannelReply(
-                    taskId, text: leftover.joined(separator: "\n\n"), trustedChannelSender: request.senderTrusted)
+                    taskId, text: leftover.joined(separator: "\n\n"))
             else {
                 await recordFailure(
                     request,

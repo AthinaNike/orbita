@@ -145,7 +145,7 @@ enum WorkflowAutomationPresetAction {
         switch kind {
         case .schedule(let frequency):
             let event = AutomationDefaults.event(for: workflow, source: .schedule(ScheduleSourceConfig(frequency: frequency)))
-            let created = manager.create(event, telemetryOrigin: "user")
+            let created = manager.create(event)
             if created.isEnabled {
                 onClose()
                 WorkflowAutomationUndo.offer(
@@ -156,7 +156,7 @@ enum WorkflowAutomationPresetAction {
         case .folder(let path):
             pickFolder(startingAt: path, for: workflow, onClose: onClose, onOpenPage: onOpenPage)
         case .pickDayAndTime:
-            let created = manager.create(AutomationDefaults.event(for: workflow, source: AutomationDefaults.schedule), telemetryOrigin: "user")
+            let created = manager.create(AutomationDefaults.event(for: workflow, source: AutomationDefaults.schedule))
             onOpenPage(.highlight(created.id))
         }
     }
@@ -171,7 +171,7 @@ enum WorkflowAutomationPresetAction {
             guard let picked = await WorkflowAutomationFolderPicker.pick(startingAt: path) else { return }
             let event = AutomationDefaults.event(
                 for: workflow, source: AutomationDefaults.folder(path: picked.path, bookmark: picked.bookmark))
-            let created = EventManager.shared.create(event, telemetryOrigin: "user")
+            let created = EventManager.shared.create(event)
             onOpenPage(.highlight(created.id))
         }
     }

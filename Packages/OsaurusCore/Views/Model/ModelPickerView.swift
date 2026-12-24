@@ -202,7 +202,7 @@ struct ModelPickerView: View {
     /// selects among models the user already has.
     var footerActions: [ModelPickerFooterAction] = []
     let onDismiss: () -> Void
-    /// Replaces the default "Add Model" action (dismiss + jump to the Models
+    /// Replaces the default "Add Model" action (dismiss + jump to the Providers
     /// tab). Hosts that would lose unsaved state on that tab switch use this
     /// to confirm with the user before navigating.
     var onAddModel: (() -> Void)? = nil
@@ -214,11 +214,6 @@ struct ModelPickerView: View {
     /// Tracks IME composition so the placeholder hides while composing.
     @State private var isSearchComposing = false
     @State private var selectedTabKey: String?
-    @State private var sortOrder: ModelPickerSortOrder = .default
-    @State private var contextFilter: ModelPickerContextFilter = .any
-    @State private var visionFilter: ModelPickerVisionFilter = .any
-    @State private var localSourceFilter: ModelPickerLocalSourceFilter = .any
-    @State private var showSortPopover = false
     @ObservedObject private var favoritesStore = FavoriteModelsStore.shared
     @Environment(\.theme) private var baseTheme
     @Environment(\.isEnabled) private var inspectorEnabled
@@ -251,31 +246,20 @@ struct ModelPickerView: View {
         !appliedSearchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// Picker options with non-MLX local bundles removed. The catalog greys
-    /// these out so the user can see why they won't run, but the picker exists
-    /// only to select a usable model — a non-selectable row is just clutter, so
-    /// drop them here. Non-local sources (foundation, remote) are always
-    /// `isMLXFormat`, so only co-mingled local non-MLX bundles are filtered.
-    /// Filtering before grouping keeps the header count, tab badges, and rows
-    /// all consistent.
-    private var visibleOptions: [ModelPickerItem] {
-        displayOptions.filter { $0.isMLXFormat }
-    }
-
     /// Visible models the user has favourited, in the order they were added.
-    /// Favourites whose model isn't currently available (provider offline,
-    /// deleted on disk) simply don't appear until the model returns.
+    /// Favourites whose model isn't currently available (provider offline)
+    /// simply don't appear until the model returns.
     private var favoriteItems: [ModelPickerItem] {
         guard !favoritesStore.favoriteKeys.isEmpty else { return [] }
         let byKey = Dictionary(
-            visibleOptions.map { ($0.favoriteKey, $0) },
+            displayOptions.map { ($0.favoriteKey, $0) },
             uniquingKeysWith: { first, _ in first }
         )
         return favoritesStore.favoriteKeys.compactMap { byKey[$0] }
     }
 
     private var currentTabs: [ModelPickerTab] {
-        let base = visibleOptions.groupedByTab()
+        let base = displayOptions.groupedByTab()
         let favorites = favoriteItems
         guard !favorites.isEmpty else { return base }
         // Pin the Favourites tab first so a few preferred models are always the
@@ -292,7 +276,7 @@ struct ModelPickerView: View {
     /// models from every source into one list.
     private func providerTitle(for item: ModelPickerItem) -> String {
         switch item.source {
-        case .foundation, .local, .imageGeneration:
+        case .foundation:
             return "Local"
         case .remote(let providerName, _):
             return providerName
@@ -353,28 +337,15 @@ struct ModelPickerView: View {
             sourceKey: model.source.uniqueKey,
             displayName: model.displayName,
             description: media.map(Self.mediaDetails) ?? model.description,
-            parameterCount: model.parameterCount,
-            quantization: model.quantization,
             isVLM: model.isVLM,
             mediaKind: media?.kind,
-            mediaPrivacy: media?.privacy.map(Self.mediaPrivacyLabel) ?? Self.chatPrivacyLabel(model),
+            mediaPrivacy: media?.privacy.map(Self.mediaPrivacyLabel),
             mediaPrice: media?.pricing?.minimumUSD.map {
-                "From \(OsaurusRouter.formatUSDAsCredits($0))"
+                "From \(USDPriceText.format($0))"
             },
-            isMLXFormat: model.isMLXFormat,
             providerLabel: providerLabel,
             isFavorite: favoritesStore.isFavorite(model.favoriteKey)
         )
-    }
-
-    /// "Encrypted" when turns to the model go end-to-end encrypted, "TEE" when
-    /// an attested enclave runs it but the router still reads the prompt.
-    static func chatPrivacyLabel(
-        _ model: ModelPickerItem,
-        encryptedChatEnabled: Bool = OsaurusRouter.isEncryptedChatEnabled
-    ) -> String? {
-        if model.goesEncrypted(enabled: encryptedChatEnabled) { return L("Encrypted") }
-        return model.privacyLevel == .tee ? L("TEE") : nil
     }
 
     static func mediaPrivacyLabel(_ value: String) -> String {
@@ -437,28 +408,7 @@ struct ModelPickerView: View {
             if tab.key == Self.favoritesTabKey {
                 return tab.models.map { row(for: $0, providerLabel: providerTitle(for: $0)) }
             }
-            // The Local tab is the only one whose models carry an external
-            // provenance (HF cache, LM Studio), so it gets the source filter
-            // — users with other apps' models on disk can narrow to
-            // Osaurus-managed ones. The vision filter applies here too since
-            // local VLMs carry the flag. Both are no-ops at `.any`.
-            if tab.isLocal {
-                let processed = tab.models
-                    .filteredByLocalSource(localSourceFilter)
-                    .filteredByVision(visionFilter)
-                return makeRows(for: ModelPickerTab(key: tab.key, title: tab.title, models: processed))
-            }
-            // Context filtering and price sorting only apply to the Osaurus
-            // tab, whose models carry context/pricing metadata; other tabs keep
-            // their existing alphabetical order. Both steps are no-ops at their
-            // default (`.any` / `.default`), so the pipeline is safe to always
-            // run for Osaurus.
-            guard tab.isOsaurus else { return makeRows(for: tab) }
-            let processed = tab.models
-                .filteredByContext(contextFilter)
-                .filteredByVision(visionFilter)
-                .sortedByPrice(sortOrder)
-            return makeRows(for: ModelPickerTab(key: tab.key, title: tab.title, models: processed))
+            return makeRows(for: tab)
         }
 
         return searchRows(in: tabs)
@@ -519,20 +469,10 @@ struct ModelPickerView: View {
     var body: some View {
         let tabs = currentTabs
         let rows = visibleRows(in: tabs)
-        // The sort/filter control is offered on the Osaurus tab (the only tab
-        // with pricing) and on the Local tab when external models (LM Studio,
-        // HF cache) are co-mingled with Osaurus-managed ones — with nothing
-        // external there is nothing to filter by, so the control stays hidden.
-        // Never shown while the cross-provider search is active.
         let activeTab = tabs.first { $0.key == effectiveSelectedTabKey(in: tabs) }
-        let showSort =
-            !isSearching
-            && ((activeTab?.isOsaurus ?? false)
-                || (activeTab?.isLocal == true
-                    && !(activeTab?.models.distinctExternalSources.isEmpty ?? true)))
         VStack(spacing: theme.space.s0) {
             VStack(spacing: theme.space.s8) {
-                header(showSort: showSort)
+                header
                     .padding(.top, theme.space.s12)
                 searchField
                     .padding(.horizontal, headerInset)
@@ -582,15 +522,6 @@ struct ModelPickerView: View {
             await RemoteProviderManager.shared.refreshConnectedProviders()
             await ModelPickerItemCache.shared.buildModelPickerItems()
             ensureSelectedTabValid()
-
-            // Drop external models (HF cache, LM Studio) the user deleted on
-            // disk while the app stayed running — the picker cache is built
-            // once and rebuilds on `.localModelsChanged`. This also refreshes
-            // availability for retained registrations after source loss or
-            // recovery. Runs off-main and last since it's lowest priority.
-            _ = await Task.detached(priority: .utility) {
-                ExternalModelLocator.pruneMissing()
-            }.value
         }
         .onChange(of: options) { _, _ in
             ensureSelectedTabValid()
@@ -620,25 +551,20 @@ struct ModelPickerView: View {
             inheriting: theme.space.s12)
     }
 
-    @ViewBuilder
-    private func header(showSort: Bool) -> some View {
+    private var header: some View {
         HStack(spacing: theme.catalogLayoutMetric("component.library.26.elements.layout.modelPickerView.header.horizontalGap", inheriting: theme.space.s8)) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: theme.space.s4) {
                     pickerTitle
                         .fixedSize(horizontal: true, vertical: false)
-                    CountBadge(visibleOptions.count)
-                        .accessibilityLabel(Text("\(visibleOptions.count) models", bundle: .module))
+                    CountBadge(displayOptions.count)
+                        .accessibilityLabel(Text("\(displayOptions.count) models", bundle: .module))
                 }
                 pickerTitle
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 0)
-
-            if showSort {
-                sortButton
-            }
 
             Button(action: {
                 if let onAddModel {
@@ -648,7 +574,7 @@ struct ModelPickerView: View {
                 onDismiss()
                 Task { @MainActor in
                     try? await Task.sleepForPopoverDismiss()
-                    AppDelegate.shared?.showManagementWindow(initialTab: .models)
+                    AppDelegate.shared?.showManagementWindow(initialTab: .providers)
                 }
             }) {
                 HStack(spacing: theme.catalogLayoutMetric("component.library.26.elements.layout.modelPickerView.header.horizontalGap2", inheriting: ModelPickerInspectionStyle.metric("gap", theme.space.s4, theme))) {
@@ -667,166 +593,6 @@ struct ModelPickerView: View {
             .modelPickerFont(SettingsFont.sectionTitle, property: "heading")
             .foregroundColor(theme.text.primary)
             .accessibilityAddTraits(.isHeader)
-    }
-
-    // MARK: - Sort Menu
-
-    private var sortButton: some View {
-        Button(action: { showSortPopover.toggle() }) {
-            Image(systemName: "arrow.up.arrow.down")
-                .glyphSize(.footnote, weight: .semibold)
-                .modelPickerInk("accent", fallback: theme.text.link)
-                .frame(width: 22, height: 22)
-                .background(
-                    Circle()
-                        .strokeBorder(theme.border.strong, lineWidth: theme.stroke.default)
-                        .background(
-                            Circle().fill(theme.status.info.background)
-                        )
-                )
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .help(Text("Sort and filter", bundle: .module))
-        .accessibilityLabel(Text("Sort and filter", bundle: .module))
-        .popover(isPresented: $showSortPopover, arrowEdge: .bottom) {
-            sortPopoverView
-        }
-    }
-
-    /// Whether any non-default sort/filter is applied, used to highlight the
-    /// circular control so the user can tell at a glance the list is modified.
-    private var isSortOrFilterActive: Bool {
-        sortOrder != .default || contextFilter != .any || visionFilter != .any
-            || localSourceFilter != .any
-    }
-
-    /// Chip choices for the Local tab's source filter: the two fixed cases
-    /// plus one chip per external provenance actually present, so the row
-    /// never offers a filter that would match nothing.
-    private var localSourceOptions: [ModelPickerLocalSourceFilter] {
-        let locals = currentTabs.first(where: \.isLocal)?.models ?? []
-        return [.any, .osaurus] + locals.distinctExternalSources.map { .external($0) }
-    }
-
-    private var sortPopoverView: some View {
-        // The popover's sections track the active tab: the Local tab filters
-        // by model source (Osaurus-managed vs. externally-discovered) and
-        // vision; the Osaurus tab keeps its price sort + context + vision.
-        let isLocalTab =
-            currentTabs.first { $0.key == effectiveSelectedTabKey(in: currentTabs) }?.isLocal == true
-        return VStack(alignment: .leading, spacing: theme.space.s4) {
-            if isLocalTab {
-                sortSectionHeader(Text("Source", bundle: .module))
-
-                FlowLayout(spacing: theme.space.s8) {
-                    ForEach(localSourceOptions) { option in
-                        FilterChip(option.label, isSelected: localSourceFilter == option) {
-                            localSourceFilter = option
-                        }
-                    }
-                }
-                .padding(.horizontal, theme.catalogLayoutMetric("component.library.26.elements.layout.modelPickerView.sortPopoverView.paddingX", inheriting: ModelPickerInspectionStyle.metric("padding", theme.space.s12, theme))).catalogLayoutTarget("component.library.26.elements.layout.modelPickerView.sortPopoverView.paddingX")
-            } else {
-                sortSectionHeader(Text("Sort by price", bundle: .module))
-
-                sortRow(.default, Text("Default", bundle: .module), icon: "list.bullet")
-                sortRow(.priceLowToHigh, Text("Cheapest first", bundle: .module), icon: "arrow.up")
-                sortRow(.priceHighToLow, Text("Highest first", bundle: .module), icon: "arrow.down")
-
-                sortSectionHeader(Text("Context limit", bundle: .module))
-
-                FlowLayout(spacing: theme.space.s8) {
-                    ForEach(ModelPickerContextFilter.allCases) { option in
-                        FilterChip(option.label, isSelected: contextFilter == option) {
-                            contextFilter = option
-                        }
-                    }
-                }
-                .padding(.horizontal, theme.catalogLayoutMetric("component.library.26.elements.layout.modelPickerView.sortPopoverView.paddingX2", inheriting: ModelPickerInspectionStyle.metric("padding", theme.space.s12, theme))).catalogLayoutTarget("component.library.26.elements.layout.modelPickerView.sortPopoverView.paddingX2")
-            }
-
-            sortSectionHeader(Text("Vision", bundle: .module))
-
-            FlowLayout(spacing: theme.space.s8) {
-                ForEach(ModelPickerVisionFilter.allCases) { option in
-                    FilterChip(option.label, isSelected: visionFilter == option) {
-                        visionFilter = option
-                    }
-                }
-            }
-            .padding(.horizontal, theme.catalogLayoutMetric("component.library.26.elements.layout.modelPickerView.sortPopoverView.paddingX3", inheriting: ModelPickerInspectionStyle.metric("padding", theme.space.s12, theme))).catalogLayoutTarget("component.library.26.elements.layout.modelPickerView.sortPopoverView.paddingX3")
-            .padding(.bottom, theme.space.s12)
-        }
-        .frame(width: 240)
-        .background(theme.surface.canvas)
-        .environment(\.theme, theme)
-    }
-
-    private func sortSectionHeader(_ text: Text) -> some View {
-        text
-            .modelPickerTextStyle(.micro, property: "caption", weight: 700)
-            .foregroundColor(theme.text.tertiary)
-            .textCase(.uppercase)
-            .padding(.horizontal, theme.catalogLayoutMetric("component.library.26.elements.layout.modelPickerView.sortSectionHeader.paddingX", inheriting: ModelPickerInspectionStyle.metric("padding", theme.space.s12, theme))).catalogLayoutTarget("component.library.26.elements.layout.modelPickerView.sortSectionHeader.paddingX")
-            .padding(.top, theme.space.s12)
-            .padding(.bottom, theme.catalogLayoutMetric("component.library.26.elements.layout.modelPickerView.sortSectionHeader.paddingY", inheriting: ModelPickerInspectionStyle.metric("gap", theme.space.s6, theme))).catalogLayoutTarget("component.library.26.elements.layout.modelPickerView.sortSectionHeader.paddingY")
-    }
-
-    private func sortRow(_ order: ModelPickerSortOrder, _ title: Text, icon: String) -> some View {
-        SortOptionRow(icon: icon, title: title, isSelected: sortOrder == order) {
-            sortOrder = order
-            showSortPopover = false
-        }
-    }
-
-    private struct SortOptionRow: View {
-        let icon: String
-        let title: Text
-        let isSelected: Bool
-        let action: () -> Void
-        @Environment(\.theme) private var theme
-        @State private var isHovering = false
-
-        var body: some View {
-            Button(action: action) {
-                HStack(spacing: theme.space.s10) {
-                    Image(systemName: icon)
-                        .glyphSize(.caption, weight: .medium)
-                        .frame(width: 16)
-                        .foregroundColor(isSelected ? theme.text.link : theme.text.secondary)
-                    title
-                        .modelPickerTextStyle(.caption, property: "caption", weight: isSelected ? 600 : 500)
-                        .foregroundColor(isSelected ? theme.text.link : theme.text.primary)
-                    Spacer(minLength: 0)
-                    if isSelected {
-                        Image(systemName: "checkmark")
-                            .glyphSize(.micro, weight: .bold)
-                            .modelPickerInk("accent", fallback: theme.text.link)
-                    }
-                }
-                .padding(.horizontal, theme.catalogLayoutMetric("component.library.26.elements.layout.sortOptionRow.body.paddingX", inheriting: ModelPickerInspectionStyle.metric("padding", theme.space.s12, theme))).catalogLayoutTarget("component.library.26.elements.layout.sortOptionRow.body.paddingX")
-                .padding(.vertical, theme.catalogLayoutMetric("component.library.26.elements.layout.sortOptionRow.body.paddingY", inheriting: ModelPickerInspectionStyle.metric("padding", theme.space.s8, theme))).catalogLayoutTarget("component.library.26.elements.layout.sortOptionRow.body.paddingY")
-                .background(
-                    RoundedRectangle(cornerRadius: theme.radius.medium)
-                        .fill(
-                            isSelected
-                                ? theme.surface.selected
-                                : (isHovering
-                                    ? theme.surface.hover
-                                    : Color.clear)
-                        )
-                )
-                .padding(.horizontal, theme.space.s6)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .onHover { hovering in
-                withAnimation(theme.motion.quick) {
-                    isHovering = hovering
-                }
-            }
-        }
     }
 
     // MARK: - Search Field
@@ -1374,19 +1140,15 @@ struct ModelPickerView: View {
                 return [
                     .foundation(),
                     ModelPickerItem(
-                        id: "mlx-community/Llama-3.2-3B-Instruct-4bit",
+                        id: "ollama/llama3.2:3b",
                         displayName: "Llama 3.2 3B Instruct 4bit",
-                        source: .local,
-                        parameterCount: "3B",
-                        quantization: "4-bit",
+                        source: .remote(providerName: "Ollama", providerId: UUID()),
                         isVLM: false
                     ),
                     ModelPickerItem(
-                        id: "mlx-community/Qwen2-VL-7B-Instruct-4bit",
+                        id: "ollama/qwen2.5vl:7b",
                         displayName: "Qwen2 VL 7B Instruct 4bit",
-                        source: .local,
-                        parameterCount: "7B",
-                        quantization: "4-bit",
+                        source: .remote(providerName: "Ollama", providerId: UUID()),
                         isVLM: true
                     ),
                     ModelPickerItem(
@@ -1413,7 +1175,7 @@ struct ModelPickerView: View {
         /// segmented effort row together. An explicit override toggles the
         /// Default pill and reset affordance like the live picker.
         struct ThinkingPreviewWrapper: View {
-            @State private var selected: String? = "qwen3.5-35b-a3b-4bit"
+            @State private var selected: String? = "ollama/qwen3.5:35b"
             @State private var thinkingOverride: Bool? = nil
             @State private var effortOverride: String? = nil
 
@@ -1449,11 +1211,9 @@ struct ModelPickerView: View {
                 ModelPickerView(
                     options: [
                         ModelPickerItem(
-                            id: "qwen3.5-35b-a3b-4bit",
+                            id: "ollama/qwen3.5:35b",
                             displayName: "Qwen3.5 35B A3B 4bit",
-                            source: .local,
-                            parameterCount: "35B",
-                            quantization: "4-bit",
+                            source: .remote(providerName: "Ollama", providerId: UUID()),
                             isVLM: false
                         )
                     ],

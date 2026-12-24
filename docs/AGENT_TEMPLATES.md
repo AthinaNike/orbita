@@ -1,6 +1,6 @@
 # Agent Templates
 
-An agent template is one agent's configuration as a portable JSON document. Users save them from the Agents → Templates tab, share them as files or publish them to store.osaurus.ai, and start new agents from them. Templates flagged `available_to_orchestrator` can be used by the Orchestrator when a user asks for an agent "from the X template".
+An agent template is one agent's configuration as a portable JSON document. Users save them from the Agents → Templates tab, share them as files, and start new agents from them. Templates flagged `available_to_orchestrator` can be used by the Orchestrator when a user asks for an agent "from the X template".
 
 ## Format
 
@@ -78,19 +78,12 @@ Installers can pre-load agents without the import sheet: an Osaurus bundle is a 
 
 ## Opening a file from outside the app
 
-Templates travel as `.osaurustemplate` files (exported type `ai.osaurus.template`, which conforms to `public.json`; Osaurus is its owner in `Info.plist`). `TemplateImportRouter` brings one to the import sheet of the tab that owns its kind (workflow to Workflows, agent to Agents → Templates). It handles three entry points:
+Templates travel as `.osaurustemplate` files (exported type `ai.osaurus.template`, which conforms to `public.json`; Osaurus is its owner in `Info.plist`). `TemplateImportRouter` brings one to the import sheet of the tab that owns its kind (workflow to Workflows, agent to Agents → Templates). It handles two entry points:
 
 - A file opened from Finder (double-click, Open With, a drop on the Dock icon), through `AppDelegate.application(_:open:)`.
-- `osaurus://templates-import?url=<registry template URL>`, the **Install agent** / **Install workflow** button on a store.osaurus.ai page. Only versioned template files on the configured registry are accepted (`WorkflowsRegistryAPIClient.isRegistryTemplateURL`); the file is downloaded with a 2 MB cap, and the sheet shows the host it came from. After the import is confirmed, `WorkflowShareService.recordInstall` sends the signed install receipt. For an agent, `recordAgentInstall` sends the agent's receipt, then reads the agent's detail and sends one for each bundled workflow the import added to the library whose page the agent links to (`workflows[].listing`), at the bundled version or that page's newest when the copy is newer, all with one key read. Best effort: a failed read or receipt never touches the import.
 - A file dropped on the other tab's import sheet.
 
 Each sets `ManagementStateManager.pendingTemplateImport`. The review sheet always shows, so nothing is saved until the user confirms.
-
-## Publishing
-
-A template in the user's library publishes the same way a workflow does: its card's footer has the shared `ShareFooterButton` (**Share**, or **Live · … installs** once published, opening the dashboard), and its **…** menu has **Save as File…** and **Publish…**, all through `ShareWorkflowSheet` and `WorkflowShareService`. Built-ins show **Export** instead. Save as Template ends on a Saved state whose **Share…** sets `ManagementStateManager.pendingTemplateShare`; `AgentsView` switches to Templates and `AgentTemplatesView` opens Share for it. Above the grid, `PublishedByYouLine` (shared with Workflows) shows the published count, installs, and the author page link, and `AgentTemplateFilter` chips (All, Published, Built-in, Yours) narrow the grid once anything is published or more than eight templates exist. The upload is the sanitized, sealed template signed with the Osaurus ID; workflows the agent uses travel inside it as `bundled` templates and are validated with it. The registry stores the listing with `kind = agent` and pages it at `/a/<slug>`.
-
-Publishing an agent cascades to its workflows (`WorkflowShareService.shareAgent`). `TemplateCascadePlan.make` sorts each `bundled` template into `.alreadyPublished(record)` (live at that version or newer), `.willPublish` (yours: no author address or this Osaurus ID's, not live yet or live at an older version), `.linkedToAuthor(address)` (another Osaurus ID's address, signed or not, so an edit that dropped their signature still isn't republished under your name), or `.bundledOnly(reason)` (password-protected agent, built-in, taken down, removed by the Osaurus team, or the **Give my workflows their own pages** toggle off). With one key read, the `.willPublish` ones upload first with the agent's visibility (`inheritedVisibility`: Public and Unlisted carry over, Password publishes none), each record stamped `publishedWith` = the agent's template id, then the agent. A workflow that fails is reported in `WorkflowShareOutcome.cascade` and doesn't stop the agent. The registry's `listing_links` then link the agent to each workflow listing: the same owner's by template id, another owner's only when the bundled copy's recomputed content hash equals one of that listing's versions. Agent pages show **Its own page** on a linked workflow, and workflow pages list **Used by agents**; links only point at what the page's visitors may see. Changing the agent's visibility in its dashboard offers **Also change its workflows** (`TemplateCascadePlan.visibilityFollowers`: live records with `publishedWith` = the agent, not password-protected on their own, not already at the inherited visibility; none for Password), and `WorkflowShareService.setAgentVisibility` changes the agent and then each of them with one key read, reporting the ones that fail. Taking the agent down leaves the workflow pages up: the agent's dashboard lists them under **Workflows it brings** (`TemplateCascadeViews.swift`) with their own **Take Down…**, and a workflow's dashboard and card say which agent its page came with. Records keep the kind, so the Workflows page's published summary counts only workflows and reconcile rebuilds agent listings too. Built-in templates export as a file only; Save to Library makes a publishable copy.
 
 ## MCP server hints
 
@@ -124,8 +117,5 @@ Where it runs:
 - `Services/AgentSetupStateStore.swift`, `Services/AgentSetupChecker.swift`, `Services/AgentSetupPromptCoordinator.swift`: first-run marker, readiness report, chat prompt.
 - `Views/Agent/Setup/AgentSetupWizardView.swift`: the wizard.
 - `Tools/SpawnAgentTool.setupRefusal`: the orchestrator-side gate.
-- `Services/Template/TemplateImportRouter.swift`: Finder files and `osaurus://templates-import?url=` links to the import sheet.
+- `Services/Template/TemplateImportRouter.swift`: Finder files to the import sheet.
 - `Services/Template/MCPServerResolution.swift`, `Models/Template/MCPServerHint.swift`: template server names to servers here, and the hints that set them up.
-- `Services/Template/TemplateShareOptions.swift`, `Views/Template/ShareWorkflowSheet.swift`: export suggestions, signing, preview, and publishing.
-- `Services/Template/WorkflowShareService.swift`, `WorkflowsRegistryAPIClient.swift`, `WorkflowRegistryRecordStore.swift`: the registry client, signed requests, and what this Mac published.
-- `Services/Template/TemplateCascadePlan.swift`, `Views/Template/TemplateCascadeViews.swift`: what publishing an agent does for its bundled workflows, and the rows that show it.

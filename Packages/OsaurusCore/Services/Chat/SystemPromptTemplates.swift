@@ -1211,7 +1211,6 @@ public enum SystemPromptTemplates {
     /// bust), matching the other config-driven sections.
     public static func delegationGuidance(
         agents: [SpawnAgentDescriptor],
-        workspaceAgents: [SpawnWorkspaceAgentDescriptor] = [],
         launcherHasFolder: Bool = false
     ) -> String {
         var lines: [String] = ["## Delegating work (run_workflow)", ""]
@@ -1243,20 +1242,6 @@ public enum SystemPromptTemplates {
         if !agents.isEmpty {
             lines.append("- Your agents (pass the exact name as `workflow`):")
             for agent in agents { lines.append("  - " + agentLine(agent)) }
-        }
-        if !workspaceAgents.isEmpty {
-            // Durable roster facts only (name, description, workspace, owner).
-            // No model — the host decides it — and no presence: that is probed
-            // when the task runs, and a miss comes back as a tool result, so
-            // this block never changes when a teammate goes offline.
-            lines.append(
-                "- Teammates' shared agents run on THEIR Mac with their prompt, model, and tools; "
-                    + "pass `Name@Workspace` as `workflow`. They cannot see your folder or files — put the "
-                    + "content in `task`. If one reports offline, choose another agent or tell the user. "
-                    + "Their files stay on the teammate's Mac unless returned in the answer or shared as an "
-                    + "artifact:"
-            )
-            for agent in workspaceAgents { lines.append("  - " + workspaceAgentLine(agent)) }
         }
         return lines.joined(separator: "\n")
     }
@@ -1317,19 +1302,6 @@ public enum SystemPromptTemplates {
         text +=
             "An agent's `share_artifact` hands a file to the user as a card in this chat."
         return text
-    }
-
-    /// One shared-agent delegation target line: `` `Name@Workspace` `` —
-    /// description (`0x…` · owner). Model and presence are deliberately
-    /// absent (see `delegationGuidance`).
-    private static func workspaceAgentLine(_ agent: SpawnWorkspaceAgentDescriptor) -> String {
-        var line = AgentDescriptionPolicy.routingJSON(
-            id: agent.ref.agentAddress, name: agent.qualifiedName, description: agent.description ?? ""
-        )
-        var meta: [String] = ["`\(agent.ref.agentAddress)`"]
-        if let owner = agent.ownerName, !owner.isEmpty { meta.append("owner: \(owner)") }
-        line += " · " + meta.joined(separator: " · ")
-        return line
     }
 
     // MARK: - Soul

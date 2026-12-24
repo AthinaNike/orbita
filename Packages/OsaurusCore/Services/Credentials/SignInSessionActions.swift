@@ -45,8 +45,6 @@ public enum SignInSessionActions {
                 return .signedOut
             }
             return tokens.isExpired && tokens.refreshToken.isEmpty ? .expired : .signedIn
-        case .channel(let kind):
-            return ChannelSessions.botToken(kind, session: session) == nil ? .signedOut : .signedIn
         }
     }
 
@@ -74,8 +72,6 @@ public enum SignInSessionActions {
             MCPProviderKeychain.deleteOAuthTokens(for: id, session: session.keychainSession)
         case .modelProvider(let id):
             RemoteProviderKeychain.deleteOAuthTokens(for: id, session: session.keychainSession)
-        case .channel(let kind):
-            ChannelSessions.deleteBotToken(kind, session: session)
         }
         NotificationCenter.default.post(name: .signInSessionsDidChange, object: nil)
     }
@@ -86,13 +82,6 @@ public enum SignInSessionActions {
         switch session.service {
         case .connection:
             WorkflowConnectionStore.shared.delete(id: session.id)
-        case .channel(.slack) where session.reference != nil:
-            ChannelAccountRemoval.remove(connectionId: ChannelAccounts.connectionId(slackTeamId: session.reference ?? ""))
-        case .channel(let kind) where !session.isPrimary && ChannelAccounts.botKinds.contains(kind):
-            signOut(session)
-            if let connectionId = ChannelAccounts.connectionId(botSession: session) {
-                ChannelAccountRemoval.remove(connectionId: connectionId)
-            }
         default:
             signOut(session)
         }

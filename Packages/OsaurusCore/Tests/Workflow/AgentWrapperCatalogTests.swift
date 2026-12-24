@@ -98,65 +98,6 @@ struct AgentWrapperCatalogTests {
         #expect(names().contains("Research"))
     }
 
-    @Test func aCustomLauncherGetsItsOwnSubagentsWhileDelegationIsOn() {
-        let writer = Self.agent("Writer")
-        let editor = Self.agent("Editor")
-        var launcher = Self.agent("Planner")
-        launcher.settings.spawnableAgentIDs = [writer.id, launcher.id]
-        let ref = WorkspaceAgentRef(workspaceId: "ws1", agentAddress: "0xabc")
-        launcher.settings.spawnableWorkspaceAgents = [ref]
-        let shared = [AgentWrapperCatalog.SharedAgent(ref: ref, name: "Scout@Team", summary: "Searches.")]
-        let agents = [writer, editor, launcher]
-        let orchestratorPool = Self.config(pool: [editor.id])
-        func names(_ launcher: Agent?) -> [String] {
-            AgentWrapperCatalog.wrappers(
-                agents: agents, config: orchestratorPool, launcher: launcher, sharedAgents: shared
-            ).map(\.name)
-        }
-        #expect(names(launcher).isEmpty, "the list is live only while delegation is on")
-        launcher.settings.spawnDelegationEnabled = true
-        #expect(names(launcher) == ["Writer", "Scout@Team"], "its own list, never itself, no helpers")
-        #expect(names(nil) == ["Editor", "Research", "Files", "Browser", "Code"])
-        #expect(names(Self.agent("Default", id: Agent.defaultId)) == names(nil))
-    }
-
-    @Test func aSharedAgentsWrapperIsBoundByAddressAndTakesFollowUps() throws {
-        let ref = WorkspaceAgentRef(workspaceId: "ws1", agentAddress: "0xabababababababababababababababababababab")
-        var config = SubagentConfiguration()
-        config.spawnableWorkspaceAgents = [ref]
-        let shared = AgentWrapperCatalog.SharedAgent(ref: ref, name: "Scout@Team", summary: "Searches.")
-        let listing = AgentWrapperCatalog.listing(agents: [], config: config, sharedAgents: [shared, shared])
-        let wrapper = try #require(listing.wrappers.first)
-        #expect(listing.wrappers.filter { $0.workspace != nil }.count == 1)
-        #expect(wrapper.name == "Scout@Team")
-        #expect(wrapper.worker == nil)
-        #expect(wrapper.agentID == AgentWrapperCatalog.sharedAgentID(ref))
-        #expect(wrapper.id == AgentWrapperCatalog.id(forAgent: wrapper.agentID))
-        #expect(
-            AgentWrapperCatalog.sharedAgentID(WorkspaceAgentRef(workspaceId: "ws1", agentAddress: "0xABABABABABABABABABABABABABABABABABABABAB"))
-                == wrapper.agentID, "the address's casing can't fork the id")
-        let installed = wrapper.installed
-        #expect(installed.bindings.agents.values.first == ref.key)
-        guard case .agent(let spec)? = installed.definition.nodes.first?.kind else {
-            Issue.record("expected one agent step")
-            return
-        }
-        #expect(spec.workspace == ref)
-        #expect(spec.continueSession == "{{input.continue}}")
-        #expect(Self.outputKeys(installed).contains("session_id"))
-        #expect(wrapper.doc.inputs.map(\.name) == ["task", "continue"])
-        #expect(wrapper.doc.inputs.last?.required == false)
-        let directory = AgentNodeExecutor.Directory(
-            localAgents: [], sharedAgents: [(ref: ref, name: "Scout")], memberWorkspaceIDs: ["ws1"])
-        guard case .target(.workspace(let resolved, _)) = AgentNodeExecutor.resolve(
-            spec.requirement, binding: installed.bindings.agents[spec.requirement.id], in: directory)
-        else {
-            Issue.record("the binding must resolve to the shared agent")
-            return
-        }
-        #expect(resolved == ref)
-    }
-
     @Test func aHelperWrapperTakesOnlyATask() throws {
         let research = try #require(
             AgentWrapperCatalog.wrappers(agents: [], config: SubagentConfiguration()).first { $0.worker == .research })
@@ -382,16 +323,13 @@ struct AgentWrapperCatalogTests {
         let runtime = AgentNodeExecutor.Runtime(
             directory: {
                 AgentNodeExecutor.Directory(
-                    localAgents: [.init(id: coder.id, name: coder.name, address: nil)],
-                    sharedAgents: [],
-                    memberWorkspaceIDs: []
+                    localAgents: [.init(id: coder.id, name: coder.name)]
                 )
             },
             allowed: { _, _ in true },
             policy: { _, _ in .alwaysAllow },
             ask: { _, _ in .allowOnce },
             persistAlwaysAllow: { _, _ in },
-            askOwner: { _, _ in nil },
             dispatch: { _, _, _, _ in
                 AgentNodeExecutor.Delegated(
                     sessionID: UUID(), text: "fallback", needsInput: false, completionTokens: 1, artifacts: [])
@@ -494,7 +432,7 @@ struct AgentWrapperCatalogTests {
 
     static func runtime(_ calls: Calls) -> AgentNodeExecutor.Runtime {
         AgentNodeExecutor.Runtime(
-            directory: { AgentNodeExecutor.Directory(localAgents: [], sharedAgents: [], memberWorkspaceIDs: []) },
+            directory: { AgentNodeExecutor.Directory(localAgents: []) },
             allowed: { _, _ in
                 calls.gate()
                 return false
@@ -505,7 +443,6 @@ struct AgentWrapperCatalogTests {
             },
             ask: { _, _ in .denied },
             persistAlwaysAllow: { _, _ in },
-            askOwner: { _, _ in nil },
             dispatch: { _, _, _, _ in throw WorkflowNodeError.unsupported("not a worker") },
             insideDelegation: { false },
             runWorker: { worker, task, _ in
@@ -616,26 +553,14 @@ struct AgentWrapperCatalogTests {
         #expect(SubagentModelResolution.pickModel(evalModel: nil, availableOverride: nil, defaultModel: nil) == nil)
     }
 
-    @Test func anAgentStepRunsAsAPreauthorizedDelegationOfItsTarget() {
-        let id = UUID()
-        let step = TextSubagentKind.WorkflowStep(launcherWorkingFolder: nil, maxElapsedSeconds: 60)
-        let local = AgentNodeExecutor.delegationKind(for: .local(id, name: "Planner"), task: "Plan it", step: step)
-        #expect(local.isDelegatedAgentTarget)
-        #expect(local.feedTitle == "Delegated to Planner")
-        let ref = WorkspaceAgentRef(workspaceId: "ws", agentAddress: "0xabc")
-        let shared = AgentNodeExecutor.delegationKind(for: .workspace(ref, name: "Scout"), task: "Look", step: step)
-        #expect(shared.workspaceTargetRef == ref)
-        #expect(shared.permissionKindId == SubagentPermissionDefaults.workspaceSpawnKindId)
-    }
-
     @Test func aContinuedStepReattachesToTheAgentsEarlierSession() {
         let session = UUID()
         let step = TextSubagentKind.WorkflowStep(launcherWorkingFolder: nil, maxElapsedSeconds: 60)
         let resumed = AgentNodeExecutor.delegationKind(
-            for: .local(UUID(), name: "Planner"), task: "Go on",
+            for: .init(id: UUID(), name: "Planner"), task: "Go on",
             options: .init(continueSessionID: session), step: step)
         #expect(resumed.continueSessionId == session)
-        let fresh = AgentNodeExecutor.delegationKind(for: .local(UUID(), name: "Planner"), task: "Go", step: step)
+        let fresh = AgentNodeExecutor.delegationKind(for: .init(id: UUID(), name: "Planner"), task: "Go", step: step)
         #expect(fresh.continueSessionId == nil)
     }
 
@@ -706,60 +631,6 @@ struct AgentWrapperCatalogTests {
         }
     }
 
-    /// A fresh install's teammate is pinned to the model still downloading:
-    /// the hand-off runs on the stand-in instead of being refused, and a
-    /// real blocker still refuses it.
-    @Test func aTeammateWhoseModelIsDownloadingIsNotRefused() async throws {
-        try await SandboxTestLock.runWithStoragePaths {
-            let teammate = Agent(
-                name: "Planner \(UUID().uuidString.prefix(6))", description: "", systemPrompt: "",
-                defaultModel: "mlx-community/Gemma-4-4bit")
-            AgentManager.shared.add(teammate)
-            SetupStateStore.shared.markNeedsSetup(teammate.id)
-            let wrapper = try #require(
-                AgentWrapperCatalog.wrappers(agents: [teammate], config: Self.config(pool: [teammate.id])).first {
-                    $0.agentID == teammate.id
-                })
-            @MainActor func preflight(_ item: SetupItem) -> (reason: String, envelope: String)? {
-                WorkflowToolCall.wrapperPreflight(
-                    wrapper, caller: WorkflowCaller(kind: .orchestrator), parentModel: "foundation",
-                    tool: "run_workflow", agentModel: { _ in "mlx-community/Gemma-4-4bit" },
-                    setupCheck: { SetupReport(subjectId: $0.id, items: [item]) })
-            }
-            let downloading = SetupItem(
-                kind: .model, severity: .advisory, title: "Model", detail: "Still downloading.",
-                value: "mlx-community/Gemma-4-4bit", isModelDownloading: true)
-            #expect(preflight(downloading) == nil)
-            #expect(SetupStateStore.shared.needsSetup(teammate.id), "the check runs again once the download lands")
-            let locked = SetupItem(
-                kind: .model, severity: .blocking, title: "Model", detail: "Still downloading.",
-                value: "mlx-community/Gemma-4-4bit")
-            let refused = try #require(preflight(locked))
-            #expect(refused.reason == "needs_setup")
-            #expect(WorkflowToolCall.setupBlocker(inRefusal: refused.envelope) == "model")
-            SetupStateStore.shared.clear(teammate.id)
-            _ = await AgentManager.shared.delete(id: teammate.id)
-        }
-    }
-
-    @MainActor
-    @Test func aSharedAgentNeedsNoLocalModel() throws {
-        let ref = WorkspaceAgentRef(workspaceId: "ws1", agentAddress: "0x" + String(repeating: "cd", count: 20))
-        var config = SubagentConfiguration()
-        config.spawnableWorkspaceAgents = [ref]
-        let wrapper = try #require(
-            AgentWrapperCatalog.wrappers(
-                agents: [], config: config,
-                sharedAgents: [.init(ref: ref, name: "Scout@Team")]
-            ).first { $0.workspace == ref })
-        // Not on a loaded roster here, so the step's own resolution refuses
-        // it; the refusal is "gone", never "no model".
-        let refused = WorkflowToolCall.wrapperPreflight(
-            wrapper, caller: WorkflowCaller(kind: .orchestrator), parentModel: nil, tool: "run_workflow",
-            agentModel: { _ in nil })
-        #expect(refused?.reason != "no_model")
-    }
-
     // MARK: Runs
 
     @MainActor
@@ -817,78 +688,6 @@ struct AgentWrapperVisibilityTests {
         let payload = try #require(ToolEnvelope.successPayload(status) as? [String: Any])
         let runnable = try #require(payload["runnable_workflows"] as? [[String: Any]])
         #expect(runnable.contains { $0["name"] as? String == "Browser" })
-    }
-
-    /// Every surface that lists workflows or agents, by name: none of them
-    /// shows a wrapper's id, or a worker as an agent or a workflow.
-    @Test func noListingSurfaceShowsAWrapper() async throws {
-        ConfigurationDomainBootstrap.registerBuiltIns()
-        let wrappers = AgentWrapperCatalog.live()
-        try #require(wrappers.contains { $0.worker == .browser })
-        let wrapperIDs = wrappers.map { $0.id.uuidString.lowercased() }
-        let workerIDs = BuiltInWorker.allCases.map { $0.agentId.uuidString.lowercased() }
-        let workerNames = Set(BuiltInWorker.allCases.map(\.displayName))
-        func leaks(_ text: String) -> String? {
-            let lower = text.lowercased()
-            return (wrapperIDs + workerIDs).first { lower.contains($0) }
-        }
-
-        // osaurus_config `workflows` and `export`.
-        let config = try await ChatExecutionContext.$currentAgentId.withValue(Agent.configuratorId) {
-            (
-                workflows: try await OsaurusConfigTool().execute(argumentsJSON: #"{"action":"workflows"}"#),
-                export: try await OsaurusConfigTool().execute(argumentsJSON: #"{"action":"export"}"#)
-            )
-        }
-        #expect(ToolEnvelope.isSuccess(config.workflows), "\(config.workflows)")
-        let rows = (ToolEnvelope.successPayload(config.workflows) as? [String: Any])?["workflows"] as? [[String: Any]] ?? []
-        #expect(!rows.contains { workerNames.contains($0["name"] as? String ?? "") })
-        #expect(leaks(config.workflows) == nil)
-        #expect(ToolEnvelope.isSuccess(config.export), "\(config.export)")
-        #expect(leaks(config.export) == nil)
-
-        // osaurus_inspect `list` and `describe`.
-        let inspect = try await ChatExecutionContext.$currentAgentId.withValue(Agent.configuratorId) {
-            (
-                list: try await OsaurusInspectTool().execute(argumentsJSON: #"{"action":"list","scope":"agents"}"#),
-                automations: try await OsaurusInspectTool().execute(
-                    argumentsJSON: #"{"action":"list","scope":"automations"}"#),
-                describe: try await OsaurusInspectTool().execute(
-                    argumentsJSON: #"{"action":"describe","scope":"agents","id":"Research"}"#)
-            )
-        }
-        #expect(ToolEnvelope.isSuccess(inspect.list), "\(inspect.list)")
-        #expect(leaks(inspect.list) == nil)
-        #expect(leaks(inspect.automations) == nil)
-        #expect(ToolEnvelope.isError(inspect.describe), "describe resolved a worker: \(inspect.describe)")
-
-        // workflow_discover: the library and the agents an `agent` step can ask.
-        let discover = try await ChatExecutionContext.$currentAgentId.withValue(Agent.architectId) {
-            try await WorkflowDiscoverTool().execute(argumentsJSON: #"{"action":"templates"}"#)
-        }
-        #expect(ToolEnvelope.isSuccess(discover), "\(discover)")
-        #expect(leaks(discover) == nil)
-        let library = WorkflowDiscoverTool.templates(query: "", limit: 25)
-        #expect(!library.contains { workerNames.contains($0["name"] as? String ?? "") })
-
-        // Event and channel pickers read these two stores.
-        #expect(!AgentManager.shared.agents.contains { Agent.isHiddenBuiltIn($0.id) })
-        #expect(!InstalledWorkflowStore.shared.workflows.contains { wrapperIDs.contains($0.id.uuidString.lowercased()) })
-        #expect(!HostedWorkflowLinkStore.shared.links.contains { wrapperIDs.contains($0.id.uuidString.lowercased()) })
-
-        // HTTP: `GET /agents` and `GET /mcp/tools`.
-        let server = try await startWrapperVisibilityServer()
-        defer { Task { await server.shutdown() } }
-        for path in ["/agents", "/mcp/tools"] {
-            let (data, response) = try await URLSession.shared.data(
-                from: URL(string: "http://\(server.host):\(server.port)\(path)")!)
-            let body = String(decoding: data, as: UTF8.self)
-            #expect((response as? HTTPURLResponse)?.statusCode == 200, "\(path): \(body)")
-            #expect(leaks(body) == nil, "\(path) listed a wrapper")
-            for name in workerNames {
-                #expect(!body.contains(#""name":"\#(name)""#), "\(path) listed \(name)")
-            }
-        }
     }
 
     private func statusPayload() async throws -> [String: Any] {

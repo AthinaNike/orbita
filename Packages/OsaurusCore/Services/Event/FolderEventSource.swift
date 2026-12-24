@@ -302,7 +302,6 @@ final class FolderEventSource: EventSourceAdapter {
                         agentPrompt: prompt,
                         folderPath: watchPath,
                         folderBookmark: current.source.folder?.bookmark,
-                        loadIntent: trigger == .manual && iteration == 1 ? .interactive : .background,
                         summary: ["iteration": String(iteration), "changed_paths": String(changeCount)]
                     ))
                 guard run.status.didRun, !Task.isCancelled else { break }

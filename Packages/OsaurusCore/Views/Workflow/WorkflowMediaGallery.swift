@@ -82,18 +82,15 @@ enum WorkflowMediaGalleryModel {
         return MediaSpec(
             action: action,
             model: MediaModelSelector(
-                family: m["family"]?.stringValue, id: m["model_id"]?.stringValue,
-                locality: m["backend"]?.stringValue == "remote" ? .remote : .local),
+                family: m["family"]?.stringValue, id: m["model_id"]?.stringValue),
             prompt: m["prompt"]?.stringValue ?? "",
             negativePrompt: m["negative_prompt"]?.stringValue,
             sources: m["sources"]?.arrayValue?.compactMap(\.stringValue) ?? [],
             width: int("width"), height: int("height"), steps: int("steps"), guidance: double("guidance"),
-            strength: double("strength"), seed: seed, seedMode: seed == nil ? nil : .fixed,
+            seed: seed, seedMode: seed == nil ? nil : .fixed,
             format: m["format"]?.stringValue.flatMap(ImageOutputFormat.init(rawValue:)).flatMap { $0 == .png ? nil : $0 },
             scale: int("scale"), duration: m["duration"]?.stringValue, resolution: m["resolution"]?.stringValue,
-            aspectRatio: m["aspect_ratio"]?.stringValue,
-            sampler: m["sampler"]?.stringValue, scheduler: m["scheduler"]?.stringValue, shift: double("shift"),
-            frameCount: int("frame_count"), fps: int("fps"))
+            aspectRatio: m["aspect_ratio"]?.stringValue)
     }
 
     /// `reusableSpec` as the JSON of a media step.
@@ -305,14 +302,6 @@ struct WorkflowNodeProgressLine: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: theme.space.s8) {
-            if let png = progress.previewPNG, let image = NSImage(data: png) {
-                Image(nsImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(maxWidth: Self.previewSide, maxHeight: Self.previewSide)
-                    .clipShape(RoundedRectangle(cornerRadius: theme.radius.small))
-                    .accessibilityLabel(Text("Live preview", bundle: .module))
-            }
             VStack(alignment: .leading, spacing: theme.settingsTitleToDescription) {
                 if let fraction = progress.fraction {
                     SettingsProgressBar(value: fraction)
@@ -329,7 +318,6 @@ struct WorkflowNodeProgressLine: View {
     }
 
     private static let maxWidth: CGFloat = 320
-    private static let previewSide: CGFloat = 56
 }
 
 // MARK: - Lightbox

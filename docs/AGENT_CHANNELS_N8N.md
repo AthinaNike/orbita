@@ -107,11 +107,11 @@ Notes:
   dropped on the next save.
 - Mentions do not apply; n8n has no mention concept.
 - `remoteTransportPolicy` defaults to `secure_channel_required`. Loopback
-  callers and Secure Channel (`/secure/call`) callers are always accepted.
+  callers are always accepted.
   The sheet only offers `plaintext_allowed` when `callerLocation` is `lan`.
-- `callerLocation` (`this_mac` | `docker_desktop` | `lan` | `remote`) records
-  the answer to *Where is your n8n?*. It scopes the pairing code's `urls` and
-  decides whether Relay is required. Rows saved before the field existed
+- `callerLocation` (`this_mac` | `docker_desktop` | `lan`) records
+  the answer to *Where is your n8n?*. It scopes the pairing code's `urls`.
+  Rows saved before the field existed
   decode as `nil` and are inferred: `plaintext_allowed` → `lan`, else
   `this_mac` (`AgentChannelN8nConfiguration.effectiveCallerLocation`).
 - Save-time validation (`AgentChannelConnectionManager`) requires the `n8n`
@@ -223,11 +223,10 @@ inbound and poll.
 
 ## Pairing Code
 
-n8n calls Osaurus, never the reverse; the pairing code is the entire hand-off.
+n8n calls ORBITA, never the reverse; the pairing code is the entire hand-off.
 The setup sheet's **Pair with n8n** card (step *Pair*, the fourth of *Name it
-→ Where is your n8n? → Who answers? → Pair → Prove it*, so the id, the caller
-location, the bound agent and its Relay state are all known before the code
-is issued) emits one copyable string that the `@osaurus/n8n-nodes-osaurus`
+→ Where is your n8n? → Who answers? → Pair → Prove it*, so the id and the caller
+location are known before the code is issued) emits one copyable string that the `@osaurus/n8n-nodes-osaurus`
 **Osaurus Channel** credential decodes:
 
 ```
@@ -237,12 +236,11 @@ osrs-n8n-1.<base64url(compact JSON, sorted keys)>
 ```json
 {
   "v": 1,
-  "urls": ["https://0x….agent.osaurus.ai"],
+  "urls": ["http://127.0.0.1:1338"],
   "cid": "n8n-local",
   "secret": "<channel secret>",
   "vfy": "hmac_sha256" | "shared_secret_header",
   "hdr": "<header override, only when set>",
-  "addr": "0x<pinned agent address, only when a local agent is bound>",
   "name": "n8n"
 }
 ```
@@ -250,26 +248,15 @@ osrs-n8n-1.<base64url(compact JSON, sorted keys)>
 - `urls` are **scoped to `callerLocation`** (`N8nPairingCode.urlCandidates`):
   `this_mac` → `http://127.0.0.1:<port>`; `docker_desktop` →
   `http://host.docker.internal:<port>`; `lan` → `http://<lan-ip>:<port>`
-  (only when the server is exposed to the network); `remote` → the public
-  relay URL (only when the bound agent's relay reports connected). The list
+  (only when the server is exposed to the network). The list
   stays an ordered array for wire compatibility; the node pings in order and
   keeps the first that answers.
 - **No unusable code is ever issued.** `N8nPairingCode.readiness` returns a
-  typed blocker instead — `needsBoundAgent` / `needsRelay` (remote),
-  `needsExposeToNetwork` / `needsPlaintextOrAgent` (LAN) — and the Pair card
-  shows the blocker with a jump to the step that clears it. `make` returns
-  `nil` when there is no URL for the location.
-- `addr` is the address of the first local agent an event for this
-  connection runs (*Who answers?*). When
-  present the node speaks **Secure Channel** to every candidate: it pins
-  `addr` in the `/secure/session` handshake and wraps ping, inbound and poll
-  in `/secure/call`. That satisfies `secure_channel_required` from anywhere —
-  including through the relay, which then carries only ciphertext — without
-  the LAN plaintext toggle. `remote` requires `addr`. When `addr` is absent the
-  node sends plaintext HTTP and LAN callers need `plaintext_allowed`.
-- Relay for the bound agent is enabled from *Who answers?* itself
-  (`RelayTunnelManager.setTunnelEnabled`), with live connecting/connected
-  state; the Remote code appears once the relay is connected.
+  typed blocker instead — `needsExposeToNetwork` / `needsPlaintext` (LAN) — and
+  the Pair card shows the blocker with a jump to the step that clears it. `make`
+  returns `nil` when there is no URL for the location.
+- A hosted n8n outside this network has no way in: ORBITA has no relay. Run n8n
+  on this Mac, in Docker Desktop, or on the same network.
 - The code contains the channel secret. Treat it as the secret; rotating the
   secret (*Pair → Advanced*) invalidates every previously issued code. Moving
   n8n means changing *Where is your n8n?* and copying the code again.
@@ -288,10 +275,9 @@ session.
 
 | *Where is your n8n?* (`callerLocation`) | Pairing code URL | Loopback? | Default policy result | Sheet consequences |
 | --- | --- | --- | --- | --- |
-| This Mac (`this_mac`) | `http://127.0.0.1:<port>` | yes | accepted | No toggles. Encryption optional (bound local agent adds it). |
+| This Mac (`this_mac`) | `http://127.0.0.1:<port>` | yes | accepted | No toggles. |
 | Docker Desktop on this Mac (`docker_desktop`, `host.docker.internal`) | `http://host.docker.internal:<port>` | **yes** on macOS — Docker Desktop's host forwarder delivers the connection from `127.0.0.1` | accepted | Same as This Mac; the secret still authenticates every request. |
-| Another machine on my network (`lan`) | `http://<lan-ip>:<port>`; withheld until *Expose to Network* is on | no | `426` | The only location that shows **Allow plaintext HTTP from other machines**. With a bound local agent the node uses Secure Channel and the toggle stays off. Relay is optional here. |
-| Remote (`remote`) — hosted n8n or another network, via Osaurus relay + Secure Channel (`/secure/call`) | relay URL only; withheld until the bound agent's Relay is connected | n/a | accepted | Requires a local agent in *Who answers?*; Relay is enabled from that step. `plaintext_allowed` is forced off. No `osk-v1` key is involved — the inner request is still bearer-exempt and secret-verified. |
+| Another machine on my network (`lan`) | `http://<lan-ip>:<port>`; withheld until *Expose to Network* is on | no | `426` | The only location that shows **Allow plaintext HTTP from other machines**. |
 
 Two facts about "loopback" matter here:
 
@@ -300,14 +286,12 @@ Two facts about "loopback" matter here:
   `trustLoopback` auth flag. Turning on *Expose to Network* (bind `0.0.0.0`)
   flips `trustLoopback` off so `/models` etc. become key-gated for everyone,
   but a `127.0.0.1` caller is still the same Mac and is never `426`'d.
-  Relay-tunnelled traffic arrives over loopback yet is treated as remote.
 - Docker Desktop on macOS (verified with 2.38.7 in `n8n-n8n-1`) proxies
-  `host.docker.internal` through its host forwarder, so Osaurus sees the
+  `host.docker.internal` through its host forwarder, so ORBITA sees the
   connection from `127.0.0.1` whether it binds `127.0.0.1` or `0.0.0.0`; the
   container therefore never triggers the `426`. Docker on Linux (bridge
   network, no forwarder) is a genuine non-loopback caller: pick *Another
-  machine on my network* for it and either bind a local agent (Secure
-  Channel) or allow plaintext.
+  machine on my network* for it and allow plaintext.
 
 ## Outbound Push (optional)
 
@@ -335,7 +319,7 @@ with headers `Content-Type: application/json`, `Idempotency-Key`,
 computed over the exact body bytes with the same connection secret. Verify it
 in n8n with `crypto.createHmac('sha256', secret).update(rawBody).digest('hex')`.
 
-The relay reply handler pushes the agent's reply automatically only when
+The reply handler pushes the agent's reply automatically only when
 `outbound.webhookURL` is set **and** the answering event has *Send the
 agent's reply without asking* on (workflow events: *Send the workflow's
 output back to the conversation*); otherwise replies stay poll-only.
@@ -392,18 +376,8 @@ community node (operations: *Send message and wait*, *Poll task*, *Verify
 inbound push*, plus an HMAC-verified **Osaurus Trigger** for outbound push)
 replaces steps 2–6 and speaks exactly this contract. Its **Osaurus Channel**
 credential takes the pairing code from the sheet (see *Pairing Code*), probes
-the URL candidates with `/ping`, and uses Secure Channel for every channel
-request whenever the code carries an agent address. The stock HTTP recipe
-above remains the no-install fallback. The package also offers a plaintext
-`osk-v1` credential for loopback `/agents/{id}/run`; that key is **not** the
-inbound channel secret, and the Agent resource does not go through Secure
-Channel.
-
-Both implementations of Secure Channel v1 are pinned to the same known-answer
-file: `Packages/OsaurusCore/Tests/Identity/Fixtures/secure-channel-v1-vectors.json`
-here (`SecureChannelVectorsTests`, regenerate with
-`OSAURUS_WRITE_SC_VECTORS=1`) and `test/vectors/secure-channel-v1-vectors.json`
-in the node repo.
+the URL candidates with `/ping`, and keeps the first that answers. The stock
+HTTP recipe above remains the no-install fallback.
 
 ## Observability
 
@@ -414,7 +388,7 @@ in the node repo.
   `outbound_failed`, last inbound/accepted/outbound timestamps, last failure
   reason).
 - **Verify incoming event** waits for the next terminal activity event for
-  the connection, identical to the Telegram/Slack flow.
+  the connection.
 - **Diagnostics / Automations History** — stages `received → stored → dispatched`
   (then `agent_replied` when auto-reply is off) or `rejected` /
   `dispatch_suppressed` / `failed`, keyed by `event_id`.
@@ -428,16 +402,7 @@ in the node repo.
   poll ownership, redaction, route parsing, connection validation.
 - `HTTPChannelInboundRouteTests` — real NIO server: bearer exemption, 401,
   404, 202 shape, 426, 429, ping.
-- `SecureChannelE2ETests.secureCall_n8nPingAndInbound_relayOrigin_acceptedUnderDefaultPolicy`
-  — relay-origin ping/inbound wrapped in `/secure/call` accepted under
-  `secure_channel_required`; plaintext twin 426'd; wrong secret still 401
-  inside the ciphertext.
 - `N8nPairingCodeTests` — pairing code wire shape, URL ordering, decode errors.
-- `SecureChannelVectorsTests` — known-answer vectors shared with the node.
 - `CustomJSONAgentChannelRunnerTests` — body signature known-answer, preset
   shape, loopback outbound still refused.
 - `N8nConnectionDraftTests` — setup-sheet draft round-trip and badges.
-- Eval `agent_channels.n8n-inbound-contract`
-  (`Packages/OsaurusEvals/Suites/AgentChannels/n8n-inbound-contract.json`).
-
-See `docs/CHANNEL_RELEASE_RUNBOOK_N8N.md` for the live-proof matrix.

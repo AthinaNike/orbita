@@ -475,7 +475,7 @@ final class EmailChannelService: @unchecked Sendable {
         try messageStore.openIfNeeded()
         let channelConnectionId = account.channelConnectionId
         let roomId = EmailChannelConfiguration.roomId(connectionId: connection.id, mailbox: mailbox)
-        let authorizer = AgentChannelConnectionService(discordService: .shared, emailService: self)
+        let authorizer = AgentChannelConnectionService(emailService: self)
         var inserted = 0
         var attempted = 0
         var suppressed = 0

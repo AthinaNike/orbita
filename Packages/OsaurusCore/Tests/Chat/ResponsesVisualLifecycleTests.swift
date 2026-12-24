@@ -60,7 +60,7 @@ struct ResponsesVisualLifecycleTests {
     private func completion() -> ResponsesGenerationEvent {
         .responseCompleted(.init(responseID: "resp_ui_fixture", status: .completed,
             functionCalls: [], tokenCount: 7, tokensPerSecond: 40.123,
-            unclosedReasoning: false, stopReason: "stop", promptTokensPerSecond: nil, mtp: nil))
+            unclosedReasoning: false, stopReason: "stop", promptTokensPerSecond: nil))
     }
 
     @Test(arguments: ["id", "encrypted", "items", "signed"])
@@ -124,30 +124,6 @@ struct ResponsesVisualLifecycleTests {
         }
     }
 
-    @Test func progressIsOwnedByItsTurnAndInvalidatesTheBlockCache() throws {
-        let first = ChatTurn(role: .assistant, content: "")
-        let second = ChatTurn(role: .assistant, content: "")
-        let memoizer = BlockMemoizer()
-        let before = memoizer.blocks(from: [first], streamingTurnId: first.id,
-            activeTurnId: first.id, agentName: "Assistant")
-        #expect(before.allSatisfy { $0.prefillProgress == nil })
-        for stage in [PrefillProgressStage.cacheRestore, .prefill] {
-            first.prefillProgress = .init(stage: stage, completedUnitCount: 512, totalUnitCount: 1024, detail: nil)
-            let changed = memoizer.blocks(from: [first], streamingTurnId: first.id,
-                activeTurnId: first.id, agentName: "Assistant")
-            let row = try #require(changed.first { if case .typingIndicator = $0.kind { return true }; return false })
-            #expect(row.prefillProgress == first.prefillProgress)
-            #expect(row.prefillProgress?.percentCompleted == 50)
-            #expect(row.withPosition(.only).prefillProgress == first.prefillProgress)
-        }
-        let switched = memoizer.blocks(from: [second], streamingTurnId: second.id,
-            activeTurnId: second.id, agentName: "Assistant")
-        #expect(switched.allSatisfy { $0.prefillProgress == nil })
-        let finishing = ContentBlock.typingIndicator(turnId: first.id, phase: .finishing,
-            prefillProgress: first.prefillProgress, position: .only)
-        #expect(finishing.prefillProgress == nil)
-    }
-
     @Test func reasoningCanResumeAfterConfirmedContentOrToolBoundary() throws {
         let turn = ChatTurn(role: .assistant, content: "Visible commentary")
         let start = Date(timeIntervalSince1970: 1000)
@@ -191,71 +167,4 @@ struct ResponsesVisualLifecycleTests {
         #expect(turn.isReasoningActive)
     }
 
-    @Test func typedProgressAndFirstOutputIgnoreForeignGlobalWork() async throws {
-        try await ChatHistoryTestStorage.run {
-            let smooth = UserDefaults.standard.object(forKey: "chatSmoothStreamingEnabled")
-            defer {
-                if let smooth { UserDefaults.standard.set(smooth, forKey: "chatSmoothStreamingEnabled") }
-                else { UserDefaults.standard.removeObject(forKey: "chatSmoothStreamingEnabled") }
-            }
-            configure()
-            let engine = Engine()
-            let session = self.session(engine)
-            session.send("Inspect the attached fixture.")
-            try await wait { await engine.requestCount == 1 }
-            let manager = InferenceProgressManager.shared
-            manager._testBeginModelLoad(at: Date().addingTimeInterval(-1))
-            manager.prefillDidUpdate(.init(stage: .prefill, completedUnitCount: 1, totalUnitCount: 9999, detail: nil))
-            defer { manager._testEndModelLoad(at: Date()); manager.prefillDidFinish() }
-            await engine.emit(.inputTokenCount(1024))
-            await engine.emit(.prefillProgress(.init(stage: .cacheRestore, completedUnitCount: 512, totalUnitCount: 1024, detail: nil)))
-            try await wait { session.turns.last?.prefillProgress?.completedUnitCount == 512 }
-            let turn = try #require(session.turns.last)
-            #expect(turn.timeToFirstToken == nil)
-            #expect(turn.contentIsEmpty && turn.thinkingIsEmpty)
-            #expect(session.visibleBlocks.contains { $0.prefillProgress?.totalUnitCount == 1024 })
-            #expect(!session.visibleBlocks.contains { $0.prefillProgress?.totalUnitCount == 9999 })
-            try await Task.sleep(for: .milliseconds(80))
-            await engine.emit(.outputTextDelta("The fixture is visible."))
-            await engine.emit(completion())
-            try await wait { session.outputComplete }
-            #expect(turn.prefillProgress == nil)
-            #expect(session.isSendActiveForComposer, "producer drain still owns the active run")
-            await engine.emit(.drained)
-            await engine.end()
-            try await wait { !session.isSendActiveForComposer }
-            #expect((turn.timeToFirstToken ?? 0) >= 0.06)
-            #expect(turn.modelLoadSeconds == nil, "uncorrelated background load is not subtracted")
-            #expect(turn.generationTokensPerSecond == 40.123)
-            #expect(turn.content == "The fixture is visible.")
-        }
-    }
-
-    @Test(arguments: ["missing", "duplicate", "post-completion", "premature-drain"])
-    func invalidTypedLifecycleCannotAppearAsCleanVisualCompletion(_ shape: String) async throws {
-        try await ChatHistoryTestStorage.run {
-            let smooth = UserDefaults.standard.object(forKey: "chatSmoothStreamingEnabled")
-            defer {
-                if let smooth { UserDefaults.standard.set(smooth, forKey: "chatSmoothStreamingEnabled") }
-                else { UserDefaults.standard.removeObject(forKey: "chatSmoothStreamingEnabled") }
-            }
-            configure()
-            let engine = Engine()
-            let session = self.session(engine)
-            session.send("fixture")
-            try await wait { await engine.requestCount == 1 }
-            if shape == "premature-drain" { await engine.emit(.drained) }
-            else {
-                await engine.emit(.outputTextDelta("Received partial answer."))
-                if shape != "missing" { await engine.emit(completion()) }
-                if shape == "duplicate" { await engine.emit(completion()) }
-                if shape == "post-completion" { await engine.emit(.reasoningDelta("late")) }
-            }
-            await engine.end()
-            try await wait { !session.isSendActiveForComposer }
-            #expect(session.lastStreamError != nil)
-            #expect(session.turns.last?.prefillProgress == nil)
-            #expect(!session.visibleBlocks.contains { if case .typingIndicator = $0.kind { return true }; return false })
-        }
-    }
 }

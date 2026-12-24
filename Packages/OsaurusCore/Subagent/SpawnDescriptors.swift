@@ -4,7 +4,7 @@
 //
 //  Rich, render-ready descriptions of an agent's delegation targets, used to
 //  build the dynamic `spawn` system-prompt block. The composer resolves the
-//  launching agent's spawnable AGENT UUIDs + workspace refs (from
+//  launching agent's spawnable AGENT UUIDs (from
 //  `SubagentToolVisibility`) into these descriptors so the prompt can
 //  enumerate what `run_workflow` can actually reach — with locality
 //  (local/remote), provider, the agent's description, and its working folder
@@ -55,53 +55,11 @@ public struct SpawnAgentDescriptor: Sendable, Equatable {
     }
 }
 
-/// One shared WORKSPACE agent a launcher can delegate to (it runs on a
-/// teammate's Mac), resolved for the prompt. Deliberately carries NO model
-/// and NO presence: the host decides the model (and may change it), and
-/// presence flips constantly — either in the prompt would reset the prefix
-/// cache on almost every turn. Liveness is probed at spawn time instead
-/// (`WorkspaceAgentLiveness`).
-public struct SpawnWorkspaceAgentDescriptor: Sendable, Equatable {
-    /// Durable identity (`(workspaceId, agentAddress)`); the tool enum value
-    /// is `ref.agentAddress`.
-    public let ref: WorkspaceAgentRef
-    /// The sharer's chosen display name (roster → pairing → last known →
-    /// shortened address).
-    public let name: String
-    /// The roster description (trimmed; nil when blank).
-    public let description: String?
-    /// Workspace display name, when the roster knows it.
-    public let workspaceName: String?
-    /// The sharer's friendly name, when the roster knows it.
-    public let ownerName: String?
-
-    public init(
-        ref: WorkspaceAgentRef,
-        name: String,
-        description: String?,
-        workspaceName: String?,
-        ownerName: String?
-    ) {
-        self.ref = ref
-        self.name = name
-        self.description = description
-        self.workspaceName = workspaceName
-        self.ownerName = ownerName
-    }
-
-    /// `Name@Workspace` when the workspace name is known, else the name.
-    public var qualifiedName: String {
-        guard let workspaceName, !workspaceName.isEmpty else { return name }
-        return "\(name)@\(workspaceName)"
-    }
-}
-
 /// Request-local execution truth for one configured spawn target. Durable
 /// configuration remains untouched so unavailable rows can still be repaired
 /// or removed in Settings.
 enum SpawnTargetState: Sendable, Equatable {
     case runnable
-    case checking
     case disconnected
     case missing
     /// Runs on an external harness, which delegation can't drive.
@@ -113,14 +71,6 @@ struct SpawnAgentTarget: Sendable, Equatable {
     let state: SpawnTargetState
 }
 
-/// A workspace target is `runnable` or `missing` ONLY (never `checking` /
-/// `disconnected`): membership is durable state that changes by user action
-/// (unshare, leave workspace, router off), like deleting a local agent.
-struct SpawnWorkspaceAgentTarget: Sendable, Equatable {
-    let descriptor: SpawnWorkspaceAgentDescriptor
-    let state: SpawnTargetState
-}
-
 /// One immutable target view shared by prompt prose and the spawn schema for
 /// a request. This prevents provider/model changes between composition phases
 /// from producing zombie options or prompt/schema drift.
@@ -128,29 +78,19 @@ struct SpawnTargetAvailabilitySnapshot: Sendable, Equatable {
     static let empty = SpawnTargetAvailabilitySnapshot(agentTargets: [])
 
     let agentTargets: [SpawnAgentTarget]
-    let workspaceAgentTargets: [SpawnWorkspaceAgentTarget]
 
-    init(
-        agentTargets: [SpawnAgentTarget],
-        workspaceAgentTargets: [SpawnWorkspaceAgentTarget] = []
-    ) {
+    init(agentTargets: [SpawnAgentTarget]) {
         self.agentTargets = agentTargets
-        self.workspaceAgentTargets = workspaceAgentTargets
     }
 
     var agents: [SpawnAgentDescriptor] {
         agentTargets.compactMap { $0.state == .runnable ? $0.descriptor : nil }
     }
 
-    var workspaceAgents: [SpawnWorkspaceAgentDescriptor] {
-        workspaceAgentTargets.compactMap { $0.state == .runnable ? $0.descriptor : nil }
-    }
-
     var runnableAgentIDs: [UUID] { agents.map(\.id) }
-    var runnableWorkspaceAgents: [WorkspaceAgentRef] { workspaceAgents.map(\.ref) }
-    /// Whether delegation has anything to reach (local or workspace).
+    /// Whether delegation has anything to reach.
     var hasRunnableAgentTargets: Bool {
-        !runnableAgentIDs.isEmpty || !runnableWorkspaceAgents.isEmpty
+        !runnableAgentIDs.isEmpty
     }
 }
 
@@ -166,84 +106,15 @@ public enum SpawnDescriptors {
         var runsOnHarness = false
     }
 
-    /// Durable roster view of one shared workspace agent, for the workspace
-    /// spawn line. Built from roster membership + cached names only — never
-    /// from presence or the paired provider's connection state, so a
-    /// teammate's host going to sleep cannot change composed prompt bytes.
-    struct WorkspaceAgentSource: Sendable, Equatable {
-        let ref: WorkspaceAgentRef
-        let name: String
-        let description: String
-        let workspaceName: String?
-        let ownerName: String?
-    }
-
-    /// Resolve a real request against authoritative local installation truth.
-    /// Cold discovery suspends off-main instead of blocking the UI or treating
-    /// a valid bundle as removed.
+    /// Resolves `agentIDs` against the providers connected right now.
     @MainActor
-    static func resolveForRequest(
-        agentIDs: [UUID],
-        launcherModelOverride: String?,
-        workspaceAgents: [WorkspaceAgentRef] = []
-    ) async -> SpawnTargetAvailabilitySnapshot {
-        let shouldDiscoverLocalModels = requiresLocalDiscovery(
-            agentIDs: agentIDs,
-            launcherModelOverride: launcherModelOverride
-        )
-        let localModels =
-            shouldDiscoverLocalModels
-            ? await ModelManager.discoverLocalModelsOffMain()
-            : []
-        return resolve(
-            agentIDs: agentIDs,
-            agentSources: liveAgentSources(),
-            localModels: localModels,
-            localCatalogIsAuthoritative: !shouldDiscoverLocalModels
-                || ModelManager.isLocalModelsCacheWarm,
-            pickerItems: ModelPickerItemCache.shared.items,
-            connectedRemoteTargets:
-                RemoteProviderManager.shared.connectedSpawnModelTargetIndex(),
-            remoteProviderNames: Dictionary(
-                uniqueKeysWithValues:
-                    RemoteProviderManager.shared.configuration.providers.map {
-                        ($0.id, $0.name)
-                    }
-            ),
-            foundationAvailable: AppConfiguration.shared.foundationModelAvailable,
-            launcherModelOverride: launcherModelOverride,
-            workspaceAgents: workspaceAgents,
-            workspaceSources: liveWorkspaceAgentSources(for: workspaceAgents)
-        )
-    }
-
-    /// Whether request composition needs authoritative local-install truth.
-    /// Each target agent's own effective model can be local; a launcher
-    /// override needs the same check.
-    static func requiresLocalDiscovery(
+    static func resolveLive(
         agentIDs: [UUID],
         launcherModelOverride: String?
-    ) -> Bool {
-        !agentIDs.isEmpty
-            || !(launcherModelOverride?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .isEmpty ?? true)
-    }
-
-    /// Synchronous context-budget preview. Cold misses remain `checking` and
-    /// are not advertised; the real request above completes discovery.
-    @MainActor
-    static func resolveForPreview(
-        agentIDs: [UUID],
-        launcherModelOverride: String?,
-        workspaceAgents: [WorkspaceAgentRef] = []
     ) -> SpawnTargetAvailabilitySnapshot {
-        let authoritative = ModelManager.isLocalModelsCacheWarm
-        return resolve(
+        resolve(
             agentIDs: agentIDs,
             agentSources: liveAgentSources(),
-            localModels: ModelManager.localModelsSnapshotNonBlocking(),
-            localCatalogIsAuthoritative: authoritative,
             pickerItems: ModelPickerItemCache.shared.items,
             connectedRemoteTargets:
                 RemoteProviderManager.shared.connectedSpawnModelTargetIndex(),
@@ -254,18 +125,14 @@ public enum SpawnDescriptors {
                     }
             ),
             foundationAvailable: AppConfiguration.shared.foundationModelAvailable,
-            launcherModelOverride: launcherModelOverride,
-            workspaceAgents: workspaceAgents,
-            workspaceSources: liveWorkspaceAgentSources(for: workspaceAgents)
+            launcherModelOverride: launcherModelOverride
         )
     }
 
-    /// Compatibility view for callers that only need currently runnable
-    /// descriptors. Production request composition uses `resolveForRequest`
-    /// so cold local discovery is completed before the schema is frozen.
+    /// View for callers that only need currently runnable descriptors.
     @MainActor
     public static func resolve(agentIDs: [UUID]) -> [SpawnAgentDescriptor] {
-        resolveForPreview(agentIDs: agentIDs, launcherModelOverride: nil).agents
+        resolveLive(agentIDs: agentIDs, launcherModelOverride: nil).agents
     }
 
     /// Pure classification seam used by focused lifecycle tests.
@@ -273,15 +140,11 @@ public enum SpawnDescriptors {
     static func resolve(
         agentIDs: [UUID],
         agentSources: [AgentSource],
-        localModels: [MLXModel],
-        localCatalogIsAuthoritative: Bool,
         pickerItems: [ModelPickerItem],
         connectedRemoteTargets: RemoteProviderManager.ConnectedSpawnModelTargetIndex,
         remoteProviderNames: [UUID: String],
         foundationAvailable: Bool,
-        launcherModelOverride: String? = nil,
-        workspaceAgents: [WorkspaceAgentRef] = [],
-        workspaceSources: [WorkspaceAgentSource]? = nil
+        launcherModelOverride: String? = nil
     ) -> SpawnTargetAvailabilitySnapshot {
         let agentTargets = agentIDs.map { configuredID -> SpawnAgentTarget in
             guard
@@ -303,8 +166,6 @@ public enum SpawnDescriptors {
             let modelState = effectiveModel.map {
                 resolveModelState(
                     id: $0,
-                    localModels: localModels,
-                    localCatalogIsAuthoritative: localCatalogIsAuthoritative,
                     connectedRemoteTargets: connectedRemoteTargets,
                     remoteProviderNames: remoteProviderNames,
                     foundationAvailable: foundationAvailable
@@ -312,7 +173,6 @@ public enum SpawnDescriptors {
             }
             let locality = classify(
                 modelId: effectiveModel,
-                localModels: localModels,
                 pickerItems: pickerItems,
                 connectedRemoteTargets: connectedRemoteTargets,
                 remoteProviderNames: remoteProviderNames,
@@ -335,118 +195,13 @@ public enum SpawnDescriptors {
             )
         }
 
-        let workspaceTargets = resolveWorkspaceTargets(
-            configured: workspaceAgents,
-            sources: workspaceSources ?? []
-        )
-
-        return SpawnTargetAvailabilitySnapshot(
-            agentTargets: agentTargets,
-            workspaceAgentTargets: workspaceTargets
-        )
-    }
-
-    /// Pure: a configured workspace ref with a source is `runnable`; one
-    /// without is `missing` (unshared, workspace left, or router off — the
-    /// source list is built from durable roster membership only).
-    static func resolveWorkspaceTargets(
-        configured: [WorkspaceAgentRef],
-        sources: [WorkspaceAgentSource]
-    ) -> [SpawnWorkspaceAgentTarget] {
-        SubagentConfiguration.normalizedWorkspaceAgents(configured).map { ref in
-            guard let source = sources.first(where: { $0.ref == ref }) else {
-                return SpawnWorkspaceAgentTarget(
-                    descriptor: SpawnWorkspaceAgentDescriptor(
-                        ref: ref,
-                        name: OsaurusRouterWorkspacePerson.shortWallet(ref.agentAddress),
-                        description: nil,
-                        workspaceName: nil,
-                        ownerName: nil
-                    ),
-                    state: .missing
-                )
-            }
-            let description = source.description.trimmingCharacters(in: .whitespacesAndNewlines)
-            return SpawnWorkspaceAgentTarget(
-                descriptor: SpawnWorkspaceAgentDescriptor(
-                    ref: ref,
-                    name: source.name,
-                    description: description.isEmpty ? nil : description,
-                    workspaceName: source.workspaceName,
-                    ownerName: source.ownerName
-                ),
-                state: .runnable
-            )
-        }
-    }
-
-    /// Durable roster view for each configured workspace ref. A ref counts as
-    /// known when its workspace roster lists it, OR when the roster for that
-    /// workspace has not been loaded yet in this process (cold start: trust the
-    /// durable allow-list — execution still probes liveness — rather than
-    /// flipping the prompt bytes once the first poll lands). It is unknown
-    /// (→ `missing`) only when the roster IS loaded and does not list it, or
-    /// the store has refreshed and the workspace itself is gone.
-    ///
-    /// Reads NO presence (`online`, `forcedOffline`, `hostReachableAt`) and NO
-    /// `RemoteProviderManager` connection state, by design.
-    @MainActor
-    static func liveWorkspaceAgentSources(
-        for refs: [WorkspaceAgentRef]
-    ) -> [WorkspaceAgentSource] {
-        guard !refs.isEmpty else { return [] }
-        let roster = WorkspaceRosterStore.shared
-        let remoteAgents = RemoteAgentManager.shared
-        return refs.compactMap { ref -> WorkspaceAgentSource? in
-            let workspaceRoster = roster.rosters.first { $0.id == ref.workspaceId }
-            let listed = workspaceRoster?.agents.first {
-                $0.agentAddress.lowercased() == ref.agentAddress
-            }
-            if listed == nil {
-                // Loaded roster that omits the agent → unshared.
-                if workspaceRoster != nil { return nil }
-                // Store refreshed and the workspace is gone → left/removed.
-                if roster.lastRefreshedAt != nil { return nil }
-            }
-            // Never advertise one of this instance's own agents as a target.
-            if roster.isHostedHere(address: ref.agentAddress) { return nil }
-            let paired = remoteAgents.remoteAgent(
-                forAddress: ref.agentAddress, workspaceId: ref.workspaceId
-            )
-            let rosterName = listed?.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
-            let name =
-                (rosterName?.isEmpty == false ? rosterName : nil)
-                ?? (paired?.name.isEmpty == false ? paired?.name : nil)
-                ?? roster.lastKnownName(forAddress: ref.agentAddress)
-                ?? OsaurusRouterWorkspacePerson.shortWallet(ref.agentAddress)
-            return WorkspaceAgentSource(
-                ref: ref,
-                name: name,
-                description: workspaceRoutingDescription(listed: listed?.description, paired: paired?.description),
-                workspaceName: workspaceRoster?.workspace.name,
-                ownerName: listed?.owner?.friendlyName
-            )
-        }
-    }
-
-    /// Prefer the public roster blurb; fall back to the paired host's
-    /// description. Both are optional, so an empty blurb must not hide a
-    /// description supplied by the host.
-    static func workspaceRoutingDescription(listed: String?, paired: String?) -> String {
-        for candidate in [listed, paired].compactMap({ $0 }) {
-            let normalized = AgentDescriptionPolicy.normalized(candidate)
-            if !normalized.isEmpty { return normalized }
-        }
-        return ""
+        return SpawnTargetAvailabilitySnapshot(agentTargets: agentTargets)
     }
 
     /// Execution truth for one model id (an agent's effective model): is it
-    /// installed / connected right now, disconnected, missing, or still
-    /// being discovered?
+    /// connected right now, disconnected, or missing?
     private static func resolveModelState(
         id: String,
-        localModels: [MLXModel],
-        localCatalogIsAuthoritative: Bool,
         connectedRemoteTargets: RemoteProviderManager.ConnectedSpawnModelTargetIndex,
         remoteProviderNames: [UUID: String],
         foundationAvailable: Bool
@@ -454,11 +209,6 @@ public enum SpawnDescriptors {
         let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed == ModelPickerItem.foundation().id {
             return foundationAvailable ? .runnable : .missing
-        }
-        // Match execution order: an installed local id wins before a legacy
-        // remote picker id with the same spelling.
-        if ModelManager.matchInstalledMLXModel(named: trimmed, in: localModels) != nil {
-            return .runnable
         }
         if connectedRemoteTargets.target(forStoredId: trimmed) != nil {
             return .runnable
@@ -472,7 +222,7 @@ public enum SpawnDescriptors {
             trimmed.hasPrefix(RemoteProviderManager.pickerPrefix(for: name) + "/")
         }
         if !legacyProviders.isEmpty { return .disconnected }
-        return localCatalogIsAuthoritative ? .missing : .checking
+        return .missing
     }
 
     @MainActor
@@ -486,25 +236,12 @@ public enum SpawnDescriptors {
         let manager = AgentManager.shared
         let agents = manager.agents
         let pickerItems = ModelPickerItemCache.shared.items
-        // Derive the picker id set and the Cloud stand-in once per call
-        // instead of once per agent: rebuilding them inside the loop was
-        // O(agents x picker items) on the main actor and hung the UI.
-        let availableIds = Set(pickerItems.lazy.map(\.id))
-        let standInId = ChatSession.osaurusRouterValueCandidate(in: pickerItems)?.id
         return agents.map { agent in
-            // Advertise the model dispatch runs on: a local model still
-            // downloading runs on its Cloud stand-in unless the agent is
-            // locked to it.
-            let model = manager.effectiveModel(for: agent)
-            let runModel =
-                AgentManager.lockedModel(of: agent) != nil
-                ? model
-                : LocalSetupBridge.runModel(for: model, availableIds: availableIds, standInId: standInId)
             return AgentSource(
                 id: agent.id,
                 name: agent.name,
                 description: agent.routingDescription,
-                modelId: runModel,
+                modelId: manager.effectiveModel(for: agent),
                 // Same source of truth as the dispatch-folder fallback
                 // (`BackgroundTaskManager.resolveDispatchFolder`), so the
                 // folder the prompt advertises is the folder the child runs in.
@@ -516,7 +253,6 @@ public enum SpawnDescriptors {
 
     private static func classify(
         modelId: String?,
-        localModels: [MLXModel],
         pickerItems: [ModelPickerItem],
         connectedRemoteTargets: RemoteProviderManager.ConnectedSpawnModelTargetIndex,
         remoteProviderNames: [UUID: String],
@@ -528,11 +264,11 @@ public enum SpawnDescriptors {
         if trimmed == ModelPickerItem.foundation().id {
             return (foundationAvailable ? true : nil, nil, trimmed)
         }
-        if ModelManager.matchInstalledMLXModel(named: trimmed, in: localModels) != nil {
-            return (true, nil, trimmed)
-        }
         if let remote = connectedRemoteTargets.target(forStoredId: trimmed) {
-            return (false, remote.providerName, remote.id)
+            return (
+                RemoteProviderManager.runsOnThisMac(pickerModelId: remote.pickerModelId), remote.providerName,
+                remote.id
+            )
         }
         if let parsed = SpawnRemoteModelIdentity.parse(trimmed) {
             return (false, remoteProviderNames[parsed.providerId], trimmed)
@@ -548,7 +284,7 @@ public enum SpawnDescriptors {
         switch item.source {
         case .remote(let providerName, _):
             return (false, providerName)
-        case .local, .foundation, .imageGeneration:
+        case .foundation:
             return (true, nil)
         }
     }

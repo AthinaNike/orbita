@@ -14,11 +14,6 @@ import Foundation
 
 enum WorkflowExecutionContext {
 
-    /// Who owns the models the node's own model calls load. Only those
-    /// calls read it; the chat-wide `currentSessionSource` stays unbound
-    /// so tool and prompt resolution are unchanged.
-    @TaskLocal static var residencySource: SessionSource?
-
     /// Runs `body` with the node's context bound. `grantedTools` are the
     /// tools the node itself lists (see `workflowGrantedToolNames`).
     static func bind<T>(
@@ -26,10 +21,8 @@ enum WorkflowExecutionContext {
     ) async throws -> T {
         let caller = context.caller
         let granted = grantedTools ?? Set(context.node.calledTools.map(\.name))
-        return try await $residencySource.withValue(caller.residencySource) {
-            try await ChatExecutionContext.$currentTaskId.withValue(caller.runTaskId(runID: context.runID)) {
-                try await bindChatContext(context, caller: caller, granted: granted, body)
-            }
+        return try await ChatExecutionContext.$currentTaskId.withValue(caller.runTaskId(runID: context.runID)) {
+            try await bindChatContext(context, caller: caller, granted: granted, body)
         }
     }
 
@@ -70,11 +63,9 @@ enum WorkflowExecutionContext {
         return try await ChatExecutionContext.$currentFolderRoot.withValue(context.folderRoot) {
             try await ChatExecutionContext.$toolPermissionRunScope.withValue(context.permissionScope) {
                 try await ChatExecutionContext.$isExternalSurface.withValue(caller.isExternalSurface) {
-                    try await ChatExecutionContext.$hasRemoteReviewer.withValue(caller.hasRemoteReviewer) {
-                        try await ChatExecutionContext.$isUnattendedDispatch.withValue(caller.isUnattendedDispatch) {
-                            try await bindPromptScope(caller) {
-                                try await bindWorkflowAccess(context, granted: granted, grantedPaths, writableRoots, body)
-                            }
+                    try await ChatExecutionContext.$isUnattendedDispatch.withValue(caller.isUnattendedDispatch) {
+                        try await bindPromptScope(caller) {
+                            try await bindWorkflowAccess(context, granted: granted, grantedPaths, writableRoots, body)
                         }
                     }
                 }
@@ -133,15 +124,5 @@ extension WorkflowCaller {
     func runTaskId(runID: UUID) -> UUID? {
         if let taskId { return taskId }
         return kind == .test ? nil : runID
-    }
-
-    /// The surface a run's model loads belong to. Its model steps load
-    /// under this owner and its local media steps hand off under it, so a
-    /// run can swap out the model it loaded itself and nothing else's.
-    var residencySource: SessionSource {
-        if isExternalSurface { return .http }
-        if kind == .event { return channelReply != nil ? .channel : .automation }
-        if isUnattendedDispatch { return .schedule }
-        return .chat
     }
 }

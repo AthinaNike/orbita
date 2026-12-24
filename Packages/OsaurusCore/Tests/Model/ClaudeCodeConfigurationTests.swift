@@ -382,7 +382,7 @@ struct ClaudeCodeConfigurationTests {
 
         #expect(note.contains("NOT"))
         #expect(note.contains("mcp__osaurus__"))
-        #expect(note.contains("Use Osaurus Tools"))
+        #expect(note.contains("Use ORBITA Tools"))
         // Must steer away from the exact failure mode observed in the wild.
         #expect(note.lowercased().contains("permission"))
     }
@@ -402,7 +402,7 @@ struct ClaudeCodeConfigurationTests {
     @Test func availableNoteSaysWhenConfigurationIsReadOnly() {
         let readOnly = ClaudeCodeConfiguration.osaurusToolsSystemNote(tools: ["osaurus_inspect", "calendar_list"])
         #expect(readOnly.contains("mcp__osaurus__"))
-        #expect(readOnly.contains("cannot change Osaurus's configuration"))
+        #expect(readOnly.contains("cannot change ORBITA's configuration"))
         #expect(!readOnly.contains("NOT"))
 
         let writable = ClaudeCodeConfiguration.osaurusToolsSystemNote(tools: ["osaurus_inspect", "osaurus_config"])

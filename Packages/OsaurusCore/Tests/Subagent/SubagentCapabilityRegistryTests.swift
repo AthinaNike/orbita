@@ -288,71 +288,6 @@ struct SubagentCapabilityRegistryTests {
 
     // MARK: - Per-agent effective settings
 
-    @Test("effectiveImageModel: Default uses the global model; a custom agent its own; nil falls through")
-    func effectiveImageModelResolves() {
-        let config = SubagentConfiguration(
-            defaultImageGenerationModelId: "global-gen",
-            defaultImageEditModelId: "global-edit"
-        )
-        var custom = AgentSettings.defaultDisabled
-        custom.imageGenerationModelId = "agent-gen"
-        custom.imageEditModelId = "agent-edit"
-
-        // Default / main chat → global config.
-        #expect(
-            SubagentToolVisibility.effectiveImageModel(
-                isEdit: false,
-                isDefault: true,
-                config: config,
-                settings: custom
-            ) == "global-gen"
-        )
-        #expect(
-            SubagentToolVisibility.effectiveImageModel(
-                isEdit: true,
-                isDefault: true,
-                config: config,
-                settings: custom
-            ) == "global-edit"
-        )
-        // Custom agent → its own per-agent model.
-        #expect(
-            SubagentToolVisibility.effectiveImageModel(
-                isEdit: false,
-                isDefault: false,
-                config: config,
-                settings: custom
-            ) == "agent-gen"
-        )
-        #expect(
-            SubagentToolVisibility.effectiveImageModel(
-                isEdit: true,
-                isDefault: false,
-                config: config,
-                settings: custom
-            ) == "agent-edit"
-        )
-        // Custom agent that enabled image without picking a model → nil, which
-        // the downstream resolver turns into the first ready model. nil settings
-        // (agent unknown to AgentManager) likewise.
-        #expect(
-            SubagentToolVisibility.effectiveImageModel(
-                isEdit: false,
-                isDefault: false,
-                config: config,
-                settings: AgentSettings.defaultDisabled
-            ) == nil
-        )
-        #expect(
-            SubagentToolVisibility.effectiveImageModel(
-                isEdit: false,
-                isDefault: false,
-                config: config,
-                settings: nil
-            ) == nil
-        )
-    }
-
     @Test("effectivePermission: Default uses the global map; a custom agent its own; missing → .ask")
     func effectivePermissionResolves() {
         var globalPerms = SubagentPermissionDefaults()
@@ -429,42 +364,36 @@ struct SubagentCapabilityRegistryTests {
             maxElapsedSeconds: 60,
             maxParallelSpawns: 2
         )
-        let sharedParallelLimit = 7
 
         // Default / main chat → global budgets.
         let def = SubagentToolVisibility.effectiveBudgets(
             isDefault: true,
             config: config,
-            settings: custom,
-            sharedParallelLimit: sharedParallelLimit
+            settings: custom
         )
         #expect(def.maxDelegateTokens == 4096)
         #expect(def.maxDelegateTurns == 3)
         #expect(def.maxElapsedSeconds == 240)
-        #expect(def.maxParallelSpawns == 7)
 
-        // Custom agent → its own non-concurrency budgets plus shared fan-out.
+        // Custom agent → its own budgets.
         let cus = SubagentToolVisibility.effectiveBudgets(
             isDefault: false,
             config: config,
-            settings: custom,
-            sharedParallelLimit: sharedParallelLimit
+            settings: custom
         )
         #expect(cus.maxDelegateTokens == 1024)
         #expect(cus.maxDelegateTurns == 2)
         #expect(cus.maxElapsedSeconds == 60)
-        #expect(cus.maxParallelSpawns == 7)
+        #expect(cus.maxParallelSpawns == 2)
 
-        // Missing custom settings still inherit the shared fan-out while the
-        // other fields retain their normalized defaults.
+        // Missing custom settings keep the defaults.
         let missing = SubagentToolVisibility.effectiveBudgets(
             isDefault: false,
             config: config,
-            settings: nil,
-            sharedParallelLimit: sharedParallelLimit
+            settings: nil
         )
         #expect(missing.maxDelegateTokens == SubagentBudgets().maxDelegateTokens)
-        #expect(missing.maxParallelSpawns == 7)
+        #expect(missing.maxParallelSpawns == SubagentBudgets().maxParallelSpawns)
     }
 
     // MARK: - BUG E parity guard

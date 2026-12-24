@@ -18,7 +18,6 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct SettingsRenderSmokeTests {
-    private static let updater = UpdaterViewModel()
     private static let server = ServerController()
 
     static let widths: [CGFloat] = [680, 1100]
@@ -38,7 +37,6 @@ struct SettingsRenderSmokeTests {
             .background(theme.surface.canvas)
             .environment(\.theme, theme)
             .tint(theme.action.primary.default.background)
-            .environmentObject(Self.updater)
             .environmentObject(Self.server)
         let host = NSHostingView(rootView: root)
         host.frame = NSRect(x: 0, y: 0, width: width, height: height)

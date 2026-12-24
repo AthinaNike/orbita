@@ -18,7 +18,7 @@
           "when": { "model": "none" },
           "tone": "warning",
           "text": "ORBITA needs a model to answer, and none is picked yet.",
-          "offer": "osaurusCloud"
+          "offer": "largestLocal"
         }
       ],
       "completeWhen": { "increased": "chats" }

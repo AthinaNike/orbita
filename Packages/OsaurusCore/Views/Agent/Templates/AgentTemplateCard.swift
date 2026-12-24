@@ -16,8 +16,6 @@ struct AgentTemplateCard: View {
 
     let template: AgentTemplate
     let isBuiltIn: Bool
-    /// What the registry last said about it, when this Mac published it.
-    var published: WorkflowRegistryRecord? = nil
     /// False when the template pins a model this Mac does not have; the
     /// model chip turns warning-coloured so the gap shows before Use.
     var modelAvailable: Bool = true
@@ -25,14 +23,6 @@ struct AgentTemplateCard: View {
     let hasAppeared: Bool
     let onUse: () -> Void
     let onExportFile: () -> Void
-    /// The footer Share button: file or page before publishing, the
-    /// dashboard after.
-    var onShare: () -> Void = {}
-    /// Search landing id for the footer button (set on one card only).
-    var shareAnchor: String? = nil
-    var onPublish: () -> Void = {}
-    var onManage: () -> Void = {}
-    var onTakeDown: () -> Void = {}
     var onVersionHistory: () -> Void = {}
     let onToggleOrchestrator: () -> Void
     let onRename: () -> Void
@@ -41,7 +31,6 @@ struct AgentTemplateCard: View {
     var onSaveToLibrary: (() -> Void)? = nil
 
     @State private var showDeleteConfirm = false
-    @State private var confirmTakeDown = false
 
     private var accent: Color { theme.dataInk(seed: template.name) }
 
@@ -61,7 +50,6 @@ struct AgentTemplateCard: View {
                 StatusChip(L("Built-in"), tint: theme.status.info.foreground)
             }
             StatusChip("v\(template.version)", tint: theme.text.tertiary)
-            if let published { LiveBadge(record: published, action: onManage) }
             if template.availableToOrchestrator {
                 // Icon-only so the name keeps its room; the
                 // menu spells out the state.
@@ -76,7 +64,6 @@ struct AgentTemplateCard: View {
             HStack(spacing: theme.space.s8) {
                 LibraryStatRow(stats: statChips)
                 shareButton
-                    .settingsLandingAnchor(shareAnchor)
             }
         } menu: {
             menuItems
@@ -88,24 +75,11 @@ struct AgentTemplateCard: View {
             primaryButton: .destructive(L("Delete"), action: onDelete),
             secondaryButton: .cancel(L("Cancel"))
         )
-        .themedAlert(
-            WorkflowShareCopy.takeDownTitle(.agent),
-            isPresented: $confirmTakeDown,
-            message: WorkflowShareCopy.unpublishMessage(template.name),
-            primaryButton: .destructive(L("Take Down"), action: onTakeDown),
-            secondaryButton: .cancel(L("Cancel"))
-        )
     }
 
-    /// Built-ins aren't the user's to sign, so they only export a file.
-    @ViewBuilder
     private var shareButton: some View {
-        if isBuiltIn {
-            SettingsButton(.secondary, "Export", icon: "square.and.arrow.up", size: .compact, action: onExportFile)
-                .help(L("Save a copy as a file to send"))
-        } else {
-            ShareFooterButton(record: published, onShare: onShare, onManage: onManage)
-        }
+        SettingsButton(.secondary, "Export", icon: "square.and.arrow.up", size: .compact, action: onExportFile)
+            .help(L("Save a copy as a file to send"))
     }
 
     @ViewBuilder
@@ -122,9 +96,6 @@ struct AgentTemplateCard: View {
                 Button(action: onExportFile) {
                     Label { Text("Save as File…", bundle: .module) } icon: { Image(systemName: "doc.badge.arrow.up") }
                 }
-                PublishMenuItems(
-                    record: published, version: template.version, onPublish: onPublish, onManage: onManage,
-                    onTakeDown: { confirmTakeDown = true })
             }
             Button(action: onVersionHistory) {
                 Label { Text("Version History", bundle: .module) } icon: { Image(systemName: "clock.arrow.circlepath") }

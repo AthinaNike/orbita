@@ -13,7 +13,6 @@
 //
 
 import Foundation
-import MLXLMCommon
 import Testing
 
 @testable import OsaurusCore
@@ -75,35 +74,4 @@ struct GenerationParameterPlumbingTests {
         #expect(req.stop == ["END"])
     }
 
-    @Test("seed and penalties reach GenerateParameters")
-    func seedAndPenaltiesReachEngineParameters() {
-        let params = ModelRuntime.makeGenerateParameters(
-            temperature: 0.8,
-            maxTokens: 100,
-            topP: 0.95,
-            repetitionPenalty: nil,
-            presencePenalty: 1.5,
-            frequencyPenalty: -0.5,
-            randomSeed: 42
-        )
-        #expect(params.randomSeed == 42)
-        #expect(params.presencePenalty == 1.5)
-        #expect(params.frequencyPenalty == -0.5)
-    }
-
-    @Test("zero penalties (OpenAI no-op default) stay unset")
-    func zeroPenaltiesStayUnset() {
-        let params = ModelRuntime.makeGenerateParameters(
-            temperature: 0.8,
-            maxTokens: 100,
-            topP: 0.95,
-            repetitionPenalty: nil,
-            presencePenalty: 0,
-            frequencyPenalty: 0,
-            randomSeed: nil
-        )
-        #expect(params.presencePenalty == nil)
-        #expect(params.frequencyPenalty == nil)
-        #expect(params.randomSeed == nil)
-    }
 }

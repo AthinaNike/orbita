@@ -3,26 +3,20 @@
 //  osaurus
 //
 //  Agent steps: hand the rendered task to another agent and take its final
-//  answer. The step runs a `TextSubagentKind` on `SubagentSession`, so memory
-//  admission, the local model swap and restore, and the launcher's turn and
-//  token budgets apply to every delegation, wrapper or installed workflow.
+//  answer. The step runs a `TextSubagentKind` on `SubagentSession`, so the
+//  launcher's turn and token budgets apply to every delegation, wrapper or installed workflow.
 //  A built-in helper runs on `BuiltInWorkerRunner` instead. A local agent
 //  runs as a real chat session of that agent on this Mac, on its own model,
-//  in its own Working Folder or else the launcher's; a teammate's shared
-//  agent runs on their Mac over the workspace relay (liveness is probed
-//  before anything is sent, and the host bills its own run), and only the
-//  task text travels. The step's output is the answer (`text`), `agent` and
+//  in its own Working Folder or else the launcher's. The step's output is the answer (`text`), `agent` and
 //  `needs_input`, plus for an agent its `session_id` (for `continue`) and the
 //  `model` it answered on.
 //
 //  The target must be on the launching agent's Allowed subagents (Agents →
 //  Delegation for the Orchestrator, the agent's Subagents tab otherwise).
 //  The launching agent's `spawn` (local)
-//  or `spawn_workspace` (shared) permission then gates the step. Ask shows a card when someone is watching;
+//  permission then gates the step. Ask shows a card when someone is watching;
 //  a run nobody watches (schedule, watcher, event, API) needs Always
 //  Allow, chosen on an earlier card or in the agent's Subagents settings.
-//  A run a teammate started never uses Always Allow: every step waits for
-//  the owner's approval, and is refused when the agent can't ask them.
 //
 
 import Foundation
@@ -30,28 +24,13 @@ import Foundation
 enum AgentNodeExecutor {
 
     /// The agent a step runs, resolved on this Mac.
-    enum Target: Equatable, Sendable {
-        case local(UUID, name: String)
-        case workspace(WorkspaceAgentRef, name: String)
+    struct Target: Equatable, Sendable {
+        var id: UUID
+        var name: String
 
-        var dispatchTarget: AgentDispatchTarget {
-            switch self {
-            case .local(let id, _): return .local(id)
-            case .workspace(let ref, _): return .workspace(ref)
-            }
-        }
+        var dispatchTarget: AgentDispatchTarget { .local(id) }
 
-        var name: String {
-            switch self {
-            case .local(_, let name), .workspace(_, let name): return name
-            }
-        }
-
-        var isShared: Bool { if case .workspace = self { true } else { false } }
-
-        var permissionKindId: String {
-            isShared ? SubagentPermissionDefaults.workspaceSpawnKindId : SubagentCapabilityRegistry.spawn.id
-        }
+        var permissionKindId: String { SubagentCapabilityRegistry.spawn.id }
     }
 
     enum Resolution: Equatable, Sendable {
@@ -64,59 +43,35 @@ enum AgentNodeExecutor {
         struct LocalAgent: Sendable {
             var id: UUID
             var name: String
-            var address: String?
         }
 
         var localAgents: [LocalAgent]
-        var sharedAgents: [(ref: WorkspaceAgentRef, name: String?)]
-        /// Lowercased ids of the workspaces this Mac's identity belongs to.
-        var memberWorkspaceIDs: Set<String>
 
         @MainActor
         static func live() -> Directory {
             Directory(
                 localAgents: AgentManager.shared.agents.map {
-                    LocalAgent(id: $0.id, name: $0.name, address: $0.agentAddress)
-                },
-                sharedAgents: AgentTargetResolver.liveSharedAgents(),
-                memberWorkspaceIDs: Set(WorkspaceRosterStore.shared.rosters.map { $0.id.lowercased() }))
+                    LocalAgent(id: $0.id, name: $0.name)
+                })
         }
     }
 
-    /// The agent `req` names here: the one chosen at setup, else the
-    /// template's shared agent (run locally when this Mac hosts it), else a
+    /// The agent `req` names here: the one chosen at setup, else a
     /// local agent by name.
     static func resolve(_ req: AgentRequirement, binding: String?, in dir: Directory) -> Resolution {
         if let bound = binding?.trimmingCharacters(in: .whitespacesAndNewlines), !bound.isEmpty,
             bound != InstallBindings.agentByName
         {
             if let id = UUID(uuidString: bound), let local = dir.localAgents.first(where: { $0.id == id }) {
-                return .target(.local(local.id, name: local.name))
-            }
-            if let ref = WorkspaceAgentRef(key: bound), let shared = dir.sharedAgents.first(where: { $0.ref == ref }) {
-                return .target(.workspace(ref, name: shared.name ?? req.name))
+                return .target(Target(id: local.id, name: local.name))
             }
             return .unavailable(
                 L("The agent chosen for “\(req.name)” is no longer available here. Choose another in the workflow's setup."))
         }
-        if let ref = req.workspace {
-            if let local = dir.localAgents.first(where: { $0.address?.lowercased() == ref.agentAddress }) {
-                return .target(.local(local.id, name: local.name))
-            }
-            if let shared = dir.sharedAgents.first(where: { $0.ref == ref }) {
-                return .target(.workspace(ref, name: shared.name ?? req.name))
-            }
-            guard dir.memberWorkspaceIDs.contains(ref.workspaceId.lowercased()) else {
-                return .unavailable(
-                    L("“\(req.name)” is shared in a workspace you are not a member of. Join it, or choose another agent in the workflow's setup."))
-            }
-            return .unavailable(
-                L("“\(req.name)” is no longer shared in its workspace. Choose another agent in the workflow's setup."))
-        }
         let folded = req.name.lowercased()
         let hits = dir.localAgents.filter { $0.name.trimmingCharacters(in: .whitespaces).lowercased() == folded }
         switch hits.count {
-        case 1: return .target(.local(hits[0].id, name: hits[0].name))
+        case 1: return .target(Target(id: hits[0].id, name: hits[0].name))
         case 0:
             return .unavailable(
                 L("No agent named “\(req.name)” is on this Mac. Create it, or choose another agent in the workflow's setup."))
@@ -145,10 +100,6 @@ enum AgentNodeExecutor {
         var policy: @Sendable (_ kindID: String, _ launcher: UUID) async -> SubagentPermissionPolicy
         var ask: @Sendable (_ target: Target, _ task: String) async -> ToolPermissionPromptService.PolicyApprovalOutcome
         var persistAlwaysAllow: @Sendable (_ kindID: String, _ launcher: UUID) async -> Void
-        /// The owner's answer for a step in a run someone else started; nil
-        /// when the shared agent has no way to ask them (teammate tool
-        /// calls set to Deny).
-        var askOwner: @Sendable (_ target: Target, _ task: String) async -> OwnerApprovalDecision?
         var dispatch:
             @Sendable (_ target: Target, _ task: String, _ seconds: Int, _ context: WorkflowNodeContext) async throws
                 -> Delegated
@@ -175,8 +126,6 @@ enum AgentNodeExecutor {
 
         static let live = Runtime(
             directory: {
-                let loaded = await MainActor.run { WorkspaceRosterStore.shared.lastRefreshedAt != nil }
-                if !loaded { await WorkspaceRosterStore.shared.refresh(reason: .manual) }
                 return await MainActor.run { Directory.live() }
             },
             allowed: { target, launcher in await MainActor.run { isAllowed(target, launcher: launcher) } },
@@ -186,23 +135,13 @@ enum AgentNodeExecutor {
             },
             ask: { target, task in
                 await ToolPermissionPromptService.requestPolicyApproval(
-                    toolName: target.isShared ? "spawn_workspace" : "spawn",
-                    description: target.isShared
-                        ? L("A workflow step wants to hand a task to “\(target.name)”, a teammate's shared agent. The task text is sent to their Mac.")
-                        : L("A workflow step wants to hand a task to “\(target.name)”."),
+                    toolName: "spawn",
+                    description: L("A workflow step wants to hand a task to “\(target.name)”."),
                     argumentsJSON: JSONValue.object(["agent": .string(target.name), "task": .string(task)])
                         .compactJSONString)
             },
             persistAlwaysAllow: { kind, launcher in
                 await SpawnPermissionGate.persistAlwaysAllow(launchingAgentId: launcher, kindIds: [kind])
-            },
-            askOwner: { target, task in
-                guard let route = ChatExecutionContext.ownerApprovalRoute else { return nil }
-                return await OwnerApprovalService.shared.request(
-                    route: route, toolName: target.isShared ? "spawn_workspace" : "spawn", callId: nil,
-                    perCallApproval: true,
-                    arguments: JSONValue.object(["agent": .string(target.name), "task": .string(task)])
-                        .compactJSONString)
             },
             dispatch: { target, task, seconds, context in
                 try await liveDispatch(target, task, seconds, StepOptions(), context)
@@ -295,21 +234,15 @@ enum AgentNodeExecutor {
         if policy == .deny {
             throw refusal(
                 target.name, kind: "denied",
-                target.isShared
-                    ? L("Handing tasks to shared (workspace) agents is set to Deny for this agent.")
-                    : L("Handing tasks to other agents is set to Deny for this agent."))
+                L("Handing tasks to other agents is set to Deny for this agent."))
         }
-        if context.caller.onBehalfOf != nil {
-            try await requireOwnerApproval(target, task: task, runtime: runtime)
-        } else {
-            try await requireApproval(target, task: task, policy: policy, kind: kind, launcher: launcher,
-                caller: context.caller, workflowAllows: context.agentStepsAllowed, runtime: runtime)
-        }
+        try await requireApproval(target, task: task, policy: policy, kind: kind, launcher: launcher,
+            caller: context.caller, workflowAllows: context.agentStepsAllowed, runtime: runtime)
 
         context.onProgress?(
             WorkflowNodeProgress(
                 fraction: nil,
-                detail: target.isShared ? L("Asking \(target.name) on a teammate's Mac") : L("Asking \(target.name)")))
+                detail: L("Asking \(target.name)")))
         let delivered = deliveredTask(task, caller: context.caller)
         let clampedSeconds = context.timeout.clampedInt(in: 1...Int.max)
         let delegated: Delegated
@@ -321,9 +254,7 @@ enum AgentNodeExecutor {
             delegated = try await runtime.dispatch(target, delivered, clampedSeconds, context)
         }
         var logs = [
-            target.isShared
-                ? L("Asked \(target.name) (shared agent); session \(delegated.sessionID.uuidString.lowercased().prefix(8)).")
-                : L("Asked \(target.name); session \(delegated.sessionID.uuidString.lowercased().prefix(8))."),
+            L("Asked \(target.name); session \(delegated.sessionID.uuidString.lowercased().prefix(8))."),
         ]
         if delegated.needsInput { logs.append(L("\(target.name) needs more information to finish.")) }
         if !delegated.artifacts.isEmpty { logs.append(L("\(target.name) shared \(delegated.artifacts.count) file(s).")) }
@@ -337,24 +268,6 @@ enum AgentNodeExecutor {
         return WorkflowNodeOutcome(
             output: .object(output),
             logs: logs, outputTokens: delegated.completionTokens, artifacts: delegated.artifacts)
-    }
-
-    /// A run someone else started (a teammate through a shared agent): the
-    /// owner's Always Allow covers their own runs, not one whose task text
-    /// can come from that person.
-    private static func requireOwnerApproval(_ target: Target, task: String, runtime: Runtime) async throws {
-        guard let decision = await runtime.askOwner(target, task) else {
-            throw refusal(
-                target.name, kind: "denied",
-                L("A teammate started this run, so handing its task to “\(target.name)” needs the owner's approval, and this shared agent can't ask for it. The owner can set Teammate Tool Calls to Ask Me on the agent's Sharing settings."))
-        }
-        guard decision.isGranted else {
-            throw refusal(
-                target.name, kind: "denied",
-                decision.refusalMessage(
-                    toolName: target.isShared ? "spawn_workspace" : "spawn",
-                    ownerLabel: await MainActor.run { OwnerApprovalService.shared.ownerLabel }))
-        }
     }
 
     private static func requireApproval(
@@ -382,14 +295,12 @@ enum AgentNodeExecutor {
         }
     }
 
-    /// The task as the agent receives it. Text a teammate, guest, or
+    /// The task as the agent receives it. Text a
     /// channel sender could have supplied arrives inside a block naming
     /// them, so the agent reads it as their request, not its owner's.
     static func deliveredTask(_ task: String, caller: WorkflowCaller) -> String {
         let source: String
-        if let person = caller.onBehalfOf {
-            source = ParticipantFormatter.short(person)
-        } else if let channel = caller.channelReply {
+        if let channel = caller.channelReply {
             let sender = channel.senderName ?? channel.senderId ?? "someone"
             source = "\(sender) via \(ParticipantFormatter.channelLabel(channel.kind.rawValue))"
         } else {
@@ -407,20 +318,11 @@ enum AgentNodeExecutor {
     static func isAllowed(
         _ target: Target, isDefault: Bool, config: SubagentConfiguration, settings: AgentSettings?
     ) -> Bool {
-        switch target {
-        case .local(let id, _):
-            return SubagentToolVisibility.spawnTargetAllowed(
-                id, isDefault: isDefault, config: config,
-                perAgentTargets: SubagentToolVisibility.effectiveSpawnableAgents(
-                    isDefault: isDefault, config: config, perAgentEnabled: settings?.spawnDelegationEnabled ?? false,
-                    perAgentTargets: settings?.spawnableAgentIDs ?? []))
-        case .workspace(let ref, _):
-            return SubagentToolVisibility.spawnWorkspaceAgentAllowed(
-                ref, isDefault: isDefault, config: config,
-                perAgentTargets: SubagentToolVisibility.effectiveSpawnableWorkspaceAgents(
-                    isDefault: isDefault, config: config, perAgentEnabled: settings?.spawnDelegationEnabled ?? false,
-                    perAgentTargets: settings?.spawnableWorkspaceAgents ?? []))
-        }
+        SubagentToolVisibility.spawnTargetAllowed(
+            target.id, isDefault: isDefault, config: config,
+            perAgentTargets: SubagentToolVisibility.effectiveSpawnableAgents(
+                isDefault: isDefault, config: config, perAgentEnabled: settings?.spawnDelegationEnabled ?? false,
+                perAgentTargets: settings?.spawnableAgentIDs ?? []))
     }
 
     @MainActor
@@ -440,12 +342,7 @@ enum AgentNodeExecutor {
     /// Adds `target` to the Orchestrator's Allowed subagents.
     static func allowForOrchestrator(_ target: Target) {
         SubagentConfigurationStore.mutate { config in
-            switch target {
-            case .local(let id, _):
-                if !config.spawnableAgentIDs.contains(id) { config.spawnableAgentIDs.append(id) }
-            case .workspace(let ref, _):
-                if !config.spawnableWorkspaceAgents.contains(ref) { config.spawnableWorkspaceAgents.append(ref) }
-            }
+            if !config.spawnableAgentIDs.contains(target.id) { config.spawnableAgentIDs.append(target.id) }
         }
     }
 
@@ -508,16 +405,9 @@ enum AgentNodeExecutor {
     static func delegationKind(
         for target: Target, task: String, options: StepOptions = StepOptions(), step: TextSubagentKind.WorkflowStep
     ) -> TextSubagentKind {
-        switch target {
-        case .local(let id, let name):
-            return TextSubagentKind(
-                agentID: id, agentName: name, input: task, continueSessionId: options.continueSessionID,
-                workspaceMode: options.workspaceMode, workflowStep: step)
-        case .workspace(let ref, let name):
-            return TextSubagentKind(
-                workspaceAgent: ref, agentName: name, input: task, continueSessionId: options.continueSessionID,
-                workspaceMode: options.workspaceMode, workflowStep: step)
-        }
+        TextSubagentKind(
+            agentID: target.id, agentName: target.name, input: task, continueSessionId: options.continueSessionID,
+            workspaceMode: options.workspaceMode, workflowStep: step)
     }
 
     /// The step's failure for a subagent run that did not succeed. A cause
@@ -553,7 +443,6 @@ enum AgentNodeExecutor {
         for caller: WorkflowCaller,
         agentFolder: (UUID) -> (bookmark: Data?, path: String?)?
     ) -> DelegatedWorkingFolder? {
-        guard caller.onBehalfOf == nil else { return nil }
         let saved = agentFolder(caller.agentID ?? Agent.defaultId)
         if let chatPath = caller.folderPath, !chatPath.isEmpty {
             let standardizedChat = URL(fileURLWithPath: chatPath, isDirectory: true).standardizedFileURL.path

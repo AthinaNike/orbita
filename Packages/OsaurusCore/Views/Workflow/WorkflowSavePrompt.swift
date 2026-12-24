@@ -185,26 +185,10 @@ public final class WorkflowSavePromptState: ObservableObject {
         WorkflowRunLauncher.openTab(workflowID: saved.id)
     }
 
-    /// Opens Share for the saved workflow right in the Architect: save it
-    /// as a file, or publish it.
+    /// Saves the saved workflow as a file.
     func share() {
-        guard saved != nil else { return }
-        WorkflowDraftStore.shared.shareRequest = WorkflowShareRequest(draftID: draftID)
-    }
-
-    /// The published listing this save answers a change request on.
-    var awaitingResubmit: WorkflowRegistryRecord? {
-        guard let saved,
-            let record = WorkflowRegistryRecordStore.shared.record(for: saved.templateID),
-            PublishReviewState(record: record).phase == .changesRequested
-        else { return nil }
-        return record
-    }
-
-    /// Opens Share on the publish step, ready to resubmit this version.
-    func resubmit() {
-        guard saved != nil else { return }
-        WorkflowDraftStore.shared.shareRequest = WorkflowShareRequest(draftID: draftID, resubmits: true)
+        guard let saved else { return }
+        TemplateFileExport.save(saved.template)
     }
 
     func cancel() {
@@ -295,37 +279,20 @@ struct WorkflowSavePromptOverlay: View {
                 }
             }
             .buttonStyle(.settings(.secondary))
-            if state.awaitingResubmit != nil {
-                Button {
-                    state.resubmit()
-                    onDismiss()
-                } label: {
-                    Label {
-                        Text(localized: "Resubmit for Review…")
-                    } icon: {
-                        Image(systemName: "paperplane")
-                    }
+            Button {
+                state.share()
+                onDismiss()
+            } label: {
+                Label {
+                    Text(localized: "Save as File…")
+                } icon: {
+                    Image(systemName: "square.and.arrow.up")
                 }
-                .buttonStyle(.settings(.primary))
-                .keyboardShortcut(.defaultAction)
-                .help(L("Publish this version for the ORBITA team to review"))
-                .settingsLandingAnchor("workflows.shareAfterSave")
-            } else {
-                Button {
-                    state.share()
-                    onDismiss()
-                } label: {
-                    Label {
-                        Text(localized: "Share…")
-                    } icon: {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                }
-                .buttonStyle(.settings(.primary))
-                .keyboardShortcut(.defaultAction)
-                .help(L("Save it as a file, or publish a page you control"))
-                .settingsLandingAnchor("workflows.shareAfterSave")
             }
+            .buttonStyle(.settings(.primary))
+            .keyboardShortcut(.defaultAction)
+            .help(L("Save it as a file to keep or send"))
+            .settingsLandingAnchor("workflows.shareAfterSave")
         }
     }
 
@@ -390,9 +357,7 @@ struct WorkflowSavePromptOverlay: View {
 
     private var detailLine: String? {
         if state.saved != nil {
-            return state.awaitingResubmit != nil
-                ? L("It's saved on this Mac. Resubmit it so the ORBITA team can review the fix.")
-                : L("It's saved on this Mac, set up the way you tried it. Run it any time, or share it.")
+            return L("It's saved on this Mac, set up the way you tried it. Run it any time.")
         }
         let summary = state.summary
         let version = state.version > 1 ? L("Version \(state.version)") : nil

@@ -74,7 +74,6 @@ struct WorkflowCreationLanding<StarterCard: View>: View {
                     VStack(spacing: CreationLandingLayout.rowGap(theme)) {
                         CreationLandingTitle(title: title)
                             .padding(.bottom, CreationLandingLayout.titleGap(theme) - CreationLandingLayout.rowGap(theme))
-                        ArchitectModelGuidanceNotice(session: draft)
                         WorkflowArchitectComposer(
                             windowState: windowState, draft: draft, focusesOnAppear: true, focusRequest: composerFocus)
                             // The composer owns 12pt outer side insets; its card
@@ -211,7 +210,7 @@ struct WorkflowArchitectComposer: View {
             isContinuousVoiceMode: $draft.isContinuousVoiceMode,
             voiceInputState: $draft.voiceInputState, showVoiceOverlay: $draft.showVoiceOverlay,
             pickerItems: draft.pickerItems, activeModelOptions: $draft.activeModelOptions,
-            isStreaming: false, supportsImages: draft.composerSupportsImages,
+            isStreaming: false, supportsImages: draft.selectedModelSupportsImages,
             estimatedContextTokens: draft.estimatedContextTokens,
             imageComposerSettings: $draft.imageComposerSettings,
             onSend: submit, onStop: {}, focusTrigger: focusTrigger,

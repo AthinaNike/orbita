@@ -93,22 +93,13 @@ public final class AgentDescriptionBackfill {
         drainTask = Task { @MainActor [weak self] in
             guard let self else { return }
             // One utility call at a time so a long roster never competes
-            // with itself for the resident model.
+            // with itself for the model.
             while !self.queue.isEmpty {
                 let next = self.queue.removeFirst()
                 await self.run(next.id, fallbackModel: next.fallbackModel)
             }
             self.drainTask = nil
         }
-    }
-
-    /// Explicit fallback when the caller has one, else the first resident
-    /// local model. Never triggers a load.
-    static func resolveFallback(_ explicit: String?) async -> String? {
-        if let explicit, !explicit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return explicit
-        }
-        return await ModelRuntime.shared.residentModelNames().first
     }
 
     private func run(_ id: UUID, fallbackModel: String?) async {
@@ -121,11 +112,7 @@ public final class AgentDescriptionBackfill {
         inFlight[id] = hash
         defer { inFlight[id] = nil }
         do {
-            // Save/roster triggers do not know the chat model. Borrow whatever
-            // is already resident so an unset or unavailable core model still
-            // produces a summary without loading anything.
-            let fallback = await Self.resolveFallback(fallbackModel)
-            let summary = try await generator(prompt, fallback)
+            let summary = try await generator(prompt, fallbackModel)
             // Re-read: the user may have typed a description or changed the
             // prompt while the model was working. Their draft wins.
             guard var current = AgentManager.shared.agent(for: id), !current.isBuiltIn else { return }
@@ -144,11 +131,10 @@ public final class AgentDescriptionBackfill {
         } catch is CancellationError {
             // Nothing persisted; the next trigger reschedules.
         } catch let error as CoreModelError {
-            // Declines (residency conflict, unavailable model, or open breaker)
-            // are expected and silent. Try again soon; the next clean chat
-            // turn has a resident model.
+            // Declines (unavailable model or open breaker) are expected and
+            // silent. Try again soon.
             switch error {
-            case .backgroundWouldEvictUserModel, .modelUnavailable, .circuitBreakerOpen:
+            case .modelUnavailable, .circuitBreakerOpen:
                 retryAfter[id] = (hash, Date().addingTimeInterval(declineRetryInterval))
             case .timedOut, .unresponsive:
                 retryAfter[id] = (hash, Date().addingTimeInterval(retryInterval))

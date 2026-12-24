@@ -36,7 +36,6 @@ struct MenuBarPanelView: View {
     @State private var listHeight: CGFloat = 0
 
     private var waiting: [AttentionItem] { ApprovalPresentation.waiting(in: center) }
-    private var updates: [AttentionItem] { ApprovalPresentation.updates(in: center) }
 
     var body: some View {
         VStack(spacing: theme.space.s0) {
@@ -46,7 +45,6 @@ struct MenuBarPanelView: View {
             MenuBarRule()
             list
             MenuBarRule()
-            MenuBarLoadedModels()
             SystemResourceMonitor()
                 .padding(theme.space.s12)
         }
@@ -66,7 +64,7 @@ struct MenuBarPanelView: View {
 
     @ViewBuilder
     private var list: some View {
-        if waiting.isEmpty && updates.isEmpty {
+        if waiting.isEmpty {
             SettingsEmptyState(
                 icon: "checkmark.circle",
                 title: "You're all caught up",
@@ -79,13 +77,9 @@ struct MenuBarPanelView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.space.s16) {
                     needsYou
-                    if !updates.isEmpty {
-                        MenuBarUpdatesSection(items: updates, center: center)
-                    }
                 }
                 .padding(theme.space.s12)
                 .animation(reduceMotion ? nil : theme.motion.standard, value: waiting.map(\.id))
-                .animation(reduceMotion ? nil : theme.motion.standard, value: updates.map(\.id))
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
             }
             .scrollIndicators(.automatic)
@@ -222,13 +216,6 @@ private struct MenuBarHeader: View {
         Button(L("Open ORBITA")) { AppDelegate.shared?.showChatWindowFromMenuBar() }
         Button(L("Copy Server URL")) { copyURL() }
             .disabled(!server.isRunning)
-        Button(L("Documentation")) {
-            if let url = URL(string: "https://docs.osaurus.ai/") {
-                // Async variant avoids a synchronous LaunchServices XPC
-                // round-trip that can hang the main thread.
-                NSWorkspace.shared.open(url, configuration: NSWorkspace.OpenConfiguration())
-            }
-        }
         Divider()
         Button(L("Quit ORBITA")) { NSApp.terminate(nil) }
     }
@@ -256,88 +243,6 @@ private struct MenuBarHeader: View {
             try? await Task.sleep(for: .seconds(1.5))
             copied = false
         }
-    }
-}
-
-// MARK: - Loaded models
-
-/// The local models holding memory right now, with their size and an
-/// Unload button. Reads and unloads through the same calls as the loaded
-/// models inspector, which "+N more" opens.
-private struct MenuBarLoadedModels: View {
-    @Environment(\.theme) private var theme
-    @State private var items: [ModelRuntime.ModelCacheSummary] = []
-    @State private var unloadingNames: Set<String> = []
-    @State private var showInspector = false
-
-    static let visibleLimit = 2
-
-    var body: some View {
-        Group {
-            if !items.isEmpty {
-                VStack(alignment: .leading, spacing: theme.space.s6) {
-                    Text("Loaded", bundle: .module)
-                        .font(SettingsFont.smallLabel)
-                        .foregroundColor(theme.text.secondary)
-                    ForEach(items.prefix(Self.visibleLimit), id: \.name) { item in
-                        row(item)
-                    }
-                    if items.count > Self.visibleLimit {
-                        Button(action: { showInspector = true }) {
-                            Text(localized: "+\(items.count - Self.visibleLimit) more")
-                        }
-                        .assignedSettingsButtonStyle(.tertiary, size: .extraExtraSmall)
-                        .accessibilityIdentifier("menubar.loaded.more")
-                        .popover(isPresented: $showInspector, arrowEdge: .top) {
-                            ModelCacheInspectorView(onRefresh: { Task { await refresh() } })
-                        }
-                    }
-                }
-                .padding(.horizontal, theme.space.s12)
-                .padding(.top, theme.space.s12)
-            }
-        }
-        .task { await refresh() }
-        .onReceive(NotificationCenter.default.publisher(for: .modelRuntimeResidencyChanged)) { _ in
-            Task { await refresh() }
-        }
-    }
-
-    private func row(_ item: ModelRuntime.ModelCacheSummary) -> some View {
-        let isUnloading = unloadingNames.contains(item.name)
-        return HStack(spacing: theme.space.s8) {
-            Text(verbatim: item.name)
-                .font(SettingsFont.compactLabel)
-                .foregroundColor(theme.text.primary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .help(item.name)
-            Spacer(minLength: theme.space.s4)
-            Text(verbatim: ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .memory))
-                .font(SettingsFont.monoSmall)
-                .foregroundColor(theme.text.tertiary)
-            Button(action: { Task { await unload(item) } }) {
-                Text(isUnloading ? "Unloading…" : "Unload", bundle: .module)
-            }
-            .assignedSettingsButtonStyle(.secondary, isLoading: isUnloading, size: .compact)
-            .disabled(isUnloading)
-            .accessibilityIdentifier("menubar.loaded.unload-\(item.name)")
-        }
-    }
-
-    @MainActor
-    private func refresh() async {
-        items = await MLXService.shared.cachedRuntimeSummaries().sorted {
-            $0.isCurrent != $1.isCurrent ? $0.isCurrent : $0.name < $1.name
-        }
-    }
-
-    @MainActor
-    private func unload(_ item: ModelRuntime.ModelCacheSummary) async {
-        guard unloadingNames.insert(item.name).inserted else { return }
-        _ = await MLXService.shared.unloadRuntimeModel(named: item.name)
-        unloadingNames.remove(item.name)
-        await refresh()
     }
 }
 

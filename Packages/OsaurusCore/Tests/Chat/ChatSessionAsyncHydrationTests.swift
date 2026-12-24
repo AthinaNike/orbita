@@ -122,8 +122,6 @@ struct ChatSessionAsyncHydrationTests {
             let windowId = manager.createWindow(agentId: Agent.defaultId, showImmediately: false)
             @MainActor func tearDownWindow() async {
                 manager.closeWindow(id: windowId)
-                await PIIModelDownloadGate.shared.unregisterPresenter()
-                await PIIModelDownloadGate.shared.resetSession()
             }
             do {
                 let panel = try #require(manager.getNSWindow(id: windowId))
@@ -145,7 +143,7 @@ struct ChatSessionAsyncHydrationTests {
 
                 // Switching to Settings and back to Conversation must keep zero nested
                 // menu hosting views and not crash constraint passes.
-                state.showSettings(tab: .connect)
+                state.showSettings(tab: .settings)
                 panel.contentView?.layoutSubtreeIfNeeded()
                 try await Task.sleep(for: .milliseconds(100))
                 state.showConversation()

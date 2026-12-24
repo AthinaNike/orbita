@@ -31,7 +31,6 @@ struct ChannelAgentRoster: Equatable, Sendable {
         var id: String {
             switch self {
             case .agent(.local(let id)): "agent.\(id.uuidString)"
-            case .agent(.workspace(let ref)): "agent.ws.\(ref.workspaceId).\(ref.agentAddress)"
             case .workflow(let id): "workflow.\(id.uuidString)"
             }
         }
@@ -40,7 +39,7 @@ struct ChannelAgentRoster: Equatable, Sendable {
     /// Whether an agent may post on its own on this connection, summarized
     /// over its effective bindings for the connection's rooms.
     enum Posting: Equatable, Sendable {
-        /// Workflows, workspace agents, and connections with no room the
+        /// Workflows, and connections with no room the
         /// bot may write to.
         case unavailable
         case off
@@ -555,7 +554,7 @@ extension ChannelAgentRoster {
     static func live(kind: AgentChannelKind, connectionId: String) -> ChannelAgentRoster {
         build(
             events: EventManager.shared.events(kind: kind, connectionId: connectionId),
-            bindings: AgentChannelAutoDestinationResolver.effectiveConfiguration().bindings,
+            bindings: AgentChannelConfigurationStore.load().bindings,
             connectionId: connectionId,
             writableRoomIds: liveWritableRoomIds(connectionId: connectionId)
         )

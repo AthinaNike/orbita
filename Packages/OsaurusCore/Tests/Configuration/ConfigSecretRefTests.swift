@@ -166,49 +166,6 @@ struct ConfigSecretRefPlannerTests {
         #expect(issues.contains { $0.contains("token_ref only fits bearer auth") })
     }
 
-    @Test
-    func channelRefPlacement_isValidatedByPlatform() {
-        mergeSecretRefTestEnv(["GOOD_KEY": "k"])
-
-        let issues = planIssues { document in
-            var channels = ChannelsSection()
-            var imessage = ChannelPlatformSection()
-            imessage.botTokenRef = "env:GOOD_KEY"
-            channels.imessage = imessage
-            var discord = ChannelPlatformSection()
-            discord.appTokenRef = "env:GOOD_KEY"
-            channels.discord = discord
-            document.channels = channels
-        }
-        #expect(issues.contains { $0.contains("imessage") && $0.contains("no bot token") })
-        #expect(issues.contains { $0.contains("only Slack uses an app-level token") })
-    }
-
-    @Test
-    func planShowsRefDisplayNames_andNeverSecretValues() throws {
-        mergeSecretRefTestEnv(["PROBE_KEY": "super-secret-value-987"])
-
-        var document = OsaurusConfigDocument()
-        var provider = ProviderEntry(name: "Ref Provider Probe \(UUID().uuidString.prefix(6))")
-        provider.provider = "openai"
-        provider.apiKeyRef = "env:PROBE_KEY"
-        document.providers = [provider]
-        var channels = ChannelsSection()
-        var telegram = ChannelPlatformSection()
-        telegram.botTokenRef = "env:PROBE_KEY"
-        channels.telegram = telegram
-        document.channels = channels
-
-        let plan = try ConfigPlanner.plan(document: document, prune: false)
-        let text = plan.summaryText()
-        #expect(text.contains("env:PROBE_KEY"))
-        #expect(!text.contains("super-secret-value-987"))
-
-        // A ref creates a provider WITHOUT the interactive credential sheet.
-        let providerAction = plan.actions.first { $0.section == "providers" }
-        #expect(providerAction?.kind == .create)
-        #expect(plan.actions.contains { $0.section == "channels" && $0.target == "telegram" })
-    }
 }
 
 // MARK: - Apply
@@ -229,72 +186,6 @@ struct ConfigSecretRefApplyTests {
     private static func removeMCPServer(named name: String) async {
         let others = (ConfigExporter.export().mcpServers ?? []).filter { $0.name != name }
         _ = await apply(prune: true) { $0.mcpServers = others }
-    }
-
-    @Test
-    func channelBotTokenRef_storesTheTokenFromEnv() async throws {
-        // Channel config stores are shared with the channel connection
-        // suites, which serialize through this lock.
-        try await AgentChannelConfigurationTestLock.shared.run {
-            try await Self.runChannelBotTokenRefStore()
-        }
-    }
-
-    @MainActor
-    private static func runChannelBotTokenRefStore() async throws {
-        let secret = "tg-token-\(UUID().uuidString.prefix(8))"
-        mergeSecretRefTestEnv(["TG_PROBE_TOKEN": secret])
-        defer { TelegramCredentialStore.deleteBotToken() }
-
-        var channels = ChannelsSection()
-        var telegram = ChannelPlatformSection()
-        telegram.botTokenRef = "env:TG_PROBE_TOKEN"
-        channels.telegram = telegram
-        let results = await apply { $0.channels = channels }
-
-        let result = results.first { $0.section == "channels" && $0.target == "telegram" }
-        #expect(result?.status == .done, "\(results)")
-        #expect(result?.message?.contains("env:TG_PROBE_TOKEN") == true)
-        #expect(result?.message?.contains(secret) != true)
-        #expect(TelegramCredentialStore.botToken() == secret)
-
-        // The stored token never surfaces in an export, and re-planning the
-        // fresh export stays a no-op (refs are write-only). Scoped to the
-        // channels section so concurrent suites mutating other live state
-        // cannot poison the check.
-        let yaml = try ConfigYAML.encode(ConfigExporter.export())
-        #expect(!yaml.contains(secret))
-        #expect(!yaml.contains("token_ref"))
-        let scoped = ConfigExporter.export().filtered(to: [.channels])
-        let plan = try ConfigPlanner.plan(document: scoped, prune: false)
-        #expect(plan.isEmpty, "expected no-op plan, got:\n\(plan.summaryText())")
-    }
-
-    @Test
-    func unresolvableChannelRef_failsWithoutPartialWrites() async throws {
-        try await AgentChannelConfigurationTestLock.shared.run {
-            try await Self.runUnresolvableChannelRef()
-        }
-    }
-
-    @MainActor
-    private static func runUnresolvableChannelRef() async throws {
-        mergeSecretRefTestEnv([:])
-
-        let before = ConfigExporter.export().channels?.telegram
-
-        var channels = ChannelsSection()
-        var telegram = ChannelPlatformSection()
-        telegram.botTokenRef = "env:NOT_SET"
-        telegram.defaultReadLimit = (before?.defaultReadLimit == 33) ? 44 : 33
-        channels.telegram = telegram
-        let results = await apply { $0.channels = channels }
-
-        let result = results.first { $0.section == "channels" && $0.target == "telegram" }
-        #expect(result?.status == .failed)
-        // The read-limit change was withheld — no partial write.
-        let after = ConfigExporter.export().channels?.telegram
-        #expect(after?.defaultReadLimit == before?.defaultReadLimit)
     }
 
     @Test

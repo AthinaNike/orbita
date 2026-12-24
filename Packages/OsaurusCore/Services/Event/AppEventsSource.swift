@@ -62,7 +62,7 @@ final class AppEventsSource: EventSourceAdapter {
     func fireNow(_ event: OsaurusEvent, sample: JSONValue?) async -> EventFireResult {
         if let sample, sample.value(atPath: "app") != nil {
             return manager.submit(
-                EventOccurrence(eventId: event.id, payload: sample, trigger: .manual, loadIntent: .interactive))
+                EventOccurrence(eventId: event.id, payload: sample, trigger: .manual))
         }
         let reason = event.source.app?.reasons.first ?? .appLaunched
         return fire(event, reason: reason, trigger: .manual)
@@ -75,7 +75,7 @@ final class AppEventsSource: EventSourceAdapter {
             EventOccurrence(
                 eventId: event.id, firedAt: now,
                 payload: EventPayload.app(event: event, firedAt: now, reason: reason, appVersion: EventPayload.appVersion),
-                trigger: trigger, loadIntent: trigger == .manual ? .interactive : .background,
+                trigger: trigger,
                 summary: ["reason": reason.rawValue]))
     }
 }

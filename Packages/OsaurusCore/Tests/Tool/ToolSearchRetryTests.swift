@@ -13,7 +13,7 @@ private actor RecoverableIndexEmbedder: VecturaEmbedder {
 
     func embed(texts: [String]) async throws -> [[Float]] {
         attempts += 1
-        if unavailable { throw VMLXModel2VecEmbedderError.modelNotFound("fixture") }
+        if unavailable { throw StaticEmbedderError.modelNotFound }
         return texts.map { _ in [Float](repeating: 1, count: 128) }
     }
 }

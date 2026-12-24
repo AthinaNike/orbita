@@ -66,7 +66,6 @@ final class OnboardingFirstRun {
     }
 
     private var cachedPlan: OnboardingPlan??
-    private var preloadTask: Task<Void, Never>?
     private var brainObservation: AnyCancellable?
     private var lastBrain: OnboardingBrainState?
     private var requestInFlight = false
@@ -159,28 +158,20 @@ final class OnboardingFirstRun {
     /// A close cancels a first load still running for this chat.
     func windowClosing(_ session: ChatSession) {
         guard ownsSession(session) else { return }
-        preloadTask?.cancel()
-        preloadTask = nil
         brainObservation = nil
     }
 
     // MARK: - Opening
 
     func start(_ session: ChatSession) async {
-        // The picker resolves models asynchronously; on the local-download
-        // path the temporary Cloud model is connected first, so the opening
-        // says where the chat really runs.
-        for _ in 0 ..< 5 where session.selectedModel == nil && session.pendingLocalSetupModelId == nil {
+        // The picker resolves models asynchronously.
+        for _ in 0 ..< 5 where session.selectedModel == nil {
             try? await Task.sleep(for: .milliseconds(100))
-        }
-        if session.pendingLocalSetupModelId != nil, !session.isOsaurusRouterSession {
-            await session.adoptOsaurusRouterModelWhileLocalSetupPending(maxConnectAttempts: 2)
         }
         guard session.turns.isEmpty else { return }
         let brain = brainState(of: session)
         let text = OnboardingOpening.text(profile: profile(), brain: brain)
         appendAuthored(.assistant, text, to: session)
-        OnboardingTelemetry.agentOpeningShown(brain: brain)
         var plan = OnboardingPlan(sessionId: session.sessionId)
         plan.advance(OnboardingAppSnapshot(plan: plan, brain: brain))
         commit(plan, session: session)
@@ -206,7 +197,6 @@ final class OnboardingFirstRun {
     private func attach(_ session: ChatSession) {
         focusWindow(on: session)
         lastBrain = brainState(of: session)
-        startPreload(session)
         brainObservation = session.$selectedModel.combineLatest(session.$pickerItems)
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
             .sink { [weak self, weak session] _ in
@@ -235,16 +225,6 @@ final class OnboardingFirstRun {
         withAnimation(window.theme.motion.quick) { window.showSidebar = true }
     }
 
-    /// Starts loading the local model the chat will answer with, through
-    /// the ordinary load path. Cancelled when the window closes.
-    private func startPreload(_ session: ChatSession) {
-        guard case .local = brainState(of: session), let model = session.selectedModel,
-            ModelManager.findInstalledMLXModelFromCache(named: model) != nil
-        else { return }
-        preloadTask?.cancel()
-        preloadTask = Task { try? await ModelRuntime.shared.preload(name: model) }
-    }
-
     /// The bridge handing over to the local model, or a model arriving,
     /// is the runtime's notice to make, not the model's.
     private func brainMayHaveChanged(_ session: ChatSession) {
@@ -253,15 +233,6 @@ final class OnboardingFirstRun {
         let previous = lastBrain
         lastBrain = brain
         guard brain != previous else { return }
-        if let notice = Self.notice(from: previous, to: brain) {
-            ConversationEventLog.shared.record(
-                sessionId: sessionId,
-                text: notice.text,
-                icon: notice.icon,
-                key: notice.key
-            )
-        }
-        if case .local = brain { startPreload(session) }
         if var plan, !plan.isComplete {
             let wasChoosingBrain = plan.current?.id == OnboardingSteps.brain
             plan.advance(OnboardingAppSnapshot(plan: plan, brain: brain))
@@ -271,27 +242,6 @@ final class OnboardingFirstRun {
             }
         }
         session.rebuildVisibleBlocks()
-    }
-
-    static func notice(from previous: OnboardingBrainState?, to brain: OnboardingBrainState)
-        -> (text: String, icon: String, key: String)?
-    {
-        switch (previous, brain) {
-        case (.bridged?, .local), (.downloadingLocked?, .local):
-            return (
-                L("Your private model is ready. I am running on this Mac now."), "desktopcomputer",
-                "onboarding.local-ready"
-            )
-        case (.cloudConnecting?, .provider(OnboardingBrainState.osaurusCloudName)):
-            return (L("Osaurus Cloud is connected. I can answer now."), "cloud", "onboarding.cloud-ready")
-        case (.downloadingLocked?, .bridged):
-            return (
-                L("Osaurus Cloud is connected, so I can answer while your private model downloads."), "cloud",
-                "onboarding.bridge-ready"
-            )
-        default:
-            return nil
-        }
     }
 
     // MARK: - Display
@@ -353,7 +303,6 @@ final class OnboardingFirstRun {
             guard plan.current?.id == OnboardingSteps.choice, let path = OnboardingPaths.path(id: id) else { return }
             if echo { appendAuthored(.user, cardName(path), to: session) }
             plan.select(pathId: id)
-            OnboardingTelemetry.agentPathSelected(id)
             if case .permission(let permission) = path.request, isPermissionGranted(permission) {
                 plan.requestOutcome = .granted
             }
@@ -461,7 +410,7 @@ final class OnboardingFirstRun {
         brain: OnboardingBrainState,
         session: ChatSession
     ) {
-        guard brain.canAnswer, !(ask.readsPersonalData && brain.holdsPersonalAsks), !session.isStreaming
+        guard brain.canAnswer, !session.isStreaming
         else { return }
         let browsing = plan
         plan.browseSent()
@@ -485,7 +434,7 @@ final class OnboardingFirstRun {
         brain: OnboardingBrainState,
         session: ChatSession
     ) {
-        guard brain.canAnswer, !(ask.readsPersonalData && brain.holdsPersonalAsks), !session.isStreaming
+        guard brain.canAnswer, !session.isStreaming
         else { return }
         var finished = plan
         finished.finish(.firstTask, askId: ask.id)
@@ -544,13 +493,6 @@ final class OnboardingFirstRun {
         }
         switch OnboardingTurnRouter.route(text, team: team) {
         case .task, .step:
-            if brainState(of: session).holdsPersonalAsks, OnboardingTurnRouter.readsPersonalData(text) {
-                appendAuthored(.user, text, to: session)
-                appendAuthored(
-                    .assistant, L("That reads your own data, so it waits for the private model on this Mac."),
-                    to: session)
-                return
-            }
             graduate(text, attachments: attachments, in: session)
         case .reply: await reply(to: text, in: session)
         }
@@ -743,30 +685,7 @@ final class OnboardingFirstRun {
     // MARK: - State
 
     func brainState(of session: ChatSession) -> OnboardingBrainState {
-        if let brainOverride { return brainOverride }
-        let source: OnboardingBrainState.Inputs.Source
-        switch session.selectedPickerItem?.source {
-        case .local: source = .local(modelName: session.selectedModel ?? "")
-        case .foundation: source = .foundation
-        case .remote(let name, let providerId):
-            source = .remote(
-                providerName: name,
-                isOsaurusRouter: providerId == RemoteProviderManager.osaurusRouterProviderId
-            )
-        case .imageGeneration, nil: source = .none
-        }
-        let memory = SystemMonitorService.shared.totalMemoryGB
-        return OnboardingBrainState.resolve(
-            .init(
-                pendingLocalDownload: session.pendingLocalSetupModelId != nil,
-                source: source,
-                cloudPending: OnboardingBrainPin.cloudPending,
-                isCompatible: { name in
-                    ModelManager.findInstalledMLXModelFromCache(named: name)?.compatibility(totalMemoryGB: memory)
-                        == .compatible
-                }
-            )
-        )
+        brainOverride ?? OnboardingBrainState.resolve(session.selectedPickerItem?.source)
     }
 
     func teamMembers() -> [OnboardingOpening.Member] {
@@ -809,13 +728,6 @@ final class OnboardingFirstRun {
 
     private func commit(_ plan: OnboardingPlan, session: ChatSession) {
         let previous = cachedPlan ?? nil
-        if let reason = plan.finishReason, previous?.finishReason == nil {
-            OnboardingTelemetry.agentFinished(
-                reason: reason,
-                step: previous?.current?.id,
-                ask: plan.firstAskId != nil
-            )
-        }
         if plan.isClosed, previous?.isClosed != true { restoreSidebar() }
         cachedPlan = .some(plan)
         store.save(plan)
@@ -827,8 +739,6 @@ final class OnboardingFirstRun {
         self.store = store
         self.defaults = defaults
         cachedPlan = nil
-        preloadTask?.cancel()
-        preloadTask = nil
         brainObservation = nil
         lastBrain = nil
         routingTask = nil

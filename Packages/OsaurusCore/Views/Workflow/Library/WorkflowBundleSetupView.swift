@@ -166,9 +166,6 @@ struct WorkflowBundleSetupView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refresh(rebuildSteps: false)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .localModelsChanged)) { _ in
-            refresh(rebuildSteps: false)
-        }
         .onReceive(NotificationCenter.default.publisher(for: .toolsListChanged)) { _ in
             refresh(rebuildSteps: false)
         }
@@ -346,8 +343,7 @@ struct WorkflowBundleSetupView: View {
                     continue
                 }
                 plans.append(
-                    await WorkflowInstallPlan.live(
-                        template: subject.template, bindings: subject.bindings, report: reports[index]))
+                    WorkflowInstallPlan.live(template: subject.template, report: reports[index]))
             }
             let blockers = reports.indices.flatMap { index in
                 let covered = Set(plans[index]?.items.flatMap(\.covers) ?? [])
@@ -356,15 +352,6 @@ struct WorkflowBundleSetupView: View {
             if let blocker = blockers.first {
                 withAnimation(theme.motion.quick) { footerWarning = blocker.detail }
                 glowingStep = steps.first { !$0.items(in: SetupReport(subjectId: UUID(), items: [blocker])).isEmpty }
-                return
-            }
-            var seen = Set<String>()
-            let downloads = plans.compactMap { $0 }.flatMap(\.items).filter { seen.insert($0.id).inserted }
-            let needed = downloads.compactMap(\.sizeBytes).reduce(0, +)
-            if let free = WorkflowInstallPlan.liveFreeBytes(),
-                let refusal = ModelDownloadService.storageRefusalMessage(neededBytes: needed, freeBytes: free)
-            {
-                withAnimation(theme.motion.quick) { footerWarning = refusal }
                 return
             }
             do {

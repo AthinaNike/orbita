@@ -31,19 +31,6 @@ struct RetainedReasoningBudgetTests {
         #expect(ContextBudgetManager.estimateTokens(for: history) == visibleAndCall + 2_000 + 10)
     }
 
-    @Test func thinkingOffDoesNotDiscardActuallyForwardedPriorReasoning() throws {
-        let reasoning = String(repeating: "r", count: 8_000)
-        var request = ResponsesInferenceRequest(model: "reasoning-budget", input: [
-            ChatMessage(role: "assistant", content: "done", tool_calls: nil, tool_call_id: nil,
-                reasoning_content: reasoning)])
-        request.generation.enableThinking = false
-        let mapped = try ModelRuntime.makeMLXChatMessages(request.input)
-        try #require(mapped.count == 1)
-        #expect(mapped[0].reasoningContent == reasoning)
-        #expect(ContextBudgetManager.estimateTokens(for: request.input) == 2_005)
-        #expect(request.generation.enableThinking == false)
-    }
-
     @Test func nativeReasoningMirrorsAndEncryptedStateDoNotDoubleCountKnownText() {
         let reasoning = String(repeating: "r", count: 8_000)
         let opaque = String(repeating: "e", count: 16_000)

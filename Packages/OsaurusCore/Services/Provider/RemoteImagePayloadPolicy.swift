@@ -148,7 +148,6 @@ extension ChatMessage {
             role: role,
             content: content,
             contentParts: parts,
-            localAudioSamples: localAudioSamples,
             tool_calls: tool_calls,
             tool_call_id: tool_call_id,
             reasoning_content: reasoning_content,

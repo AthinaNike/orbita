@@ -341,37 +341,3 @@ private struct ChangelogEntry: Identifiable {
     let rowPK: String?
     let sql: String?
 }
-
-#if OSAURUS_DESIGN_INSPECTOR
-extension DatabaseHistoryView {
-    static func inspectionPopulatedHistory() -> some View { InspectorDatabaseHistoryDisplay() }
-    fileprivate static func renderInspection(_ theme: any ThemeProtocol) -> some View {
-        var view = DatabaseHistoryView(agentId: UUID(uuidString: "ABC00000-0000-4000-8000-000000000053")!)
-        view.inspectionTheme = theme
-        let states: [TaskState] = [.running, .succeeded, .failed, .cancelled, .suppressed]
-        let rows = states.enumerated().map { index, state in
-            var task = OsaurusTask(
-                title: "Local display run \(index + 1)", origin: .manual,
-                createdBy: .init(kind: .user),
-                work: .agentTurn(.init(agentId: view.agentId, source: .chat)), state: state)
-            task.startedAt = Date()
-            task.finishedAt = state == .running ? nil : Date()
-            task.result = TaskResult(tokensIn: 1234, tokensOut: 56, costUSD: 0.0123)
-            task.lastError = state == .failed ? "Local run error display" : nil
-            return task
-        }
-        return VStack(alignment: .leading, spacing: theme.space.s12) {
-            ForEach(rows, id: \.id) { view.runRow($0) }
-            view.traceHeader(for: rows[2])
-            view.changelogRowView(ChangelogEntry(index: 1, timestamp: Date(), actor: "local sample", op: "UPDATE", tableName: "local_notes", rowPK: "1", sql: "UPDATE local_notes SET title = 'Local display';"))
-        }.allowsHitTesting(false)
-    }
-}
-#endif
-
-#if OSAURUS_DESIGN_INSPECTOR
-private struct InspectorDatabaseHistoryDisplay: View {
-    @ObservedObject private var manager = ThemeManager.shared
-    var body: some View { DatabaseHistoryView.renderInspection(manager.currentTheme) }
-}
-#endif

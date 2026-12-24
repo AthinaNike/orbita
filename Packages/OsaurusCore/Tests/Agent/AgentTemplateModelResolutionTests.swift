@@ -26,15 +26,15 @@ struct AgentTemplateModelResolutionTests {
     }
 
     private let catalog = ConfigModelReference.Catalog(
-        localModelIds: ["mlx-community/Qwen3-Coder-Next-4bit"],
         providers: [
-            ConfigModelReference.ProviderModels(prefix: "anthropic", name: "Anthropic", models: ["sonnet-5"])
+            ConfigModelReference.ProviderModels(prefix: "anthropic", name: "Anthropic", models: ["sonnet-5"]),
+            ConfigModelReference.ProviderModels(prefix: "ollama", name: "Ollama", models: ["Qwen3-Coder:30b"]),
         ])
 
     @Test
     func installedLocalModel_isAvailableWithCanonicalCase() {
-        let t = template(model: "MLX-COMMUNITY/qwen3-coder-next-4bit", policy: .preferred)
-        #expect(t.modelResolution(catalog: catalog) == .available("mlx-community/Qwen3-Coder-Next-4bit"))
+        let t = template(model: "OLLAMA/qwen3-coder:30b", policy: .preferred)
+        #expect(t.modelResolution(catalog: catalog) == .available("ollama/Qwen3-Coder:30b"))
     }
 
     @Test

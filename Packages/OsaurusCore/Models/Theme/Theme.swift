@@ -677,9 +677,6 @@ public class ThemeManager: ObservableObject {
     private var compileTask: Task<Void, Never>?
     private var storeObservation: AnyCancellable?
 
-    /// The design inspector owns the overlay in inspection builds.
-    private var installsThemes: Bool { !DevelopmentDesignInspector.isAvailable }
-
     private init() {
         let config = ServerConfigurationStore.load() ?? ServerConfiguration.default
         // Restore the persisted font zoom before any theme instance is built
@@ -783,7 +780,6 @@ public class ThemeManager: ObservableObject {
     }
 
     private func installSnapshotSynchronously(for document: ThemeDocument) {
-        guard installsThemes else { return }
         if usesBundledSnapshot(document) {
             if let bundledSnapshot { DesignThemeOverlay.shared.install(bundledSnapshot) }
             return
@@ -800,7 +796,7 @@ public class ThemeManager: ObservableObject {
     private func refreshTheme(animated: Bool, debounce: Duration? = nil) {
         compileTask?.cancel()
         let document = displayedTheme
-        guard installsThemes, !usesBundledSnapshot(document) else {
+        guard !usesBundledSnapshot(document) else {
             installSnapshotSynchronously(for: document)
             applyResolvedTheme(animated: animated)
             NotificationCenter.default.post(name: .globalThemeChanged, object: nil)

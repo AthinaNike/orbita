@@ -24,7 +24,7 @@ private let agentB = UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")!
 private func makeBinding(
     id: String = "daily-report",
     agentId: UUID = agentA,
-    connectionId: String = "discord",
+    connectionId: String = AgentChannelConnection.nativeEmailConnectionId,
     roomId: String = "room-1",
     threadId: String? = nil,
     allowedSources: [AgentChannelBindingRunSource] = [.chat, .schedule],
@@ -48,7 +48,7 @@ private func makeBinding(
 }
 
 private func makeConnection(
-    id: String = "discord",
+    id: String = AgentChannelConnection.nativeEmailConnectionId,
     enabled: Bool = true,
     writeEnabled: Bool = true,
     writeRoomAllowlist: [String] = ["room-1"]
@@ -335,7 +335,7 @@ struct AgentChannelDeliveryUnknownTests {
         let stale = AgentChannelOutboundIntent(
             agentId: agentA,
             bindingId: "daily-report",
-            connectionId: "discord",
+            connectionId: AgentChannelConnection.nativeEmailConnectionId,
             roomId: "room-1",
             intentKey: "crashed",
             content: "was mid-flight",
@@ -346,7 +346,7 @@ struct AgentChannelDeliveryUnknownTests {
         let fresh = AgentChannelOutboundIntent(
             agentId: agentA,
             bindingId: "daily-report",
-            connectionId: "discord",
+            connectionId: AgentChannelConnection.nativeEmailConnectionId,
             roomId: "room-1",
             intentKey: "in-flight-now",
             content: "still going",
@@ -744,7 +744,7 @@ struct AgentChannelBindingLifecycleTests {
                 try manager.upsertBinding(makeBinding(connectionId: "ghost-connection"))
             }
             // Native connection ids always resolve.
-            try manager.upsertBinding(makeBinding(connectionId: "discord"))
+            try manager.upsertBinding(makeBinding(connectionId: AgentChannelConnection.nativeEmailConnectionId))
             #expect(manager.binding(id: "daily-report") != nil)
         }
     }
@@ -809,92 +809,6 @@ struct AgentChannelBindingLifecycleTests {
 
 @Suite("Native-only channel manifest visibility", .serialized)
 struct AgentChannelNativeManifestVisibilityTests {
-    /// `hasAnyConfiguredAgentChannel` gates whether the `agent_channel_*`
-    /// family enters the enabled-capabilities manifest. It must see native
-    /// provider rooms and outbound bindings, not just enabled custom
-    /// connections (the original bug), and stay false when nothing at all
-    /// is configured.
-    @Test func nativeRoomsAndBindingsBothLightUpTheManifest() async throws {
-        try await StoragePathsTestLock.shared.run {
-            try await AgentChannelConfigurationTestLock.shared.run {
-                let root = FileManager.default.temporaryDirectory.appendingPathComponent(
-                    "osaurus-native-manifest-\(UUID().uuidString)",
-                    isDirectory: true
-                )
-                let previousAgentChannel = AgentChannelConfigurationStore.overrideDirectory
-                let previousDiscord = DiscordConnectionConfigurationStore.overrideDirectory
-                let previousSlack = SlackConnectionConfigurationStore.overrideDirectory
-                let previousTelegram = TelegramConnectionConfigurationStore.overrideDirectory
-                let previousIMessage = IMessageConnectionConfigurationStore.overrideDirectory
-                AgentChannelConfigurationStore.overrideDirectory =
-                    root.appendingPathComponent("agent-channels")
-                DiscordConnectionConfigurationStore.overrideDirectory =
-                    root.appendingPathComponent("discord")
-                SlackConnectionConfigurationStore.overrideDirectory =
-                    root.appendingPathComponent("slack")
-                TelegramConnectionConfigurationStore.overrideDirectory =
-                    root.appendingPathComponent("telegram")
-                IMessageConnectionConfigurationStore.overrideDirectory =
-                    root.appendingPathComponent("imessage")
-                defer {
-                    AgentChannelConfigurationStore.overrideDirectory = previousAgentChannel
-                    DiscordConnectionConfigurationStore.overrideDirectory = previousDiscord
-                    SlackConnectionConfigurationStore.overrideDirectory = previousSlack
-                    TelegramConnectionConfigurationStore.overrideDirectory = previousTelegram
-                    IMessageConnectionConfigurationStore.overrideDirectory = previousIMessage
-                    try? FileManager.default.removeItem(at: root)
-                }
-
-                // Nothing configured anywhere → no manifest entry.
-                await MainActor.run {
-                    #expect(
-                        !SystemPromptComposer.hasAnyConfiguredAgentChannel(
-                            configuration: AgentChannelConfiguration()
-                        )
-                    )
-                }
-
-                // A native provider with configured rooms is enough, even
-                // with zero custom connections (the original regression).
-                try SlackConnectionConfigurationStore.save(
-                    SlackConnectionConfiguration(readableChannelIds: ["C-NATIVE"])
-                )
-                await MainActor.run {
-                    #expect(
-                        SystemPromptComposer.hasAnyConfiguredAgentChannel(
-                            configuration: AgentChannelConfiguration()
-                        )
-                    )
-                }
-                try SlackConnectionConfigurationStore.save(SlackConnectionConfiguration())
-
-                // iMessage allowlisted chats light up the manifest too, so
-                // iMessage-only agents discover the channel tools.
-                try IMessageConnectionConfigurationStore.save(
-                    IMessageConnectionConfiguration(readableChatIds: ["iMessage;-;+15551234567"])
-                )
-                await MainActor.run {
-                    #expect(
-                        SystemPromptComposer.hasAnyConfiguredAgentChannel(
-                            configuration: AgentChannelConfiguration()
-                        )
-                    )
-                }
-                try IMessageConnectionConfigurationStore.save(IMessageConnectionConfiguration())
-
-                // An outbound binding alone is also enough.
-                await MainActor.run {
-                    #expect(
-                        SystemPromptComposer.hasAnyConfiguredAgentChannel(
-                            configuration: AgentChannelConfiguration(
-                                bindings: [makeBinding()]
-                            )
-                        )
-                    )
-                }
-            }
-        }
-    }
 }
 
 // MARK: - Unattended `.ask` queue disposition

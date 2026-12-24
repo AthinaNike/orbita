@@ -37,7 +37,6 @@ public actor StorageRecoveryService {
         case method
         case tool = "tool-index"
         case scheduler
-        case routerBilling = "router-billing"
         case activityLog = "activity-log"
         case tasks
         case automationRuns = "automation-runs"
@@ -53,7 +52,6 @@ public actor StorageRecoveryService {
             case .method: return OsaurusPaths.methodsDatabaseFile().path
             case .tool: return OsaurusPaths.toolIndexDatabaseFile().path
             case .scheduler: return OsaurusPaths.schedulerDatabaseFile().path
-            case .routerBilling: return OsaurusPaths.billingLedgerDatabaseFile().path
             case .activityLog: return OsaurusPaths.activityLogDatabaseFile().path
             case .tasks: return OsaurusPaths.tasksDatabaseFile().path
             case .automationRuns: return OsaurusPaths.eventRunsDatabaseFile().path
@@ -72,7 +70,6 @@ public actor StorageRecoveryService {
             case .method: return "Methods"
             case .tool: return "Tool index"
             case .scheduler: return "Scheduler"
-            case .routerBilling: return "Router billing"
             case .activityLog: return "Activity log"
             case .tasks: return "Tasks"
             case .automationRuns: return "Automation runs"
@@ -116,8 +113,6 @@ public actor StorageRecoveryService {
                 try ToolDatabase.shared.open()
             case .scheduler:
                 try SchedulerDatabase.shared.open()
-            case .routerBilling:
-                try RouterBillingDatabase.shared.open()
             case .activityLog:
                 try ActivityLogStore.shared.open()
             case .tasks:

@@ -88,7 +88,6 @@ public enum ConfigSectionID: String, CaseIterable, Sendable {
     case knowledgeCollections = "knowledge_collections"
     case channels
     case mcpServers = "mcp_servers"
-    case models
     case plugins
     case providers
     case searchProviders = "search_providers"
@@ -134,8 +133,6 @@ public struct OsaurusConfigDocument: Equatable, Sendable {
     public var knowledgeCollections: [KnowledgeCollectionEntry]?
     public var channels: ChannelsSection?
     public var mcpServers: [MCPServerEntry]?
-    /// Desired installed local MLX models (Hugging Face repo ids).
-    public var models: [String]?
     /// Desired installed plugins (registry plugin ids, e.g. `osaurus.weather`).
     public var plugins: [String]?
     public var providers: [ProviderEntry]?
@@ -167,7 +164,6 @@ public struct OsaurusConfigDocument: Equatable, Sendable {
         if knowledgeCollections != nil { out.append(.knowledgeCollections) }
         if channels != nil { out.append(.channels) }
         if mcpServers != nil { out.append(.mcpServers) }
-        if models != nil { out.append(.models) }
         if plugins != nil { out.append(.plugins) }
         if providers != nil { out.append(.providers) }
         if searchProviders != nil { out.append(.searchProviders) }
@@ -194,7 +190,6 @@ public struct OsaurusConfigDocument: Equatable, Sendable {
         if sections.contains(.knowledgeCollections) { doc.knowledgeCollections = knowledgeCollections }
         if sections.contains(.channels) { doc.channels = channels }
         if sections.contains(.mcpServers) { doc.mcpServers = mcpServers }
-        if sections.contains(.models) { doc.models = models }
         if sections.contains(.plugins) { doc.plugins = plugins }
         if sections.contains(.providers) { doc.providers = providers }
         if sections.contains(.searchProviders) { doc.searchProviders = searchProviders }
@@ -225,7 +220,7 @@ extension OsaurusConfigDocument: Codable {
         case knowledgeCollections = "knowledge_collections"
         case channels
         case mcpServers = "mcp_servers"
-        case models, plugins, providers
+        case plugins, providers
         case searchProviders = "search_providers"
         case automations
         /// Pre-rename spelling, read-only.
@@ -261,7 +256,6 @@ extension OsaurusConfigDocument: Codable {
             [KnowledgeCollectionEntry].self, forKey: .knowledgeCollections)
         channels = try c.decodeIfPresent(ChannelsSection.self, forKey: .channels)
         mcpServers = try c.decodeIfPresent([MCPServerEntry].self, forKey: .mcpServers)
-        models = try c.decodeIfPresent([String].self, forKey: .models)
         plugins = try c.decodeIfPresent([String].self, forKey: .plugins)
         providers = try c.decodeIfPresent([ProviderEntry].self, forKey: .providers)
         searchProviders = try c.decodeIfPresent(SearchProvidersSection.self, forKey: .searchProviders)
@@ -290,7 +284,6 @@ extension OsaurusConfigDocument: Codable {
         try c.encodeIfPresent(knowledgeCollections, forKey: .knowledgeCollections)
         try c.encodeIfPresent(channels, forKey: .channels)
         try c.encodeIfPresent(mcpServers, forKey: .mcpServers)
-        try c.encodeIfPresent(models, forKey: .models)
         try c.encodeIfPresent(plugins, forKey: .plugins)
         try c.encodeIfPresent(providers, forKey: .providers)
         try c.encodeIfPresent(searchProviders, forKey: .searchProviders)
@@ -577,8 +570,6 @@ public struct AgentCapabilitiesEntry: Codable, Equatable, Sendable {
     public var applescriptEnabled: Bool?
     public var speakEnabled: Bool?
     public var renderChartEnabled: Bool?
-    /// Whether the relay tunnel forwards to this agent (Wave 3b).
-    public var relayEnabled: Bool?
     /// Built-in Apple app tool families enabled on this agent
     /// (`AgentSettings.enabledAppleApps`): `calendar`, `reminders`,
     /// `contacts`, `notes`, `mail`, `messages`, `maps`, `music`,
@@ -629,7 +620,6 @@ public struct AgentCapabilitiesEntry: Codable, Equatable, Sendable {
         case applescriptEnabled = "applescript_enabled"
         case speakEnabled = "speak_enabled"
         case renderChartEnabled = "render_chart_enabled"
-        case relayEnabled = "relay_enabled"
         case appleApps = "apple_apps"
         case calculatorEnabled = "calculator_enabled"
         case redactionToolsEnabled = "redaction_tools_enabled"
@@ -777,10 +767,6 @@ public struct AgentEntry: Equatable, Sendable {
     /// `builtin` or a registered harness runtime's name.
     public var runtime: String?
     public var claudeCode: AgentClaudeCodeEntry?
-    /// What an `.ask` tool does when someone other than the owner drives
-    /// this shared agent: `deny` (default) or `ask_owner`.
-    public var sharedToolApproval: SharedToolApprovalPolicy?
-    /// Approval cards for this agent's `.ask` tools
     /// (`AgentSettings.toolApprovalMode`): `use_global`, `ask`, or
     /// `never_ask` (high risk). Absent preserves it.
     public var toolApprovals: AgentToolApprovalMode?
@@ -819,7 +805,6 @@ extension AgentEntry: Codable {
         case workflows
         case runtime
         case claudeCode = "claude_code"
-        case sharedToolApproval = "shared_tool_approval"
         case toolApprovals = "tool_approvals"
         case orchestratorSpawnable = "orchestrator_spawnable"
     }
@@ -852,7 +837,6 @@ extension AgentEntry: Codable {
         workflows = try c.decodeIfPresent([String].self, forKey: .workflows)
         runtime = try c.decodeIfPresent(String.self, forKey: .runtime)
         claudeCode = try c.decodeIfPresent(AgentClaudeCodeEntry.self, forKey: .claudeCode)
-        sharedToolApproval = try c.decodeIfPresent(SharedToolApprovalPolicy.self, forKey: .sharedToolApproval)
         toolApprovals = try c.decodeIfPresent(AgentToolApprovalMode.self, forKey: .toolApprovals)
         orchestratorSpawnable = try c.decodeIfPresent(Bool.self, forKey: .orchestratorSpawnable)
     }
@@ -885,7 +869,6 @@ extension AgentEntry: Codable {
         try c.encodeIfPresent(workflows, forKey: .workflows)
         try c.encodeIfPresent(runtime, forKey: .runtime)
         try c.encodeIfPresent(claudeCode, forKey: .claudeCode)
-        try c.encodeIfPresent(sharedToolApproval, forKey: .sharedToolApproval)
         try c.encodeIfPresent(toolApprovals, forKey: .toolApprovals)
         try c.encodeIfPresent(orchestratorSpawnable, forKey: .orchestratorSpawnable)
     }

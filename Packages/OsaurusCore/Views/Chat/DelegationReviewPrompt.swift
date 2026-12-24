@@ -87,8 +87,7 @@ extension ChatSession {
     /// channel, HTTP, a teammate's or the phone's run).
     var delegationReviewer: DelegationReview.Reviewer? {
         guard runtimeSource == .chat || runtimeSource == .imported,
-            !ChatExecutionContext.isExternalSurface, !ChatExecutionContext.hasRemoteReviewer,
-            !ChatExecutionContext.isUnattendedDispatch
+            !ChatExecutionContext.isExternalSurface, !ChatExecutionContext.isUnattendedDispatch
         else { return nil }
         let box = WeakChatSessionBox(self)
         return DelegationReview.Reviewer(

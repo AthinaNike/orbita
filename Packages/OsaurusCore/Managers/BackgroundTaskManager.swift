@@ -32,7 +32,6 @@ private struct RetainedActivityTabRecord: Codable {
     let contextPreview: [BackgroundTaskContextMessage]
     /// Optional for records written before inbound shared-agent runs
     /// became retained tabs.
-    let isInboundRun: Bool?
     /// Trigger kind for `.automation` tabs; nil for older records.
     let automationKind: EventSourceKind?
 
@@ -63,7 +62,6 @@ private struct RetainedActivityTabRecord: Codable {
         self.sourcePluginId = state.sourcePluginId
         self.externalSessionKey = state.externalSessionKey
         self.contextPreview = state.contextPreview
-        self.isInboundRun = state.isInboundRun
         self.automationKind = state.automationKind
     }
 
@@ -131,17 +129,6 @@ public final class BackgroundTaskManager: ObservableObject {
 
     /// All background tasks keyed by task ID
     @Published public private(set) var backgroundTasks: [UUID: BackgroundTaskState] = [:]
-
-    /// Why the most recent `dispatchChat` for a workspace target returned
-    /// nil, per agent. `dispatchChat`'s nil is otherwise silent (the local
-    /// guards log and drop); the spawn tools, schedule and watcher managers
-    /// read this once to report the real reason (offline host, lapsed key…).
-    private var workspaceDispatchRefusals: [WorkspaceAgentRef: String] = [:]
-
-    /// Take (and clear) the refusal reason recorded for `ref`.
-    public func consumeWorkspaceDispatchRefusal(for ref: WorkspaceAgentRef) -> String? {
-        workspaceDispatchRefusals.removeValue(forKey: ref)
-    }
 
     /// Ordering of visible tasks (`showToast == true`) not currently shown
     /// in a chat window, sorted by status priority then recency. Background
@@ -484,52 +471,12 @@ public final class BackgroundTaskManager: ObservableObject {
         }
     }
 
-    /// Sessions of all still-active registry tasks. Residency GC uses this
-    /// so a detached run's model counts as "still wanted" exactly like a
-    /// model selected in an open window.
+    /// Sessions of all still-active registry tasks.
     func activeTaskSessions() -> [ChatSession] {
         backgroundTasks.values.compactMap { state in
             guard state.status.isActive else { return nil }
             return state.chatSession
         }
-    }
-
-    /// True when any registry-owned session is mid-stream on a local model.
-    /// Feeds the "one local generation at a time" admission check so a run
-    /// detached from its window still blocks a competing local send — the
-    /// shared inference context can only run one, and loading a second
-    /// would evict the first and cancel its stream. Sessions currently
-    /// attached to a window are excluded (the window-scan side of the check
-    /// already counts those).
-    func isAnyDetachedTaskStreamingLocalModel(
-        excludingSession excluded: ChatSession? = nil,
-        forModel targetModel: String? = nil
-    ) -> Bool {
-        detachedTaskStreamingLocalModel(excludingSession: excluded, forModel: targetModel) != nil
-    }
-
-    /// The detached task currently holding the single local-model slot, if any.
-    ///
-    /// Same predicate as ``isAnyDetachedTaskStreamingLocalModel(excludingSession:forModel:)``,
-    /// but returning the id instead of a bool, because a caller that has just
-    /// refused the user's send needs to be able to *act* on that run — stop it,
-    /// or reopen its window. Answering only "yes, something is running" is what
-    /// left the busy alert telling people to wait for a window that no longer
-    /// exists.
-    func detachedTaskStreamingLocalModel(
-        excludingSession excluded: ChatSession? = nil,
-        forModel targetModel: String? = nil
-    ) -> UUID? {
-        backgroundTasks.values.first { state in
-            guard let session = state.chatSession, session !== excluded else { return false }
-            guard !isTaskAttachedToWindow(state.id) else { return false }
-            guard session.isStreamingLocalModel else { return false }
-            guard targetModel != nil else { return true }
-            return ChatWindowManager.localModelConflicts(
-                streamingModel: session.selectedModel,
-                requestedModel: targetModel
-            )
-        }?.id
     }
 
     /// Adopt a live in-flight `ChatSession` into the registry so its
@@ -700,25 +647,6 @@ public final class BackgroundTaskManager: ObservableObject {
     public func cancelTask(_ backgroundId: UUID) {
         guard let state = backgroundTasks[backgroundId] else { return }
 
-        // An inbound shared-agent run: the session here is a read-only
-        // transcript with no stream of its own to stop. The bridge trips the
-        // run's interrupt token and ends the SSE response so the host really
-        // stops serving the remote caller; the row is marked cancelled right
-        // away for a responsive tab, and the run's late `finish` is a no-op.
-        if state.isInboundRun {
-            InboundSharedRunBridge.shared.stopRequested(taskId: backgroundId)
-            if state.status.isActive {
-                state.status = .cancelled
-                state.currentStep = nil
-                state.appendActivity(kind: .info, title: "Stopped")
-                state.captureContextPreview()
-                state.chatSession?.save()
-            }
-            scheduleAutoFinalize(backgroundId)
-            persistRetainedTabs()
-            recomputeSortedToastTasks()
-            return
-        }
 
         finishChatCancellation(state, stopSession: true)
     }
@@ -754,7 +682,6 @@ public final class BackgroundTaskManager: ObservableObject {
             type: .cancelled,
             json: PluginHostContext.serializeCancelledEvent(taskTitle: state.taskTitle)
         )
-        releaseResidencyAndRearmChatWarmup(after: state)
         scheduleAutoFinalize(backgroundId)
         persistRetainedTabs()
         recomputeSortedToastTasks()
@@ -798,7 +725,7 @@ public final class BackgroundTaskManager: ObservableObject {
     /// runs are view-only).
     @discardableResult
     public func submitQuickReply(_ backgroundId: UUID, text: String, author: ParticipantRef? = nil) -> Bool {
-        submitReply(backgroundId, text: text, author: author, external: false, trustedChannelSender: false)
+        submitReply(backgroundId, text: text, author: author, external: false)
     }
 
     /// `submitQuickReply` for a message that arrived on an Agent Channel: the
@@ -806,35 +733,27 @@ public final class BackgroundTaskManager: ObservableObject {
     /// turn, with the sender's trust.
     @discardableResult
     func submitChannelReply(
-        _ backgroundId: UUID, text: String, author: ParticipantRef? = nil, trustedChannelSender: Bool
+        _ backgroundId: UUID, text: String, author: ParticipantRef? = nil
     ) -> Bool {
-        submitReply(
-            backgroundId, text: text, author: author, external: true, trustedChannelSender: trustedChannelSender)
+        submitReply(backgroundId, text: text, author: author, external: true)
     }
 
     /// Runs `body` (which starts the turn's `Task`) under an external
     /// surface when `external`; otherwise leaves the caller's context as is,
     /// so an in-app reply never narrows an inherited external context.
-    /// Trust is narrow-only, as in `resolvedTrustedChannelSender`.
-    private static func withReplySurface(external: Bool, trustedChannelSender: Bool, _ body: () -> Void) {
+    private static func withReplySurface(external: Bool, _ body: () -> Void) {
         guard external else { return body() }
-        let trusted =
-            ChatExecutionContext.isExternalSurface
-            ? ChatExecutionContext.isTrustedChannelSender && trustedChannelSender
-            : trustedChannelSender
         ChatExecutionContext.$isExternalSurface.withValue(true) {
-            ChatExecutionContext.$isTrustedChannelSender.withValue(trusted) {
-                body()
-            }
+            body()
         }
     }
 
     private func submitReply(
-        _ backgroundId: UUID, text: String, author: ParticipantRef?, external: Bool, trustedChannelSender: Bool
+        _ backgroundId: UUID, text: String, author: ParticipantRef?, external: Bool
     ) -> Bool {
         // Inbound shared-agent runs are the remote caller's conversation —
         // read-only on the host, never replyable from here.
-        guard let state = backgroundTasks[backgroundId], !state.isInboundRun
+        guard let state = backgroundTasks[backgroundId]
         else { return false }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
@@ -861,7 +780,7 @@ public final class BackgroundTaskManager: ObservableObject {
             state.currentStep = "Preparing follow-up..."
             persistRetainedTabs()
             recomputeSortedToastTasks()
-            Self.withReplySurface(external: external, trustedChannelSender: trustedChannelSender) {
+            Self.withReplySurface(external: external) {
                 Task { @MainActor in
                     await context.prepare()
                     session.nextSendAuthor = author
@@ -878,7 +797,7 @@ public final class BackgroundTaskManager: ObservableObject {
         // the next run; the streaming observer transitions the task back to
         // `.running`, so no status write is needed here.
         session.nextSendAuthor = author
-        Self.withReplySurface(external: external, trustedChannelSender: trustedChannelSender) {
+        Self.withReplySurface(external: external) {
             session.send(trimmed)
         }
         return true
@@ -909,8 +828,7 @@ public final class BackgroundTaskManager: ObservableObject {
     public func steerTask(_ backgroundId: UUID, text: String) -> Bool {
         // Inbound shared-agent runs belong to the remote caller; the host
         // cannot write into their conversation.
-        guard let state = backgroundTasks[backgroundId], !state.isInboundRun,
-            let session = state.chatSession, session.isStreaming
+        guard let state = backgroundTasks[backgroundId], let session = state.chatSession, session.isStreaming
         else { return false }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
@@ -941,12 +859,6 @@ public final class BackgroundTaskManager: ObservableObject {
     /// resumed by the user opening its window and sending a follow-up.
     public func interruptTask(_ backgroundId: UUID, message: String?) {
         guard let state = backgroundTasks[backgroundId], state.status.isActive else { return }
-        // The host cannot inject into a remote caller's conversation; a
-        // soft-stop on an inbound run is a plain Stop.
-        if state.isInboundRun {
-            cancelTask(backgroundId)
-            return
-        }
         if let trimmed = message?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty {
             // Inject as a user-role turn so the next user-driven completion
             // round (which the user or another dispatch will trigger) sees
@@ -967,82 +879,6 @@ public final class BackgroundTaskManager: ObservableObject {
         )
     }
 
-    // MARK: - Inbound Shared-Agent Runs
-
-    /// Register a session-backed task hosting a remote caller's run of a
-    /// shared agent. Goes through the ordinary `registerTask` path, so the
-    /// run surfaces as a tab of its agent (`taskRegistered`) and is retained
-    /// across relaunch once terminal. Driven by `InboundSharedRunBridge`.
-    func registerInboundRun(_ state: BackgroundTaskState) {
-        guard state.isInboundRun else { return }
-        registerTask(state)
-    }
-
-    /// Bring a terminal inbound-run task back to `.running` for a follow-up
-    /// remote turn on the same conversation (same caller + `session_id`).
-    /// Returns the live session to mirror turns into: a window already
-    /// showing the conversation lends its instance (so the visible tab keeps
-    /// updating), otherwise the retained row is hydrated from disk. nil when
-    /// the task isn't an inbound run or its history row is gone.
-    func reviveInboundRun(_ backgroundId: UUID) -> ChatSession? {
-        guard let state = backgroundTasks[backgroundId], state.isInboundRun else { return nil }
-        cancelAutoFinalize(backgroundId)
-        if state.chatSession == nil {
-            if let shown = ChatWindowManager.shared.session(forSessionId: backgroundId) {
-                state.restoreReferences(context: ExecutionContext(adopting: shown))
-            } else if hydrateRetainedTask(state) == nil {
-                return nil
-            }
-        }
-        guard let session = state.chatSession else { return nil }
-        if !state.status.isActive {
-            state.status = .running
-            state.currentStep = "Starting…"
-            state.appendActivity(kind: .info, title: "Follow-up turn")
-            persistRetainedTabs()
-            recomputeSortedToastTasks()
-        }
-        viewUpdateSubject.send()
-        return session
-    }
-
-    /// Update an inbound run's one-line current step (model / tool phase).
-    func updateInboundRunStep(_ backgroundId: UUID, step: String) {
-        guard let state = backgroundTasks[backgroundId], state.isInboundRun, state.status.isActive
-        else { return }
-        state.currentStep = step
-        viewUpdateSubject.send()
-    }
-
-    /// Append an activity row to an inbound run (tool started / finished).
-    func appendInboundRunActivity(
-        _ backgroundId: UUID,
-        kind: BackgroundTaskActivityItem.Kind,
-        title: String,
-        detail: String? = nil
-    ) {
-        guard let state = backgroundTasks[backgroundId], state.isInboundRun else { return }
-        state.appendActivity(kind: kind, title: title, detail: detail)
-        viewUpdateSubject.send()
-    }
-
-    /// Transition an inbound run to its terminal state once the host finished
-    /// serving it. No-op when already terminal (e.g. the owner pressed Stop
-    /// and the run's own "Stopped" lands later). The transcript is saved so
-    /// the retained tab / History row carry the final turn.
-    func finishInboundRun(_ backgroundId: UUID, success: Bool, summary: String) {
-        guard let state = backgroundTasks[backgroundId], state.isInboundRun, state.status.isActive
-        else { return }
-        state.status = success ? .completed(summary: summary) : .failed(summary: summary)
-        state.currentStep = nil
-        state.appendActivity(kind: success ? .success : .error, title: summary)
-        state.captureContextPreview()
-        state.chatSession?.save()
-        scheduleAutoFinalize(backgroundId)
-        persistRetainedTabs()
-        recomputeSortedToastTasks()
-    }
-
     // MARK: - Dispatch
 
     /// External-surface flag bound around the dispatched run. Widen-only:
@@ -1052,33 +888,6 @@ public final class BackgroundTaskManager: ObservableObject {
     /// external context.
     nonisolated static func resolvedExternalSurface(for request: DispatchRequest) -> Bool {
         request.externalSurface || ChatExecutionContext.isExternalSurface
-    }
-
-    /// Trusted-channel-sender flag bound around the dispatched run.
-    /// Narrow-only: inside an external context the run inherits that
-    /// context's trust and a request cannot add any, so an HTTP or MCP
-    /// parent never mints trust for its child. Outside one (the channel
-    /// relay, or a queued child starting from the scheduler) the request's
-    /// own flag decides. Meaningless without an external surface.
-    nonisolated static func resolvedTrustedChannelSender(for request: DispatchRequest) -> Bool {
-        guard resolvedExternalSurface(for: request) else { return false }
-        if ChatExecutionContext.isExternalSurface {
-            return ChatExecutionContext.isTrustedChannelSender
-        }
-        return request.trustedChannelSender
-    }
-
-    /// Binds a run's surface: external-ness and channel-sender trust.
-    static func withSurface(
-        external: Bool,
-        trustedChannelSender: Bool,
-        _ body: () async -> Void
-    ) async {
-        await ChatExecutionContext.$isExternalSurface.withValue(external) {
-            await ChatExecutionContext.$isTrustedChannelSender.withValue(external && trustedChannelSender) {
-                await body()
-            }
-        }
     }
 
     /// An unattended, app-authored trigger (an automation or a self-scheduled
@@ -1106,74 +915,26 @@ public final class BackgroundTaskManager: ObservableObject {
     /// or the agent is at its limit. `admittedTaskId` is set when another
     /// owner already admitted the task (an automation's lane): the run then
     /// starts at once and the owner ends the task.
-    /// Binds a hosted run's voice call and Privacy Filter choice for the run;
-    /// everything else inherits.
-    static func withHostedRunContext(
-        _ hosted: DispatchRequest.HostedRunChoices?,
-        _ body: () async -> Void
-    ) async {
-        guard let hosted else { return await body() }
-        await ChatExecutionContext.$isVoiceCall.withValue(hosted.voiceCall) {
-            await ChatExecutionContext.$voiceCallPrivacy.withValue(hosted.privacy) {
-                await body()
-            }
-        }
-    }
-
     public func dispatchChat(_ request: DispatchRequest, admittedTaskId: UUID? = nil) async -> DispatchHandle? {
-        do { try request.generationOverrides?.validate(forWorkspaceAgent: request.workspaceTarget != nil) }
+        do { try request.generationOverrides?.validate() }
         catch {
             print("[BackgroundTaskManager] Invalid generation controls: \(error.localizedDescription)")
             return nil
         }
 
-        // A teammate's shared workspace agent runs on THEIR Mac: the local
-        // built-in-agent guard, per-agent tool grants and DB run logging
-        // don't apply, and the run must be refused up front (offline host,
-        // lapsed key, unshared) instead of failing mid-stream. Everything
-        // after preparation — registration, queueing, observation,
-        // completion — is the same funnel every local dispatch uses.
-        var workspacePrepared: WorkspaceAgentRunClient.Prepared?
-        if let ref = request.workspaceTarget {
-            // The relay probe + connect are network calls; HTTP callers never
-            // reach here (`/agents` resolves local only), so this is spawn,
-            // schedule, watcher or channel.
-            do {
-                workspacePrepared = try await WorkspaceAgentRunClient.shared.prepare(ref)
-            } catch {
-                let name = AgentTargetResolver.displayName(for: ref)
-                let message = WorkspaceAgentRunClient.message(for: error, agentName: name)
-                let reason = (error as? WorkspaceAgentRunError)?.auditReason ?? "error"
-                Task {
-                    await WorkspaceAuditLog.shared.recordOutboundRunRefused(
-                        ref: ref, agentName: name, source: request.source, reason: reason
-                    )
-                }
-                print("[BackgroundTaskManager] Refusing workspace dispatch to \(ref.key): \(message)")
-                workspaceDispatchRefusals[ref] = message
-                return nil
-            }
-        } else if request.syncReviewerScope == nil {
-            // Background dispatch is an external surface (HTTP / plugins /
-            // schedules). Built-in agents (the Default agent) are only
-            // reachable from the in-app Chat — refuse to route any non-Chat
-            // traffic to them, and refuse to silently default to the built-in
-            // agent when an anonymous request comes in. A chat hosted for one
-            // of the user's own synced devices (only `SyncHostRunner` sets
-            // `syncReviewerScope`) is the in-app Chat on that device.
-            if Agent.rejectBuiltInForExternalSurface(
-                request.agentId,
-                source: "background/dispatchChat"
-            ) != nil {
-                return nil
-            }
+        // Background dispatch is an external surface (HTTP / plugins /
+        // schedules). Built-in agents (the Default agent) are only reachable
+        // from the in-app Chat: refuse to route any non-Chat traffic to them,
+        // and refuse to silently default to the built-in agent when an
+        // anonymous request comes in.
+        if Agent.rejectBuiltInForExternalSurface(
+            request.agentId,
+            source: "background/dispatchChat"
+        ) != nil {
+            return nil
         }
 
         guard isDispatchRequestValid(source: request.source, agentId: request.agentId) else { return nil }
-
-        // KPI: an agent run accepted via background dispatch (HTTP dispatch
-        // endpoint, plugin, or schedule).
-        FeatureTelemetry.agentRun(source: "dispatch")
 
         // The reattach lookup below opens the chat-history DB, which needs the
         // storage key. On a cold-start race the launch prewarm may not have
@@ -1190,45 +951,20 @@ public final class BackgroundTaskManager: ObservableObject {
             print("[BackgroundTaskManager] Refusing to continue session \(id): not found, busy or not this agent's")
             return nil
         }
-        let callingAgentId = workspacePrepared == nil ? nil : Self.remoteCallingAgentId()
         let context: ExecutionContext
         if let existing = reattach {
-            // Same folder resolution as a fresh context: an explicit dispatch
-            // folder, else the agent's sticky working folder. A workspace
-            // (remote teammate) target never gets a local folder.
-            let folder = workspacePrepared == nil ? Self.resolveDispatchFolder(for: request) : nil
+            let folder = Self.resolveDispatchFolder(for: request)
             context = ExecutionContext(
                 reattaching: existing.data,
                 reusing: existing.live,
                 folderBookmark: folder?.bookmark,
                 folderPath: folder?.path,
-                workspace: workspacePrepared,
-                loadIntent: request.loadIntent,
                 delegationBudget: request.delegationContract,
                 delegationModel: request.delegationModel,
-                delegationWorkspaceMode: request.delegationWorkspaceMode,
-                callingAgentId: callingAgentId
-            )
-        } else if let workspacePrepared {
-            context = ExecutionContext(
-                id: request.id,
-                workspace: workspacePrepared,
-                title: request.title,
-                source: request.source,
-                automationKind: request.automationKind,
-                externalSessionKey: request.externalSessionKey,
-                loadIntent: request.loadIntent,
-                delegationBudget: request.delegationContract,
-                callingAgentId: callingAgentId
+                delegationWorkspaceMode: request.delegationWorkspaceMode
             )
         } else {
             context = createContext(for: request)
-        }
-        context.followsAgentModel = request.syncReviewerScope != nil
-        if let hosted = request.hostedRun {
-            context.pinnedModel = hosted.model
-            context.chatSession.pendingRunInstructions = hosted.instructions
-            context.chatSession.pendingHostedImageSettings = hosted.image
         }
         // Registered as `.queued` before admission so `awaitCompletion`
         // always finds the task; admission (below) starts it now or leaves
@@ -1248,19 +984,6 @@ public final class BackgroundTaskManager: ObservableObject {
             target: request.target ?? .local(context.agentId)
         )
         state.automationKind = request.automationKind
-        if let workspacePrepared {
-            state.workspaceAgentName = workspacePrepared.displayName
-            let runKey = context.id.uuidString
-            let source = request.source
-            Task {
-                await WorkspaceAuditLog.shared.recordOutboundRunStarted(
-                    ref: workspacePrepared.ref,
-                    agentName: workspacePrepared.displayName,
-                    runKey: runKey,
-                    source: source
-                )
-            }
-        }
 
         // Plugin-originated dispatches buffer their `.started` event until
         // the trampoline returns, so the plugin's `on_task_event` callback
@@ -1276,8 +999,7 @@ public final class BackgroundTaskManager: ObservableObject {
         // own reservation would stall both. Delegation has its own RAM
         // admission and residency handoff.
         let dispatchedFromTurn = request.isDelegatedRun || ChatExecutionContext.currentSessionSource != nil
-        let claim: ResourceClaim? =
-            workspacePrepared == nil && !dispatchedFromTurn ? ResourceArbiter.claim(forAgent: context.agentId) : nil
+        let claim: ResourceClaim? = dispatchedFromTurn ? nil : ResourceArbiter.claim(forAgent: context.agentId)
         if admittedTaskId == nil {
             recordTask(for: request, state: state, claim: claim)
         }
@@ -1288,10 +1010,8 @@ public final class BackgroundTaskManager: ObservableObject {
         // Pre-seed the per-run budget caps from `Agent.settings.limits`
         // (spec §11.3). `tokensIn/Out` and `costUSD` start at 0 and are
         // updated mid-stream by `recordUsage(...)`; the dispatcher
-        // cancels the task once either threshold is crossed. Workspace
-        // runs bill the host (or its workspace pool), never a local agent's
-        // budget.
-        if workspacePrepared == nil, let agent = AgentManager.shared.agent(for: context.agentId) {
+        // cancels the task once either threshold is crossed.
+        if let agent = AgentManager.shared.agent(for: context.agentId) {
             state.runTokensLimit = agent.settings.limits.runTokensLimit
             state.runCostUSDLimit = agent.settings.limits.runCostUSDLimit
         }
@@ -1302,9 +1022,6 @@ public final class BackgroundTaskManager: ObservableObject {
         // task-local bindings, `context.start`) lives here so a queued
         // request has no execution side effects until promoted.
         // A queued closure runs in pumpQueue's task, not the invoker's task.
-        // Capture residency authority now; otherwise a delayed child loses its
-        // keep-parent hold/cleanup ownership, or borrows another job's token.
-        let residencyContext = DelegationResidencyContext.capture(source: request.source)
         let startWork: @MainActor () async -> Void = { [weak state] in
             guard let state, state.status.isActive else { return }
             // Register the single conversation owner BEFORE the first await.
@@ -1314,8 +1031,8 @@ public final class BackgroundTaskManager: ObservableObject {
             guard state.status.isActive else { return }
 
             // Reconcile revoked plugin grants before appending the current
-            // host-validated whitelist. Workspace runs expose no local tools.
-            if reattach != nil, workspacePrepared == nil,
+            // host-validated whitelist.
+            if reattach != nil,
                 let granted = AgentManager.shared.effectiveEnabledToolNames(for: context.agentId)
             {
                 let revoked = await SessionToolStateStore.shared.retainLoadedTools(
@@ -1329,7 +1046,7 @@ public final class BackgroundTaskManager: ObservableObject {
                     )
                 }
             }
-            if !request.requestedToolNames.isEmpty, workspacePrepared == nil {
+            if !request.requestedToolNames.isEmpty {
                 await SessionToolStateStore.shared.appendLoadedTools(
                     context.id.uuidString,
                     names: request.requestedToolNames,
@@ -1343,7 +1060,7 @@ public final class BackgroundTaskManager: ObservableObject {
             // trace; for every other agent this is a no-op.
             var boundRunId: UUID? = nil
             var boundActor: String = "user"
-            if context.workspaceTarget == nil, AgentManager.shared.effectiveDBEnabled(for: context.agentId) {
+            if AgentManager.shared.effectiveDBEnabled(for: context.agentId) {
                 boundRunId = taskId
                 state.agentRunId = taskId
                 boundActor = "agent"
@@ -1366,7 +1083,6 @@ public final class BackgroundTaskManager: ObservableObject {
             // widened, never narrowed: an inherited external context stays
             // external for loopback/plugin/schedule requests too.
             let externalSurface = Self.resolvedExternalSurface(for: request)
-            let trustedChannelSender = Self.resolvedTrustedChannelSender(for: request)
             // An unattended, app-authored trigger (recurring schedule, self-
             // scheduled wake-up, or watcher) fires with no interactive user to
             // answer an approval card. Marked only when NOT external, so the
@@ -1375,7 +1091,7 @@ public final class BackgroundTaskManager: ObservableObject {
             let unattended = Self.isUnattended(request, externalSurface: externalSurface)
             await ChatExecutionContext.$currentSessionSource.withValue(request.runtimeSource) {
                 await ChatExecutionContext.$isUnattendedDispatch.withValue(unattended) {
-                    await Self.withSurface(external: externalSurface, trustedChannelSender: trustedChannelSender) {
+                    await ChatExecutionContext.$isExternalSurface.withValue(externalSurface) {
                         await ChatExecutionContext.$currentRunId.withValue(boundRunId) {
                             await ChatExecutionContext.$currentRunActor.withValue(boundActor) {
                                 await ChatExecutionContext.$currentBackgroundId.withValue(context.id) {
@@ -1383,27 +1099,19 @@ public final class BackgroundTaskManager: ObservableObject {
                                         await ChatExecutionContext.$currentParticipant.withValue(
                                             request.author ?? ChatExecutionContext.currentParticipant
                                         ) {
-                                            await residencyContext.run {
-                                                await ChatExecutionContext.$syncReviewerScope.withValue(
-                                                    request.syncReviewerScope
-                                                ) {
-                                                    await Self.withHostedRunContext(request.hostedRun) {
-                                                        await ChatExecutionContext.$inferenceSourceOverride.withValue(
-                                                            request.inferenceSourceOverride
-                                                        ) {
-                                                            context.chatSession.nextSendAuthor = request.author
-                                                            if let startFailure = await context.start(
-                                                                prompt: request.prompt, taskIntent: request.taskIntent,
-                                                                generationOverrides: request.generationOverrides)
-                                                            {
-                                                                // A rejected start never flips isStreaming. Complete this
-                                                                // registered task explicitly rather than waiting forever
-                                                                // for the ordinary streaming-observed terminal path.
-                                                                self.markCompleted(state, success: false, summary: startFailure)
-                                                                self.pumpQueue()
-                                                            }
-                                                        }
-                                                    }
+                                            await ChatExecutionContext.$inferenceSourceOverride.withValue(
+                                                request.inferenceSourceOverride
+                                            ) {
+                                                context.chatSession.nextSendAuthor = request.author
+                                                if let startFailure = await context.start(
+                                                    prompt: request.prompt, taskIntent: request.taskIntent,
+                                                    generationOverrides: request.generationOverrides)
+                                                {
+                                                    // A rejected start never flips isStreaming. Complete this
+                                                    // registered task explicitly rather than waiting forever
+                                                    // for the ordinary streaming-observed terminal path.
+                                                    self.markCompleted(state, success: false, summary: startFailure)
+                                                    self.pumpQueue()
                                                 }
                                             }
                                         }
@@ -1449,7 +1157,6 @@ public final class BackgroundTaskManager: ObservableObject {
             return lookupContinuedSession(
                 id,
                 agentId: request.agentId,
-                workspace: request.workspaceTarget,
                 hostContinuation: request.taskIntent == .hostContinuation,
                 bringsHostText: !request.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             )
@@ -1459,9 +1166,7 @@ public final class BackgroundTaskManager: ObservableObject {
             !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return nil }
 
-        // A workspace run is hosted under the Default agent (like a shared-
-        // agent chat tab); the row is disambiguated by its workspace stamp.
-        let agentId = request.workspaceTarget != nil ? Agent.defaultId : request.agentId
+        let agentId = request.agentId
 
         let liveDuplicate = backgroundTasks.values.contains { state in
             guard state.status.isActive,
@@ -1499,16 +1204,6 @@ public final class BackgroundTaskManager: ObservableObject {
                     ? db.findSession(source: runtime, externalKey: key, agentId: agentId) : nil)
         }
         guard let metadata else { return nil }
-        if let ref = request.workspaceTarget {
-            // Never append a shared-agent turn to a local conversation (or
-            // to a different teammate's agent) that happens to share the key.
-            guard let stamped = metadata.workspace,
-                stamped.agentAddress == ref.agentAddress,
-                stamped.workspaceId == ref.workspaceId
-            else { return nil }
-        } else if metadata.workspace != nil {
-            return nil
-        }
         // Window ownership remains after a terminal task is dehydrated. Never
         // create a second mutable copy merely because that task is no longer
         // active. Also consult director/shared owners and retained headless runs.
@@ -1532,7 +1227,6 @@ public final class BackgroundTaskManager: ObservableObject {
     private func lookupContinuedSession(
         _ id: UUID,
         agentId: UUID?,
-        workspace: WorkspaceAgentRef? = nil,
         hostContinuation: Bool = false,
         bringsHostText: Bool = false
     ) -> (data: ChatSessionData, live: ChatSession?)? {
@@ -1543,7 +1237,7 @@ public final class BackgroundTaskManager: ObservableObject {
         }
         guard backgroundTasks[id]?.status.isActive != true,
             let data = db.loadSession(id: id),
-            Self.continues(data, agentId: agentId, workspace: workspace),
+            data.agentId == agentId,
             data.turns.last?.role == .user
                 || (hostContinuation && (bringsHostText || data.turns.last?.role == .tool))
         else { return nil }
@@ -1561,14 +1255,6 @@ public final class BackgroundTaskManager: ObservableObject {
             }
         }
         return (data, live)
-    }
-
-    /// A local agent's chat continues under that agent; a chat with a
-    /// teammate's shared agent continues only toward that same agent.
-    static func continues(_ data: ChatSessionData, agentId: UUID?, workspace: WorkspaceAgentRef?) -> Bool {
-        guard let workspace else { return data.agentId == agentId && data.workspace == nil }
-        guard data.isWorkspaceAgentChat, let stored = data.workspace else { return false }
-        return stored.workspaceId == workspace.workspaceId && stored.agentAddress.lowercased() == workspace.agentAddress
     }
 
     // MARK: - Completion Signaling
@@ -1642,7 +1328,6 @@ public final class BackgroundTaskManager: ObservableObject {
 
     /// The slots a dispatched run holds: its queue and its agent's cap.
     private func limits(for state: BackgroundTaskState) -> [TaskScheduler.Limit] {
-        guard !state.target.isWorkspace else { return [] }
         return [.agent(state.agentId)]
     }
 
@@ -1650,7 +1335,6 @@ public final class BackgroundTaskManager: ObservableObject {
     /// Inbound shared-agent runs are admitted by the HTTP surface's
     /// inference gate, so they hold no slot.
     private func attachScheduling(_ state: BackgroundTaskState, owned: Bool, taskId: UUID? = nil) {
-        guard !state.isInboundRun else { return }
         if let taskId, taskId != state.id { schedulerTaskIds[state.id] = taskId }
         if owned { ownedTaskRecords.insert(state.id) } else { ownedTaskRecords.remove(state.id) }
         state.onStatusChange = { [weak self, weak state] old, new in
@@ -1737,7 +1421,7 @@ public final class BackgroundTaskManager: ObservableObject {
     /// usage, tool calls, status), at most once per heartbeat interval. A
     /// run that stops producing anything goes Stale.
     private func renewLease(_ stateId: UUID) {
-        guard let state = backgroundTasks[stateId], !state.isInboundRun else { return }
+        guard let state = backgroundTasks[stateId] else { return }
         let now = Date()
         let id = schedulerTaskId(stateId)
         guard let task = scheduler.store.task(id: id), task.state == .running else { return }
@@ -1846,8 +1530,8 @@ public final class BackgroundTaskManager: ObservableObject {
             createdBy: createdBy,
             work: .agentTurn(
                 AgentTurnWork(
-                    agentId: request.workspaceTarget == nil ? state.agentId : nil,
-                    targetKey: request.workspaceTarget?.key,
+                    agentId: state.agentId,
+                    targetKey: nil,
                     source: request.source,
                     externalSessionKey: request.externalSessionKey)),
             orderingKey: request.externalSessionKey,
@@ -2054,8 +1738,7 @@ public final class BackgroundTaskManager: ObservableObject {
         // `dispatchChat` rejects requests with `agentId == nil || ==
         // Agent.defaultId` before reaching here (see the
         // `rejectBuiltInForExternalSurface` guard at the top of
-        // `dispatchChat`). The Sync hosted runs it lets through always
-        // continue a stored session, so they never get here. The historical `?? Agent.defaultId` fallback
+        // `dispatchChat`). The historical `?? Agent.defaultId` fallback
         // would silently route anonymous traffic to the built-in Default
         // agent — we keep the precondition explicit instead of restoring
         // the fallback.
@@ -2074,7 +1757,6 @@ public final class BackgroundTaskManager: ObservableObject {
             automationKind: request.automationKind,
             sourcePluginId: request.sourcePluginId,
             externalSessionKey: request.externalSessionKey,
-            loadIntent: request.loadIntent,
             delegationBudget: request.delegationContract,
             delegationModel: request.delegationModel,
             delegationWorkspaceMode: request.delegationWorkspaceMode
@@ -2096,16 +1778,6 @@ public final class BackgroundTaskManager: ObservableObject {
         if let requester = item.requester { data["who"] = ParticipantFormatter.short(requester) }
         data["asked"] = item.kind == .ownerApproval ? "agent_owner" : "owner"
         return data
-    }
-
-    /// The agent sending a run to a teammate's agent: the one whose tool call
-    /// is dispatching, when it has its own key to sign `osaurus_caller` with.
-    static func remoteCallingAgentId() -> UUID? {
-        guard let id = ChatExecutionContext.currentAgentId,
-            let agent = AgentManager.shared.agent(for: id),
-            !agent.isBuiltIn, agent.agentAddress?.isEmpty == false, agent.agentKeyPath != nil
-        else { return nil }
-        return id
     }
 
     /// The folder a local dispatch runs in: the request's own folder when it
@@ -2169,25 +1841,6 @@ public final class BackgroundTaskManager: ObservableObject {
         state.currentStep = nil
         state.captureContextPreview()
         if savesSession { state.executionContext?.chatSession.save() }
-        if let ref = state.target.workspaceRef {
-            let name = state.workspaceAgentName
-            let runKey = state.id.uuidString
-            let source = state.source
-            // A billing/membership verdict from the host's router means our
-            // side of the relationship changed (left the workspace, agent
-            // unshared, pool dry); refresh so the roster and spawn pool
-            // reflect it before the next dispatch.
-            if !success, ChatErrorMessages.isStaleWorkspaceBillingError(summary) {
-                WorkspacesService.scheduleBillingReconciliation()
-                Task { await WorkspaceRosterStore.shared.refresh(reason: .manual) }
-            }
-            Task {
-                await WorkspaceAuditLog.shared.recordOutboundRunFinished(
-                    ref: ref, agentName: name, runKey: runKey, source: source,
-                    success: success, summary: summary
-                )
-            }
-        }
         // Persist the per-run JSON trace for DB-enabled agents BEFORE we
         // null out `agentRunId` so subsequent retries/observers can't
         // accidentally write it twice (spec §1.8).
@@ -2213,7 +1866,6 @@ public final class BackgroundTaskManager: ObservableObject {
             outputText: outputText
         )
         emitPluginEvent(state, type: eventType, json: json)
-        releaseResidencyAndRearmChatWarmup(after: state)
         // Schedule terminal cleanup. Toast-visible sessions become lightweight
         // durable tabs (observers and live session released); truly headless
         // runs finalize completely. Both paths prevent stale observers from
@@ -2222,56 +1874,6 @@ public final class BackgroundTaskManager: ObservableObject {
         persistRetainedTabs()
         recomputeSortedToastTasks()
         pumpQueue()
-    }
-
-    /// A dispatched run that reached a terminal state no longer needs its
-    /// model, but nothing released it: the run's generations carry a
-    /// non-chat request source, so the chat-close acceleration skips the
-    /// model by design and it sat resident until the full idle policy
-    /// expired — while every speculative chat warm-up refused to displace
-    /// it ("a different model is resident"). Release the finished run's
-    /// residency claim, then re-arm warm-up on the active chat window.
-    ///
-    /// Eviction protections all stay in place: the runtime releases only a
-    /// resident owned by this task's source class, keeps anything an open
-    /// window or still-active task references (this task itself is already
-    /// terminal, so it no longer pins its model), re-checks wants and leases
-    /// at fire time, and the re-armed warm-up still loads with background
-    /// intent — it fills the freed slot and can never evict.
-    private func releaseResidencyAndRearmChatWarmup(after state: BackgroundTaskState) {
-        let taskSource = state.runtimeSource.inferenceSource
-        let modelName = state.chatSession?.selectedModel
-        Task { @MainActor in
-            // The terminal transition can observably fire before the run's
-            // engine teardown releases its model lease and schedules the
-            // idle decision the acceleration below shortens. Give that
-            // teardown a beat; if it still hasn't settled, the guards
-            // no-op the release and the model simply follows the full idle
-            // policy (the freed-slot rewarm covers the chat either way).
-            try? await Task.sleep(for: .milliseconds(300))
-            // Detached chat runs also release after completion, once their
-            // window has closed. The runtime still checks source ownership,
-            // open windows, other active tasks and generation leases.
-            if let modelName, !modelName.isEmpty {
-                await ModelRuntime.shared.accelerateIdleUnloadAfterBackgroundTaskCompleted(
-                    modelName: modelName,
-                    taskSource: taskSource,
-                    keeping: ChatWindowManager.shared.activeLocalModelNames(),
-                    isModelStillWanted: { name in
-                        await MainActor.run {
-                            ChatWindowManager.shared.activeLocalModelNames().contains(name)
-                        }
-                    }
-                )
-            }
-            // Re-arm regardless of source (a detached chat-owned run blocks
-            // other windows' warm-ups the same way while it streams). The
-            // same-model window coalesces onto the still-resident model; a
-            // different-model window warms once the release lands — the
-            // freed-slot path in ChatWarmupController covers the case where
-            // this re-arm still races the unload.
-            ChatWindowManager.shared.rearmChatWarmupAfterBackgroundWork()
-        }
     }
 
     // MARK: - Private: Run-Trace Persistence
@@ -2394,7 +1996,6 @@ public final class BackgroundTaskManager: ObservableObject {
                 externalSessionKey: record.externalSessionKey,
                 contextPreview: record.contextPreview
             )
-            state.isInboundRun = record.isInboundRun ?? false
             state.automationKind = record.automationKind
             backgroundTasks[record.id] = state
         }

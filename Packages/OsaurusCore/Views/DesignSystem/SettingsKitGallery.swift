@@ -7,7 +7,7 @@
 //  Sample copy is English-only and never shipped.
 //
 
-#if DEBUG || OSAURUS_DESIGN_INSPECTOR
+#if DEBUG
 
     import SwiftUI
 
@@ -22,14 +22,6 @@
         @State private var isDisabled = false
         @State private var isNarrow = false
         private var verificationChromeTheme: any ThemeProtocol {
-            #if OSAURUS_DESIGN_INSPECTOR
-            if inspectorFamily != nil {
-                // Keep verification controls usable while the original component
-                // below uses the connected app's full text scale. This does not
-                // change any production screen or the component under review.
-                return CustomizableTheme(config: theme.isDark ? .darkDefault : .lightDefault, fontScale: 1)
-            }
-            #endif
             return theme
         }
         @State private var showsSearchGlow = false
@@ -64,39 +56,9 @@
         @State private var galleryCustomAccent = "#E0457B"
         @State private var galleryFont = ThemeReadability.systemFont
         @State private var galleryJSON = "{\n  \"colour\": {},\n  \"overrides\": {\n    \"type.body\": { \"size\": 40 }\n  }\n}"
-        #if OSAURUS_DESIGN_INSPECTOR
-        private static let verificationMinimumDate = Date(timeIntervalSince1970: 1_792_411_200)
-        @State private var boundedDate = Date(timeIntervalSince1970: 1_792_411_200)
-        @State private var indicatorValue = 40
-        @State private var indicatorPhase: IndicatorPhase = .running
-        @State private var indicatorInvalidValue = false
-        @State private var indicatorReducedMotion = false
-        @State private var indicatorSearchText = ""
-        @FocusState private var indicatorSearchFocused: Bool
-        private enum IndicatorPhase: String, CaseIterable {
-            case waiting, running, complete, error
-            var title: String { rawValue.capitalized }
-            var tone: StatusChip.Tone {
-                switch self {
-                case .waiting: .neutral
-                case .running: .success
-                case .complete: .success
-                case .error: .error
-                }
-            }
-            var isLoading: Bool { self == .waiting || self == .running }
-        }
-        #endif
 
         @ViewBuilder var body: some View {
-            #if OSAURUS_DESIGN_INSPECTOR
-            if catalogPreview {
-                VStack(alignment: .leading, spacing: theme.space.s20) { focusedComponent }
-                    .environment(\.inspectorVerificationWidth, 740)
-            } else { galleryPage }
-            #else
             galleryPage
-            #endif
         }
         private var galleryPage: some View {
             SettingsPage {
@@ -116,12 +78,6 @@
                 .environment(\.theme, verificationChromeTheme)
             } content: {
                 Group {
-                    #if OSAURUS_DESIGN_INSPECTOR
-                    if inspectorFamily != nil {
-                        Text("Original component text: \(Int(theme.fontScale * 100))%. Verification toolbar: 100%.")
-                            .textStyle(.caption)
-                    }
-                    #endif
                     if inspectorFamily == nil {
                         // The full gallery has hundreds of controls. Keep offscreen
                         // sections out of the eager layout pass used by SettingsPage.
@@ -148,9 +104,6 @@
                     }
                 }
                 .disabled(isDisabled)
-                #if OSAURUS_DESIGN_INSPECTOR
-                .environment(\.inspectorVerificationWidth, isNarrow ? 472 : 800)
-                #endif
             }
             .frame(maxWidth: isNarrow ? 520 : .infinity)
             .frame(maxWidth: .infinity)
@@ -184,39 +137,6 @@
             case 19: remainingEmptyStates
                 emptyStates.environment(\.inspectorForceReducedMotion, sampleEmptyReducedMotion)
             case 20: remainingTableVariants; library; dataTable; nativeTable
-            #if OSAURUS_DESIGN_INSPECTOR
-            case 21: InspectorComposerVerification()
-            case 22: InspectorComposerVerification(includeActionChecks: true)
-            case 23: InspectorComposerVerification(includeChipChecks: true)
-            case 24: InspectorComposerVerification(includeAttachmentChecks: true)
-            case 25: InspectorSuggestionVerification()
-            case 26: InspectorModelPickerVerification()
-            case 27: InspectorAgentPickerVerification()
-            case 28: InspectorUserMessageVerification()
-            case 29: InspectorUserMessageVerification(isAssistant: true)
-            case 30: InspectorMessageHeaderVerification()
-            case 31: InspectorUserMessageVerification(isAssistant: true, richText: true)
-            case 32: InspectorCodeBlockVerification()
-            case 33: InspectorThinkingVerification()
-            case 34: InspectorActivityVerification()
-            case 35: InspectorAgentProgressVerification()
-            case 36: InspectorPromptVerification()
-            case 38: InspectorFileHistoryVerification()
-            case 39: InspectorTerminalLiveVerification()
-            case 40: InspectorNoticeVerification()
-            case 41: InspectorSidebarRemainingVerification()
-            case 42: InspectorSidebarChromeVerification()
-            case 45: InspectorVoiceVerification()
-            case 46: InspectorSettingsGeometryVerification(family: 46)
-            case 47: InspectorProviderStatesVerification()
-            case 48: InspectorCapabilityVerification()
-            case 49: InspectorWorkspaceVerification()
-            case 50: InspectorSettingsGeometryVerification(family: 50)
-            case 51: InspectorCreditsVerification()
-            case 52: InspectorPrivacyVerification()
-            case 53: InspectorDataRemainingVerification()
-            case 54: InspectorImagePanelVerification()
-            #endif
             case 58: preservedStepTrackers
             case 59: preservedStatistics
             case 60: preservedStatusPanel
@@ -224,9 +144,6 @@
             case 62: preservedCallouts
             case 63: preservedDrillInRows
             case 64: preservedIconTiles
-            #if OSAURUS_DESIGN_INSPECTOR
-            case 500: InspectorContextMenuChecks()
-            #endif
             default: EmptyView()
             }
         }
@@ -290,11 +207,7 @@ SettingsStatusHero(
                     valueLabel: "Value",
                     value: "http://192.168.1.10:1338"
                 ) {
-                    #if OSAURUS_DESIGN_INSPECTOR
-                    StatusChip(indicatorPhase.title, tone: indicatorPhase.tone, showsDot: true)
-                    #else
                     StatusChip("Running", tone: .success, showsDot: true)
-                    #endif
                 } actions: {
                     SettingsButton(.secondary, "Action", size: .compact, verbatim: true) {}
                 }
@@ -404,9 +317,6 @@ HStack(spacing: theme.space.s8) {
         private var nativeDateSamples: some View {
             VStack(alignment: .leading, spacing: theme.space.s16) {
                 SettingsDatePicker(label: "Date and time", selection: $date, components: [.date, .hourAndMinute])
-                #if OSAURUS_DESIGN_INSPECTOR
-                SettingsDatePicker(label: "Minimum date", selection: $boundedDate, minimum: Self.verificationMinimumDate, components: [.date, .hourAndMinute])
-                #endif
             }
         }
         @State private var sampleHotkey: Hotkey?
@@ -1064,41 +974,12 @@ HStack(spacing: theme.space.s8) {
                         SettingsMenuButton(.secondary, "Import", icon: "square.and.arrow.down", verbatim: true) {
                             Button { sampleMenuActions += 1 } label: { Text(verbatim: "From file…") }
                             Button { sampleMenuActions += 1 } label: { Text(verbatim: "From URL…") }
-                            #if OSAURUS_DESIGN_INSPECTOR
-                            Divider()
-                            Button { sampleMenuActions += 100 } label: { Text(verbatim: "Unavailable action") }.disabled(true)
-                            Toggle("Pinned", isOn: $sampleMenuPinned)
-                            Menu("More options") {
-                                Button { sampleMenuActions += 1 } label: { Text(verbatim: "Nested action") }
-                            }
-                            Section("Menu group") {
-                                Button { sampleMenuActions += 1 } label: { Text(verbatim: "Grouped action") }
-                                    .keyboardShortcut("g", modifiers: [.command, .shift])
-                            }
-                            #endif
                         }
                         SettingsOverflowMenu(help: "More") {
                             Button { sampleMenuActions += 1 } label: { Text(verbatim: "Duplicate") }
                         }
                     }
                 }
-                #if OSAURUS_DESIGN_INSPECTOR
-                Text("Menu actions: \(sampleMenuActions) · pinned: \(sampleMenuPinned ? "on" : "off")").font(SettingsFont.caption)
-                SettingsRow(title: "Menu options", description: "Original Picker options and separator", verbatimTitle: true, verbatimDescription: true) {
-                    SettingsMenuPicker(selection: Binding(get: { sampleMenuOption }, set: { sampleMenuOption = $0; sampleMenuSelections += 1 }), disabledValues: ["unavailable"]) {
-                        Text(verbatim: "Available").tag("available")
-                        Text(verbatim: "Unavailable").tag("unavailable").disabled(true)
-                        Divider()
-                        Text(verbatim: "Other").tag("other")
-                    }
-                }
-                Text("Menu selected: \(sampleMenuOption) · changes: \(sampleMenuSelections)").font(SettingsFont.caption)
-                SettingsRow(title: "Long menu", description: "Original Picker with40 options", verbatimTitle: true, verbatimDescription: true) {
-                    SettingsMenuPicker(selection: $sampleLongMenu) {
-                        ForEach(1 ... 40, id: \.self) { option in Text("Option \(option)").tag(option) }
-                    }
-                }
-                #endif
                 SettingsSlider(
                     title: "Slider",
                     valueText: String(format: "%.2f", sliderValue),
@@ -1120,16 +1001,6 @@ HStack(spacing: theme.space.s8) {
                             .foregroundStyle(theme.text.secondary)
                     }
                 }
-                #if OSAURUS_DESIGN_INSPECTOR
-                SettingsRow(title: "Minimum-date variant", description: "The original DatePicker with its existing lower bound.", verbatimTitle: true, verbatimDescription: true) {
-                    VStack(alignment: .trailing, spacing: theme.space.s4) {
-                        SettingsDatePicker(label: "Bounded date", selection: $boundedDate,
-                            minimum: Self.verificationMinimumDate, components: [.date, .hourAndMinute])
-                        Text("Minimum: \(Self.verificationMinimumDate.formatted(date: .numeric, time: .shortened)) · Selected: \(boundedDate.formatted(date: .numeric, time: .shortened))")
-                            .font(SettingsFont.rowDescription).foregroundStyle(theme.text.secondary)
-                    }
-                }
-                #endif
                 if !catalogPreview { SettingsPermissionRow(permission: .accessibility, description: "Live status from System Settings.") }
             }
         }
@@ -1173,17 +1044,6 @@ HStack(spacing: theme.space.s8) {
                     SettingsFieldRow(label: "Editor", hint: "Multiline helper text", verbatimHint: true, verbatimLabel: true) {
                         SettingsTextEditor(text: $notes, placeholder: "Notes", minHeight: 64)
                     }
-                    #if OSAURUS_DESIGN_INSPECTOR
-                    SettingsFieldRow(label: "Empty editor", hint: "Type or paste multiple paragraphs.", verbatimHint: true, verbatimLabel: true) {
-                        SettingsTextEditor(text: .constant(""), placeholder: "Editor placeholder", minHeight: 64)
-                    }
-                    SettingsFieldRow(label: "Invalid editor", hint: "Check this editor value.", verbatimHint: true, verbatimLabel: true) {
-                        SettingsTextEditor(text: .constant("Invalid editor value"), minHeight: 64, isInvalid: true)
-                    }
-                    SettingsFieldRow(label: "Disabled editor", hint: "Read-only sample.", verbatimHint: true, verbatimLabel: true) {
-                        SettingsTextEditor(text: .constant("Read-only editor value"), minHeight: 64).disabled(true)
-                    }
-                    #endif
                     SettingsFieldRow(label: "Search", verbatimLabel: true) {
                         SearchField(text: $search, placeholder: "Search", fillsAvailableWidth: true)
                     }
@@ -1355,11 +1215,7 @@ HStack(spacing: theme.space.s8) {
                                     ),
                                 ])
                             } menu: {
-                                #if OSAURUS_DESIGN_INSPECTOR
-                                Button { sampleMenuActions += 1 } label: { Text(verbatim: "Duplicate") }
-                                #else
                                 Button(action: {}) { Text(verbatim: "Duplicate") }
-                                #endif
                             }
                         }
                     }
@@ -1437,46 +1293,7 @@ HStack(spacing: theme.space.s8) {
 
         // MARK: Indicators
 
-        #if OSAURUS_DESIGN_INSPECTOR
-        private var liveIndicatorChecks: some View {
-            SettingsSection(title: "Live indicator checks", verbatimTitle: true) {
-                SettingsRow(title: "Raw progress value", description: "Local sample data; the progress bar handles values outside0–100%.", verbatimTitle: true, verbatimDescription: true) {
-                    SettingsStepper(value: $indicatorValue, range: -50...150, step: 5, unit: "%")
-                }
-                SettingsRow(title: "Dynamic progress", verbatimTitle: true) {
-                    Text(verbatim: indicatorInvalidValue ? "No valid progress value" : "Raw value: \(indicatorValue)%")
-                        .font(SettingsFont.caption)
-                } trailing: {
-                    SettingsProgressBar(value: indicatorInvalidValue ? .nan : Double(indicatorValue) / 100)
-                        .frame(width: 220).accessibilityLabel("Dynamic progress")
-                }
-                SettingsRow(title: "Loading state", description: "Local waiting, running, completion and failure states.", verbatimTitle: true, verbatimDescription: true) {
-                    SettingsMenuPicker(selection: $indicatorPhase) {
-                        ForEach(IndicatorPhase.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) }
-                    }
-                }
-                HStack {
-                    Toggle("Invalid value", isOn: $indicatorInvalidValue).toggleStyle(.checkbox)
-                    Toggle("Reduced motion check", isOn: $indicatorReducedMotion).toggleStyle(.checkbox)
-                }
-                if indicatorPhase.isLoading {
-                    ProgressView("Standalone loading indicator").assignedProgressIndicator()
-                }
-                SidebarSearchField(text: $indicatorSearchText, placeholder: "Existing sidebar search indicator",
-                    isFocused: $indicatorSearchFocused, isSearching: indicatorPhase.isLoading)
-            }
-            .environment(\.inspectorForceReducedMotion, indicatorReducedMotion)
-            .onChange(of: indicatorPhase) { _, phase in
-                if phase == .complete { indicatorValue = 100; indicatorInvalidValue = false }
-                else if phase == .waiting { indicatorValue = 0; indicatorInvalidValue = false }
-            }
-        }
-        #endif
-
         @ViewBuilder private var indicators: some View {
-            #if OSAURUS_DESIGN_INSPECTOR
-            liveIndicatorChecks
-            #endif
             SettingsSection(title: "Indicators", verbatimTitle: true) {
                 SettingsRow(title: "Progress", verbatimTitle: true) {
                     EmptyView()
@@ -1564,9 +1381,6 @@ HStack(spacing: theme.space.s8) {
                     }
                 }
             }
-            #if OSAURUS_DESIGN_INSPECTOR
-            .environment(\.inspectorForceReducedMotion, indicatorReducedMotion)
-            #endif
         }
 
         // MARK: Status and findings
@@ -1602,11 +1416,7 @@ HStack(spacing: theme.space.s8) {
                     valueLabel: "Value",
                     value: "http://192.168.1.10:1338"
                 ) {
-                    #if OSAURUS_DESIGN_INSPECTOR
-                    StatusChip(indicatorPhase.title, tone: indicatorPhase.tone, showsDot: true)
-                    #else
                     StatusChip("Running", tone: .success, showsDot: true)
-                    #endif
                 } actions: {
                     SettingsButton(.secondary, "Action", size: .compact, verbatim: true) {}
                 }

@@ -19,13 +19,11 @@ extension Notification.Name {
     /// Posted from `AgentManager.add(_:)` after the new agent is persisted
     /// and an address has been assigned (best effort). `userInfo["agentId"]`
     /// is the new agent's UUID. Subscribed by `PluginManager` so plugins
-    /// receive an initial config + tunnel-URL push for the new agent
+    /// receive an initial config push for the new agent
     /// (otherwise plugins only see the agent on the next force-reload).
     static let agentAdded = Notification.Name("agentAdded")
     /// Posted from `AgentManager.delete(id:)` after the agent record is
     /// removed. `userInfo["agentId"]` is the deleted agent's UUID.
-    /// Subscribed by `PluginManager` to push `tunnel_url=""` so plugins
-    /// like Telegram can deregister webhooks.
     static let agentRemoved = Notification.Name("agentRemoved")
     /// Posted by notification-tap handlers (and any future deep-link
     /// router) to drive `AgentsView` and `AgentDetailView` to a
@@ -595,20 +593,10 @@ public final class AgentManager: ObservableObject {
     }
 
     /// Save a pre-built agent, refresh the list, and assign a cryptographic address.
-    public func add(_ agent: Agent, telemetryOrigin: String? = nil) {
+    public func add(_ agent: Agent) {
         AgentStore.save(agent)
         refresh()
         registerInDefaultSpawnPool(agent)
-        // KPI: a user-created agent, plus how many agents the install now
-        // has (`refresh()` above already picked up the new record). No name
-        // or configuration. Built-in agents are seeded by the app, not
-        // created by the user.
-        if !agent.isBuiltIn {
-            FeatureTelemetry.agentCreated(
-                numberOfAgents: agents.count,
-                origin: telemetryOrigin ?? TelemetryContext.agentCreationOrigin ?? "user"
-            )
-        }
         assignAddressInBackground(to: agent)
         // Notify subscribers (e.g. PluginManager) so plugins get an
         // initial config / tunnel-URL push for the new agent without
@@ -1080,13 +1068,6 @@ public final class AgentManager: ObservableObject {
             current.agentDeviceScope = entry.path.deviceScope
             current.agentAddress = entry.address
             update(current)
-            // After the address change, so the old address resolves to the
-            // agent that kept it.
-            RelayTunnelManager.shared.handleAddressReassigned(agentId: entry.id, sharedAddress: previous)
-            MobileConnectLog.write(
-                "identity: \(entry.id.uuidString) shared \(previous.lowercased()) with an older agent; "
-                    + "gave it \(entry.address.lowercased())"
-            )
         }
     }
 
@@ -1184,12 +1165,6 @@ public final class AgentManager: ObservableObject {
         pruneSpawnableAgentID(id)
 
         refresh()
-
-        // Tear down plugin state FIRST and wait for it to finish. Plugins
-        // deregister webhooks inside `on_config_changed(tunnel_url="")`
-        // and read their per-agent keys and config while doing so, so both
-        // must still exist at that point.
-        await PluginManager.shared.tearDownPluginsForRemovedAgent(agentId: id)
 
         // The agent's plugin config (`tunnel_url`, undeclared `config_set`
         // values, and plugin secrets saved before Keys) would otherwise
@@ -1741,12 +1716,6 @@ extension AgentManager {
         return agent.generationSettings
     }
 
-    /// Explicitly update a saved agent override, never the shared Server mode.
-    /// Nil removes only this override; unrelated saved generation fields remain intact.
-    public func updateSpeculativeDecoding(_ enabled: Bool?, for agentId: UUID) {
-        updateGenerationSettings(for: agentId) { $0.speculativeDecoding = enabled }
-    }
-
     /// Explicit update of saved agent reasoning; chat choices use conversation controls.
     /// Switching control kind replaces only reasoning fields, including their JSON aliases.
     public func updateReasoning(enableThinking: Bool?, effort: String?, for agentId: UUID) {
@@ -1772,7 +1741,7 @@ extension AgentManager {
             let model = effectiveModel(for: agent)
         else { return }
         Task { @MainActor [weak self] in
-            let choices = await AgentGenerationReasoningChoices.resolve(modelID: model, isLocal: false)
+            let choices = await AgentGenerationReasoningChoices.resolve(modelID: model)
             self?.applyReasoningTranslation(using: choices, model: model, agentIds: [agentId])
         }
     }
@@ -1926,7 +1895,6 @@ extension AgentManager {
             videoEnabled: agent.settings.videoEnabled,
             spawnableAgentIDs: agent.settings.spawnableAgentIDs,
             spawnableAgentNames: agent.settings.legacySpawnableAgentNames,
-            spawnableWorkspaceAgents: agent.settings.spawnableWorkspaceAgents,
             knowledgeEnabled: agent.settings.knowledgeEnabled,
             knowledgeCollectionIds: agent.settings.knowledgeCollectionIds,
             // Curator is a child of the knowledge opt-in.

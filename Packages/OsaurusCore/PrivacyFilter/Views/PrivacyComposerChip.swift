@@ -19,9 +19,6 @@ struct PrivacyComposerContext {
     var scopeId: String?
     /// Remote provider of the selected model; `nil` for local models.
     var providerId: UUID?
-    /// The selected model's turns go end-to-end encrypted when they can,
-    /// so `confidentialModelPolicy` applies instead of the cloud rules.
-    var encryptedChat: Bool = false
     /// Mint the conversation id so a policy can be set before the first send.
     var ensureScopeId: @MainActor () -> String?
     /// Clear this conversation's redactions (map and chat highlights).
@@ -44,8 +41,6 @@ struct PrivacyComposerMenuContent: View {
     let policy: ConversationPrivacyPolicy
     /// Set when the conversation overrides its default; offers "Use Default".
     let defaultPolicy: ConversationPrivacyPolicy?
-    /// Set for encrypted models: how Privacy Filter treats their turns.
-    let encryptedSummary: String?
     let redactionCount: Int
     let canForget: Bool
     let setPolicy: (ConversationPrivacyPolicy?) -> Void
@@ -53,8 +48,6 @@ struct PrivacyComposerMenuContent: View {
     let forget: () -> Void
     let openSettings: () -> Void
 
-    // The Encrypted Model `Section` brings its own separators, so a `Divider()`
-    // beside it would draw a double rule.
     var body: some View {
         ForEach(ConversationPrivacyPolicy.allCases, id: \.self) { option in
             Toggle(
@@ -85,15 +78,7 @@ struct PrivacyComposerMenuContent: View {
         }
         .disabled(!canForget)
 
-        if let encryptedSummary {
-            Section {
-                Text(verbatim: encryptedSummary)
-            } header: {
-                Text(localized: "Encrypted Model")
-            }
-        } else {
-            Divider()
-        }
+        Divider()
 
         Button(action: openSettings) {
             Label(L("Privacy Filter Settings…"), systemImage: "gearshape")
@@ -114,8 +99,6 @@ struct PrivacyComposerChip: View {
 
     private var isVisible: Bool {
         guard let context, let providerId = context.providerId else { return false }
-        // Encrypted turns with no filtering have nothing for the chip to set.
-        if context.encryptedChat, configuration.passesEncryptedTurnsUnfiltered { return false }
         return configuration.isEnabled(forProviderId: providerId)
     }
 
@@ -158,7 +141,6 @@ struct PrivacyComposerChip: View {
             PrivacyComposerMenuContent(
                 policy: policy,
                 defaultPolicy: isExplicit && policy != defaultPolicy ? defaultPolicy : nil,
-                encryptedSummary: isEncrypted ? configuration.confidentialModelPolicy.summary : nil,
                 redactionCount: redactionCount,
                 canForget: redactionCount > 0 || hasCategoryAnswers,
                 setPolicy: setPolicy,
@@ -171,7 +153,7 @@ struct PrivacyComposerChip: View {
             )
         } label: {
             SharedChipContent(spacing: theme.space.s4) {
-                Image(systemName: isEncrypted ? "lock.shield" : policy.chipIcon)
+                Image(systemName: policy.chipIcon)
                     .composerChipTextStyle(.caption, property: "caption")
                     .composerChipInk(policy == .off ? "error" : "secondary", fallback: policy == .off ? theme.status.warning.foreground : theme.text.secondary)
                 Text(verbatim: policy.chipTitle)
@@ -200,13 +182,8 @@ struct PrivacyComposerChip: View {
         }
     }
 
-    private var isEncrypted: Bool { context?.encryptedChat == true }
-
     private var helpText: String {
-        let state =
-            isEncrypted
-            ? L("Privacy Filter: \(policy.menuTitle) · Encrypted model: \(configuration.confidentialModelPolicy.title)")
-            : L("Privacy Filter: \(policy.menuTitle)")
+        let state = L("Privacy Filter: \(policy.menuTitle)")
         guard redactionCount > 0 else { return state }
         return state + " · " + L("\(redactionCount) redacted in this conversation")
     }

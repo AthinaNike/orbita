@@ -4,9 +4,8 @@
 //
 //  One copyable artifact that carries everything the `n8n-nodes-osaurus`
 //  Channel credential needs: the URL candidates to try, the connection id,
-//  the channel secret, the verification method, and (when a local agent is
-//  bound) the agent address the node pins for Secure Channel. The sheet
-//  encodes it; the node decodes it. Format:
+//  the channel secret, and the verification method. The sheet encodes it;
+//  the node decodes it. Format:
 //
 //      osrs-n8n-1.<base64url(compact JSON, sorted keys)>
 //
@@ -38,9 +37,6 @@ struct N8nPairingCode: Codable, Equatable, Sendable {
     let vfy: String
     /// Header-name override, only when the sheet set one.
     let hdr: String?
-    /// Pinned agent address (`0x…`). Present means the node speaks Secure
-    /// Channel to every candidate; absent means plaintext HTTP.
-    let addr: String?
     /// Display name for the credential.
     let name: String?
 
@@ -50,7 +46,6 @@ struct N8nPairingCode: Codable, Equatable, Sendable {
         secret: String,
         vfy: AgentChannelSourceVerificationMethod,
         hdr: String? = nil,
-        addr: String? = nil,
         name: String? = nil
     ) {
         self.v = Self.version
@@ -59,16 +54,12 @@ struct N8nPairingCode: Codable, Equatable, Sendable {
         self.secret = secret
         self.vfy = (vfy == .none ? .hmacSHA256 : vfy).rawValue
         self.hdr = Self.normalized(hdr)
-        self.addr = Self.normalized(addr)?.lowercased()
         self.name = Self.normalized(name)
     }
 
     var verificationMethod: AgentChannelSourceVerificationMethod {
         AgentChannelSourceVerificationMethod(rawValue: vfy) ?? .hmacSHA256
     }
-
-    /// True when the node will use Secure Channel.
-    var isEndToEndEncrypted: Bool { addr != nil }
 
     // MARK: Encoding
 
@@ -111,11 +102,6 @@ struct N8nPairingCode: Codable, Equatable, Sendable {
         var exposedToNetwork: Bool
         /// LAN address when exposed; ignored otherwise.
         var lanAddress: String?
-        /// Public relay URL (`https://0x….agent.osaurus.ai`) once the relay
-        /// reports the route is live.
-        var relayURL: String?
-        /// Address of the local agent bound as the inbound dispatch target.
-        var agentAddress: String?
         /// Connection allows plaintext HTTP from other machines.
         var plaintextAllowed: Bool
 
@@ -124,16 +110,12 @@ struct N8nPairingCode: Codable, Equatable, Sendable {
             callerLocation: AgentChannelN8nCallerLocation = .thisMac,
             exposedToNetwork: Bool = false,
             lanAddress: String? = nil,
-            relayURL: String? = nil,
-            agentAddress: String? = nil,
             plaintextAllowed: Bool = false
         ) {
             self.port = port
             self.callerLocation = callerLocation
             self.exposedToNetwork = exposedToNetwork
             self.lanAddress = lanAddress
-            self.relayURL = relayURL
-            self.agentAddress = agentAddress
             self.plaintextAllowed = plaintextAllowed
         }
     }
@@ -141,15 +123,11 @@ struct N8nPairingCode: Codable, Equatable, Sendable {
     /// Why the sheet cannot issue a working code yet. Each case names the
     /// step that unblocks it so the UI can jump there.
     enum Blocker: Equatable, Sendable {
-        /// Remote needs a bound local agent for Secure Channel + relay.
-        case needsBoundAgent
-        /// Remote: the bound agent's relay is not connected yet.
-        case needsRelay
         /// LAN: server is not bound to the network / no LAN address.
         case needsExposeToNetwork
-        /// LAN without a bound agent: plaintext from other machines is off,
-        /// so a remote caller would be refused with 426.
-        case needsPlaintextOrAgent
+        /// LAN: plaintext from other machines is off, so n8n would be
+        /// refused with 426.
+        case needsPlaintext
     }
 
     enum Readiness: Equatable, Sendable {
@@ -176,9 +154,6 @@ struct N8nPairingCode: Codable, Equatable, Sendable {
                 lan != "127.0.0.1", lan != "0.0.0.0"
             else { return [] }
             return ["http://\(lan):\(reachability.port)"]
-        case .remote:
-            guard let relay = normalized(reachability.relayURL) else { return [] }
-            return [relay.hasSuffix("/") ? String(relay.dropLast()) : relay]
         }
     }
 
@@ -190,13 +165,9 @@ struct N8nPairingCode: Codable, Equatable, Sendable {
             return .ready
         case .lan:
             if urlCandidates(reachability).isEmpty { return .blocked(.needsExposeToNetwork) }
-            if normalized(reachability.agentAddress) == nil, !reachability.plaintextAllowed {
-                return .blocked(.needsPlaintextOrAgent)
+            if !reachability.plaintextAllowed {
+                return .blocked(.needsPlaintext)
             }
-            return .ready
-        case .remote:
-            if normalized(reachability.agentAddress) == nil { return .blocked(.needsBoundAgent) }
-            if urlCandidates(reachability).isEmpty { return .blocked(.needsRelay) }
             return .ready
         }
     }
@@ -218,7 +189,6 @@ struct N8nPairingCode: Codable, Equatable, Sendable {
             secret: secret,
             vfy: verification.method,
             hdr: verification.headerName,
-            addr: reachability.agentAddress,
             name: name
         )
     }

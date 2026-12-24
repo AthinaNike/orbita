@@ -1029,13 +1029,6 @@ final class ExternalPlugin: @unchecked Sendable {
             )
         }
 
-        // Identify the call on the Sentry scope so an app hang during a plugin invoke (which
-        // otherwise symbolicates with no plugin frame) points at the responsible plugin/tool.
-        CrashReportingService.recordBreadcrumb(
-            category: "plugin.invoke",
-            message: "plugin=\(self.id) type=\(type) id=\(id) isolation=\(isolation)"
-        )
-
         // Staged out-of-process execution (feature-flagged, default off):
         // accessibility/automation plugins run synchronous C the app cannot
         // cancel. When the process host is enabled, route those calls to a

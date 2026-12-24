@@ -72,11 +72,6 @@ extension AgentChannelKind {
     /// the provider-preset gradients used across the Providers tab.
     var brandGradient: [Color] {
         switch self {
-        case .discord: [Color(hex: "5865F2"), Color(hex: "4051D3")]
-        case .slack: [Color(hex: "611F69"), Color(hex: "4A154B")]
-        case .telegram: [Color(hex: "2AABEE"), Color(hex: "1E96C8")]
-        case .imessage: [Color(hex: "34C759"), Color(hex: "248A3D")]
-        case .whatsapp: [Color(hex: "25D366"), Color(hex: "128C7E")]
         case .email: [Color(hex: "1E88E5"), Color(hex: "1565C0")]
         case .n8n: [Color(hex: "EA4B71"), Color(hex: "C2385A")]
         case .customHTTP: [Color(hex: "64748B"), Color(hex: "475569")]
@@ -126,6 +121,18 @@ extension AgentMascot {
         case .purple: return Color(red: 0.62, green: 0.42, blue: 0.92)
         case .red: return Color(red: 0.91, green: 0.38, blue: 0.36)
         case .yellow: return Color(red: 0.95, green: 0.78, blue: 0.27)
+        case .comet: return Color(red: 0.25, green: 0.88, blue: 0.77)
+        case .rocket: return Color(red: 1.00, green: 0.48, blue: 0.66)
+        case .satellite: return Color(red: 0.56, green: 0.72, blue: 1.00)
+        case .antenna: return Color(red: 0.78, green: 0.88, blue: 0.29)
+        case .constellation: return Color(red: 0.50, green: 0.53, blue: 1.00)
+        case .eclipse: return Color(red: 1.00, green: 0.82, blue: 0.40)
+        case .moon: return Color(red: 0.84, green: 0.87, blue: 0.93)
+        case .blackhole: return Color(red: 1.00, green: 0.44, blue: 0.85)
+        case .pulsar: return Color(red: 0.89, green: 0.36, blue: 1.00)
+        case .compass: return Color(red: 0.37, green: 0.88, blue: 0.63)
+        case .shield: return Color(red: 0.50, green: 0.65, blue: 0.79)
+        case .circuit: return Color(red: 0.27, green: 0.83, blue: 0.41)
         }
     }
 }

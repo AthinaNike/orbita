@@ -19,19 +19,12 @@ enum SettingsLanding {
             case .settings: stateManager.generalSubPageRequest = subTab
             case .voice: stateManager.voiceSubTabRequest = subTab
             case .server: stateManager.serverSectionRequest = subTab
-            case .imageGeneration: stateManager.imageGenerationSubTabRequest = subTab
             case .memory: stateManager.memorySubTabRequest = subTab
             case .automations: stateManager.automationsSubTabRequest = subTab
             case .privacy: stateManager.privacySubTabRequest = subTab
             case .computerUse: stateManager.computerUseSubTabRequest = subTab
-            case .models:
-                if let kind = LocalModelKind(rawValue: subTab) { stateManager.pendingLocalModelsKind = kind }
             case .keys: stateManager.keysSubTabRequest = subTab
             case .tools: stateManager.pendingToolsSubTab = subTab
-            case .workspaces:
-                if let tab = WorkspaceDetailView.Tab(subTab: subTab) {
-                    WorkspacesService.shared.openFromSearch(tab: tab)
-                }
             case .agents:
                 // Agent detail tabs (`capabilities` for the Apple app groups)
                 // are routed by `AgentsView.routeSettingsLanding` from the

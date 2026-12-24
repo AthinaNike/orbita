@@ -159,7 +159,7 @@ public enum TaskOrigin: String, Codable, Sendable, CaseIterable {
         case .selfSchedule: self = .selfSchedule
         case .channel: self = .channel
         case .delegation: self = .spawn
-        case .http, .workspace: self = .apiDispatch
+        case .http: self = .apiDispatch
         case .plugin: self = .plugin
         case .chat, .imported: self = .manual
         }

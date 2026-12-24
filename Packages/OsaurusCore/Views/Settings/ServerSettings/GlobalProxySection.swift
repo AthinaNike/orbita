@@ -2,7 +2,7 @@
 //  GlobalProxySection.swift
 //  osaurus
 //
-//  Optional outbound proxy endpoint. This edits the legacy
+//  Optional outbound proxy endpoint. This edits a
 //  `ServerConfiguration` field because network clients need a tiny,
 //  synchronous setting that is available before the server controller
 //  has finished building runtime state.
@@ -21,8 +21,7 @@ struct GlobalProxySection: View {
     var body: some View {
         ServerSettingsCard(
             section: .globalProxy,
-            status: .engineReady,
-            blurb: "Outbound provider, plugin, and model-download sessions use this endpoint when they are created."
+            blurb: "Outbound provider and plugin sessions use this endpoint when they are created."
         ) {
             SettingsTextFieldRow(
                 label: "Proxy URL",

@@ -367,7 +367,7 @@ struct EventWorkflowActionTests {
         let event = manager.create(
             OsaurusEvent(
                 name: "Triage",
-                source: .channelMessage(ChannelMessageSourceConfig(kind: .telegram, connectionId: "native")),
+                source: .channelMessage(ChannelMessageSourceConfig(kind: .email, connectionId: "native")),
                 action: .workflow(WorkflowEventAction(workflowID: installed.id)),
                 reply: EventReplyPolicy(replyWithWorkflowOutput: true)))
 
@@ -409,7 +409,7 @@ struct EventWorkflowActionTests {
         let event = manager.create(
             OsaurusEvent(
                 name: "Triage",
-                source: .channelMessage(ChannelMessageSourceConfig(kind: .telegram, connectionId: "native")),
+                source: .channelMessage(ChannelMessageSourceConfig(kind: .email, connectionId: "native")),
                 action: .workflow(WorkflowEventAction(workflowID: installed.id)),
                 reply: EventReplyPolicy(replyWithWorkflowOutput: true)))
 
@@ -470,11 +470,11 @@ struct EventWorkflowActionTests {
         let event = manager.create(
             OsaurusEvent(
                 name: "Triage",
-                source: .channelMessage(ChannelMessageSourceConfig(kind: .telegram, connectionId: "native")),
+                source: .channelMessage(ChannelMessageSourceConfig(kind: .email, connectionId: "native")),
                 action: .workflow(WorkflowEventAction(workflowID: installed.id)),
                 reply: EventReplyPolicy(replyWithWorkflowOutput: true)))
 
-        let target = WorkflowChannelReplyTarget(connectionId: "native", kind: .telegram, conversationId: "room-1")
+        let target = WorkflowChannelReplyTarget(connectionId: "native", kind: .customHTTP, conversationId: "room-1")
         var parked = WorkflowRun(
             workflowID: installed.id, workflowName: "W", templateID: UUID(), templateVersion: 1,
             caller: WorkflowCaller(kind: .event, eventID: event.id, channelReply: target), input: .object([:]),

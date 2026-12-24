@@ -112,7 +112,6 @@ enum WorkflowRunWords {
     ) -> String {
         switch caller.kind {
         case .user:
-            if let person = caller.onBehalfOf?.displayName { return L("\(person) ran it") }
             return L("You ran it")
         case .agent, .orchestrator:
             let name = caller.agentID.flatMap(agentName) ?? caller.agentName

@@ -121,7 +121,7 @@ struct SkillAllowListTests {
         agent.skillNames = ["triage-ticket", "billing-lookup"]
         let env = SetupChecker.Environment(
             registeredToolNames: [],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true },
             bookmarkResolves: { _ in true },
             knowledgeCollectionExists: { _ in true },

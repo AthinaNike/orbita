@@ -4,7 +4,7 @@
 //
 //  "Images & Video" (Capabilities): who may start image and video jobs, and
 //  the recent cloud video jobs. Which models those jobs use lives in Models →
-//  Model Defaults; image bundles download from Local Models → Image. Whether
+//  Model Defaults. Whether
 //  image generation is enabled at all is a per-agent switch (Agents →
 //  Abilities → Subagents).
 //
@@ -12,25 +12,6 @@
 import AppKit
 import Combine
 import SwiftUI
-
-// MARK: - Image Generation Tab Enum
-
-/// Retired inner tabs, kept so settings-search `subTab` values and older
-/// links still resolve: Defaults now opens Model Defaults, Image Models opens
-/// Local Models filtered to Image.
-enum ImageGenerationTab: String, CaseIterable {
-    case settings = "Settings"
-    case models = "Models"
-
-    static func resolved(from rawValue: String) -> ImageGenerationTab? {
-        if let tab = ImageGenerationTab(rawValue: rawValue) { return tab }
-        switch rawValue.lowercased() {
-        case "defaults": return .settings
-        case "image models": return .models
-        default: return nil
-        }
-    }
-}
 
 // MARK: - Subagent Configuration Editor
 
@@ -121,7 +102,7 @@ struct ImageGenerationView: View {
                     )
                     SettingsPickerRow(
                         title: "Video Jobs",
-                        description: "Ask before each local or cloud video job, always allow, or deny.",
+                        description: "Ask before each video job, always allow, or deny.",
                         anchorId: "imageGeneration.videoPermission",
                         selection: permissionSelection(SubagentCapabilityRegistry.video.id),
                         options: SubagentPermissionPolicy.allCases.map { .init($0, $0.displayName) }
@@ -138,18 +119,10 @@ struct ImageGenerationView: View {
                     SettingsNavigationRow(
                         icon: ManagementTab.modelDefaults.icon,
                         title: "Default Image and Video Models",
-                        subtitle: "Generation, edit, text-to-video and image-to-video models, and the image load policy.",
+                        subtitle: "Generation, edit, text-to-video and image-to-video models.",
                         anchorId: "imageGeneration.models"
                     ) {
                         managementState.selectedTab = .modelDefaults
-                    }
-                    SettingsNavigationRow(
-                        icon: LocalModelKind.image.icon,
-                        title: "Download Image Models",
-                        subtitle: "On-device image generation and editing bundles.",
-                        anchorId: "imageGeneration.download"
-                    ) {
-                        managementState.openLocalModels(kind: .image)
                     }
                 }
             }
@@ -163,7 +136,7 @@ struct ImageGenerationView: View {
                         }
                     }
                     SettingsGroupFooter(
-                        "Video can run locally on this Mac or on connected cloud providers. Local jobs are free and stop when cancelled. Paid cloud jobs are quoted before queueing and keep being recovered after Stop or relaunch because providers do not offer upstream cancellation."
+                        "Video runs on the providers you connected. Paid jobs keep running at the provider even after ORBITA quits."
                     )
                 }
                 .settingsLandingAnchor("imageGeneration.video")
@@ -172,25 +145,10 @@ struct ImageGenerationView: View {
         .environment(\.theme, theme)
         .onAppear {
             editor.reload()
-            applySubTabRequestIfNeeded()
             Task { await refreshVideoJobs() }
-        }
-        .onChange(of: managementState.imageGenerationSubTabRequest) { _, _ in
-            applySubTabRequestIfNeeded()
         }
         .onReceive(NotificationCenter.default.publisher(for: .mediaJobChanged)) { _ in
             Task { await refreshVideoJobs() }
-        }
-    }
-
-    /// Forwards the retired Defaults / Image Models sub-tabs to their new homes.
-    private func applySubTabRequestIfNeeded() {
-        guard let requested = managementState.imageGenerationSubTabRequest else { return }
-        managementState.imageGenerationSubTabRequest = nil
-        switch ImageGenerationTab.resolved(from: requested) {
-        case .settings: managementState.selectedTab = .modelDefaults
-        case .models: managementState.openLocalModels(kind: .image)
-        case nil: break
         }
     }
 
@@ -235,7 +193,7 @@ struct ImageGenerationView: View {
     private func videoJobDetail(_ job: DurableMediaJob) -> String {
         var values = [job.state.rawValue.replacingOccurrences(of: "_", with: " ").capitalized]
         if let quote = job.quoteUSD {
-            values.append(OsaurusRouter.formatUSDAsCredits(quote))
+            values.append(USDPriceText.format(quote))
         }
         if let error = job.errorMessage, !error.isEmpty {
             values.append(error)
@@ -246,8 +204,7 @@ struct ImageGenerationView: View {
 
 // MARK: - Image & Video Default Models
 
-/// The models image and video jobs fall back to, plus the image-model load
-/// policy. Rendered on Models → Model Defaults; each agent can override the
+/// The models image and video jobs fall back to. Rendered on Models → Model Defaults; each agent can override the
 /// models in its own Subagents settings.
 struct ImageVideoDefaultModelsGroup: View {
     @ObservedObject var editor: SubagentConfigurationEditorModel
@@ -269,7 +226,7 @@ struct ImageVideoDefaultModelsGroup: View {
                 SettingsRow(
                     title: "Edit Model",
                     description: pickerItems.imageEditDelegateCandidates.isEmpty
-                        ? "No model that edits images is on this Mac yet. Download one (such as Qwen Image Edit) from Local Models → Image."
+                        ? "No connected provider edits images yet. Connect one in Providers."
                         : "Used when an agent edits an image.",
                     anchorId: "modelDefaults.imageEdit"
                 ) {
@@ -307,30 +264,14 @@ struct ImageVideoDefaultModelsGroup: View {
                         candidates: videoCandidates(.imageToVideo)
                     )
                 }
-                SettingsRow(
-                    title: "Keep Image Model Loaded",
-                    description:
-                        "Choose whether the image model frees memory after each job or stays ready for the next one. Swap Local Models for Subagents separately decides whether your chat model unloads.",
-                    anchorId: "imageGeneration.loadPolicy"
-                ) {
-                    menuPicker(
-                        options: SubagentImageLoadPolicy.visibleCases.map { value in
-                            .init(tag: value, label: Text(LocalizedStringKey(value.displayName), bundle: .module))
-                        },
-                        selection: Binding(
-                            get: { editor.configuration.imageJobLoadPolicy.effectiveCleanupPolicy },
-                            set: { editor.configuration.imageJobLoadPolicy = $0 }
-                        )
-                    )
-                }
         }
         .onReceive(ModelPickerItemCache.shared.$items) { pickerItems = $0 }
     }
 
     private var videoHint: String {
         pickerItems.videoGenerationDelegateCandidates.isEmpty
-            ? "Put a Wan video model in your models folder, or turn on Osaurus Cloud once it offers video."
-            : "Video runs on this Mac for free, or on a connected cloud provider that shows its price before the job starts."
+            ? "No connected provider makes videos yet. Connect one in Providers."
+            : "Video runs on a connected provider, which may charge for each job."
     }
 
     private func videoCandidates(_ kind: MediaGenerationKind) -> [ModelPickerItem] {
@@ -354,27 +295,26 @@ struct ImageVideoDefaultModelsGroup: View {
         var options: [MenuOption<MediaModelTarget?>] = [
             .init(tag: nil, label: Text("Choose automatically", bundle: .module))
         ]
-        let targets = candidates.map {
-            $0.mediaModel?.target ?? MediaModelTarget(backend: .local, modelID: $0.id)
-        }
+        let models = candidates.filter { $0.mediaModel != nil }
+        let targets = models.compactMap { $0.mediaModel?.target }
         if let current, !targets.contains(current) {
             options.append(.init(tag: current, label: Text(verbatim: "\(current.modelID) (unavailable)")))
         }
-        options += zip(candidates, targets).map { item, target in
+        options += zip(models, targets).map { item, target in
             let price =
                 item.mediaModel?.pricing?.minimumUSD.map {
-                    " · from \(OsaurusRouter.formatUSDAsCredits($0))"
+                    " · from \(USDPriceText.format($0))"
                 } ?? ""
             return .init(
                 tag: Optional(target),
-                label: Text(verbatim: "\(Self.pickerName(item)) · \(item.source.displayName)\(price)")
+                label: Text(verbatim: "\(item.displayName) · \(item.source.displayName)\(price)")
             )
         }
         return options
     }
 
     /// "Choose automatically" first, a stale "(unavailable)" row when the
-    /// stored id is no longer downloaded, then the live candidates.
+    /// stored id is no longer connected, then the live candidates.
     private func modelOptions(
         candidates: [ModelPickerItem],
         currentId: String?
@@ -385,15 +325,8 @@ struct ImageVideoDefaultModelsGroup: View {
         if let currentId, !currentId.isEmpty, !candidates.contains(where: { $0.id == currentId }) {
             options.append(.init(tag: currentId, label: Text("\(currentId) (unavailable)", bundle: .module)))
         }
-        options += candidates.map { .init(tag: $0.id, label: Text(verbatim: Self.pickerName($0))) }
+        options += candidates.map { .init(tag: $0.id, label: Text(verbatim: $0.displayName)) }
         return options
-    }
-
-    /// Installed image bundles read as "Qwen Image 2.1 (8-bit)" rather than
-    /// their folder name; the stored id is unchanged.
-    private static func pickerName(_ item: ModelPickerItem) -> String {
-        guard item.source == .imageGeneration, item.mediaModel == nil else { return item.displayName }
-        return ImageModelCatalogNaming.pickerName(item.id)
     }
 }
 

@@ -885,16 +885,6 @@ public final class SandboxToolRegistrar {
                     lockHolders: leaseOwner == nil ? nil : lockHolders.map(\.diagnostic)
                 )
             )
-            FeatureTelemetry.sandboxProvisionFailure(
-                category: tokens.category,
-                backend: tokens.backend,
-                phase: tokens.phase,
-                errorClass: errorClass,
-                trigger: context.trigger.rawValue,
-                coldStart: context.coldStart,
-                ownerState: leaseOwner?.state.rawValue,
-                bootstrapStep: bootstrapStep
-            )
         }
         publishActiveAgentUnavailability(for: agentId, reason: next)
     }

@@ -31,25 +31,35 @@ struct OrbitaSpaceBackdrop: View {
     /// The pointer in this view's coordinates, or nil when it is outside.
     var pointer: CGPoint?
 
+    /// The active theme's colors instead of the first run's fixed ones; the
+    /// main window sets it. A light theme gets a morning sky without stars.
+    var theme: (any ThemeProtocol)?
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let palette = theme.map(PlanciaPalette.init)
+        let accent = palette?.accent ?? OrbitaPalette.cyan
+        let second = palette?.second ?? OrbitaPalette.violet
+        let isDay = palette.map { !$0.isDark } ?? false
         GeometryReader { proxy in
             let size = proxy.size
             ZStack {
-                OrbitaPalette.space
+                palette?.space ?? OrbitaPalette.space
                 RadialGradient(
-                    colors: [OrbitaPalette.cyan.opacity(0.14), .clear],
+                    colors: [accent.opacity(0.14), .clear],
                     center: UnitPoint(x: 0.78, y: 0.2), startRadius: 0, endRadius: size.width * 0.45
                 )
                 RadialGradient(
-                    colors: [OrbitaPalette.violet.opacity(0.12), .clear],
+                    colors: [second.opacity(0.12), .clear],
                     center: UnitPoint(x: 0.12, y: 0.86), startRadius: 0, endRadius: size.width * 0.4
                 )
-                Canvas { context, canvasSize in
-                    Self.drawStars(in: &context, size: canvasSize)
+                if !isDay {
+                    Canvas { context, canvasSize in
+                        Self.drawStars(in: &context, size: canvasSize)
+                    }
                 }
-                OrbitaPlanet()
+                OrbitaPlanet(palette: palette)
                     .frame(width: 520, height: 480)
                     .position(x: size.width * 0.86, y: size.height * 0.98)
                     .opacity(0.7)
@@ -117,22 +127,26 @@ struct OrbitaSpaceBackdrop: View {
 
 /// A wireframe planet with a tilted orbit and its moon.
 private struct OrbitaPlanet: View {
+    var palette: PlanciaPalette?
+
     var body: some View {
+        let line = palette?.line ?? OrbitaPalette.line
+        let accent = palette?.accent ?? OrbitaPalette.cyan
         ZStack {
             Ellipse()
-                .stroke(OrbitaPalette.line, style: StrokeStyle(lineWidth: 1, dash: [3, 7]))
+                .stroke(line, style: StrokeStyle(lineWidth: 1, dash: [3, 7]))
                 .frame(width: 580, height: 220)
                 .rotationEffect(.degrees(-18))
-            Circle().fill(OrbitaPalette.planet)
-                .overlay(Circle().stroke(OrbitaPalette.planetRim, lineWidth: 1.5))
+            Circle().fill(palette?.panel ?? OrbitaPalette.planet)
+                .overlay(Circle().stroke(palette?.ring ?? OrbitaPalette.planetRim, lineWidth: 1.5))
                 .frame(width: 236, height: 236)
-            Ellipse().stroke(OrbitaPalette.line, lineWidth: 1).frame(width: 236, height: 76)
-            Ellipse().stroke(OrbitaPalette.line, lineWidth: 1).frame(width: 80, height: 236)
+            Ellipse().stroke(line, lineWidth: 1).frame(width: 236, height: 76)
+            Ellipse().stroke(line, lineWidth: 1).frame(width: 80, height: 236)
             Ellipse()
-                .stroke(OrbitaPalette.cyan.opacity(0.55), lineWidth: 2)
+                .stroke(accent.opacity(0.55), lineWidth: 2)
                 .frame(width: 400, height: 88)
                 .rotationEffect(.degrees(-18))
-            Circle().fill(OrbitaPalette.cyan.opacity(0.85))
+            Circle().fill(accent.opacity(0.85))
                 .frame(width: 14, height: 14)
                 .offset(x: 190, y: -62)
         }

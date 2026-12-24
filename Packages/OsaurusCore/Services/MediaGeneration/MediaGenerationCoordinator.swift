@@ -7,96 +7,21 @@ import Foundation
 
 extension Notification.Name {
     static let mediaJobChanged = Notification.Name("MediaJobChanged")
-    static let cloudMediaCatalogChanged = Notification.Name("CloudMediaCatalogChanged")
 }
 
 actor MediaGenerationCoordinator {
     static let shared = MediaGenerationCoordinator()
 
     private let jobs: MediaJobStore
-    private let cloud: OsaurusCloudMediaClient
-    private var cloudModels: [MediaModelInfo] = []
-    private var cloudSupported = false
     private var recoveryTasks: [UUID: Task<Void, Never>] = [:]
-    private let isRouterEnabled: @Sendable () -> Bool
 
-    init(
-        jobs: MediaJobStore = .shared,
-        cloud: OsaurusCloudMediaClient = OsaurusCloudMediaClient(),
-        isRouterEnabled: @escaping @Sendable () -> Bool = { OsaurusRouter.isEnabled }
-    ) {
+    init(jobs: MediaJobStore = .shared) {
         self.jobs = jobs
-        self.cloud = cloud
-        self.isRouterEnabled = isRouterEnabled
-    }
-
-    /// With the Osaurus Router turned off this makes no request and clears
-    /// any cached Cloud choices; turning it back on posts
-    /// `.remoteProviderStatusChanged`, which triggers a fresh refresh.
-    func refreshCloudCatalog() async {
-        if isRouterEnabled() {
-            do {
-                let availability = try await cloud.catalog()
-                // The switch can flip while the request is in flight.
-                if isRouterEnabled(), case .available(let models) = availability {
-                    cloudModels = models
-                    cloudSupported = true
-                } else {
-                    cloudModels = []
-                    cloudSupported = false
-                }
-            } catch {
-                // Fail closed: transient/error responses never expose stale Cloud
-                // choices and never redirect work to direct Venice.
-                cloudModels = []
-                cloudSupported = false
-            }
-        } else {
-            cloudModels = []
-            cloudSupported = false
-        }
-        await MainActor.run {
-            NotificationCenter.default.post(name: .cloudMediaCatalogChanged, object: nil)
-        }
-    }
-
-    func cachedCloudModels() -> [MediaModelInfo] {
-        cloudSupported ? cloudModels : []
     }
 
     func generateImage(_ request: MediaImageGenerationRequest) async throws -> [GeneratedMedia] {
         try await validateImageRequest(request)
         switch request.target.backend {
-        case .local:
-            let stream = await NativeImageJobCoordinator.shared.generate(
-                NativeImageGenerateJobRequest(
-                    prompt: request.prompt,
-                    model: request.target.modelID,
-                    negativePrompt: request.negativePrompt,
-                    width: request.width,
-                    height: request.height,
-                    steps: request.steps,
-                    guidance: request.guidance.map(Float.init),
-                    seed: request.seed.flatMap { $0 >= 0 ? UInt64($0) : nil },
-                    numImages: request.count, seeds: request.seeds, batchSize: request.batchSize,
-                    outputFormat: request.format,
-                    sampler: request.sampler, scheduler: request.scheduler, shift: request.shift,
-                    previewInterval: request.previewInterval, previewMaxPixel: request.previewMaxPixel,
-                    adapters: request.adapters,
-                    context: .current()
-                )
-            )
-            for try await result in stream {
-                return result.images.map {
-                    GeneratedMedia(
-                        url: $0.url,
-                        mimeType: "image/\(request.format.rawValue)",
-                        modelID: result.model,
-                        kind: .image
-                    )
-                }
-            }
-            throw MediaGenerationError.invalidResponse
         case .remoteProvider(let providerID):
             let provider = await MainActor.run {
                 RemoteProviderManager.shared.configuredProvider(id: providerID)
@@ -118,13 +43,6 @@ actor MediaGenerationCoordinator {
                 activity?.finish(producedCount: 0, error: error.localizedDescription)
                 throw error
             }
-        case .osaurusCloud:
-            guard cloudSupported else {
-                throw MediaGenerationError.unsupported("Osaurus Cloud media is not available.")
-            }
-            // Router cloud media is logged by `OsaurusRouterAPIClient` as a
-            // Router row; no second row here.
-            return try await cloud.generateImage(request)
         }
     }
 
@@ -178,9 +96,6 @@ actor MediaGenerationCoordinator {
     func quoteVideo(_ request: MediaVideoGenerationRequest) async throws -> MediaVideoQuote {
         try await validateVideoRequest(request)
         switch request.target.backend {
-        case .local:
-            _ = try await ImageGenerationService.shared.validateVideo(request)
-            return MediaVideoQuote(usd: 0)
         case .remoteProvider(let providerID):
             let provider = await MainActor.run {
                 RemoteProviderManager.shared.configuredProvider(id: providerID)
@@ -200,15 +115,6 @@ actor MediaGenerationCoordinator {
                 activity?.finish(producedCount: 0, error: error.localizedDescription)
                 throw error
             }
-        case .osaurusCloud:
-            guard cloudSupported else {
-                throw MediaGenerationError.unsupported("Osaurus Cloud media is not available.")
-            }
-            let quote = try await cloud.quoteVideo(request)
-            guard let micro = Decimal(string: quote.quoteMicroUSD) else {
-                throw MediaGenerationError.invalidResponse
-            }
-            return MediaVideoQuote(usd: NSDecimalNumber(decimal: micro / 1_000_000).doubleValue)
         }
     }
 
@@ -222,11 +128,6 @@ actor MediaGenerationCoordinator {
     ) async throws -> GeneratedMedia {
         try await validateVideoRequest(request)
         try Task.checkCancellation()
-
-        if request.target.backend == .local {
-            return try await NativeImageJobCoordinator.shared.generateVideo(request,
-                context: .current(), interrupt: interrupt, progress: progress)
-        }
 
         var durableID: UUID?
         do {
@@ -245,10 +146,6 @@ actor MediaGenerationCoordinator {
                     client: VeniceMediaClient(provider: provider),
                     progress: progress
                 )
-            case .osaurusCloud:
-                return try await retrieveCloud(job: job, progress: progress)
-            case .local:
-                throw MediaGenerationError.unsupported("Local video generation is not available.")
             }
         } catch is CancellationError {
             if let durableID, let job = await jobs.job(id: durableID) {
@@ -276,30 +173,6 @@ actor MediaGenerationCoordinator {
         _ request: MediaVideoGenerationRequest,
         approvedQuote: MediaVideoQuote
     ) async throws -> DurableMediaJob {
-        if request.target.backend == .local {
-            try await validateVideoRequest(request)
-            _ = try await ImageGenerationService.shared.validateVideo(request)
-            let id = UUID()
-            let job = DurableMediaJob(id: id, backend: .local, providerID: nil,
-                modelID: request.target.modelID, kind: request.sourceImage == nil ? .textToVideo : .imageToVideo,
-                queueID: id.uuidString, downloadURL: nil, quoteUSD: 0, state: .queued, outputURL: nil,
-                errorMessage: nil, cleanupPending: false, createdAt: Date(), updatedAt: Date())
-            try await jobs.upsert(job)
-            let context = NativeImageJobContext.current()
-            recoveryTasks[id] = Task {
-                do {
-                    let media = try await NativeImageJobCoordinator.shared.generateVideo(request,
-                        context: context, interrupt: nil, progress: { _ in })
-                    try await self.jobs.update(id: id, state: .completed, outputURL: media.url,
-                        effectiveVideo: media.effectiveVideo)
-                } catch {
-                    try? await self.jobs.update(id: id, state: .failed, errorMessage: error.localizedDescription)
-                }
-                await self.recoveryFinished(id)
-            }
-            await notifyJobChanged()
-            return job
-        }
         let job = try await submitVideo(request, approvedQuote: approvedQuote)
         await notifyJobChanged()
         scheduleRecovery(job)
@@ -330,8 +203,6 @@ actor MediaGenerationCoordinator {
         try await validateVideoRequest(request)
         try Task.checkCancellation()
         switch request.target.backend {
-        case .local:
-            throw MediaGenerationError.unsupported("Local video generation is not available.")
         case .remoteProvider(let providerID):
             let provider = await MainActor.run {
                 RemoteProviderManager.shared.configuredProvider(id: providerID)
@@ -374,43 +245,6 @@ actor MediaGenerationCoordinator {
             )
             try await jobs.upsert(job)
             return job
-        case .osaurusCloud:
-            guard cloudSupported else {
-                throw MediaGenerationError.unsupported("Osaurus Cloud media is not available.")
-            }
-            let quote = try await cloud.quoteVideo(request)
-            guard let micro = Decimal(string: quote.quoteMicroUSD) else {
-                throw MediaGenerationError.invalidResponse
-            }
-            let current = MediaVideoQuote(
-                usd: NSDecimalNumber(decimal: micro / 1_000_000).doubleValue
-            )
-            try Self.requireApprovedQuote(approvedQuote, current: current)
-            try Task.checkCancellation()
-            let idempotencyKey = UUID().uuidString.lowercased()
-            let queued = try await cloud.queueVideo(
-                request,
-                quoteID: quote.quoteID,
-                idempotencyKey: idempotencyKey
-            )
-            let job = DurableMediaJob(
-                id: UUID(),
-                backend: .osaurusCloud,
-                providerID: nil,
-                modelID: request.target.modelID,
-                kind: request.sourceImage == nil ? .textToVideo : .imageToVideo,
-                queueID: queued.jobID,
-                downloadURL: nil,
-                quoteUSD: current.usd,
-                state: .queued,
-                outputURL: nil,
-                errorMessage: nil,
-                cleanupPending: true,
-                createdAt: Date(),
-                updatedAt: Date()
-            )
-            try await jobs.upsert(job)
-            return job
         }
     }
 
@@ -436,10 +270,6 @@ actor MediaGenerationCoordinator {
                     } else {
                         cleaned = false
                     }
-                case .osaurusCloud:
-                    cleaned = await self.cloud.cleanupVideo(jobID: job.queueID)
-                case .local:
-                    cleaned = true
                 }
                 if cleaned {
                     try? await self.jobs.update(
@@ -460,10 +290,6 @@ actor MediaGenerationCoordinator {
                     guard let provider else { throw MediaGenerationError.providerUnavailable }
                     let client = try VeniceMediaClient(provider: provider)
                     _ = try await self.retrieveVenice(job: job, client: client, progress: { _ in })
-                case .osaurusCloud:
-                    _ = try await self.retrieveCloud(job: job, progress: { _ in })
-                case .local:
-                    throw MediaGenerationError.unsupported("Local video generation was interrupted by an app restart. Submit the job again.")
                 }
             } catch {
                 try? await self.jobs.update(
@@ -551,58 +377,6 @@ actor MediaGenerationCoordinator {
         }
     }
 
-    private func retrieveCloud(
-        job: DurableMediaJob,
-        progress: @escaping @Sendable (MediaGenerationEvent) -> Void
-    ) async throws -> GeneratedMedia {
-        try await jobs.update(id: job.id, state: .retrieving)
-        var retryDelay = 3.0
-        while true {
-            try Task.checkCancellation()
-            guard Date().timeIntervalSince(job.createdAt) < 26 * 60 * 60 else {
-                throw MediaGenerationError.server(
-                    status: 410,
-                    message: "The video job expired before the provider returned a result."
-                )
-            }
-            do {
-                let status = try await cloud.job(job.queueID)
-                switch status.status.uppercased() {
-                case "QUEUED", "RUNNING", "PROCESSING":
-                    retryDelay = 3
-                    progress(.running(progress: nil, etaSeconds: status.etaSeconds))
-                case "COMPLETED":
-                    let persisted = try await cloud.downloadAndCleanup(
-                        jobID: job.queueID,
-                        modelID: job.modelID,
-                        kind: job.kind
-                    )
-                    let media = persisted.media
-                    try await jobs.update(
-                        id: job.id,
-                        state: .completed,
-                        outputURL: media.url,
-                        cleanupPending: !persisted.cleanupSucceeded
-                    )
-                    progress(.completed(media))
-                    await notifyJobChanged()
-                    return media
-                case "FAILED":
-                    throw MediaGenerationError.server(
-                        status: 500,
-                        message: "Cloud video generation failed."
-                    )
-                default:
-                    throw MediaGenerationError.invalidResponse
-                }
-            } catch let error as MediaGenerationError where Self.isTransient(error) {
-                progress(.running(progress: nil, etaSeconds: nil))
-                retryDelay = min(30, retryDelay * 2)
-            }
-            try await Task.sleep(for: .seconds(retryDelay))
-        }
-    }
-
     private func validateImageRequest(_ request: MediaImageGenerationRequest) async throws {
         guard request.target.isValid else { throw MediaGenerationError.invalidTarget }
         let normalizedTask = request.task?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -612,15 +386,9 @@ actor MediaGenerationCoordinator {
                 throw MediaGenerationError.invalidRequest("A prompt is required.")
             }
         }
-        let maximumCount = request.target.backend == .local ? 8 : 4
+        let maximumCount = 4
         guard (1 ... maximumCount).contains(request.count) else {
             throw MediaGenerationError.invalidRequest("Image count must be between 1 and \(maximumCount).")
-        }
-        guard request.target.backend != .local else { return }
-        guard request.sampler == nil, request.scheduler == nil, request.shift == nil,
-            request.seeds == nil, request.batchSize == 1,
-            request.previewInterval == nil, request.previewMaxPixel == 256, request.adapters.isEmpty else {
-            throw MediaGenerationError.invalidRequest("Sampling, batching, adapters and previews require a local image model.")
         }
         let model = try await requiredMediaModel(for: request.target)
         guard model.kind == .image else {
@@ -720,14 +488,6 @@ actor MediaGenerationCoordinator {
                 "The source image must be PNG, JPEG, or WebP."
             )
         }
-        if request.target.backend == .local {
-            _ = try LocalVideoRequestPolicy(request)
-            return
-        }
-        guard request.width == nil, request.height == nil, request.frameCount == nil,
-            request.fps == nil, request.steps == nil, request.guidance == nil, request.seed == nil else {
-            throw MediaGenerationError.invalidRequest("Explicit dimensions, frames, fps, steps, guidance and seed require a local video model.")
-        }
         let model = try await requiredMediaModel(for: request.target)
         let expectedKind: MediaGenerationKind =
             request.sourceImage == nil ? .textToVideo : .imageToVideo
@@ -762,19 +522,8 @@ actor MediaGenerationCoordinator {
     }
 
     private func requiredMediaModel(for target: MediaModelTarget) async throws -> MediaModelInfo {
-        let model: MediaModelInfo?
-        switch target.backend {
-        case .local:
-            model = nil
-        case .remoteProvider:
-            model = await MainActor.run {
-                RemoteProviderManager.shared.mediaModel(for: target)
-            }
-        case .osaurusCloud:
-            model =
-                cloudSupported
-                ? cloudModels.first { $0.target == target }
-                : nil
+        let model = await MainActor.run {
+            RemoteProviderManager.shared.mediaModel(for: target)
         }
         guard let model, model.isAvailable else {
             throw MediaGenerationError.modelUnavailable(target.modelID)

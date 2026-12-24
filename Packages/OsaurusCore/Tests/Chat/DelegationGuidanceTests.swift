@@ -168,38 +168,6 @@ struct DelegationGuidanceTests {
 
     // MARK: - Workspace agents
 
-    @Test("shared agents render as Name@Workspace with owner, address, and the no-folder caveat")
-    func workspaceAgentsRender() throws {
-        let ref = try #require(
-            WorkspaceAgentRef(
-                key: "ws-team:0x0123456789abcdef0123456789abcdef01234567"
-            )
-        )
-        let text = SystemPromptTemplates.delegationGuidance(
-            agents: [],
-            workspaceAgents: [
-                SpawnWorkspaceAgentDescriptor(
-                    ref: ref,
-                    name: "Reviewer",
-                    description: "Reviews PRs",
-                    workspaceName: "Team",
-                    ownerName: "Ana"
-                )
-            ]
-        )
-        #expect(text.contains("Teammates' shared agents"))
-        #expect(text.contains("pass `Name@Workspace` as `workflow`"))
-        #expect(text.contains("\"name\":\"Reviewer@Team\""))
-        #expect(text.contains("Reviews PRs"))
-        #expect(text.contains("owner: Ana"))
-        #expect(text.contains(ref.agentAddress))
-        #expect(text.contains("cannot see your folder"))
-        #expect(text.contains("put the content in `task`"))
-        #expect(text.contains("offline"))
-        // Presence is deliberately absent so the prompt stays byte-stable.
-        #expect(!text.contains("online"))
-    }
-
     @Test("settings lookup is never delegated")
     func settingsLookupIsNotAWorkerJob() {
         let text = SystemPromptTemplates.delegationGuidance(agents: [agent("helper")])

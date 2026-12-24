@@ -23,8 +23,7 @@ struct ResponsesGenerationResultTests {
             tokensPerSecond: 31.123456789,
             unclosedReasoning: false,
             stopReason: "tool_calls",
-            promptTokensPerSecond: 512.987654321,
-            mtp: nil
+            promptTokensPerSecond: 512.987654321
         )
     }
 

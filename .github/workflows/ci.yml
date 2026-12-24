@@ -98,8 +98,20 @@ jobs:
           path: ~/Library/Developer/Xcode/DerivedData
           key: dd-${{ env.CACHE_SALT }}-xcode${{ env.XCODE_VERSION }}-${{ hashFiles('osaurus.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Packages/**/Package.swift', 'Packages/**/*.c', 'Packages/**/*.h') }}
 
+      # In locale `swift test` crea Packages/OsaurusCore/Package.resolved
+      # (in .gitignore); alcuni test lo leggono. Qui si usa quello del
+      # workspace, che ha gli stessi pin.
+      - name: Package.resolved di OsaurusCore
+        run: |
+          [ -f Packages/OsaurusCore/Package.resolved ] || \
+            cp osaurus.xcworkspace/xcshareddata/swiftpm/Package.resolved Packages/OsaurusCore/Package.resolved
+
       - name: Lascia riusare la DerivedData ripristinata
         run: defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+
+      # Così un errore non nasconde quelli negli altri file.
+      - name: Continua a compilare dopo un errore
+        run: defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
 
       - name: Risolvi le dipendenze
         run: >-
@@ -124,7 +136,12 @@ jobs:
             -skipMacroValidation \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
-            | xcbeautify --renderer github-actions --is-ci
+            2>&1 | tee build/compila-test.log | xcbeautify --renderer github-actions --is-ci
+
+      # xcbeautify a volte perde gli errori del compilatore: qui restano leggibili.
+      - name: Errori di compilazione dei test
+        if: ${{ failure() && steps.build-tests.outcome == 'failure' }}
+        run: grep -E 'error:' build/compila-test.log | sort -u | head -200 || true
 
       # Stessi passi di `make app` (app, CLI e helper), in Debug e senza
       # firma, sulla stessa DerivedData dei test: qui conta solo che compili.

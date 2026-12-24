@@ -389,8 +389,6 @@ struct AnthropicReasoningContractTests {
         let result = ModelPickerItemCache.remoteModelItems(
             providers: [provider],
             codexMetadata: [:],
-            osaurusRouterProviderId: RemoteProviderManager.osaurusRouterProviderId,
-            routerMetadata: { _ in nil },
             anthropicModelInfo: { id, modelId in
                 #expect(id == providerId)
                 return infos[modelId]

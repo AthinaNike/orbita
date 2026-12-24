@@ -30,11 +30,6 @@ public final class WorkflowRunService {
     private var runsByToolCall: [String: UUID] = [:]
     /// Each in-flight run's step timeouts, by node id.
     private var stepTimeouts: [UUID: [String: TimeInterval]] = [:]
-    /// What `workflow_run_finished` needs about each in-flight run: when it
-    /// started on this launch (a resumed run's `startedAt` is the earlier
-    /// launch's), whether it was resumed, and its step kinds by node id.
-    private var launchRecords:
-        [UUID: (startedAt: Date, resumed: Bool, stepKinds: [String: String], agentTargets: [String: String])] = [:]
     private var parkWaiters: [UUID: [CheckedContinuation<WorkflowRun, Never>]] = [:]
     private var resumePassDone = false
     private var resumePassWaiters: [CheckedContinuation<Void, Never>] = []
@@ -49,7 +44,6 @@ public final class WorkflowRunService {
         let env = SetupChecker.Environment.live()
         var out: [String: String] = [:]
         for slot in template.requirements.models {
-            let slot = SetupChecker.runSlot(slot, templateID: template.id, environment: env)
             if let model = SetupChecker.resolvedModel(for: slot, bindings: bindings, environment: env) {
                 out[slot.slot] = model
             }
@@ -332,17 +326,8 @@ public final class WorkflowRunService {
         if let callID = request.caller.toolCallID { runsByToolCall[callID] = runID }
         stepTimeouts[runID] = Dictionary(
             (request.template.workflow?.nodes ?? []).map { ($0.id, $0.timeout) }, uniquingKeysWith: max)
-        launchRecords[runID] = (
-            Date(), request.resuming != nil,
-            Dictionary(
-                (request.template.workflow?.nodes ?? []).map { ($0.id, $0.kindName) },
-                uniquingKeysWith: { first, _ in first }),
-            WorkflowRunTelemetry.agentTargets(
-                request.template.workflow?.nodes ?? [], wrapperAgentID: request.wrapperAgentID)
-        )
         WorkflowActivityLogger.shared.begin(runID: runID, definition: request.template.workflow)
         WorkflowTaskRecorder.began(request, resuming: request.resuming != nil)
-        FeatureTelemetry.workflowRunStarted(caller: request.caller.kind.rawValue, resumed: request.resuming != nil)
         let ownerTaskId = request.caller.taskId
         keepalives[runID]?.cancel()
         keepalives[runID] = Task { @MainActor in
@@ -379,23 +364,6 @@ public final class WorkflowRunService {
         WorkflowRunStore.shared.record(run)
         WorkflowActivityLogger.shared.finished(run)
         WorkflowTaskRecorder.finished(run)
-        let launch = launchRecords.removeValue(forKey: run.id)
-        let resumed = launch?.resumed ?? false
-        let startedHere = resumed ? (launch?.startedAt ?? run.startedAt) : run.startedAt
-        FeatureTelemetry.workflowRunFinished(
-            caller: run.caller.kind.rawValue,
-            status: run.status.rawValue,
-            duration: run.finishedAt.map { $0.timeIntervalSince(startedHere) },
-            runKind: WorkflowRunTelemetry.runKind(run),
-            resumed: resumed,
-            retry: run.retryOf != nil,
-            sinceLaunch: launch.map { max(0, $0.startedAt.timeIntervalSince(ProcessLaunch.date)) },
-            nodeCount: run.nodes.count,
-            trigger: WorkflowRunTelemetry.liveTrigger(run),
-            failure: WorkflowRunTelemetry.failure(
-                run, stepKinds: launch?.stepKinds ?? [:], agentTargets: launch?.agentTargets ?? [:],
-                route: WorkflowRunTelemetry.liveRoute, isBuiltInTool: WorkflowRunTelemetry.liveIsBuiltInTool)
-        )
         tasks[run.id] = nil
         stepTimeouts[run.id] = nil
         keepalives.removeValue(forKey: run.id)?.cancel()

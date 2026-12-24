@@ -14,7 +14,7 @@ A question it can answer from what it knows, or from what is already in the conv
 
 ## Changing ORBITA
 
-Requests about ORBITA itself, such as "switch my default model", "turn off sending on Telegram", or "where is the memory setting?", are handled in the same chat. A question about where something lives gets the exact path in Settings. A change shows an approval card with what will change, and nothing changes until you confirm it.
+Requests about ORBITA itself, such as "switch my default model", "turn off sending on Email", or "where is the memory setting?", are handled in the same chat. A question about where something lives gets the exact path in Settings. A change shows an approval card with what will change, and nothing changes until you confirm it.
 
 ## Your workflows and agents
 

@@ -23,7 +23,6 @@ struct RawInferenceHistoryTests {
         (.http, true, false),
         (.plugin, true, false),
         (.chat, false, false),
-        (.workspace, false, false),
         (.schedule, false, false),
     ] as [(SessionSource, Bool, Bool)])
     func rawInferenceRecordIsUndispatchedHTTPOrPlugin(source: SessionSource, dispatched: Bool, expected: Bool) {

@@ -64,6 +64,7 @@ enum FolderToolOutputSchemas {
             "total_lines_exact": S.boolean("False when a byte cap stopped the read before the end."),
             "truncated": S.boolean("The read stopped before the end of the requested range."),
             "next_start_line": S.integer("Pass as `start_line` to continue a truncated read."),
+            "part_note": S.string("How to go on when a local model reads a long file in parts."),
             "next_end_line": S.integer("Pass as `end_line` to continue a truncated read."),
             "pages": S.integer("PDF page count."),
             "slides": S.integer("PowerPoint slide count."),

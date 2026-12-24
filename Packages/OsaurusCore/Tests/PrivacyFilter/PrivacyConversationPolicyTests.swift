@@ -24,7 +24,6 @@ struct PrivacyConversationPolicyTests {
     private static func config(_ edit: (inout PrivacyFilterConfiguration) -> Void = { _ in }) -> PrivacyFilterConfiguration {
         var config = PrivacyFilterConfiguration()
         config.enabled = true
-        config.aiDetectionEnabled = false
         edit(&config)
         return config
     }

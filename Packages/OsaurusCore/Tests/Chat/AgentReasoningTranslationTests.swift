@@ -100,16 +100,13 @@ struct AgentReasoningTranslationTests {
         #expect(options.contains { $0.id == "disableThinking" })
         let efforts = ModelProfileRegistry.reasoningCapabilities(for: model)
         let presentation = Choices.resolvedForPresentation(
-            modelID: model, isLocal: false, localCapability: .none, efforts: efforts, options: options)
+            modelID: model, efforts: efforts, options: options)
         let dispatch = Choices.resolved(
-            modelID: model, localCapability: .none, efforts: efforts, options: options, isLocal: false,
+            modelID: model, efforts: efforts, options: options,
             isOpenWorldRemote: RemoteReasoningPolicy.isOpenWorldRemoteModel(
                 modelID: model, providers: RemoteProviderManager.shared.configuration.providers))
         #expect(presentation == dispatch)
         #expect(presentation.reasoningIssue(settings: .init(enableThinking: false)) == nil)
-        // Local rules (what the picker used before) wrongly flagged the remote Thinking switch.
-        let localRules = Choices.resolved(modelID: model, localCapability: .none, efforts: efforts, options: options)
-        #expect(localRules.reasoningIssue(settings: .init(enableThinking: false)) == .thinking)
     }
 
     @Test("the screenshot agents' saved values repair cleanly on DeepSeek V4.1")

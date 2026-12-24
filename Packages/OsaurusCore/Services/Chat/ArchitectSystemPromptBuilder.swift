@@ -282,8 +282,7 @@ enum ArchitectSystemPromptBuilder {
         - `inference`: one model call checked against `output_schema`. An output of exactly one required \
         text field is written by the model as plain text and becomes that field, so give a step that writes \
         prose (a summary, a brief, a reply) one text field. Any other schema is enforced by the model's \
-        native structured output (a cloud provider's schema mode, Apple Foundation Models, or \
-        grammar-constrained decoding on a local MLX model), and the step's fields, with their titles and \
+        native structured output (the provider's schema mode, or Apple Foundation Models), and the step's fields, with their titles and \
         descriptions, are shown to the model. Settings: `instructions` (may use \
         bindings), `mode`, optional `model_slot` (default "main"; give a step its own slot, such as \
         "decision", only when it should run on a different model), optional `temperature`. The node's `input` \

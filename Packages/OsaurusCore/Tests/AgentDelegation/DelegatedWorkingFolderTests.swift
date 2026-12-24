@@ -198,40 +198,6 @@ struct DelegatedWorkingFolderTests {
 
     // MARK: - Child-side delivery contract
 
-    @Test("the delivery contract names the child's working folder and routes file output to it")
-    func deliveryContractIsFolderAware() {
-        let input = "Write the Q3 report and save it as reports/q3.md."
-        let folder = "/Users/probe/Documents/Reports"
-
-        let withFolder = AgentDelegationDispatcher.delegatedPrompt(
-            input: input, workingFolderPath: folder)
-        #expect(withFolder.hasPrefix(input))
-        #expect(withFolder.contains("[Delegated task]"))
-        #expect(withFolder.contains("ONLY your final message"))
-        #expect(withFolder.contains("Your working folder is `\(folder)`"))
-        #expect(withFolder.contains("`file_write` / `file_edit`"))
-        #expect(withFolder.contains("exact relative paths you wrote"))
-        #expect(withFolder.contains("Never write outside the working folder"))
-        // `share_artifact` is demoted to "return to requester", not the
-        // default file path — otherwise the child ignores the folder.
-        #expect(withFolder.contains("Use `share_artifact` only when"))
-        #expect(!withFolder.contains("Only when `share_artifact` is unavailable"))
-
-        // Folder-less child: the artifact-first contract is unchanged.
-        let withoutFolder = AgentDelegationDispatcher.delegatedPrompt(input: input)
-        #expect(withoutFolder == input + "\n\n" + AgentDelegationDispatcher.deliveryContract)
-        #expect(!withoutFolder.contains("working folder"))
-        let blank = AgentDelegationDispatcher.delegatedPrompt(input: input, workingFolderPath: "")
-        #expect(blank == withoutFolder)
-
-        // Workspace (remote) child: the host owns its folder; the remote
-        // contract wins even if a caller passes a local path.
-        let remote = AgentDelegationDispatcher.delegatedPrompt(
-            input: input, remote: true, workingFolderPath: folder)
-        #expect(remote == input + "\n\n" + AgentDelegationDispatcher.remoteDeliveryContract)
-        #expect(!remote.contains(folder))
-    }
-
     @Test("the dispatcher mounts the target agent's folder, else the launcher's, never the caller's live root")
     func dispatcherSourceResolvesTargetThenLauncherFolder() throws {
         let source = try String(
@@ -249,7 +215,7 @@ struct DelegatedWorkingFolderTests {
         #expect(source.contains("AgentManager.shared.workingFolder(for: agentId)"))
         #expect(source.contains("launcherFolder: launcherWorkingFolder"))
         #expect(source.contains("workingFolderPath: childFolder.folder?.path"))
-        #expect(source.contains("folderPath: target.isWorkspace ? nil : childFolder.folder?.path"))
+        #expect(source.contains("folderPath: childFolder.folder?.path"))
         // Never the caller's live task-local root (that is the Orchestrator's
         // own read-only view, not a folder the child may write to).
         #expect(!source.contains("ChatExecutionContext.currentFolderRoot"))
@@ -299,52 +265,6 @@ struct DelegatedWorkingFolderTests {
         #expect(
             !source.contains("if turnAgentId != Agent.defaultId || turnHarness != nil {\n                let restoreWait"),
             "Orchestrator chats must await folderState restore before binding turnFolderRoot")
-    }
-
-    @Test("an agent step's launcher folder: active chat folder first, else agent record, never for someone else's run")
-    func agentStepLauncherFolderResolution() {
-        let agentID = UUID()
-        let bookmark = Data([0x1])
-        let records: [UUID: (bookmark: Data?, path: String?)] = [
-            agentID: (bookmark, "/tmp/agent"),
-            Agent.defaultId: (nil, "/tmp/orchestrator"),
-        ]
-        let lookup: (UUID) -> (bookmark: Data?, path: String?)? = { records[$0] }
-
-        // Active chat folder beats global agent folder when they differ.
-        var caller = WorkflowCaller(kind: .agent, agentID: agentID, folderPath: "/tmp/chat")
-        #expect(
-            AgentNodeExecutor.launcherWorkingFolder(for: caller, agentFolder: lookup)
-                == DelegatedWorkingFolder(bookmark: nil, path: "/tmp/chat"))
-
-        // When the active chat folder matches the saved agent folder, reuse its bookmark.
-        let matchingCaller = WorkflowCaller(kind: .agent, agentID: agentID, folderPath: "/tmp/agent")
-        #expect(
-            AgentNodeExecutor.launcherWorkingFolder(for: matchingCaller, agentFolder: lookup)
-                == DelegatedWorkingFolder(bookmark: bookmark, path: "/tmp/agent"))
-
-        // Active chat folder on the Orchestrator beats the global Orchestrator folder.
-        let orchestratorWithChatFolder = WorkflowCaller(kind: .orchestrator, folderPath: "/tmp/chat-orch")
-        #expect(
-            AgentNodeExecutor.launcherWorkingFolder(for: orchestratorWithChatFolder, agentFolder: lookup)
-                == DelegatedWorkingFolder(bookmark: nil, path: "/tmp/chat-orch"))
-
-        // Without a per-chat folder, fall back to the agent/Orchestrator's global folder.
-        let orchestrator = WorkflowCaller(kind: .orchestrator)
-        #expect(
-            AgentNodeExecutor.launcherWorkingFolder(for: orchestrator, agentFolder: lookup)
-                == DelegatedWorkingFolder(bookmark: nil, path: "/tmp/orchestrator"))
-
-        let agentFallback = WorkflowCaller(kind: .agent, agentID: agentID, folderPath: nil)
-        #expect(
-            AgentNodeExecutor.launcherWorkingFolder(for: agentFallback, agentFolder: lookup)
-                == DelegatedWorkingFolder(bookmark: bookmark, path: "/tmp/agent"))
-
-        let blank = WorkflowCaller(kind: .agent, agentID: UUID(), folderPath: "")
-        #expect(AgentNodeExecutor.launcherWorkingFolder(for: blank, agentFolder: { _ in (nil, "") }) == nil)
-
-        caller.onBehalfOf = Participant(kind: .teammate, handle: "rex-42", wallet: "0xabc")
-        #expect(AgentNodeExecutor.launcherWorkingFolder(for: caller, agentFolder: lookup) == nil)
     }
 
     @Test("spawn_agent launcher folder prefers active chat folder over global agent folder")
@@ -642,32 +562,6 @@ struct DelegatedWorkingFolderTests {
         #expect(inherited.contains("work in YOUR working folder"))
         #expect(inherited.contains("save deliverables"))
         #expect(!inherited.contains("cannot write files to disk"))
-    }
-
-    @Test("the descriptor's working folder comes from AgentManager.workingFolder, the dispatch fallback's source")
-    func descriptorReadsTheAgentWorkingFolder() async throws {
-        try await withAgents(2) { agents in
-            let agent = agents[0]
-            let bare = agents[1]
-            AgentManager.shared.updateWorkingFolder(
-                for: agent.id, bookmark: Data([0xA]), path: "/Users/probe/agent-folder")
-
-            let snapshot = SpawnDescriptors.resolveForPreview(
-                agentIDs: [agent.id, bare.id],
-                launcherModelOverride: nil
-            )
-            let byId = Dictionary(
-                uniqueKeysWithValues: snapshot.agentTargets.map { ($0.descriptor.id, $0.descriptor) })
-            #expect(byId[agent.id]?.workingFolderPath == "/Users/probe/agent-folder")
-            #expect(byId[bare.id]?.workingFolderPath == nil)
-
-            // Clearing the folder clears the advertised path on the next
-            // resolve — prompt and runtime move together.
-            AgentManager.shared.clearWorkingFolder(for: agent.id)
-            let cleared = SpawnDescriptors.resolveForPreview(
-                agentIDs: [agent.id], launcherModelOverride: nil)
-            #expect(cleared.agentTargets.first?.descriptor.workingFolderPath == nil)
-        }
     }
 
     @Test("a blank working folder path normalizes to nil on the descriptor")

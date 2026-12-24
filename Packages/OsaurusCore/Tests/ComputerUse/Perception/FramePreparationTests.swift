@@ -44,42 +44,6 @@ final class FramePreparationTests: XCTestCase {
         XCTAssertEqual(size.height, 28)
     }
 
-    func testPixelBudgetResolvesFromNewerSizeLayout() throws {
-        let json = #"{"size":{"longest_edge":16777216,"shortest_edge":65536},"patch_size":16,"merge_size":2}"#
-        let budget = FrameBudget.resolve(preprocessorConfig: Data(json.utf8))
-        XCTAssertEqual(budget, FrameBudget(maxLongEdge: 1568, maxPixels: 1_150_000, multiple: 32))
-    }
-
-    func testSmallerBundlePixelCapWins() {
-        let json = #"{"max_pixels":1003520,"min_pixels":3136,"patch_size":14,"merge_size":2}"#
-        let budget = FrameBudget.resolve(preprocessorConfig: Data(json.utf8))
-        XCTAssertEqual(budget, FrameBudget(maxLongEdge: 1568, maxPixels: 1_003_520, multiple: 28))
-    }
-
-    func testLargerBundlePixelCapKeepsStandard() {
-        let json = #"{"max_pixels":12845056,"patch_size":14,"merge_size":2}"#
-        let budget = FrameBudget.resolve(preprocessorConfig: Data(json.utf8))
-        XCTAssertEqual(budget.maxPixels, 1_150_000)
-        XCTAssertEqual(budget.multiple, 28)
-    }
-
-    func testEdgeLengthProcessorCapsTheLongEdge() {
-        let json = #"{"size":{"longest_edge":1536},"patch_size":16}"#
-        let budget = FrameBudget.resolve(preprocessorConfig: Data(json.utf8))
-        XCTAssertEqual(budget, FrameBudget(maxLongEdge: 1536, maxPixels: 1_150_000, multiple: 1))
-    }
-
-    func testUnreadableConfigKeepsStandard() {
-        XCTAssertEqual(FrameBudget.resolve(preprocessorConfig: Data("not json".utf8)), .standard)
-        let booleans = #"{"merge_size":true,"patch_size":14}"#
-        XCTAssertEqual(FrameBudget.resolve(preprocessorConfig: Data(booleans.utf8)), .standard)
-    }
-
-    func testMissingBundleConfigKeepsStandard() {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        XCTAssertEqual(FrameBudget.resolve(modelDirectory: dir), .standard)
-    }
-
     // MARK: - FramePreparer
 
     func testFitShrinksPixelsAndKeepsRegion() throws {

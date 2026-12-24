@@ -36,13 +36,8 @@ struct WorkflowsView: View {
     @ObservedObject var installed = InstalledWorkflowStore.shared
     @ObservedObject var templates = TemplateStore.shared
     @ObservedObject var agents = AgentManager.shared
-    @ObservedObject var registryRecords = WorkflowRegistryRecordStore.shared
     @ObservedObject var drafts = WorkflowDraftStore.shared
     @ObservedObject var runGlances = WorkflowRunGlances.shared
-    @ObservedObject var workspaces = WorkspacesService.shared
-    @ObservedObject var hostedLinks = HostedWorkflowLinkStore.shared
-    @State var runningLink: HostedWorkflowLink?
-    /// Where the sidebar sits; nil draws none.
     let sidebar: WorkflowsSidebarColumn?
     /// Read, not observed: it publishes on every step of every run. What
     /// the home shows of runs comes through `runGlances` and views that
@@ -55,17 +50,11 @@ struct WorkflowsView: View {
     /// A workflow is being added in the background; Home shows it.
     @State private var hasInstalls = !WorkflowInstallCoordinator.shared.jobs.isEmpty
     @State var importText: String?
-    /// Set with `importText` when the file came from a deep link.
-    @State var importSourceHost: String?
-    /// The registry workflow the text in the import sheet came from; nil
-    /// for files.
-    @State var importRegistry: RegistryImportSource?
     @State var renaming: Template?
     @State var renamingInstalled: InstalledWorkflow?
     @State var history: Template?
     @State var preview: Template?
     @State var isDropTargeted = false
-    @State var sharing: ShareRequest?
     @State var runSheet: RunSheetRequest?
     @State var accessRequest: WorkflowAccessRequest?
     @State var showingConnections = false
@@ -77,30 +66,19 @@ struct WorkflowsView: View {
         _route = StateObject(wrappedValue: WorkflowsRouteObserver(windowState))
     }
 
-    struct ShareRequest: Identifiable {
-        let id = UUID()
-        let template: Template
-        let bindings: InstallBindings?
-        let entry: ShareWorkflowSheet.Entry
-    }
-
     struct RunSheetRequest: Identifiable {
         let id = UUID()
         let workflow: InstalledWorkflow
         var prefill: [String: JSONValue]? = nil
     }
 
-    /// Nothing installed, nothing in progress, nothing being added, no
-    /// teammate's workflow added and no workspace to browse: the New
+    /// Nothing installed, nothing in progress, nothing being added: the New
     /// Workflow page stands in for the home.
     @MainActor
     static func isFirstRun(
-        installed: InstalledWorkflowStore, drafts: WorkflowDraftStore,
-        hostedLinks: HostedWorkflowLinkStore = .shared, workspaces: WorkspacesService = .shared,
-        installing: Bool = !WorkflowInstallCoordinator.shared.jobs.isEmpty
+        installed: InstalledWorkflowStore, drafts: WorkflowDraftStore, installing: Bool = !WorkflowInstallCoordinator.shared.jobs.isEmpty
     ) -> Bool {
-        installed.workflows.isEmpty && drafts.libraryDrafts.isEmpty && hostedLinks.links.isEmpty
-            && workspaces.workspaces.isEmpty && !installing
+        installed.workflows.isEmpty && drafts.libraryDrafts.isEmpty && !installing
     }
 
     /// Templates with no workflow installed from them.
@@ -112,7 +90,7 @@ struct WorkflowsView: View {
     private var shownSidebar: WorkflowsSidebarColumn? {
         guard let sidebar, sidebar.mode != .hidden,
             !Self.isFirstRun(
-                installed: installed, drafts: drafts, hostedLinks: hostedLinks, workspaces: workspaces,
+                installed: installed, drafts: drafts,
                 installing: hasInstalls)
         else { return nil }
         return sidebar
@@ -140,7 +118,7 @@ struct WorkflowsView: View {
         .environment(\.theme, theme)
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             TemplateFileExport.loadDroppedFile(
-                providers, onText: { openImport($0, registry: nil) },
+                providers, onText: { importText = $0 },
                 onError: { _ = ToastManager.shared.error(L("Import"), message: $0) })
         }
         .overlay {
@@ -156,17 +134,12 @@ struct WorkflowsView: View {
             templates.reload()
             resumeParkedSetupIfNeeded()
             consumePendingImport()
-            consumePendingShare()
             consumePendingDetail()
             consumePendingInstall()
-            // The numbers the rows show: the public read, never signed, so
-            // opening Workflows never asks to authenticate.
-            Task { await WorkflowShareService.shared.refreshAllStats() }
         }
         .task { await runs.loadRecentRunsIfNeeded() }
         .onPendingRequest(managementState.$pendingSetupSubject) { resumeParkedSetupIfNeeded() }
         .onPendingRequest(managementState.$pendingTemplateImport) { consumePendingImport() }
-        .onPendingRequest(managementState.$pendingWorkflowShare) { consumePendingShare() }
         .onPendingRequest(managementState.$pendingWorkflowDetailId) { consumePendingDetail() }
         .onPendingRequest(managementState.$pendingWorkflowInstall) { consumePendingInstall() }
         .onReceive(WorkflowInstallCoordinator.shared.$jobs.map { !$0.isEmpty }.removeDuplicates()) { hasInstalls = $0 }
@@ -188,10 +161,6 @@ struct WorkflowsView: View {
                 onClose: { showingConnections = false })
             .environment(\.theme, theme)
         }
-        .sheet(item: $runningLink) { link in
-            HostedWorkflowRunSheet(link: link) { runningLink = nil }
-                .environment(\.theme, theme)
-        }
         .sheet(item: $runSheet) { request in
             WorkflowRunInputSheet(
                 workflow: request.workflow, windowAgent: windowState.agentId, prefill: request.prefill,
@@ -211,22 +180,13 @@ struct WorkflowsView: View {
         ) {
             TemplateImportSheet(
                 initialText: importText ?? "",
-                sourceHost: importSourceHost,
                 expectedKind: .workflow,
-                importLabel: importSourceHost == nil ? "Import and Add" : "Import and Set Up",
+                importLabel: "Import and Add",
                 onImported: { template, _ in
-                    let remote = importSourceHost != nil
-                    let registry = importRegistry
                     importText = nil
-                    importSourceHost = nil
-                    importRegistry = nil
-                    DispatchQueue.main.async { afterImport(template, isRemote: remote, registry: registry) }
+                    DispatchQueue.main.async { afterImport(template) }
                 },
-                onCancel: {
-                    importText = nil
-                    importSourceHost = nil
-                    importRegistry = nil
-                }
+                onCancel: { importText = nil }
             )
             .environment(\.theme, theme)
         }
@@ -241,13 +201,6 @@ struct WorkflowsView: View {
                     if windowState.workflowsPath.last == .create { windowState.popWorkflowsPage() }
                     windowState.showWorkflowRun(workflowID: workflow.id, runID: nil, agentId: windowState.agentId)
                 })
-            .environment(\.theme, theme)
-        }
-        .sheet(item: $sharing) { request in
-            ShareWorkflowSheet(
-                template: request.template, bindings: request.bindings, entry: request.entry,
-                onDone: { sharing = nil }
-            )
             .environment(\.theme, theme)
         }
         .sheet(item: $renaming) { template in
@@ -295,7 +248,6 @@ struct WorkflowsView: View {
                 onOpenRun: { runID in
                     windowState.showWorkflowRun(workflowID: id, runID: runID, agentId: windowState.agentId)
                 },
-                onShare: { share($0.template, entry: shareEntry(for: $0.templateID)) },
                 onSeeAllRuns: { windowState.showWorkflowsActivity(.init(workflowID: $0.id)) },
                 takeIntent: { windowState.takeWorkflowsAutomationIntent() },
                 actionMenu: { detailMenu($0) }
@@ -313,10 +265,6 @@ struct WorkflowsView: View {
             newWorkflowPage()
                 .id("create")
                 .transition(pushTransition)
-        case .workspace(let id)?:
-            workspacePage(id)
-                .id("workspace-\(id)")
-                .transition(.opacity)
         case .activity?:
             WorkflowsActivityPage(
                 windowState: windowState, overview: windowState.workflowsOverview,
@@ -338,7 +286,6 @@ struct WorkflowsView: View {
         case .workflow(let id)?: return installed.workflow(id: id)?.name ?? L("Workflow")
         case .run?: return L("Run")
         case .create?: return L("New Workflow")
-        case .workspace(let id)?: return WorkspacesService.shared.workspaces.first { $0.id == id }?.name ?? L("Workspace")
         case .activity?: return L("Activity")
         case nil: return L("Workflows")
         }
@@ -377,16 +324,12 @@ struct WorkflowsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
-    /// The workflow page's ⋯: the card's menu with Pin and Share first.
+    /// The workflow page's ⋯: the card's menu with Pin first.
     private func detailMenu(_ workflow: InstalledWorkflow) -> InstalledWorkflowCard {
         var card = installedCard(workflow, detailActionMenu: true)
-        let published = registryRecords.record(for: workflow.templateID)
         card.leadingMenuItems = AnyView(
             Group {
                 pinButton(workflow)
-                Button { share(workflow.template, entry: shareEntry(for: workflow.templateID)) } label: {
-                    Label(published == nil ? L("Share…") : L("Manage Published…"), systemImage: "square.and.arrow.up")
-                }
             })
         return card
     }
@@ -401,7 +344,7 @@ struct WorkflowsView: View {
         }
     }
 
-    /// The card's menu on a sidebar row, with Pin, Automate and Share first.
+    /// The card's menu on a sidebar row, with Pin and Automate first.
     private func sidebarMenu(_ workflow: InstalledWorkflow, label: AnyView) -> InstalledWorkflowCard {
         var card = installedCard(workflow)
         card.contextMenuLabel = label
@@ -411,36 +354,24 @@ struct WorkflowsView: View {
                 Button { windowState.selectWorkflowsPage(.workflow(workflow.id), fromSidebar: true) } label: {
                     Label(L("Automate…"), systemImage: "bolt")
                 }
-                Button { share(workflow.template, entry: shareEntry(for: workflow.templateID)) } label: {
-                    Label(L("Share…"), systemImage: "square.and.arrow.up")
-                }
             })
         return card
     }
 
     /// Run from a sidebar row: Set Up first when the workflow can't run
-    /// yet; a teammate's workflow asks its owner.
+    /// yet.
     private func runFromSidebar(_ row: WorkflowsSidebarModel.Row) {
         switch row.kind {
         case .installed(let id):
             guard let workflow = installed.workflow(id: id) else { return }
             runOrSetUp(workflow)
-        case .hosted(let id):
-            runningLink = hostedLinks.link(id: id)
-        }
-    }
-
-    private func workspacePage(_ id: String) -> some View {
-        ScrollView {
-            WorkflowsWorkspacesTab(windowState: windowState, workspaceID: id, onSetUp: { setupSubject = .setup($0) })
-                .mainPageColumn(theme)
         }
     }
 
     @ViewBuilder
     private var home: some View {
         if Self.isFirstRun(
-                installed: installed, drafts: drafts, hostedLinks: hostedLinks, workspaces: workspaces,
+                installed: installed, drafts: drafts,
                 installing: hasInstalls) {
             newWorkflowPage()
                 .transition(.opacity)
@@ -543,7 +474,6 @@ struct WorkflowsView: View {
         return InstalledWorkflowCard(
             workflow: workflow,
             update: update,
-            published: registryRecords.record(for: workflow.templateID),
             agentCount: agentCount(workflow.id),
             hasHistory: templates.latest(id: workflow.templateID) != nil,
             animationDelay: 0,
@@ -555,11 +485,7 @@ struct WorkflowsView: View {
             onDetails: detailActionMenu ? nil : { windowState.pushWorkflowsPage(.workflow(workflow.id)) },
             onOpen: onOpen ?? { windowState.pushWorkflowsPage(.workflow(workflow.id)) },
             onRun: { play(workflow) },
-            onSaveAsFile: { share(workflow.template, entry: .file) },
-            onShare: { share(workflow.template, entry: .choose) },
-            onPublish: { share(workflow.template, entry: .publish) },
-            onManage: { share(workflow.template, entry: .manage) },
-            onTakeDown: { takeDown(templateID: workflow.templateID, name: workflow.name) },
+            onSaveAsFile: { TemplateFileExport.save(workflow.template) },
             onSetUp: { setupSubject = .setup(workflow) },
             onUpdate: { if let update { setupSubject = .update(workflow, to: update) } },
             onEdit: { ArchitectLauncher.edit(workflow, in: windowState) },
@@ -580,17 +506,12 @@ struct WorkflowsView: View {
         WorkflowTemplateCard(
             template: template,
             isBuiltIn: templates.isBuiltIn(template),
-            published: registryRecords.record(for: template.id),
             animationDelay: 0,
             hasAppeared: true,
             onOpen: { preview = template },
             onAdd: { preview = template },
             onEdit: { ArchitectLauncher.open(template: template) },
-            onSaveAsFile: { share(template, entry: .file) },
-            onShare: { share(template, entry: .choose) },
-            onPublish: { share(template, entry: .publish) },
-            onManage: { share(template, entry: .manage) },
-            onTakeDown: { takeDown(templateID: template.id, name: template.name) },
+            onSaveAsFile: { TemplateFileExport.save(template) },
             onVersionHistory: { history = template },
             onRename: { renaming = template },
             onDelete: { delete(template) },
@@ -622,37 +543,8 @@ struct WorkflowsView: View {
 
     func chooseFile() {
         TemplateFileExport.chooseFile(
-            onText: { openImport($0, registry: nil) },
+            onText: { importText = $0 },
             onError: { _ = ToastManager.shared.error(L("Import"), message: $0) })
-    }
-
-    func openImport(_ text: String, sourceHost: String? = nil, registry: RegistryImportSource?) {
-        importSourceHost = sourceHost
-        importRegistry = registry
-        importText = text
-    }
-
-    /// Where Share opens for a template: its dashboard when published,
-    /// the chooser otherwise.
-    func shareEntry(for templateID: UUID) -> ShareWorkflowSheet.Entry {
-        registryRecords.record(for: templateID) != nil ? .manage : .choose
-    }
-
-    func share(_ template: Template, entry: ShareWorkflowSheet.Entry) {
-        sharing = ShareRequest(
-            template: template, bindings: installed.workflow(templateID: template.id)?.bindings, entry: entry)
-    }
-
-    func takeDown(templateID: UUID, name: String) {
-        Task { @MainActor in
-            do {
-                try await WorkflowShareService.shared.unpublish(templateID: templateID)
-                _ = ToastManager.shared.success(
-                    L("Took down \"\(name)\""), message: L("Its page no longer works. Publish again to bring it back."))
-            } catch {
-                _ = ToastManager.shared.error(L("Take Down"), message: WorkflowErrorText.text(error))
-            }
-        }
     }
 
     /// Opens a workflow's page requested from Management search.
@@ -665,90 +557,49 @@ struct WorkflowsView: View {
 
     private var isSheetOpen: Bool {
         importText != nil || setupSubject != nil || preview != nil || renaming != nil || history != nil
-            || sharing != nil || runSheet != nil || renamingInstalled != nil || showingConnections
+            || runSheet != nil || renamingInstalled != nil || showingConnections
             || accessRequest != nil
     }
 
     private func closeSheets() {
         importText = nil
-        importSourceHost = nil
-        importRegistry = nil
         setupSubject = nil
         preview = nil
         renaming = nil
         renamingInstalled = nil
         history = nil
-        sharing = nil
         runSheet = nil
         accessRequest?.notNow()
         accessRequest = nil
         showingConnections = false
     }
 
-    /// Opens Share for the workflow the Architect just saved, when the
-    /// person chose Share on its Saved card.
-    private func consumePendingShare() {
-        guard let templateID = managementState.pendingWorkflowShare else { return }
-        managementState.pendingWorkflowShare = nil
-        let resubmits = managementState.pendingWorkflowShareResubmits
-        managementState.pendingWorkflowShareResubmits = false
-        guard let template = installed.workflow(templateID: templateID)?.template ?? templates.latest(id: templateID)
-        else { return }
-        let entry = resubmits ? .publish : shareEntry(for: templateID)
-        guard isSheetOpen else {
-            share(template, entry: entry)
-            return
-        }
-        closeSheets()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { share(template, entry: entry) }
-    }
-
-    /// Sends the signed install receipt for a confirmed import from a
-    /// registry link. Fire-and-forget: it never blocks or reports on the
-    /// import.
-    private static func countInstall(_ registry: RegistryImportSource?) {
-        guard let registry else { return }
-        Task { @MainActor in
-            let counted = await WorkflowShareService.shared.recordInstall(registry)
-            print("[WorkflowsRegistry] install receipt \(registry.workflowID.uuidString.lowercased()) v\(registry.version) counted=\(String(describing: counted))")
-        }
-    }
-
     /// An imported file is meant to be used, and the import sheet already
     /// showed what it does: a newer version of an installed workflow offers
     /// its update, a workflow this Mac can run as is is added, and anything
-    /// else opens setup on what it still needs. A file that arrived through
-    /// a link (`isRemote`) always goes through setup: one click on a web
-    /// page must not end with a workflow installed and callable.
-    private func afterImport(_ template: Template, isRemote: Bool = false, registry: RegistryImportSource? = nil) {
+    /// else opens setup on what it still needs.
+    private func afterImport(_ template: Template) {
         if let existing = installed.workflow(templateID: template.id) {
             if template.version > existing.templateVersion {
-                Self.countInstall(registry)
-                var subject = WorkflowSetupSubject.update(existing, to: template)
-                subject.source = registry?.installSource
-                setupSubject = subject
+                setupSubject = .update(existing, to: template)
             } else {
                 _ = ToastManager.shared.success(L("\"\(template.name)\" is already on this Mac"))
             }
             return
         }
-        Self.countInstall(registry)
-        if !isRemote {
-            do {
-                if WorkflowStarterPreviewSheet.missingPreferredModels(template).isEmpty,
-                    let added = try WorkflowStarterPreviewSheet.addDirectly(template)
-                {
-                    Self.toastAdded(added)
-                    return
-                }
-            } catch {
-                _ = ToastManager.shared.error(L("Import"), message: WorkflowErrorText.text(error))
+        do {
+            if WorkflowStarterPreviewSheet.missingPreferredModels(template).isEmpty,
+                let added = try WorkflowStarterPreviewSheet.addDirectly(template)
+            {
+                Self.toastAdded(added)
                 return
             }
+        } catch {
+            _ = ToastManager.shared.error(L("Import"), message: WorkflowErrorText.text(error))
+            return
         }
         var subject = WorkflowSetupSubject.install(template)
         subject.bindings = WorkflowStarterPreviewSheet.startingBindings(template)
-        subject.source = registry?.installSource
         setupSubject = subject
     }
 
@@ -768,13 +619,13 @@ struct WorkflowsView: View {
         guard let pending = managementState.pendingTemplateImport, pending.kind == .workflow else { return }
         managementState.pendingTemplateImport = nil
         guard isSheetOpen else {
-            openImport(pending.text, sourceHost: pending.sourceHost, registry: pending.registry)
+            importText = pending.text
             return
         }
         // One sheet at a time: close what is up, then open the import.
         closeSheets()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            openImport(pending.text, sourceHost: pending.sourceHost, registry: pending.registry)
+            importText = pending.text
         }
     }
 

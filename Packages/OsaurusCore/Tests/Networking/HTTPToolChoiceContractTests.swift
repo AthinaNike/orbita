@@ -65,7 +65,7 @@ struct HTTPToolChoiceContractTests {
                         .init(id: "fc_target", callID: "call_target", name: "target", arguments: #"{"count":"7"}"#),
                         .init(id: "fc_other", callID: "call_other", name: "other", arguments: "{}"),
                     ], tokenCount: 7, tokensPerSecond: 41, unclosedReasoning: false, stopReason: "tool_calls",
-                    promptTokensPerSecond: nil, mtp: nil, inputTokenCount: 19)))
+                    promptTokensPerSecond: nil, inputTokenCount: 19)))
                 c.finish()
             }
         }
@@ -78,7 +78,7 @@ struct HTTPToolChoiceContractTests {
         let capture = Capture()
         let service = Service(capture: capture, nativeEvents: true,
             nativeIdentity: hasEarlyID ? .early : .absent, failBeforeCompletion: !terminalContractFailure)
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, remoteServicesProvider: { [] })
+        let engine = ChatEngine(services: [service], remoteServicesProvider: { [] })
         let server = try await startChatStreamingTestServer(with: engine)
         defer { Task { await server.shutdown() } }
         var request = URLRequest(url: URL(string: "http://\(server.host):\(server.port)/responses")!)
@@ -112,7 +112,7 @@ struct HTTPToolChoiceContractTests {
     ) async throws {
         let capture = Capture()
         let engine = ChatEngine(services: [Service(capture: capture, nativeEvents: row.path == "/responses")],
-            installedModelsProvider: { [] }, remoteServicesProvider: { [] })
+            remoteServicesProvider: { [] })
         let server = try await startChatStreamingTestServer(with: engine)
         defer { Task { await server.shutdown() } }
         let names = row.preflight ? ["other"] : ["target", "other"]

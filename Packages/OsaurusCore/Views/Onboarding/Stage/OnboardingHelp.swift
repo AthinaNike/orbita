@@ -16,102 +16,35 @@ enum OnboardingHelp {
     /// What the person is looking at when they ask.
     enum Topic: Equatable {
         case welcome
-        /// The three ways Osaurus can run.
+        /// The two ways ORBITA can run.
         case paths
-        /// The recommended model on this Mac.
-        case localModel
         /// Connecting an AI account or key.
         case ownAccount
-        /// The upgrade screen after updating from Classic, with or without
-        /// its Get Raptor 0.7 switch.
-        case classicUpgrade(offersRaptor: Bool)
     }
 
-    /// The local model the step is offering, as the explainers describe it.
-    struct Pick: Equatable {
-        let name: String
-        let downloadSize: String?
-        let isDownloaded: Bool
-        /// Why it was picked for this Mac; `nil` when the person picked it.
-        let reason: String?
-    }
-
-    /// `skipStartsOnCloud`: Skip setup would start on Osaurus Cloud (no
-    /// model chosen or kept), which the help then says.
-    static func pages(_ topic: Topic, pick: Pick?, skipStartsOnCloud: Bool = false) -> [String] {
-        let skip = skipStartsOnCloud ? [skipLine] : []
+    static func pages(_ topic: Topic) -> [String] {
         switch topic {
         case .welcome:
             return [
                 L("Hi. Click me any time you want to know more. ORBITA is an AI assistant for your Mac: ask it anything, or have it handle jobs like your schedule and email."),
                 L("Your chats, files, and keys can stay right here on this Mac. There's no account to make."),
                 L("Press Get started and I'll help you choose how ORBITA thinks."),
-            ] + skip
+            ]
         case .paths:
             return [
                 L("To think, ORBITA needs a model: the AI brain that reads your messages and writes the replies."),
                 L("A model can run right here on your Mac, or on a computer in the cloud. You chat the same way either way."),
-                localLine(pick),
-                L("Already using LM Studio or Ollama? ORBITA can use the models you have there. Or connect an AI account you already pay for."),
-                notSureLine(pick),
-            ] + skip
-        case .localModel:
-            var pages = [
-                L("This model runs right here on your Mac, so nothing you type leaves it and it works offline.")
+                L("On your Mac it's free, private, and works offline: the models come from Ollama or LM Studio."),
+                L("Or connect an AI account you already pay for."),
+                L("Not sure? Pick the green one. You can switch any time in Settings."),
             ]
-            if let pick {
-                let reason = pick.reason ?? L("It stays on this Mac, so it works offline.")
-                pages.append(L("I picked \(pick.name) for you. \(reason)"))
-                pages.append(
-                    pick.isDownloaded
-                        ? L("It's ready now. Press Use this model to keep going.")
-                        : L("Press Download and keep going. It finishes in the background."))
-            }
-            pages.append(L("Want a different one later? You can add more models any time in Settings."))
-            return pages
         case .ownAccount:
             return [
                 L("Already pay for an AI service like ChatGPT, Claude, Gemini, or Grok? ORBITA can use it instead of downloading a model."),
                 L("Some let you sign in with your account. Others need an API key: a long secret code you copy from the provider's website."),
                 L("Your key is stored in this Mac's Keychain, and your messages go to the provider you connect."),
             ]
-        case .classicUpgrade(let offersRaptor):
-            var pages = [
-                L("Welcome back! Everything you had came with you: your chats, agents, models, and settings. Nothing was reset."),
-                L("The big new thing in 1.0 is a team. Each teammate handles one part of your Mac, like your calendar, Mail, files, or the web. Ask me anything and I'll pass the job to the right one."),
-                L("Workflows are ready-made routines, like a Morning Brief or Mail Triage. They run only when you start them, until you give them a schedule."),
-                L("Not sure yet? Keep my setup leaves everything exactly as it is. You can add the same team later with Create starter agents in Settings, under Agents and Delegation."),
-            ]
-            if offersRaptor {
-                pages.append(
-                    L("Raptor 0.7 is the newest local model built for ORBITA agents. It downloads in the background, and agents still on an older Raptor switch to it when it's done."))
-            }
-            return pages
         }
-    }
-
-    /// Skip setup quietly starts on Osaurus Cloud, so the help says so
-    /// before anyone presses it.
-    static var skipLine: String {
-        L("If you skip setup, you start on Osaurus Cloud with free credit, and your chats go there. You can switch to this Mac any time in Settings.")
-    }
-
-    private static func localLine(_ pick: Pick?) -> String {
-        guard let pick else { return L("On your Mac it's free, private, and works offline. You download it once.") }
-        if pick.isDownloaded {
-            return L("On your Mac it's free, private, and works offline. \(pick.name) is already downloaded.")
-        }
-        guard let size = pick.downloadSize else {
-            return L("On your Mac it's free, private, and works offline. You download it once.")
-        }
-        return L("On your Mac it's free, private, and works offline. You download it once, about \(size).")
-    }
-
-    private static func notSureLine(_ pick: Pick?) -> String {
-        guard let pick, let reason = pick.reason else {
-            return L("Not sure? Pick the green one. You can switch any time in Settings.")
-        }
-        return L("Not sure? Pick the green one: \(pick.name). \(reason) You can switch any time in Settings.")
     }
 }
 

@@ -28,9 +28,7 @@ struct GroupedDispatchOwnershipTests {
             showToast: false,
             sourcePluginId: data.sourcePluginId,
             source: data.source,
-            externalSessionKey: data.externalSessionKey,
-            loadIntent: .background
-        )
+            externalSessionKey: data.externalSessionKey)
     }
 
     @Test(arguments: [SessionSource.schedule, .watcher, .http, .plugin, .delegation], [false, true])
@@ -84,7 +82,6 @@ struct GroupedDispatchOwnershipTests {
             let context = ExecutionContext(
                 reattaching: data,
                 reusing: reuseLive ? live : nil,
-                loadIntent: .background,
                 delegationBudget: budget,
                 delegationModel: "priced-child"
             )
@@ -94,7 +91,6 @@ struct GroupedDispatchOwnershipTests {
             await context.prepare()
             #expect(session.turns.last?.content == "arrived before preparation")
             #expect(session.input == "unsent draft")
-            #expect(session.loadIntent == .background)
             #expect(session.delegationBudget == budget)
             #expect(session.delegationModel == "priced-child")
         }
@@ -135,9 +131,7 @@ struct GroupedDispatchOwnershipTests {
                 showToast: false,
                 source: .schedule,
                 externalSessionKey: data.externalSessionKey,
-                reattachSession: false,
-                loadIntent: .background
-            )
+                reattachSession: false)
             #expect(BackgroundTaskManager.makeForTesting().lookupReattachableSession(for: fresh) == nil)
         }
     }

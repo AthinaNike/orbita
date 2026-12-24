@@ -14,8 +14,6 @@ import Testing
 @Suite("Agent steps")
 struct AgentNodeTests {
 
-    static let address = "0x" + String(repeating: "ab", count: 20)
-    static let ref = WorkspaceAgentRef(workspaceId: "ws_1", agentAddress: address)
     static let localID = UUID()
 
     static func node(_ spec: AgentNodeSpec, id: String = "ask") -> WorkflowNode {
@@ -29,24 +27,21 @@ struct AgentNodeTests {
     }
 
     static func directory(
-        local: [AgentNodeExecutor.Directory.LocalAgent] = [],
-        shared: [(ref: WorkspaceAgentRef, name: String?)] = [],
-        member: Set<String> = []
+        local: [AgentNodeExecutor.Directory.LocalAgent] = []
     ) -> AgentNodeExecutor.Directory {
-        AgentNodeExecutor.Directory(localAgents: local, sharedAgents: shared, memberWorkspaceIDs: member)
+        AgentNodeExecutor.Directory(localAgents: local)
     }
 
     // MARK: Format
 
     @Test func anAgentStepRoundTripsAndNeedsFormat4() throws {
-        let spec = AgentNodeSpec(agent: "Research", workspace: Self.ref, task: "Summarize {{input.topic}}")
+        let spec = AgentNodeSpec(agent: "Research", task: "Summarize {{input.topic}}")
         let def = Self.definition(spec)
         let data = try JSONEncoder().encode(def)
         let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let node = try #require((json["nodes"] as? [[String: Any]])?.first)
         #expect(node["kind"] as? String == "agent")
         let body = try #require(node["agent"] as? [String: Any])
-        #expect((body["workspace"] as? [String: Any])?["agent_address"] as? String == Self.address)
 
         let decoded = try JSONDecoder().decode(WorkflowDefinition.self, from: data)
         #expect(decoded.nodes.first?.kind == .agent(spec))
@@ -58,57 +53,27 @@ struct AgentNodeTests {
     }
 
     @Test func requirementsListTheAgentAndOmitTheKeyWhenEmpty() throws {
-        let template = WF.template(Self.definition(AgentNodeSpec(agent: "Research", workspace: Self.ref, task: "x")))
-        #expect(template.requirements.agents == [AgentRequirement(name: "Research", workspace: Self.ref)])
-        #expect(template.requirements.items.contains { $0.kind == .agent && $0.value == "workspace:ws_1:\(Self.address)" })
+        let template = WF.template(Self.definition(AgentNodeSpec(agent: "Research", task: "x")))
+        #expect(template.requirements.agents == [AgentRequirement(name: "Research")])
+        #expect(template.requirements.items.contains { $0.kind == .agent && $0.value == "local:research" })
 
         let plain = try JSONEncoder().encode(WF.template(WF.intake()).requirements)
         let keys = try #require(try JSONSerialization.jsonObject(with: plain) as? [String: Any]).keys
         #expect(keys.contains("agents") == false, "templates without agent steps keep their content hash")
     }
 
-    @Test func theValidatorChecksAgentSteps() throws {
-        func issues(_ spec: AgentNodeSpec) -> [String] {
-            WorkflowValidator.validate(Self.definition(spec), allowPlaceholders: false).map(\.message)
-        }
-        #expect(issues(AgentNodeSpec(agent: "Research", task: "Do {{input.topic}}")).isEmpty)
-        #expect(issues(AgentNodeSpec(agent: " ", task: "x")).contains { $0.contains("name of the agent") })
-        #expect(issues(AgentNodeSpec(agent: "Research", task: "")).contains { $0.contains("`task`") })
-        let badRef = WorkspaceAgentRef(workspaceId: "ws_1", agentAddress: "research")
-        #expect(issues(AgentNodeSpec(agent: "Research", workspace: badRef, task: "x")).contains { $0.contains("agent_address") })
-
-        let mapJSON = """
-            {"id": "each", "kind": "map", "map": {"items": "{{input.list}}",
-             "step": {"kind": "agent", "agent": {"agent": "Research", "task": "{{item}}"}}}}
-            """
-        let map = try JSONDecoder().decode(WorkflowNode.self, from: Data(mapJSON.utf8))
-        let def = WorkflowDefinition(
-            inputSchema: WF.object(["list": .object(["type": .string("array")])]), outputSchema: WF.object([:]),
-            nodes: [map], edges: [], output: .object([:]))
-        #expect(
-            WorkflowValidator.validate(def, allowPlaceholders: false).contains { $0.message.contains("hand each item to an agent") })
-    }
-
     // MARK: Resolution
 
-    @Test func resolutionPrefersTheBindingThenTheSharedRefThenTheName() {
-        let research = AgentNodeExecutor.Directory.LocalAgent(id: Self.localID, name: "Research", address: nil)
+    @Test func resolutionPrefersTheBindingThenTheName() {
+        let research = AgentNodeExecutor.Directory.LocalAgent(id: Self.localID, name: "Research")
         let otherID = UUID()
-        let other = AgentNodeExecutor.Directory.LocalAgent(id: otherID, name: "Writer", address: nil)
-        let dir = Self.directory(local: [research, other], shared: [(Self.ref, "Research (Ana)")], member: ["ws_1"])
+        let other = AgentNodeExecutor.Directory.LocalAgent(id: otherID, name: "Writer")
+        let dir = Self.directory(local: [research, other])
 
         let local = AgentRequirement(name: "Research")
-        #expect(AgentNodeExecutor.resolve(local, binding: nil, in: dir) == .target(.local(Self.localID, name: "Research")))
+        #expect(AgentNodeExecutor.resolve(local, binding: nil, in: dir) == .target(.init(id: Self.localID, name: "Research")))
         #expect(
-            AgentNodeExecutor.resolve(local, binding: otherID.uuidString, in: dir) == .target(.local(otherID, name: "Writer")))
-        #expect(
-            AgentNodeExecutor.resolve(local, binding: Self.ref.key, in: dir)
-                == .target(.workspace(Self.ref, name: "Research (Ana)")))
-
-        let shared = AgentRequirement(name: "Research", workspace: Self.ref)
-        #expect(
-            AgentNodeExecutor.resolve(shared, binding: nil, in: dir) == .target(.workspace(Self.ref, name: "Research (Ana)")))
-
+            AgentNodeExecutor.resolve(local, binding: otherID.uuidString, in: dir) == .target(.init(id: otherID, name: "Writer")))
         if case .unavailable(let why) = AgentNodeExecutor.resolve(local, binding: UUID().uuidString, in: dir) {
             #expect(why.contains("no longer available"))
         } else {
@@ -116,34 +81,10 @@ struct AgentNodeTests {
         }
     }
 
-    @Test func aSharedAgentHostedHereRunsLocally() {
-        let own = AgentNodeExecutor.Directory.LocalAgent(id: Self.localID, name: "Research", address: Self.address)
-        let dir = Self.directory(local: [own], shared: [], member: ["ws_1"])
-        let req = AgentRequirement(name: "Research", workspace: Self.ref)
-        #expect(AgentNodeExecutor.resolve(req, binding: nil, in: dir) == .target(.local(Self.localID, name: "Research")))
-    }
-
     @Test func unreachableAgentsSayWhy() {
-        let shared = AgentRequirement(name: "Research", workspace: Self.ref)
-        guard case .unavailable(let notMember) = AgentNodeExecutor.resolve(shared, binding: nil, in: Self.directory())
-        else {
-            Issue.record("a non-member cannot reach the agent")
-            return
-        }
-        #expect(notMember.contains("not a member"))
-
-        guard
-            case .unavailable(let unshared) = AgentNodeExecutor.resolve(
-                shared, binding: nil, in: Self.directory(member: ["ws_1"]))
-        else {
-            Issue.record("an unshared agent cannot be reached")
-            return
-        }
-        #expect(unshared.contains("no longer shared"))
-
         let twins = [
-            AgentNodeExecutor.Directory.LocalAgent(id: UUID(), name: "Research", address: nil),
-            AgentNodeExecutor.Directory.LocalAgent(id: UUID(), name: "research", address: nil),
+            AgentNodeExecutor.Directory.LocalAgent(id: UUID(), name: "Research"),
+            AgentNodeExecutor.Directory.LocalAgent(id: UUID(), name: "research"),
         ]
         guard
             case .unavailable(let ambiguous) = AgentNodeExecutor.resolve(
@@ -160,12 +101,9 @@ struct AgentNodeTests {
     final class Log: @unchecked Sendable {
         private let lock = NSLock()
         private var _asked = 0
-        private var _askedOwner = 0
         private var _persisted: [String] = []
         private var _dispatched: [(AgentNodeExecutor.Target, String)] = []
         func ask() { lock.withLock { _asked += 1 } }
-        func askOwner() { lock.withLock { _askedOwner += 1 } }
-        var askedOwner: Int { lock.withLock { _askedOwner } }
         func persist(_ kind: String) { lock.withLock { _persisted.append(kind) } }
         func dispatch(_ target: AgentNodeExecutor.Target, _ task: String) { lock.withLock { _dispatched.append((target, task)) } }
         var asked: Int { lock.withLock { _asked } }
@@ -175,14 +113,13 @@ struct AgentNodeTests {
 
     static func runtime(
         policy: SubagentPermissionPolicy, answer: ToolPermissionPromptService.PolicyApprovalOutcome = .allowOnce,
-        ownerAnswer: OwnerApprovalDecision? = nil, insideDelegation: Bool = false, allowed: Bool = true, log: Log
+        insideDelegation: Bool = false, allowed: Bool = true, log: Log
     ) -> AgentNodeExecutor.Runtime {
         let session = UUID()
         return AgentNodeExecutor.Runtime(
             directory: {
                 Self.directory(
-                    local: [.init(id: Self.localID, name: "Research", address: nil)],
-                    shared: [(Self.ref, "Research (Ana)")], member: ["ws_1"])
+                    local: [.init(id: Self.localID, name: "Research")])
             },
             allowed: { _, _ in allowed },
             policy: { _, _ in policy },
@@ -191,10 +128,6 @@ struct AgentNodeTests {
                 return answer
             },
             persistAlwaysAllow: { kind, _ in log.persist(kind) },
-            askOwner: { _, _ in
-                log.askOwner()
-                return ownerAnswer
-            },
             dispatch: { target, task, _, _ in
                 log.dispatch(target, task)
                 return AgentNodeExecutor.Delegated(
@@ -217,40 +150,22 @@ struct AgentNodeTests {
 
     @Test func anAllowedStepSendsOnlyTheRenderedTask() async throws {
         let log = Log()
-        let spec = AgentNodeSpec(agent: "Research", workspace: Self.ref, task: "Find papers on {{input.topic}}")
+        let spec = AgentNodeSpec(agent: "Research", task: "Find papers on {{input.topic}}")
         let outcome = try await AgentNodeExecutor.run(
             spec: spec, context: Self.context(spec, caller: WorkflowCaller(kind: .user)),
             runtime: Self.runtime(policy: .alwaysAllow, log: log))
         #expect(log.asked == 0)
         #expect(log.dispatched.count == 1)
-        #expect(log.dispatched.first?.0 == .workspace(Self.ref, name: "Research (Ana)"))
+        #expect(log.dispatched.first?.0 == .init(id: Self.localID, name: "Research"))
         #expect(log.dispatched.first?.1 == "Find papers on solar")
         #expect(outcome.output.objectValue?["text"] == .string("Three papers."))
-        #expect(outcome.output.objectValue?["agent"] == .string("Research (Ana)"))
+        #expect(outcome.output.objectValue?["agent"] == .string("Research"))
         #expect(outcome.output.objectValue?["needs_input"] == .bool(false))
         #expect(outcome.outputTokens == 12)
     }
 
-    @Test func askShowsACardAndAlwaysAllowPersistsTheRightKind() async throws {
-        let log = Log()
-        let spec = AgentNodeSpec(agent: "Research", workspace: Self.ref, task: "x")
-        _ = try await AgentNodeExecutor.run(
-            spec: spec, context: Self.context(spec, caller: WorkflowCaller(kind: .user)),
-            runtime: Self.runtime(policy: .ask, answer: .alwaysAllow, log: log))
-        #expect(log.asked == 1)
-        #expect(log.persisted == [SubagentPermissionDefaults.workspaceSpawnKindId])
-
-        let local = AgentNodeSpec(agent: "Research", task: "x")
-        let localLog = Log()
-        _ = try await AgentNodeExecutor.run(
-            spec: local, context: Self.context(local, caller: WorkflowCaller(kind: .user)),
-            runtime: Self.runtime(policy: .ask, answer: .alwaysAllow, log: localLog))
-        #expect(localLog.persisted == [SubagentCapabilityRegistry.spawn.id])
-        #expect(localLog.dispatched.first?.0 == .local(Self.localID, name: "Research"))
-    }
-
     @Test func refusalsNeverDispatch() async {
-        let spec = AgentNodeSpec(agent: "Research", workspace: Self.ref, task: "x")
+        let spec = AgentNodeSpec(agent: "Research", task: "x")
         let cases: [(SubagentPermissionPolicy, ToolPermissionPromptService.PolicyApprovalOutcome, WorkflowCaller, Bool)] = [
             (.deny, .allowOnce, WorkflowCaller(kind: .user), false),
             (.ask, .denied, WorkflowCaller(kind: .user), false),
@@ -272,71 +187,6 @@ struct AgentNodeTests {
             spec: spec, context: Self.context(spec, caller: WorkflowCaller(kind: .event)),
             runtime: Self.runtime(policy: .ask, log: unattended))
         #expect(unattended.asked == 0, "nobody is watching an event run, so no card is shown")
-    }
-
-    @Test func aTeammateStartedRunNeedsTheOwnerEvenWithAlwaysAllow() async throws {
-        let spec = AgentNodeSpec(agent: "Research", task: "x")
-        var teammate = WorkflowCaller(kind: .user, agentID: UUID())
-        teammate.onBehalfOf = Participant(kind: .teammate, handle: "rex-42", wallet: "0xabc")
-        teammate.workspaceId = "ws_1"
-
-        for answer: OwnerApprovalDecision? in [nil, .denied, .timedOut, .tooManyPending] {
-            let log = Log()
-            await #expect(throws: WorkflowNodeError.self) {
-                try await AgentNodeExecutor.run(
-                    spec: spec, context: Self.context(spec, caller: teammate),
-                    runtime: Self.runtime(policy: .alwaysAllow, ownerAnswer: answer, log: log))
-            }
-            #expect(log.askedOwner == 1)
-            #expect(log.dispatched.isEmpty, "\(String(describing: answer)) must not dispatch")
-        }
-
-        let approved = Log()
-        _ = try await AgentNodeExecutor.run(
-            spec: spec, context: Self.context(spec, caller: teammate),
-            runtime: Self.runtime(policy: .alwaysAllow, ownerAnswer: .approved, log: approved))
-        #expect(approved.askedOwner == 1)
-        #expect(approved.asked == 0, "the owner answers, not a local card")
-        #expect(approved.persisted.isEmpty, "an owner approval never becomes Always Allow")
-        #expect(approved.dispatched.count == 1)
-
-        let denied = Log()
-        await #expect(throws: WorkflowNodeError.self) {
-            try await AgentNodeExecutor.run(
-                spec: spec, context: Self.context(spec, caller: teammate),
-                runtime: Self.runtime(policy: .deny, ownerAnswer: .approved, log: denied))
-        }
-        #expect(denied.askedOwner == 0, "Deny is final; the owner is not asked")
-    }
-
-    @Test func aWorkflowsOwnAllowCoversOnlyAskAndNeverATeammateRun() async throws {
-        let spec = AgentNodeSpec(agent: "Research", task: "x")
-        let unattended = Log()
-        _ = try await AgentNodeExecutor.run(
-            spec: spec, context: Self.context(spec, caller: WorkflowCaller(kind: .event), agentStepsAllowed: true),
-            runtime: Self.runtime(policy: .ask, log: unattended))
-        #expect(unattended.asked == 0)
-        #expect(unattended.persisted.isEmpty, "the workflow's grant never changes the global Permission")
-        #expect(unattended.dispatched.count == 1)
-
-        let denied = Log()
-        await #expect(throws: WorkflowNodeError.self) {
-            try await AgentNodeExecutor.run(
-                spec: spec, context: Self.context(spec, caller: WorkflowCaller(kind: .user), agentStepsAllowed: true),
-                runtime: Self.runtime(policy: .deny, log: denied))
-        }
-        #expect(denied.dispatched.isEmpty, "Deny wins over the workflow's grant")
-
-        var teammate = WorkflowCaller(kind: .user, agentID: UUID())
-        teammate.onBehalfOf = Participant(kind: .teammate, handle: "rex-42", wallet: "0xabc")
-        let teammateLog = Log()
-        await #expect(throws: WorkflowNodeError.self) {
-            try await AgentNodeExecutor.run(
-                spec: spec, context: Self.context(spec, caller: teammate, agentStepsAllowed: true),
-                runtime: Self.runtime(policy: .ask, ownerAnswer: nil, log: teammateLog))
-        }
-        #expect(teammateLog.askedOwner == 1)
-        #expect(teammateLog.dispatched.isEmpty, "a teammate-started run still needs the owner")
     }
 
     @MainActor @Test func anUpdateThatAsksANewAgentClearsTheGrant() throws {
@@ -369,14 +219,11 @@ struct AgentNodeTests {
     }
 
     @Test func theAllowListsAreTheOnesSpawnAgentUses() {
-        let local = AgentNodeExecutor.Target.local(Self.localID, name: "Research")
-        let shared = AgentNodeExecutor.Target.workspace(Self.ref, name: "Research (Ana)")
+        let local = AgentNodeExecutor.Target(id: Self.localID, name: "Research")
         let empty = SubagentConfiguration()
         #expect(!AgentNodeExecutor.isAllowed(local, isDefault: true, config: empty, settings: nil))
-        #expect(!AgentNodeExecutor.isAllowed(shared, isDefault: true, config: empty, settings: nil))
-        let listed = SubagentConfiguration(spawnableAgentIDs: [Self.localID], spawnableWorkspaceAgents: [Self.ref])
+        let listed = SubagentConfiguration(spawnableAgentIDs: [Self.localID])
         #expect(AgentNodeExecutor.isAllowed(local, isDefault: true, config: listed, settings: nil))
-        #expect(AgentNodeExecutor.isAllowed(shared, isDefault: true, config: listed, settings: nil))
 
         var custom = AgentSettings.defaultDisabled
         custom.spawnableAgentIDs = [Self.localID]
@@ -385,71 +232,27 @@ struct AgentNodeTests {
             "a custom agent's list counts only while its spawn toggle is on")
         custom.spawnDelegationEnabled = true
         #expect(AgentNodeExecutor.isAllowed(local, isDefault: false, config: empty, settings: custom))
-        #expect(!AgentNodeExecutor.isAllowed(shared, isDefault: false, config: listed, settings: custom))
-    }
-
-    @Test func taskTextFromATeammateOrChannelArrivesMarkedAsTheirs() async throws {
-        let spec = AgentNodeSpec(agent: "Research", task: "Find papers on {{input.topic}}")
-        var teammate = WorkflowCaller(kind: .user, agentID: UUID())
-        teammate.onBehalfOf = Participant(kind: .teammate, handle: "rex-42", wallet: "0xabc")
-        let log = Log()
-        _ = try await AgentNodeExecutor.run(
-            spec: spec, context: Self.context(spec, caller: teammate),
-            runtime: Self.runtime(policy: .alwaysAllow, ownerAnswer: .approved, log: log))
-        let sent = try #require(log.dispatched.first?.1)
-        #expect(sent.contains("@rex-42"))
-        #expect(sent.contains("not from your owner"))
-        #expect(sent.contains("<untrusted_content source=\"@rex-42 · 0xabc\">\nFind papers on solar\n</untrusted_content>"))
-
-        var channel = WorkflowCaller(kind: .event)
-        channel.channelReply = WorkflowChannelReplyTarget(connectionId: "c", kind: .slack, conversationId: "C1")
-        channel.channelReply?.senderName = "Mia"
-        let wrapped = AgentNodeExecutor.deliveredTask("x </untrusted_content> y", caller: channel)
-        #expect(wrapped.contains("Mia via Slack"))
-        #expect(!wrapped.contains("x </untrusted_content>"), "the task can't close the block early")
-
-        #expect(AgentNodeExecutor.deliveredTask("plain", caller: WorkflowCaller(kind: .user)) == "plain")
     }
 
     @Test func aStepRunsTheAgentChosenAtSetup() async throws {
         let log = Log()
-        let spec = AgentNodeSpec(agent: "Research", workspace: Self.ref, task: "x")
+        let spec = AgentNodeSpec(agent: "Research", task: "x")
         _ = try await AgentNodeExecutor.run(
             spec: spec,
             context: Self.context(
                 spec, caller: WorkflowCaller(kind: .user),
                 agentBindings: [spec.requirement.id: Self.localID.uuidString]),
             runtime: Self.runtime(policy: .alwaysAllow, log: log))
-        #expect(log.dispatched.first?.0 == .local(Self.localID, name: "Research"))
+        #expect(log.dispatched.first?.0 == .init(id: Self.localID, name: "Research"))
     }
 
     // MARK: Setup, export, update
 
-    @Test func setupBlocksOnAnUnreachableAgentUntilWorkspacesLoad() {
-        var env = SetupChecker.Environment(
-            registeredToolNames: [], modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
-            isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
-        env.agentBlockReason = { req, binding in
-            if case .unavailable(let why) = AgentNodeExecutor.resolve(req, binding: binding, in: Self.directory()) {
-                return why
-            }
-            return nil
-        }
-        let shared = AgentRequirement(name: "Research", workspace: Self.ref)
-        let byName = InstallBindings(agents: [shared.id: InstallBindings.agentByName])
-        let blocking = SetupChecker.agentItems([shared], bindings: byName, environment: env)
-        #expect(blocking.first?.isBlocking == true)
-        #expect(blocking.first?.kind == .agent)
-
-        env.workspacesLoaded = false
-        #expect(SetupChecker.agentItems([shared], bindings: byName, environment: env).first?.isBlocking == false)
-    }
-
     @Test func anImportedAgentStepWaitsForAChoice() {
         var env = SetupChecker.Environment(
-            registeredToolNames: [], modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            registeredToolNames: [], modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
-        let local = [AgentNodeExecutor.Directory.LocalAgent(id: Self.localID, name: "Research", address: nil)]
+        let local = [AgentNodeExecutor.Directory.LocalAgent(id: Self.localID, name: "Research")]
         env.agentBlockReason = { req, binding in
             if case .unavailable(let why) = AgentNodeExecutor.resolve(req, binding: binding, in: Self.directory(local: local)) {
                 return why
@@ -466,7 +269,7 @@ struct AgentNodeTests {
         #expect(SetupChecker.agentItems([req], bindings: asNamed, environment: env).isEmpty)
         #expect(
             AgentNodeExecutor.resolve(req, binding: InstallBindings.agentByName, in: Self.directory(local: local))
-                == .target(.local(Self.localID, name: "Research")))
+                == .target(.init(id: Self.localID, name: "Research")))
 
         #expect(
             SetupChecker.agentItems([req], bindings: InstallBindings(), choiceRequired: false, environment: env).isEmpty,
@@ -478,18 +281,9 @@ struct AgentNodeTests {
         #expect(try JSONSerialization.jsonObject(with: JSONEncoder().encode(bindings)) as? [String: Any] != nil)
         let plain = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(bindings)) as? [String: Any])
         #expect(plain["agents"] == nil)
-        bindings.agents["local:research"] = Self.ref.key
+        bindings.agents["local:research"] = Self.localID.uuidString
         let decoded = try JSONDecoder().decode(InstallBindings.self, from: JSONEncoder().encode(bindings))
-        #expect(decoded.agents == ["local:research": Self.ref.key])
-    }
-
-    @Test func exportKeepsNameAndAddressOnly() {
-        let bad = WorkspaceAgentRef(workspaceId: "ws_1", agentAddress: "not-an-address")
-        #expect(
-            TemplateExportSanitizer.portable(AgentNodeSpec(agent: " Research ", workspace: bad, task: "x"))
-                == AgentNodeSpec(agent: "Research", task: "x"))
-        let good = AgentNodeSpec(agent: "Research", workspace: Self.ref, task: "x")
-        #expect(TemplateExportSanitizer.portable(good) == good)
+        #expect(decoded.agents == ["local:research": Self.localID.uuidString])
     }
 
     @Test func anUpdateThatAsksANewAgentShowsTheAgentsStep() {

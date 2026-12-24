@@ -352,7 +352,6 @@ struct WorkflowRunView: View {
     /// What an agent step's row says beyond its status.
     struct AgentStep: Equatable {
         var agent: String
-        var isShared: Bool
         var sessionID: UUID?
         var needsInput: Bool
         var timeout: TimeInterval
@@ -362,7 +361,7 @@ struct WorkflowRunView: View {
         guard let step = definition?.node(node.nodeID), case .agent(let spec)? = step.kind else { return nil }
         let output = node.output?.objectValue
         return AgentStep(
-            agent: output?["agent"]?.stringValue ?? spec.agent, isShared: spec.workspace != nil,
+            agent: output?["agent"]?.stringValue ?? spec.agent,
             sessionID: output?["session_id"]?.stringValue.flatMap(UUID.init(uuidString:)),
             needsInput: output?["needs_input"] == .bool(true), timeout: step.timeout)
     }
@@ -370,7 +369,7 @@ struct WorkflowRunView: View {
     /// "Asking Research · 1m 4s of 10m 0s" while the step works.
     static func askingText(_ step: AgentStep, node: NodeRun, now: Date) -> String? {
         guard node.status == .running else { return nil }
-        let asking = step.isShared ? L("Asking \(step.agent) on a teammate's Mac") : L("Asking \(step.agent)")
+        let asking = L("Asking \(step.agent)")
         guard let started = node.startedAt else { return asking }
         return "\(asking) · " + L("\(clock(now.timeIntervalSince(started))) of \(clock(step.timeout))")
     }

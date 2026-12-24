@@ -184,21 +184,19 @@ struct ScreenContextPreview: View {
     }
 
     /// Best-effort count of spans the Privacy Filter would mask, shown so the
-    /// user can gauge exposure. Only runs when the filter is enabled and its
-    /// on-device model is already loaded — never blocks the preview on a model
-    /// load.
+    /// user can gauge exposure. Only runs when the filter is enabled.
     private func computeMaskedCount(for text: String) async {
         let config = PrivacyFilterStore.snapshot()
-        guard config.enabled, !text.isEmpty, PrivacyFilterEngine.shared.isLoaded else {
+        guard config.enabled, !text.isEmpty else {
             maskedCount = nil
             return
         }
         let map = RedactionMap(conversationID: UUID())
-        let detected = try? await PrivacyFilterEngine.shared.detect(
+        let detected = await PrivacyFilterEngine.shared.detect(
             in: text,
             map: map,
             skipCodeBlocks: config.skipCodeBlocks
         )
-        maskedCount = detected?.count
+        maskedCount = detected.count
     }
 }

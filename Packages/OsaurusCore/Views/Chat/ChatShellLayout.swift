@@ -43,8 +43,9 @@ struct ChatShellLayout: Equatable, Sendable {
 
     // MARK: Geometry
 
-    /// Width of the main navigation rail (Chat, Workflows / Usage, Settings).
-    static let railWidth: CGFloat = 44
+    /// Width of the main navigation rail: an icon over its name, wide enough
+    /// for the longest one ("Approfondimenti").
+    static let railWidth: CGFloat = 106
     /// Below this much room beside the rail, side panes stop docking.
     static let compactUpperBound: CGFloat = 760
     /// From this much room beside the rail, every pane docks.
@@ -90,6 +91,10 @@ struct ChatShellLayout: Equatable, Sendable {
     /// insets), so the conversation re-centers beside it instead of
     /// running under it.
     static let reservedContextWidth: CGFloat = floatingContextWidth + 2 * floatingContextInset
+
+    /// The instruments' column: narrower than File Changes, which replaces
+    /// it while open.
+    static let instrumentsWidth: CGFloat = 300
 
     /// Whether the card takes a column of its own: only in wide windows.
     /// Narrower ones let it float over the content.

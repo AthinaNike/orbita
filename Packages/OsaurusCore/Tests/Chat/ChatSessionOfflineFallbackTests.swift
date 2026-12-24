@@ -22,7 +22,7 @@ struct ChatSessionOfflineFallbackTests {
         ModelPickerItem(
             id: "mlx-test/local-chat",
             displayName: "Local Chat",
-            source: .local
+            source: .ollamaFixture
         )
     }
 
@@ -32,7 +32,7 @@ struct ChatSessionOfflineFallbackTests {
             displayName: "Cloud Model",
             source: .remote(
                 providerName: "Osaurus",
-                providerId: RemoteProviderManager.osaurusRouterProviderId
+                providerId: UUID()
             )
         )
     }

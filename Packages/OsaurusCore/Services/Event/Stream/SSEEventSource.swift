@@ -261,7 +261,7 @@ final class SSEEventSource: EventSourceAdapter {
         return manager.submit(
             EventOccurrence(
                 eventId: event.id, firedAt: now, payload: payload, trigger: .manual, isExternal: true,
-                loadIntent: .interactive, summary: Self.summary(payload)))
+                summary: Self.summary(payload)))
     }
 
     private func apply(_ report: SourceRuntimeReport, eventId: UUID) {
@@ -333,7 +333,7 @@ struct SSEScopeDriver: SourceRuntimeDriver {
                 data: message.data)
             let occurrence = EventOccurrence(
                 eventId: event.id, firedAt: now, payload: payload, dedupeKey: message.id.map { "sse:" + $0 },
-                isExternal: true, loadIntent: .background, summary: SSEEventSource.summary(payload))
+                isExternal: true, summary: SSEEventSource.summary(payload))
             await context.emit([occurrence], message.id == nil ? nil : state)
             if let id = message.id { await onCursor(L("Last event ID: \(id)")) }
         }

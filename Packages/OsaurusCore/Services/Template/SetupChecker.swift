@@ -42,12 +42,9 @@ public struct SetupItem: Identifiable, Equatable, Sendable {
     /// A model slot that runs on nothing: its model is not here and no
     /// default model stands in.
     public var hasNoModel: Bool = false
-    /// An image or video model this Mac does not have: a media step's
+    /// An image or video model no provider here offers: a media step's
     /// model, or the model an `image` or `video` tool step runs on.
     public var needsMediaModel: Bool = false
-    /// The agent's local model is still downloading and its work runs on
-    /// the Osaurus Cloud stand-in meanwhile.
-    public var isModelDownloading: Bool = false
 
     public var id: String { "\(kind.rawValue):\(value)" }
     public var isBlocking: Bool { severity == .blocking }
@@ -121,17 +118,6 @@ public enum SetupChecker {
         var structuredOutput: (String, [JSONValue]) -> StructuredOutputSupport = { _, _ in .supported }
         /// The user's default model, used by `.preferred` slots left unbound.
         var defaultModel: String? = nil
-        /// The default model is a local model still downloading.
-        var defaultModelDownloading: Bool = false
-        /// The Osaurus Cloud model that stands in for the default model
-        /// while it downloads (`LocalSetupBridge`); nil otherwise.
-        var bridgeModel: String? = nil
-        /// Templates whose local-only slots may run on `bridgeModel`.
-        var bridgeableTemplateIDs: Set<UUID> = []
-        /// Whether a local model is still downloading, and the Osaurus Cloud
-        /// model its work runs on meanwhile (nil when none is listed).
-        var modelDownloading: (String) -> Bool = { _ in false }
-        var modelStandIn: (String) -> String? = { _ in nil }
         /// Whether a resolved model id can call tools; nil when unknown.
         var toolCalling: (String) -> Bool? = { _ in nil }
         /// Whether the code-node runtime (the JavaScriptCore helper) exists.
@@ -175,7 +161,6 @@ public enum SetupChecker {
         var agentBlockReason: (AgentRequirement, String?) -> String? = { _, _ in nil }
         /// False until the workspace rosters have loaded once; until then a
         /// shared agent is only "not known yet".
-        var workspacesLoaded: Bool = true
         /// The agent a tool step's `tool.agent` names, or nil when none here
         /// answers to it.
         var stepAgent: (String) -> WorkflowStepAgent.Match? = { _ in nil }
@@ -240,17 +225,8 @@ public enum SetupChecker {
                         ? nil : AgentNodeExecutor.notAllowedMessage(target.name, isDefault: true)
                 }
             }
-            env.workspacesLoaded = WorkspaceRosterStore.shared.lastRefreshedAt != nil
             env.stepAgent = { WorkflowStepAgent.resolveLive($0) }
             env.attended = attended
-            let pickerItems = ModelPickerItemCache.shared.items
-            env.defaultModelDownloading = LocalSetupBridge.isPending(
-                env.defaultModel, availableIds: pickerItems.map(\.id))
-            env.bridgeModel = LocalSetupBridge.standIn(for: env.defaultModel, items: pickerItems)
-            env.bridgeableTemplateIDs = LocalSetupBridge.bridgeableTemplateIDs
-            let pickerIds = pickerItems.map(\.id)
-            env.modelDownloading = { LocalSetupBridge.isPending($0, availableIds: pickerIds) }
-            env.modelStandIn = { LocalSetupBridge.standIn(for: $0, items: pickerItems) }
             return env
         }
 
@@ -303,7 +279,7 @@ public enum SetupChecker {
         switch name {
         case "image":
             guard items.imageGenerationDelegateCandidates.isEmpty else { return nil }
-            return L("No image generation model is installed or connected. Download one in Local Models → Image.")
+            return L("No image generation model is connected. Choose one in Model Defaults → Images & Video.")
         case "video":
             guard items.videoGenerationDelegateCandidates.isEmpty else { return nil }
             return L("No video generation model is connected. Choose one in Model Defaults → Images & Video.")
@@ -382,26 +358,14 @@ public enum SetupChecker {
 
     /// The model id a slot runs on. An `always` slot runs only on its
     /// required model, whatever is bound. Otherwise: the binding, else the
-    /// template's preferred model when present, else the default model, or
-    /// its Cloud stand-in while it downloads when the slot allows the cloud.
+    /// template's preferred model when present, else the default model.
     static func resolvedModel(
         for slot: ModelRequirement, bindings: InstallBindings, environment env: Environment
     ) -> String? {
         if let required = slot.requiredModel { return resolve(required, env) }
         if let bound = bindings.models[slot.slot] { return resolve(bound, env) }
         if let preferred = resolve(slot.preferred, env) { return preferred }
-        if let model = resolve(env.defaultModel, env) { return model }
-        return slot.locality == .localOnly ? nil : resolve(env.bridgeModel, env)
-    }
-
-    /// The slot as it runs now: while the default model downloads, a
-    /// bridgeable template's local-only slot may use the cloud stand-in.
-    static func runSlot(_ slot: ModelRequirement, templateID: UUID, environment env: Environment) -> ModelRequirement {
-        guard slot.locality == .localOnly, env.bridgeModel != nil, env.bridgeableTemplateIDs.contains(templateID)
-        else { return slot }
-        var relaxed = slot
-        relaxed.locality = .cloudAllowed
-        return relaxed
+        return resolve(env.defaultModel, env)
     }
 
     private static func resolve(_ raw: String?, _ env: Environment) -> String? {
@@ -436,7 +400,10 @@ public enum SetupChecker {
     }
 
     static func isLocalModel(_ id: String, catalog: ConfigModelReference.Catalog) -> Bool {
-        id == "foundation" || catalog.localModelIds.contains { $0.caseInsensitiveCompare(id) == .orderedSame }
+        guard id != "foundation" else { return true }
+        guard let slash = id.firstIndex(of: "/") else { return false }
+        let prefix = id[..<slash].lowercased()
+        return catalog.providers.contains { $0.isOnThisMac && $0.prefix == prefix }
     }
 
     /// Whether the slot's steps may reach a cloud model: false when it is
@@ -459,7 +426,7 @@ public enum SetupChecker {
         let reqs = template.requirements
         let def = template.workflow
 
-        for slot in reqs.models.map({ runSlot($0, templateID: template.id, environment: env) }) {
+        for slot in reqs.models {
             let label =
                 WorkflowSummary.slotSteps(slot.slot, in: def).isEmpty
                 ? L("Model slot \"\(slot.slot)\"") : WorkflowSummary.slotLabel(slot.slot, in: def)
@@ -475,16 +442,9 @@ public enum SetupChecker {
             }
             guard let model = resolvedModel(for: slot, bindings: bindings, environment: env) else {
                 let wanted = slot.requiredModel ?? bindings.models[slot.slot] ?? slot.preferred
-                let waitsForDownload =
-                    slot.requiredModel == nil && bindings.models[slot.slot] == nil && env.defaultModelDownloading
                 let detail: String
                 if let required = slot.requiredModel {
                     detail = L("This workflow requires \(required). Install it or connect its provider.")
-                } else if waitsForDownload, let model = env.defaultModel {
-                    detail =
-                        slot.locality == .localOnly
-                        ? L("This slot is local only, so it waits for \(model) to finish downloading.")
-                        : L("This slot waits for \(model) to finish downloading.")
                 } else if let wanted, wanted.caseInsensitiveCompare("default") != .orderedSame {
                     detail = L("\(wanted) is not available here and no default model is set. Choose a model for this slot.")
                 } else {
@@ -493,7 +453,7 @@ public enum SetupChecker {
                 items.append(
                     SetupItem(
                         kind: .model, severity: .blocking, title: label, detail: detail, value: slot.slot,
-                        hasNoModel: slot.requiredModel == nil && !waitsForDownload))
+                        hasNoModel: slot.requiredModel == nil))
                 continue
             }
             if slot.locality == .localOnly, !isLocalModel(model, catalog: env.modelCatalog) {
@@ -622,7 +582,7 @@ public enum SetupChecker {
                         needsMediaModel: true)
                     : SetupItem(
                         kind: .mediaModel, severity: .advisory, title: media.label,
-                        detail: L("Still checking the installed models. The step looks again when it runs."),
+                        detail: L("Still checking the connected models. The step looks again when it runs."),
                         value: media.id))
         }
 
@@ -630,7 +590,7 @@ public enum SetupChecker {
             items.append(
                 SetupItem(
                     kind: .network, severity: .blocking, title: L("Code Runtime"),
-                    detail: L("This workflow has code nodes, but the JavaScript runtime helper is missing from this Osaurus build."),
+                    detail: L("This workflow has code nodes, but the JavaScript runtime helper is missing from this ORBITA build."),
                     value: "osaurus-js-host"))
         }
         // Shell and Python steps run in the workflow's sandbox even without
@@ -686,7 +646,7 @@ public enum SetupChecker {
                     items.append(
                         SetupItem(
                             kind: .tool, severity: .blocking, title: L("Tool"), detail: reason, value: tool.name,
-                            needsMediaModel: MediaModelSourceResolver.requirement(forTool: tool.name) != nil))
+                            needsMediaModel: ["image", "video"].contains(tool.name)))
                 }
             }
             items += stepAgentItems(def, environment: env)
@@ -786,11 +746,6 @@ public enum SetupChecker {
                     value: req.id)
             }
             guard let reason = env.agentBlockReason(req, bound) else { return nil }
-            if req.isShared, !env.workspacesLoaded, bound == nil || bound == InstallBindings.agentByName {
-                return SetupItem(
-                    kind: .agent, severity: .advisory, title: req.name,
-                    detail: L("Still loading your workspaces. The step looks again when it runs."), value: req.id)
-            }
             return SetupItem(kind: .agent, severity: .blocking, title: req.name, detail: reason, value: req.id)
         }
     }
@@ -938,26 +893,12 @@ public enum SetupChecker {
         // Model: pinned to something this Mac cannot route.
         if let model = agent.defaultModel?.trimmingCharacters(in: .whitespacesAndNewlines), !model.isEmpty {
             if case .invalid = ConfigModelReference.resolve(model, catalog: env.modelCatalog) {
-                if env.modelDownloading(model) {
-                    // A locked agent never moves to the stand-in
-                    // (`LocalSetupBridge.runModel(forAgent:)`).
-                    let bridged = AgentManager.lockedModel(of: agent) == nil && env.modelStandIn(model) != nil
-                    items.append(
-                        SetupItem(
-                            kind: .model, severity: bridged ? .advisory : .blocking,
-                            title: L("Model"),
-                            detail: bridged
-                                ? L("\(model) is still downloading. The agent runs on Osaurus Cloud until it finishes.")
-                                : L("\(model) is still downloading. The agent can run once it finishes."),
-                            value: model, isModelDownloading: bridged))
-                } else {
-                    items.append(
-                        SetupItem(
-                            kind: .model, severity: .blocking,
-                            title: L("Model"),
-                            detail: L("\(model) is not installed or its provider is not connected. Install it or choose another model."),
-                            value: model))
-                }
+                items.append(
+                    SetupItem(
+                        kind: .model, severity: .blocking,
+                        title: L("Model"),
+                        detail: L("\(model) is not installed or its provider is not connected. Install it or choose another model."),
+                        value: model))
             }
         }
 

@@ -2,16 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>AptabaseAppKey</key>
-	<string>$(APTABASE_APP_KEY)</string>
-	<key>ModelsProxyBaseURL</key>
-	<string>$(MODELS_PROXY_BASE_URL)</string>
-	<key>SentryDSN</key>
-	<string>$(SENTRY_DSN)</string>
-	<key>SUEnableAutomaticChecks</key>
-	<false/>
-	<key>SUPublicEDKey</key>
-	<string>HBRBQ8QQOhmvMKnSxQxqb3upTjyirdx0xkHSSRqn7aI=</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>ORBITA uses automation to control other apps on your behalf — the built-in Notes, Mail, Messages, and Music tools you enable per agent, and plugins that use automation.</string>
 	<key>NSCalendarsUsageDescription</key>
@@ -33,11 +23,7 @@
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>ORBITA can capture screenshots and system audio only when you grant Screen Recording access.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>ORBITA uses the local network to connect to the iPhone paired with this Mac.</string>
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_osaurus-mobile._tcp</string>
-	</array>
+	<string>ORBITA uses the local network to reach servers you add on your other devices, such as Ollama, n8n or an MCP server.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

@@ -1068,10 +1068,9 @@ final class NativeToolCallRowView: NSView {
             // A completed call that returned an error keeps its red node but must
             // not claim success in the title — reflect the failure verdict here.
             let failed = item.result.map { isErrorResult($0, callId: item.call.id) } ?? false
-            let outcome = failed ? item.result.flatMap(ChatRunOutcome.classify(envelope:)) : nil
             let past = item.unobservedResult != nil
                 ? "\(item.call.function.name) · \(L("Result not received"))"
-                : outcome?.toolLabel ?? ToolDisplayName.friendly(
+                : ToolDisplayName.friendly(
                     for: item.call.function.name,
                     running: false,
                     arguments: item.call.function.arguments,
@@ -1808,7 +1807,6 @@ final class NativeToolCallRowView: NSView {
         case "providers": return .providers
         // MCP servers are managed from the Tools tab's MCP section.
         case "mcp": return .tools
-        case "models": return .models
         // Native plugins now live under the Tools tab.
         case "plugins": return .tools
         case "automations", "events", "schedules", "watchers": return .automations

@@ -2,12 +2,9 @@
 //  SpawnPermissionGate.swift
 //  OsaurusCore
 //
-//  One permission owner for handing a task to another agent (local and
-//  workspace targets). Delegation policies live in SubagentConfiguration /
+//  One permission owner for handing a task to another agent. Delegation policies live in SubagentConfiguration /
 //  AgentSettings, so "Always Allow" must persist there rather than in
-//  ToolRegistry's generic tool map. Two permission kinds share this gate:
-//  `spawn` (local agents, default Always Allow) and `spawn_workspace`
-//  (teammates' shared agents, default Ask).
+//  ToolRegistry's generic tool map.
 //
 
 import Foundation
@@ -39,10 +36,8 @@ enum SpawnPermissionGate {
     @TaskLocal
     static var policyOverrideForTests: SubagentPermissionPolicy?
 
-    /// The launcher's policy for one permission kind: `spawn` (local
-    /// agents, default Always Allow) or `spawn_workspace` (teammates'
-    /// shared agents, default Ask — the run leaves this Mac and spends the
-    /// workspace pool).
+    /// The launcher's policy for one permission kind: `spawn`, default Always
+    /// Allow.
     static func effectivePolicy(
         for scope: SubagentScope,
         kindId: String = SubagentCapabilityRegistry.spawn.id

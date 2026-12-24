@@ -35,7 +35,7 @@ struct ResponsesToolChoiceContractTests {
     private func completion(_ calls: [ResponsesFunctionCall] = [], status: ResponsesGenerationCompletion.Status = .completed) -> ResponsesGenerationEvent {
         .responseCompleted(.init(responseID: "resp_choice", status: status, functionCalls: calls,
             tokenCount: 7, tokensPerSecond: 41, unclosedReasoning: false,
-            stopReason: status == .incomplete ? "length" : "stop", promptTokensPerSecond: nil, mtp: nil))
+            stopReason: status == .incomplete ? "length" : "stop", promptTokensPerSecond: nil))
     }
     private func request(_ choice: ToolChoiceOption?) -> ResponsesInferenceRequest {
         var value = ResponsesInferenceRequest(model: "choice-fixture", input: [.init(role: "user", content: "original user text")])
@@ -44,7 +44,7 @@ struct ResponsesToolChoiceContractTests {
         return value
     }
     private func engine(_ events: [ResponsesGenerationEvent], _ capture: Capture) -> ChatEngine {
-        ChatEngine(services: [Service(events: events, capture: capture)], installedModelsProvider: { [] }, remoteServicesProvider: { [] })
+        ChatEngine(services: [Service(events: events, capture: capture)], remoteServicesProvider: { [] })
     }
 
     @Test(arguments: [false, true])

@@ -2,31 +2,23 @@
 
 The Privacy Filter redacts sensitive content from cloud-bound requests on its way out of your Mac and unscrubs the placeholders back on the way in.
 
-It runs as **two independent layers**:
+Detection is **deterministic regex**: built-ins, opt-in presets, and your custom rules. It needs no model and no download. People's names and street addresses have no fixed shape, so they are **not** recognized: add a custom rule for the ones that matter to you.
 
-- **Deterministic regex** (built-ins, opt-in presets, your custom rules) — ships on, needs **zero download**, and is the default detector. This is all most users need.
-- **On-device AI classifier** (opt-in) — choose from three local MLX models in **Local Models → Privacy Detection**:
-  - **Rampart** ([`OsaurusAI/rampart-mlx`](https://huggingface.co/OsaurusAI/rampart-mlx), ~37 MB) — tiny, fast English BERT classifier for names, addresses, IDs, and secrets.
-  - **AIguard Chinese PII** ([`OsaurusAI/aiguard-pii-chinese-mlx-8bit`](https://huggingface.co/OsaurusAI/aiguard-pii-chinese-mlx-8bit), ~633 MB, Apache-2.0) — 8-bit MLX conversion of `ZJUICSR/AIguard-pii-detection-fast` (Qwen3-0.6B) covering 21 Chinese PII entity types with minimal over-redaction on Chinese prose.
-  - **OpenAI Privacy Filter** ([`mlx-community/openai-privacy-filter-bf16`](https://huggingface.co/mlx-community/openai-privacy-filter-bf16), ~2.8 GB, Apache-2.0) — broad-coverage sparse-MoE classifier adding names, addresses, dates, and free-form secrets.
-  All AI models are optional and run entirely on-device, so no third-party model ever sees your raw text, even to *decide* what counts as sensitive.
+The mental model is a redaction gate sitting between the chat surface and any remote provider: detect → review → scrub → send → stream back → unscrub → render. The user is never the last line of defense; the pipeline is **fail-closed** on every write path (scrub produced no substitutions, post-scrub invariant tripped → block the send, surface the reason).
 
-The mental model is a redaction gate sitting between the chat surface and any remote provider: detect → review → scrub → send → stream back → unscrub → render. The user is never the last line of defense; the pipeline is **fail-closed** on every write path (scrub produced no substitutions, post-scrub invariant tripped → block the send, surface the reason). Fail-closed is preserved per-layer: with AI detection **on**, a missing/corrupt model still blocks; with AI detection **off**, detection runs regex-only and never blocks on the model.
-
-> Privacy Filter is **experimental**. The regex layer covers deterministic shapes (email, URL, phone, SSN, credit cards, IBAN, AWS keys, GitHub tokens, passport, driver's license) with no model. Turn on AI detection to also catch the fuzzy shapes (names, addresses, dates, free-form secrets). Always review the redaction sheet for messages that contain things you genuinely care about.
+> Privacy Filter is **experimental**. It covers deterministic shapes (email, URL, phone, SSN, credit cards, IBAN, AWS keys, GitHub tokens, passport, driver's license). Always review the redaction sheet for messages that contain things you genuinely care about.
 
 ---
 
 ## Getting Started
 
-1. Open Settings… (`⌘,`) → **Privacy & Security** → **Privacy Filter**. The filter and its **Detection Rules** page are available immediately — no download required.
-2. Turn on **Scrub Personal Data Before Sending to Cloud Providers**. The deterministic regex layer (built-ins + any presets/custom rules you enable) is now active with zero model download.
-3. *(Optional)* To also catch names, addresses, and free-form secrets, install the AI model in **Local Models → Privacy Detection** — the ~2.8 GB bundle streams from Hugging Face and is SHA-256 verified file-by-file — then turn **AI Detection (On-Device Model)** on in Privacy Filter. The toggle stays disabled (with an inline install prompt) until the bundle is verified.
-4. Send a chat message that contains PII — a review sheet appears showing each detected entity, the surrounding context, and a side-by-side scrubbed preview with hover-to-reveal originals. Approve → message scrubs and sends → reply streams back with placeholders unscrubbed inline.
+1. Open Settings… (`⌘,`) → **Privacy & Security** → **Privacy Filter**.
+2. Turn on **Scrub Personal Data Before Sending to Cloud Providers**. Built-ins plus any presets and custom rules you enable are now active.
+3. Send a chat message that contains PII — a review sheet appears showing each detected entity, the surrounding context, and a side-by-side scrubbed preview with hover-to-reveal originals. Approve → message scrubs and sends → reply streams back with placeholders unscrubbed inline.
 
-Both toggles are sticky: they persist synchronously to `~/.osaurus/config/privacy-filter.json` so Cmd-Q immediately after toggling can't lose the state.
+The toggle is sticky: it persists synchronously to `~/.orbita/config/privacy-filter.json` so Cmd-Q immediately after toggling can't lose the state.
 
-> Want to see exactly what your rules catch before sending anything real? The **Detection Rules** page has a built-in tester (**Test Your Rules**) — paste sample text and it shows every entity the live rule set (plus the AI model when it's on and loaded) would redact, with the placeholder each one gets.
+> Want to see exactly what your rules catch before sending anything real? The **Detection Rules** page has a built-in tester (**Test Your Rules**) — paste sample text and it shows every entity the live rule set would redact, with the placeholder each one gets.
 
 ---
 
@@ -48,10 +40,8 @@ Both toggles are sticky: they persist synchronously to `~/.osaurus/config/privac
                                          ▼
                        ┌──────────────────────────────────┐
                        │   PrivacyFilterEngine            │
-                       │   ├─ RegexEntityDetector         │  built-in + presets
-                       │   │                              │  + user custom rules
-                       │   └─ openai-privacy-filter-bf16  │  BIOES decoder
-                       │      (vendored PrivacyFilterKit) │  + Viterbi calibration
+                       │   └─ RegexEntityDetector         │  built-in + presets
+                       │                                  │  + user custom rules
                        └─────────────────┬────────────────┘
                                          │ [DetectedEntity]
                                          ▼
@@ -87,8 +77,6 @@ Both toggles are sticky: they persist synchronously to `~/.osaurus/config/privac
                        Chat rendering + inline highlights
 ```
 
-`applyOutbound` branches on `aiDetectionEnabled` before detection. With AI **on**, it lazy-loads the model and **fails closed** if the bundle is missing/corrupt, then calls `detect(…, useModel: true)` (regex + classifier). With AI **off**, it skips the model entirely and calls `detect(…, useModel: false)` (regex only) — no `.engineUnavailable` is ever thrown. Either way the merge, review sheet, scrub, and regex-only post-scrub leak scan are identical.
-
 Two side channels run alongside the main path:
 
 - **`WireTransportProbe`** captures the *post-scrub* HTTP body actually written to the network and the *pre-unscrub* inbound bytes, so the Insights view can show "this is verbatim what the cloud saw / sent back" — not the local pre-scrub copy. Without this, the Insights logs would lie by omission.
@@ -98,7 +86,7 @@ Two side channels run alongside the main path:
 
 ## Detection
 
-Detection runs as a **regex layer** (always) plus an **optional AI classifier**, and unions the results. The merge is by `(category, range)` — overlapping detections from different sources collapse to one entity in the review sheet. The regex layer (sections 1–3 below) needs no model and is the default; the classifier (section 4) only participates when `aiDetectionEnabled` is on and the bundle is loaded (`detect(useModel:)` gates this).
+Detection unions the hits of the three rule sources below. The merge is by `(category, range)`: overlapping detections from different sources collapse to one entity in the review sheet.
 
 ### 1. Built-in regex (`RegexEntityDetector`)
 
@@ -152,16 +140,6 @@ Both modes share two extras:
 
 A live test panel in the editor shows the generated pattern and what it matches against sample text as you type. The **Detection Rules** page also has an all-rules tester (**Test Your Rules**) (see Getting Started) that runs the entire effective rule set at once.
 
-### 4. On-device classifier (opt-in)
-
-This layer is **off by default** and only runs when `aiDetectionEnabled` is on and the bundle is installed; the ~2.8 GB model is never downloaded otherwise. It adds the fuzzy categories regex can't model (`person`, `address`, `date`, `secret`).
-
-The detection model is [`openai/privacy-filter`](https://huggingface.co/openai/privacy-filter) — OpenAI's bidirectional 1.5B-parameter / ~50M-active sparse-MoE token classifier, Apache-2.0 licensed. Sparse-MoE matters here: only ~50M of those 1.5B parameters fire per token, which is why a 2.8 GB BF16 model is practical to run locally per outbound request. Osaurus ships the MLX conversion at [`mlx-community/openai-privacy-filter-bf16`](https://huggingface.co/mlx-community/openai-privacy-filter-bf16).
-
-The vendored `PrivacyFilterKit` decodes the model's BIOES-tagged token output with Viterbi calibration (`viterbi_calibration.json`) so adjacent tokens collapse into one span — `"John"` `"Doe"` becomes one `person` entity instead of two. The model's eight native categories (`person`, `email`, `phone`, `url`, `address`, `date`, `accountNumber`, `secret`) map 1:1 onto Osaurus's `EntityCategory` via `EntityCategory.init(_:)`.
-
-Categories the classifier emits that aren't backed by a regex layer (`address`, `person`, `date`, `secret`) are model-only.
-
 ---
 
 ## Placeholder Wire Format
@@ -189,15 +167,14 @@ A custom rule may override the prefix with its own `placeholderLabel` (e.g. `[CU
 
 ## Fail-Closed Guarantees
 
-The pipeline throws — never silently sends — on six distinct failure modes. `RemoteProviderService` catches the typed `PrivacyFilterPipelineError` and surfaces a non-generic chat-bubble error instead of the standard "Error: …" rendering.
+The pipeline throws — never silently sends — on these failure modes. `RemoteProviderService` catches the typed `PrivacyFilterPipelineError` and surfaces a non-generic chat-bubble error instead of the standard "Error: …" rendering.
 
 | Error case                | When it fires                                                                                          | What the user sees                                                  |
 | ------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
 | `.reviewCanceled`         | User dismissed the review sheet or the awaiting task was cancelled                                     | "Privacy Filter: review canceled."                                  |
-| `.engineUnavailable(d)`   | **AI detection on** but model bundle is missing / failed to load (regex-only sends never hit this — they don't load the model) | Points at **Settings → Privacy & Security** to re-download (Local Models → Privacy Detection) or turn AI detection off |
 | `.scrubNoOp(count)`       | User approved N entities but the substitution produced zero changes (`entity.original` doesn't match the wire text — almost always a bug) | "N approved redaction(s) didn't apply. Please report."              |
 | `.scrubLeaked(counts)`    | Post-scrub re-scan of the outbound payload found PII the substitution missed. Send is blocked         | Per-category counts of what leaked, no raw values                   |
-| `.reviewRequiresInteractive(count)` | A non-interactive request (HTTP API, plugin, P2P) hit fresh detections with `requireReviewForNonInteractive` on. The review sheet is never presented for non-UI origins — even when a chat window is open — so the send fails closed instead of hanging the client | A 422 (`privacy_filter_review_required`) telling the client to approve in the app chat, flip the setting, or disable the filter for the provider |
+| `.reviewRequiresInteractive(count)` | A non-interactive request (HTTP API, plugin) hit fresh detections with `requireReviewForNonInteractive` on. The review sheet is never presented for non-UI origins — even when a chat window is open — so the send fails closed instead of hanging the client | A 422 (`privacy_filter_review_required`) telling the client to approve in the app chat, flip the setting, or disable the filter for the provider |
 | (review cancel via Cmd-.) | `withTaskCancellationHandler` resolves the suspended continuation as `.canceled`                       | Same as `.reviewCanceled`                                            |
 
 The post-scrub invariant only re-scans categories whose built-in regex is enabled. A user who explicitly turned off `phone` detection won't trip the leak check on a phone number — consistent with the principle that the same toggle controls both halves.
@@ -221,7 +198,7 @@ Callers nobody can answer a sheet for send with `PrivacyReviewMode.autoScrub`, w
 
 ### The sheet
 
-The sheet is titled **Review Before Sending** and names the destination (Osaurus Cloud for the managed router, else the provider name). It opens compact:
+The sheet is titled **Review Before Sending** and names the provider the message goes to. It opens compact:
 
 1. **Grouped list** — rows grouped by origin ("From your message", "From the web_fetch tool", "From the model's own text"), with **Redact all** above. Each row's switch drops a false positive; its ⋯ menu adds the value or its domain to **Never Redact** (saved to Settings on Send) or answers for the whole category in this conversation. The selected row shows the outgoing text inline; **Show full message** opens the side-by-side outgoing preview, which uses the same `NSTextView` + `RedactionHighlighter` stack as the chat bubbles so the hover UX matches the inline highlights below.
 2. **For the rest of this conversation** — Ask about new items / Redact automatically / Turn filter off. This replaces the old "Always approve in this conversation" checkbox; the same choice is on the composer chip.
@@ -256,38 +233,24 @@ Open Settings… (`⌘ ,`) → **Insights** → pick a Cloud inference request �
 
 This is the verification surface for "did the redaction actually take?" — if you see `[EMAIL_3]` in the Server Request body and `alice@example.com` in your local message, the filter worked. The pre-scrub local copy lives in **Request → Local** for comparison.
 
-### Voice calls from the phone
-
-A paired phone starting a voice call on a cloud model the filter runs for asks the owner, for that call only, to keep reviewing, auto-accept every detection (redacted with no review, as in Computer Use) or turn the filter off (turns sent as written). The choice rides on each call turn as `osaurus_privacy` and is honoured only for the owner on the Secure Channel; nothing in the settings changes (`VoiceCallPrivacy`, docs/MOBILE_PROTOCOL.md §6.5).
-
 ---
 
 ## Settings Surface
 
 ```
-Settings → Privacy & Security  ← drill-in pages always render; no model required
-├── Data Collection (Share Anonymous Usage Data, Send Crash Reports)
-│
+Settings → Privacy & Security
 ├── Privacy Filter  (PrivacyTab.overview)
 │   ├── Filter
-│   │   ├── Scrub Personal Data Before Sending to Cloud Providers (master toggle — regex layer, no download)
-│   │   ├── AI Detection (On-Device Model)
-│   │   │   ├── (model ready)   toggle for aiDetectionEnabled
-│   │   │   └── (no model)      disabled + link → Local Models → Privacy Detection
-│   │   ├── (no-detector note)  shown when enabled but nothing can detect
-│   │   │                       (AI off + all built-ins off + no presets/customs)
-│   │   ├── Detection Model (link → Local Models → Privacy Detection)
+│   │   ├── Scrub Personal Data Before Sending to Cloud Providers (master toggle)
+│   │   ├── (no-detector note)  shown when enabled but every rule is off
 │   │   └── Skip Code Blocks (fenced + inline)
-│   ├── End-to-End Encryption
-│   │   ├── Encrypt Chats With Attested Models (app flag `ai.osaurus.router.encryptedChat`, on unless switched off)
-│   │   └── Filtering for Encrypted Turns (Off by default / Relaxed / Same as cloud models; shown when the filter and the flag are on)
 │   ├── Review  (hidden while the master toggle is off)
 │   │   ├── When New Items Are Found (Ask me / Redact automatically)
 │   │   ├── Tool Results (Ask me / Redact automatically)
 │   │   ├── Model's Own Output (Ask me / Redact automatically)
 │   │   └── Require Review for Background Requests
 │   ├── Never Redact (values and domains; add here or from a review row's menu)
-│   ├── Per-Provider (override toggles keyed by RemoteProvider.id; Osaurus Cloud labelled)
+│   ├── Per-Provider (override toggles keyed by RemoteProvider.id)
 │   └── Conversation Privacy → Forget Redactions in Every Conversation
 │
 ├── Activity Log (Keep Activity History, Store Prompts and Responses, Review Activity in Insights)
@@ -300,11 +263,7 @@ Settings → Privacy & Security  ← drill-in pages always render; no model requ
 │   └── Test Your Rules (paste text → see every rule's hits + placeholder)
 │
 └── Data & Storage  (PrivacyTab.storage — encryption, backup, file history; see STORAGE.md)
-
-Local Models → Privacy Detection  ← install, re-verify, remove the detection model
 ```
-
-The pages render immediately — the deterministic regex layer needs no model, so gating the whole UI behind a 2.8 GB download would hide a fully working feature. The detection model is installed and managed in **Local Models → Privacy Detection** (older links to the `model` sub-tab forward there), and the model in use is chosen in **Models → Model Defaults → Privacy Detection**. The **AI Detection** toggle is the only control that requires the bundle: it's disabled with a link to install until the model verifies, and removing the model flips `aiDetectionEnabled` back off so the UI can't claim AI detection while the bundle is gone.
 
 ---
 
@@ -312,8 +271,7 @@ The pages render immediately — the deterministic regex layer needs no model, s
 
 | Setting                  | Default | Description                                                                                       |
 | ------------------------ | ------- | ------------------------------------------------------------------------------------------------- |
-| `enabled`                | `false` | Master toggle. When false the pipeline never invokes detection. Does **not** require the model — the regex layer runs on its own. |
-| `aiDetectionEnabled`     | `false`* | Opt into the on-device AI classifier. When on, the pipeline loads the model and **fails closed** if it's missing; when off, detection is regex-only and never blocks on the model. *Fresh installs default `false` (regex-only, no download). A legacy config file missing this key decodes to `true` so users who already had the model keep AI detection on. |
+| `enabled`                | `false` | Master toggle. When false the pipeline never invokes detection. |
 | `skipCodeBlocks`         | `true`  | Skip fenced (` ``` `) + inline (` ` `) code spans.                                                |
 | `defaultReviewPolicy`    | `ask`   | Personal data in your messages: `ask` (review sheet) or `autoRedact` (redact without asking). Each conversation can override it, including `off`. Legacy `alwaysApproveByDefault: true` migrates to `autoRedact`. |
 | `toolResultPolicy`       | `ask`   | Same choice for tool results sent back to the model during a turn.                                 |
@@ -323,9 +281,8 @@ The pages render immediately — the deterministic regex layer needs no model, s
 | `presetRules`            | `{}`    | Opt-in preset toggles by preset id. Missing keys → disabled.                                       |
 | `customRules`            | `[]`    | User-defined `PrivacyRule` array (name, category, `kind` + raw `pattern` or `builder` spec, `caseSensitive`, optional `placeholderLabel`, enabled). |
 | `providerOverrides`      | `{}`    | Per-provider enable map keyed by `RemoteProvider.id.uuidString`. Missing keys → true.             |
-| `confidentialModelPolicy` | `off` | Filtering for turns sent end-to-end encrypted to an attested enclave: `off`, `relaxed` or `sameAsCloud`. See [Encrypted Models](#encrypted-models). Missing or unknown values decode as `off`. Schema 4 moved the default from `relaxed` to `off`: a file written before schema 4 that stored `relaxed` (the old default) decodes as `off` once; `sameAsCloud`, and any choice saved at schema 4 or later, is kept. |
 
-Stored at `~/.osaurus/config/privacy-filter.json`. The `Codable` decoder is hand-rolled (not synthesized) so new fields land with safe defaults instead of failing the whole decode when an older on-disk config file is missing them — turning on the master toggle in a future Osaurus that grows a new setting will never reset the user's other choices.
+Stored at `~/.orbita/config/privacy-filter.json`. The `Codable` decoder is hand-rolled (not synthesized) so new fields land with safe defaults instead of failing the whole decode when an older on-disk config file is missing them — turning on the master toggle in a future Osaurus that grows a new setting will never reset the user's other choices.
 
 ---
 
@@ -333,11 +290,7 @@ Stored at `~/.osaurus/config/privacy-filter.json`. The `Codable` decoder is hand
 
 | Path                                                                        | Contents                                                                            |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `~/.osaurus/config/privacy-filter.json`                                     | User configuration (plaintext, atomic write)                                        |
-| `~/.osaurus/aux-models/openai-privacy-filter-bf16-v1/`                      | Model bundle (`config.json`, `model.safetensors`, `tokenizer.json`, calibration)    |
-| `~/.osaurus/aux-models/openai-privacy-filter-bf16-v1/osaurus-manifest.json` | Locally generated SHA-256 manifest used by **Re-verify**                            |
-
-The manifest is synthesized from Hugging Face's `/api/models/.../tree/main` payload at download time (LFS files expose `lfs.oid` which is a real SHA-256). The upstream repo doesn't ship one, so this is Osaurus's own integrity record. Re-verify re-hashes every required file and reports mismatches without re-downloading.
+| `~/.orbita/config/privacy-filter.json`                                     | User configuration (plaintext, atomic write)                                        |
 
 `SessionRedactionStore` is in-memory only — placeholder maps don't persist across app restarts, and each chat session has its own entry keyed by `sessionId`. **Forget Redactions in Every Conversation** in the Overview tab clears the live actor state; the next outbound send mints fresh placeholders.
 
@@ -357,32 +310,6 @@ Overrides are keyed by `RemoteProvider.id` (UUID) so renaming or re-creating a p
 
 ---
 
-## Encrypted Models
-
-Some Osaurus Router models (NEAR AI) run inside a hardware enclave (Intel TDX with confidential GPUs). The router reports a privacy level per model (`standard`, `tee` or `e2ee`), and the model picker labels them **TEE** or **Encrypted**. The router contract is in the router repo's `docs/confidential-inference.md`.
-
-With **Encrypt Chats With Attested Models** on, a turn to an `e2ee` model goes through `TEEChatTransport` instead of the normal route:
-
-1. **Attest.** Fetch the enclave's attestation report with a fresh nonce and verify it on device (`TEEAttestationVerifier`): Intel quote, nonce binding, no debug mode, measured configuration, and the encryption key bound to the attested signer. Results are cached for a bounded time.
-2. **Filter.** Run this pipeline with `confidential: true`, so `confidentialModelPolicy` applies.
-3. **Encrypt.** Seal the whole chat request (messages, images, tools, sampling, `response_format`, `max_tokens`) into one Padme-padded frame to the enclave's key with a fresh reply key (`TEECipher`, [NEAR E2EE v4](https://docs.near.ai/cloud/guides/e2ee-chat-completions), ECDSA suite). Only the model id and `stream` stay readable, and both are bound into the ciphertext. The app also declares `max_tokens` to the router, which holds credits for it and cuts off a stream that runs past it. The router sees metadata (account, model, sizes, timing, token counts) but no content.
-4. **Decrypt and check.** `TEEStreamDecoder` authenticates each `encrypted_event` frame against its sequence number and the salt pinned from the first frame, and requires NEAR's authenticated `encrypted_end` (an `encrypted_abort` carries the enclave's error). That catches dropped, reordered, replayed and truncated frames, and any plaintext or unknown event in the stream. It also checks the router's trailer (byte count and SHA-256 of what was relayed) to catch framing errors.
-5. **Verify the receipt.** After the stream, fetch the enclave-signed receipt and check it against the request and response hashes and the attested key (`TEEReceiptVerifier`). Only model-signed receipts are accepted. The result shows in the reply's **…** menu: *Verified by the model enclave*, *Verifying receipt…* or *Receipt not verified*. The trailer hash alone proves nothing, because the router computes it; the receipt is the authenticity check.
-
-`confidentialModelPolicy`:
-
-| Value | Behaviour on an encrypted turn |
-| ----- | ------------------------------ |
-| `off` (default) | Not filtered: only the enclave can read the turn. Existing redaction maps still resolve placeholders in replies. |
-| `relaxed` | No review sheet (`.autoScrub`). People, emails, phones, addresses, dates and URLs go as written. Secrets, account numbers, and anything an enabled preset or custom rule matches are still redacted, even when the category is otherwise relaxed. |
-| `sameAsCloud` | Same filtering as any cloud provider. |
-
-**Fallback.** If encryption can't be set up (flag off, attestation fails, or the router or enclave refuses the request before any output), the turn is resent once on the normal route under `TEEChatTransport.plaintextOnly`, which re-runs the **full** filter with cloud rules and shows the turn as not encrypted. A failure after output has started is reported as an error and never resent in plaintext. A fallback marks the model in `TEEVerificationCenter.plaintextFallbacks`, so the composer pill reads **Not encrypted** with an open lock until a later turn to that model completes encrypted.
-
-**In the app.** `ModelPickerItem.goesEncrypted(enabled:)` is the one check for "this model's turns go encrypted" (an `e2ee` model with the flag on). The chat picker lists those models first under an **Encrypted** heading with a lock on each row, and the Cloud browser sorts them first with an **Encrypted** badge; hovering either shows a plain-language card (`EncryptedChatExplainer.swift`). When one is selected, the model chip shows a green lock and the composer shows an **Encrypted** pill whose card (click to keep it open) adds how the Privacy Filter treats these turns and a **Privacy Settings…** link. Each encrypted reply shows a lock after its action buttons; its tooltip reads the receipt state live.
-
----
-
 ## Threading and Persistence Notes
 
 - `PrivacyFilterStore.save(_:)` is **synchronous**. Earlier versions deferred the JSON write through `Task.detached`, which let Cmd-Q race the write and reset the toggle to off on next launch. The encode + atomic write of the ~1 KB config is microseconds; main-thread cost is negligible.
@@ -393,12 +320,11 @@ With **Encrypt Chats With Attested Models** on, a turn to an `e2ee` model goes t
 
 ## Limitations
 
-- The classifier is **English-leaning**. Non-English names and addresses get lower confidence and are easier to miss. The regex layer is locale-agnostic for shape-based categories (email, URL, IBAN, AWS keys) but can't help with names.
-- **No semantic redaction.** "My medical history" passes through unchanged because the model classifies tokens, not topics. Keep **When New Items Are Found** on **Ask me** so the review sheet shows you what was caught.
+- **Names and street addresses are not recognized.** They have no fixed shape a pattern can match; add custom rules for the ones you need covered.
+- **No semantic redaction.** "My medical history" passes through unchanged because rules match shapes, not topics. Keep **When New Items Are Found** on **Ask me** so the review sheet shows you what was caught.
 - **No cross-conversation memory of redactions.** Each session has its own `RedactionMap` keyed by `sessionId`; the same email in two different chats gets `[EMAIL_1]` in both, indexed independently. Replies referring to entities from another conversation arrive as raw `[EMAIL_1]` tokens the local map doesn't know how to resolve — the unscrubber logs and leaves them in place.
-- **Local inference paths bypass the filter** by design — Apple Foundation Models route through `FoundationModelService`, local MLX models route through `MLXService`, and neither leaves your Mac. The pipeline only attaches to `RemoteProviderService`, so anything that doesn't go to a remote provider is never scrubbed (and doesn't need to be).
+- **Local inference paths bypass the filter** by design: Apple Foundation Models run through `FoundationModelService` and never leave your Mac. The pipeline attaches to `RemoteProviderService`; a provider on this Mac (Ollama, LM Studio) can be switched off under **Per-Provider**.
 - **Multimodal / image content is NOT scanned.** `MessageScrubbing.appendScrubbableTexts` walks `content`, the text-typed entries of `contentParts`, every tool-call's argument JSON, and `reasoning_content`. Image URLs, inline base64 image data, and audio attachments are passed through untouched. PII captured in a screenshot or scan that the cloud model can OCR is therefore visible to the provider. Disable the filter or strip the attachment before sending if this matters.
-- **Huge segments are split at `8 000` characters.** A pasted contract or transcript that exceeds this length is chunked before the classifier sees it. The detector still runs on every chunk, but each chunk is scored independently — long entities (e.g. a multi-line postal address) split across the chunk boundary may register as two partial matches instead of one. The cap exists to keep classifier latency and VRAM bounded.
 
 ---
 
@@ -428,16 +354,12 @@ can't see.
   return a `ScrubbedFrame` + `ScrubReport` (`textRegions`, `maskedRegions`,
   per-category counts). It supports `.pii` (mask only matches) and
   `.allText` (mask everything) modes.
-- **`PrivacyFilterEngine.modelSpans(in:)`** is the seam for adding the
-  model's NER categories (person / address / secret) on top of the regex
-  layer over OCR'd text — best-effort, regex-only when the bundle isn't
-  loaded.
 
 ### Product options (the decision to settle first)
 
 | Option | Behavior | Pros | Cons |
 | ------ | -------- | ---- | ---- |
-| **Detect-and-warn** (recommended first step) | OCR each outbound image, run detection on the text, surface "this image appears to contain PII (N emails, 1 person…)" in the review sheet. User decides. | Non-destructive; no false-positive data loss; reuses the existing review sheet; matches the text path's "review before send" posture. | Doesn't remove the PII — the user must act (strip the attachment or send anyway). |
+| **Detect-and-warn** (recommended first step) | OCR each outbound image, run detection on the text, surface "this image appears to contain PII (N emails, 1 phone number…)" in the review sheet. User decides. | Non-destructive; no false-positive data loss; reuses the existing review sheet; matches the text path's "review before send" posture. | Doesn't remove the PII — the user must act (strip the attachment or send anyway). |
 | **Box-redact** | Reuse `FrameScrubber` to paint boxes over matched regions and send the redacted image. | Strongest protection; image still useful to the model. | Destructive; OCR misses leak; alignment/UX work; no inbound "unscrub" (unlike text, a boxed image can't be restored). |
 | **Strip** | Drop the image part entirely when PII is detected. | Simple; zero leak. | Most destructive; likely breaks the user's intent. |
 
@@ -447,7 +369,7 @@ can't see.
    (or `scanImageContent`) config flag, default off. In
    `PrivacyFilterPipeline.applyOutbound`, when on, decode
    `ChatMessage.imageDataFromParts`, OCR via `FrameScrubber`'s recognizer,
-   run `RegexEntityDetector` (+ `modelSpans` when AI detection is on), and
+   run `RegexEntityDetector`, and
    attach a per-image `ScrubReport`-style summary to the review sheet as an
    advisory row. No bytes are modified; the user approves or cancels.
 2. **Phase B — optional box-redact.** Behind its own toggle, let the user
@@ -473,11 +395,9 @@ the limitation stays documented above and in the master-toggle copy.
 
 ## Troubleshooting
 
-**Toggle resets to off after restart.** Fixed in the synchronous-save change. If it recurs, check that `~/.osaurus/config/privacy-filter.json` is writable (`-rw-r--r--`) and that `PrivacyFilterStore.setOverrideDirectory` isn't stuck on a leftover test path (only relevant if you're running Osaurus from a development build right after `swift test`).
+**Toggle resets to off after restart.** Fixed in the synchronous-save change. If it recurs, check that `~/.orbita/config/privacy-filter.json` is writable (`-rw-r--r--`) and that `PrivacyFilterStore.setOverrideDirectory` isn't stuck on a leftover test path (only relevant if you're running Osaurus from a development build right after `swift test`).
 
 **Review sheet appears but the send goes unscrubbed.** The sheet's Send button used to be wired through the `.approved` array but didn't always re-run the scrub when the user toggled individual entities off and then back on. Confirm by checking **Insights → Server Request** for placeholders. If you see raw PII in the wire body, file an issue with the request log — the `WireTransportProbe` capture is the smoking-gun evidence.
-
-**"Privacy Filter is enabled but the on-device model isn't available."** You have **AI detection** on but the bundle isn't installed or failed to verify. Two fixes: (a) turn **AI Detection (On-Device Model)** off in **Privacy & Security → Privacy Filter** to fall back to the regex-only layer (no model needed), or (b) open **Local Models → Privacy Detection** and re-verify the model. If the verifier reports mismatches, the easiest path is to delete `~/.osaurus/aux-models/openai-privacy-filter-bf16-v1/` and re-install it from **Local Models → Privacy Detection**.
 
 **Per-category leak block is too aggressive.** The post-scrub invariant re-scans for the same categories as detection, so if you've enabled `awsKey` as a preset and your prompt legitimately contains a string that matches the AWS-key heuristic but ISN'T a key, the send blocks. Disable the preset or refine its pattern via a custom rule with a tighter regex.
 
@@ -488,7 +408,7 @@ the limitation stays documented above and in the master-toggle copy.
 | Module                                                                 | Role                                                                                       |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `PrivacyFilter/Core/PrivacyFilterPipeline.swift`                       | Outbound scrub + inbound unscrub orchestration; typed errors                               |
-| `PrivacyFilter/Core/PrivacyFilterEngine.swift`                         | Detection ensemble (regex + classifier) over a message history                              |
+| `PrivacyFilter/Core/PrivacyFilterEngine.swift`                         | Rule detection over a message history                              |
 | `PrivacyFilter/Core/RegexEntityDetector.swift`                         | Built-in + preset + user regex detection                                                   |
 | `PrivacyFilter/Core/SpokenNumberDetector.swift`                        | Numbers read out as digit words, judged by the same rules                                  |
 | `PrivacyFilter/Core/PrivacyRulePresets.swift`                          | Ship-list of opt-in preset rules                                                           |
@@ -498,16 +418,13 @@ the limitation stays documented above and in the master-toggle copy.
 | `PrivacyFilter/Core/StreamingUnscrubber.swift`                         | Splices into the inbound stream and replaces placeholders on the fly                       |
 | `PrivacyFilter/Store/SessionRedactionStore.swift`                      | Per-session `RedactionMap` cache (actor) + auto-approve session set                        |
 | `PrivacyFilter/Core/PrivacyReviewService.swift`                        | Modal review presenter registry + `.canceled` continuation contract                         |
-| `PrivacyFilter/Model/PrivacyFilterModelBundle.swift`                   | On-disk bundle layout + SHA-256 verifier                                                    |
-| `PrivacyFilter/Model/PrivacyFilterModelDownloader.swift`               | Hugging Face streaming download + manifest synthesis                                         |
 | `PrivacyFilter/Store/PrivacyFilterConfiguration.swift`                 | Persisted user settings model (`Codable`, hand-rolled decoder)                              |
 | `PrivacyFilter/Store/PrivacyFilterStore.swift`                         | JSON-on-disk persistence + lock-protected in-memory snapshot                                |
-| `PrivacyFilter/Views/PrivacyView.swift`                                | Settings UI (4 sub-tabs always rendered; AI-detection toggle; Rules-tab dry-run tester; install hero inside Model tab) |
+| `PrivacyFilter/Views/PrivacyView.swift`                                | Settings UI (overview, rules with the dry-run tester, data and storage) |
 | `PrivacyFilter/Views/RedactionReviewSheet.swift`                       | Modal review sheet with scrubbed preview + hover-reveal                                     |
 | `PrivacyFilter/Views/RedactionPreviewBuilder.swift`                    | Pure helper that turns `(original, placeholder)` pairs into scrubbed text + highlight map  |
 | `PrivacyFilter/Views/RedactionPreviewTextView.swift`                   | `NSViewRepresentable` wrapper that reuses the chat's highlighter inside the review sheet  |
 | `PrivacyFilter/Views/PrivacyCustomRuleEditor.swift`                    | Custom-rule editor sheet — Simple (no-regex builder) / Regex modes, case toggle, custom label, live test panel |
-| `PrivacyFilter/Vendor/PrivacyFilterKit/`                               | Vendored detection kit (BIOES decoder, Viterbi calibration, label vocabulary)              |
 | `Views/Chat/RedactionHighlighter.swift`                                | Walks `NSTextStorage` and applies underline + accent to placeholder ranges                  |
 | `Views/Chat/RedactionHoverController.swift`                            | Hover tracking + `NSPopover` tooltip with direction-aware copy                              |
 | `Services/Provider/WireTransportProbe.swift`                           | Captures post-scrub HTTP body + pre-unscrub stream for Insights verification                |
@@ -515,7 +432,7 @@ the limitation stays documented above and in the master-toggle copy.
 | `Tests/PrivacyFilter/PrivacyReviewServiceTests.swift`                  | Cancel + presenter-token + always-approve contracts                                         |
 | `Tests/PrivacyFilter/PrivacyFilterPipelineCancelTests.swift`           | `.reviewCanceled` propagation contract                                                      |
 | `Tests/PrivacyFilter/RedactionReviewContextTests.swift`                | `RedactionPreviewBuilder` substitution / dedup / ordering                                   |
-| `Tests/PrivacyFilter/DecouplingAndBuilderTests.swift`                  | Regex-only path (`useModel: false`), `RuleBuilder.compile()`, per-rule case flag, custom-label minting + unscrub round-trip |
+| `Tests/PrivacyFilter/DecouplingAndBuilderTests.swift`                  | `RuleBuilder.compile()`, per-rule case flag, custom-label minting + unscrub round-trip |
 | `Tests/PrivacyFilter/PrivacyRuleConfigTests.swift`                     | `safeCompile`, `EffectiveRuleSet`, config/rule `Codable` round-trip + legacy decode defaults |
 | `Tests/Chat/PrivacyHighlightAccumulatorTests.swift`                    | Chat-side highlight accumulator (FIFO cap, dedup, empty-original skip)                      |
 | `Tests/Provider/WireTransportProbeTests.swift`                         | Probe lifecycle, task-local propagation, no-leak across requests                            |
@@ -526,7 +443,6 @@ the limitation stays documented above and in the master-toggle copy.
 
 - [Memory](MEMORY.md) — what Osaurus *keeps* about your conversations (orthogonal to what gets scrubbed on send)
 - [Remote Providers](REMOTE_PROVIDERS.md) — provider configuration; per-provider overrides in Privacy live alongside provider records
-- [Osaurus Router](OSAURUS_ROUTER.md) — the router provider, including per-model privacy levels
 - [Developer Tools](DEVELOPER_TOOLS.md) — Insights surface used to verify wire-level redaction
 - [Activity Log](ACTIVITY_LOG.md) — What the Insights log records, how it is chained, and how bodies are clipped and credential-redacted before storage
 - [Localization](LOCALIZATION.md) — adding new languages for the Privacy settings and review sheet

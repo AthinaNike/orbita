@@ -7,7 +7,8 @@
 //  expression and does the math deterministically. The syntax is deliberately
 //  forgiving because the caller is a model: `^` and `**`, `×` `÷` `−` `·`,
 //  implicit multiplication (`2pi`, `3(4+5)`), postfix `%`, `!` and `°`,
-//  `15% of 80`, top-level thousands separators (`1,250,000`), several
+//  `15% of 80`, thousands separators (`1,250,000`), Italian amounts
+//  (`1.234,56`, see `CalculatorNumberNotation`), several
 //  statements (`r = 3; pi r^2`), and an equation with one unknown is solved
 //  numerically (`2x + 3 = 11`).
 //
@@ -54,7 +55,7 @@ struct CalculatorEngine {
     // MARK: - Public entry
 
     func evaluate(_ source: String) throws -> Outcome {
-        let statements = Self.splitStatements(source)
+        let statements = Self.splitStatements(try CalculatorNumberNotation.normalize(source))
         guard !statements.isEmpty else { throw CalculatorError("Expression is empty.") }
         var outcome = Outcome()
         for statement in statements {

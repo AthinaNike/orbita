@@ -42,6 +42,13 @@ struct RemoteReasoningPolicy {
         /// Fold `reasoning_content` back into `content` as a `<think>` block
         /// (MiniMax's documented native history format).
         case embedAsThink
+        /// Send the reasoning of the current request's steps as `reasoning`
+        /// (Ollama). Ollama's renderers write a `<think>` block for every
+        /// assistant step after the last user message, and write it EMPTY
+        /// when the field is missing; qwen3.5 then tends to put its answer
+        /// inside the reasoning. Older turns are stripped: the templates
+        /// ignore their reasoning anyway.
+        case echoCurrentRunAsReasoning
     }
 
     let inbound: Inbound
@@ -60,9 +67,18 @@ struct RemoteReasoningPolicy {
         port: Int? = nil
     ) -> RemoteReasoningPolicy {
         let (inbound, outbound) = behavior(providerType: providerType, host: host, model: model)
-        return RemoteReasoningPolicy(
+        let policy = RemoteReasoningPolicy(
             inbound: inbound,
             outbound: outbound,
+            providerType: providerType,
+            host: host,
+            model: model,
+            port: port
+        )
+        guard providerType == .openaiLegacy, inbound == .separateField, policy.isOllama else { return policy }
+        return RemoteReasoningPolicy(
+            inbound: inbound,
+            outbound: .echoCurrentRunAsReasoning,
             providerType: providerType,
             host: host,
             model: model,
@@ -130,9 +146,9 @@ struct RemoteReasoningPolicy {
         }
         switch provider.providerType {
         // The Osaurus Router publishes each model's reasoning contract in `/models`.
-        case .anthropic, .gemini, .openAICodex, .osaurusRouter:
+        case .anthropic, .gemini, .openAICodex:
             return false
-        case .openaiLegacy, .openResponses, .azureOpenAI, .osaurus:
+        case .openaiLegacy, .openResponses, .azureOpenAI:
             if isOllamaProvider(provider) { return true }
             let lowered = provider.host.lowercased()
             let closedHosts = [
@@ -153,8 +169,6 @@ struct RemoteReasoningPolicy {
         switch providerType {
         case .azureOpenAI, .openAICodex, .anthropic, .gemini:
             return false
-        case .osaurus, .osaurusRouter:
-            return true
         case .openaiLegacy, .openResponses:
             let lowered = host.lowercased()
             let strictSamplerHosts = [
@@ -184,7 +198,7 @@ struct RemoteReasoningPolicy {
                 return (.separateField, .echoField)
             }
             return (.separateField, .strip)
-        case .anthropic, .openResponses, .openAICodex, .gemini, .osaurus, .osaurusRouter:
+        case .anthropic, .openResponses, .openAICodex, .gemini:
             return (.separateField, .strip)
         }
     }
@@ -205,6 +219,11 @@ struct RemoteReasoningPolicy {
             return Self.strippingReasoning(messages)
         case .embedAsThink:
             return Self.embeddingReasoningAsThink(messages)
+        case .echoCurrentRunAsReasoning:
+            guard let lastUser = messages.lastIndex(where: { $0.role.lowercased() == "user" }) else {
+                return messages
+            }
+            return Self.strippingReasoning(Array(messages[...lastUser])) + Array(messages[(lastUser + 1)...])
         }
     }
 
@@ -264,7 +283,7 @@ struct RemoteReasoningPolicy {
             // object is rejected with HTTP 422 (`extra_forbidden`). OpenAI
             // proper likewise only reads `reasoning_effort` here.
             return !lowered.contains("openai.com") && !lowered.contains("mistral")
-        case .azureOpenAI, .anthropic, .openResponses, .openAICodex, .gemini, .osaurus, .osaurusRouter:
+        case .azureOpenAI, .anthropic, .openResponses, .openAICodex, .gemini:
             return false
         }
     }
@@ -362,7 +381,7 @@ struct RemoteReasoningPolicy {
                 }
             }
             return disableThinking ? (nil, ["enable_thinking": false], nil) : (nil, nil, nil)
-        case .azureOpenAI, .anthropic, .openResponses, .openAICodex, .gemini, .osaurus, .osaurusRouter:
+        case .azureOpenAI, .anthropic, .openResponses, .openAICodex, .gemini:
             return (nil, nil, nil)
         }
     }
@@ -370,12 +389,6 @@ struct RemoteReasoningPolicy {
     /// Translate a local reasoning-effort value into the on-the-wire
     /// `reasoning_effort` + `thinking` fields the target provider understands.
     func controls(effort: String?) -> (effort: String?, thinking: ThinkingConfig?) {
-        // The router validates its published effort ids (Off included) and maps
-        // them onto the upstream itself.
-        if providerType == .osaurusRouter {
-            let trimmed = effort?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return (trimmed?.isEmpty == false ? trimmed : nil, nil)
-        }
         let translated = Self.dsv4Effort(host: host, model: model, effort: effort)
         let accepted = Self.acceptedEffort(
             providerType: providerType,
@@ -406,7 +419,7 @@ struct RemoteReasoningPolicy {
                 return acceptedDeepSeekEfforts.contains(effort) ? effort : nil
             }
             return effort
-        case .anthropic, .openResponses, .openAICodex, .gemini, .osaurus, .osaurusRouter:
+        case .anthropic, .openResponses, .openAICodex, .gemini:
             return effort
         }
     }
@@ -443,7 +456,7 @@ struct RemoteReasoningPolicy {
         switch providerType {
         case .openaiLegacy, .azureOpenAI:
             break
-        case .anthropic, .openResponses, .openAICodex, .gemini, .osaurus, .osaurusRouter:
+        case .anthropic, .openResponses, .openAICodex, .gemini:
             return choice
         }
         guard Self.matches(needle: "deepseek", host: host, model: model) else {

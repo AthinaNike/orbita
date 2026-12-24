@@ -52,66 +52,6 @@ struct ComputerUseAuthorizationTests {
         #expect(ComputerUseKind.authorizationRefusal(agentId: agent.id, agent: agent) == nil)
     }
 
-    /// Host-level pre-loop failures are attributed from structured envelope
-    /// fields, never prose, so telemetry stays stable across message edits.
-    @Test func refusalStageIsReadFromEnvelopeMetadata() {
-        let tool = ComputerUseTool.toolName
-        #expect(
-            ComputerUseTool.refusalStage(
-                fromEnvelope: ToolEnvelope.failure(
-                    kind: .rejected, message: "nested", tool: tool, metadata: ["recursion": true]
-                )
-            ) == .recursion
-        )
-        #expect(
-            ComputerUseTool.refusalStage(
-                fromEnvelope: ToolEnvelope.failure(
-                    kind: .unavailable, message: "busy", tool: tool, metadata: ["admission": "timeout"]
-                )
-            ) == .admissionTimeout
-        )
-        #expect(
-            ComputerUseTool.refusalStage(
-                fromEnvelope: ToolEnvelope.failure(
-                    kind: .rejected, message: "ram", tool: tool,
-                    metadata: ["admission": "stable_memory_refusal"]
-                )
-            ) == .ramSafety
-        )
-        #expect(
-            ComputerUseTool.refusalStage(
-                fromEnvelope: ToolEnvelope.failure(
-                    kind: .executionError, message: "stopped", tool: tool, metadata: ["cancelled": true]
-                )
-            ) == .cancelled
-        )
-        #expect(
-            ComputerUseTool.refusalStage(
-                fromEnvelope: ToolEnvelope.failure(kind: .userDenied, message: "no", tool: tool)
-            ) == .cancelled
-        )
-        #expect(
-            ComputerUseTool.refusalStage(
-                fromEnvelope: ToolEnvelope.failure(kind: .executionError, message: "?", tool: tool)
-            ) == .other
-        )
-        #expect(ComputerUseTool.refusalStage(fromEnvelope: "not json") == .other)
-    }
-
-    /// The kind tags its own refusals so the tool can report the stage without
-    /// parsing the envelope; the loop-started flag stays false on refusal.
-    @Test func kindTagsAgentAuthRefusal() async {
-        let kind = ComputerUseKind(goal: "Open System Settings", limits: RunLimits())
-        let scope = SubagentScope(
-            sessionId: "computer-direct-default-stage",
-            toolCallId: "computer-direct-default-stage",
-            agentId: Agent.defaultId
-        )
-        _ = try? await kind.resolveModel(scope)
-        #expect(kind.refusalStage == .agentAuth)
-        #expect(kind.loopStarted == false)
-    }
-
     @Test func directInvocationDeniesAnUnknownCustomAgent() async {
         let scope = SubagentScope(
             sessionId: "computer-direct-missing",

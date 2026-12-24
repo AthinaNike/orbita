@@ -413,20 +413,6 @@ struct CredentialBindingTests {
         #expect(!CredentialKeys.isConventional("crm_token"))
     }
 
-    @Test("default keys for each consumer")
-    func defaultKeys() {
-        let id = UUID()
-        #expect(CredentialSlot.mcpEnv(providerId: id, providerName: "GitHub", name: "GITHUB_TOKEN").defaultKey == "GITHUB_TOKEN")
-        #expect(CredentialSlot.mcpEnv(providerId: id, providerName: "My Server", name: "api_key").defaultKey == "MY_SERVER_API_KEY")
-        #expect(CredentialSlot.mcpHeader(providerId: id, providerName: "Linear", header: "X-Api-Key").defaultKey == "LINEAR_X_API_KEY")
-        #expect(CredentialSlot.mcpToken(providerId: id, providerName: "Linear").defaultKey == "LINEAR_TOKEN")
-        #expect(CredentialSlot.plugin(pluginId: "osaurus.tavily", pluginName: "Tavily", specId: "TAVILY_API_KEY").defaultKey == "TAVILY_API_KEY")
-        #expect(CredentialSlot.plugin(pluginId: "com.acme.weather-tools", pluginName: "W", specId: "key").defaultKey == "WEATHER_TOOLS_KEY")
-        #expect(ChannelCredentialSlots.slackBotToken.defaultKey == "SLACK_BOT_TOKEN")
-        #expect(ChannelCredentialSlots.slackWorkspace("bot_token", teamId: "T123").defaultKey == "SLACK_BOT_TOKEN_T123")
-        #expect(CredentialKeys.prefixed("GitHub", "GITHUB_TOKEN") == "GITHUB_TOKEN")
-    }
-
     @Test("a different value under the same key gets its own key")
     func collisionSeparates() {
         CredentialStore._withIsolatedStoreForTesting {

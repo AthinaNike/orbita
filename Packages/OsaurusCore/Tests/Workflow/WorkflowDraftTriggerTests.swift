@@ -68,7 +68,7 @@ struct WorkflowDraftTriggerTests {
                     .contains("trigger.\(key)") == true, "\(key)")
         }
         #expect(
-            Self.message(#"{"source": {"kind": "channel_message", "platform": "telegram"}}"#, draft: draft)?
+            Self.message(#"{"source": {"kind": "channel_message", "platform": "custom_http"}}"#, draft: draft)?
                 .contains("Channels → Routing") == true)
         #expect(Self.message(#"{"input": {"day": "x"}}"#, draft: draft)?.contains("trigger.source.kind") == true)
         // The source's fields sent loose on the trigger: the refusal says

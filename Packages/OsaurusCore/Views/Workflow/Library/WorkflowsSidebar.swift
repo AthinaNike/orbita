@@ -3,9 +3,8 @@
 //  osaurus
 //
 //  The Workflows destination's sidebar, in the column the chat sidebar
-//  uses: search, Home, then Pinned, All Workflows (with New Workflow's +),
-//  Drafts and Workspaces, each folding like the chat sidebar's groups,
-//  with the Osaurus Store at the foot. Each workflow row
+//  uses: search, Home, then Pinned, All Workflows (with New Workflow's +)
+//  and Drafts, each folding like the chat sidebar's groups. Each workflow row
 //  says how it runs in a few words and has Automate and Run beside it.
 //  What it lists comes from `WorkflowsSidebarModel`.
 //
@@ -23,10 +22,7 @@ struct WorkflowsSidebar: View {
     @ObservedObject var windowState: ChatWindowState
     @ObservedObject var overview: WorkflowsOverviewModel
     @ObservedObject private var installed = InstalledWorkflowStore.shared
-    @ObservedObject private var hostedLinks = HostedWorkflowLinkStore.shared
-    @ObservedObject private var registryRecords = WorkflowRegistryRecordStore.shared
     @ObservedObject private var drafts = WorkflowDraftStore.shared
-    @ObservedObject private var workspaces = WorkspacesService.shared
 
     let width: CGFloat
     let selection: ChatWindowState.WorkflowsSidebarSelection
@@ -35,20 +31,11 @@ struct WorkflowsSidebar: View {
     let onRun: (WorkflowsSidebarModel.Row) -> Void
     let onDeleteDraft: (WorkflowDraft) -> Void
 
-    static let storeURL = URL(string: "https://store.osaurus.ai/")!
-
-    /// Opens the Osaurus Store in the browser; Get Started counts the visit.
-    static func openStore() {
-        NSWorkspace.shared.open(storeURL)
-        WorkflowsGetStartedStore.noteStoreVisited()
-    }
-
     @State private var searchText = ""
     @State private var query = ""
     @AppStorage("workflowsSidebar.pinnedCollapsed") private var pinnedCollapsed = false
     @AppStorage("workflowsSidebar.allCollapsed") private var allCollapsed = false
     @AppStorage("workflowsSidebar.draftsCollapsed") private var draftsCollapsed = false
-    @AppStorage("workflowsSidebar.workspacesCollapsed") private var workspacesCollapsed = false
     @AppStorage("workflowsSidebar.sort") private var sortStorage = WorkflowsSidebarSort.name.rawValue
     /// My Order, as row sort keys joined by commas.
     @AppStorage("workflowsSidebar.manualOrder") private var manualOrderStorage = ""
@@ -67,14 +54,7 @@ struct WorkflowsSidebar: View {
     private var model: WorkflowsSidebarModel {
         WorkflowsSidebarModel.make(
             workflows: installed.workflows,
-            hostedLinks: hostedLinks.links,
             automations: overview.automationFacts,
-            publishedTemplateIDs: Set(installed.workflows.map(\.templateID).filter { registryRecords.record(for: $0) != nil }),
-            drafts: drafts.libraryDrafts,
-            workspaces: workspaces.workspaces.map { .init(id: $0.id, name: $0.name) },
-            query: query,
-            sort: sort,
-            lastRunAt: overview.lastRunAt,
             manualOrder: manualOrder)
     }
 
@@ -188,19 +168,6 @@ struct WorkflowsSidebar: View {
                 .settingsLandingAnchor("workflows.drafts")
             if !draftsCollapsed || searching { ForEach(model.drafts) { draftRow($0) } }
         }
-        if !model.workspaces.isEmpty {
-            WorkflowsSidebarGroupHeader(
-                title: L("Workspaces"), isCollapsed: $workspacesCollapsed, isSearching: searching,
-                help: (show: L("Show workspaces"), hide: L("Hide workspaces")))
-                .settingsLandingAnchor("workflows.workspaces")
-            if !workspacesCollapsed || searching {
-                ForEach(model.workspaces) { workspace in
-                    destinationRow(workspace.name, icon: "person.3", isSelected: selection == .workspace(workspace.id)) {
-                        windowState.selectWorkflowsPage(.workspace(workspace.id), fromSidebar: true)
-                    }
-                }
-            }
-        }
         if model.isEmpty, !query.isEmpty {
             SidebarNoResultsView(searchQuery: query) {
                 searchText = ""
@@ -239,31 +206,12 @@ struct WorkflowsSidebar: View {
             if let workflow = installed.workflow(id: id) {
                 workflowMenu(workflow, AnyView(label))
             }
-        case .hosted(let id):
-            label.assignedContextMenu {
-                Button { hostedLinks.setPinned(!row.isPinned, id: id) } label: {
-                    Label(row.isPinned ? L("Unpin") : L("Pin"), systemImage: row.isPinned ? "pin.slash" : "pin")
-                }
-                Button { onRun(row) } label: { Label(L("Run…"), systemImage: "play") }
-                Toggle(
-                    L("ORBITA can run this for you"),
-                    isOn: Binding(
-                        get: { hostedLinks.link(id: id)?.orchestratorVisible ?? false },
-                        set: { hostedLinks.setOrchestratorVisible($0, id: id) })
-                )
-                .settingsCheckbox()
-                Divider()
-                Button(role: .destructive) { hostedLinks.remove(id: id) } label: {
-                    Label(L("Remove from My Workflows"), systemImage: "minus.circle")
-                }
-            }
         }
     }
 
     private func open(_ row: WorkflowsSidebarModel.Row) {
         switch row.kind {
         case .installed(let id): windowState.selectWorkflowsPage(.workflow(id), fromSidebar: true)
-        case .hosted: onRun(row)
         }
     }
 
@@ -380,22 +328,6 @@ struct WorkflowsSidebar: View {
         withAnimation(theme.motion.quick) { proxy.scrollTo(target, anchor: .top) }
     }
 
-    // MARK: Footer
-
-    private var footer: some View {
-        NavigatorLinkRow(icon: "storefront", title: L("Osaurus Store"), action: { Self.openStore() }) {
-            Image(systemName: "arrow.up.right")
-                .glyphSize(.micro, weight: .semibold)
-                .foregroundStyle(theme.text.tertiary)
-                .accessibilityHidden(true)
-        }
-        .help(L("Workflows made by others, on store.osaurus.ai"))
-        .accessibilityAddTraits(.isLink)
-        .settingsLandingAnchor("workflows.store")
-            .padding(.horizontal, theme.space.s16)
-            .padding(.top, theme.space.s8)
-            .padding(.bottom, theme.space.s16)
-    }
 }
 
 // MARK: - Rows
@@ -494,13 +426,6 @@ struct WorkflowsSidebarWorkflowRow: View {
                         .componentInspectionText(41, role: .label, fallback: .caption, weight: 500, theme: theme)
                         .foregroundStyle(theme.text.primary)
                         .lineLimit(1)
-                    if row.isPublished {
-                        Image(systemName: "globe")
-                            .glyphSize(.micro, weight: .semibold)
-                            .foregroundStyle(theme.text.tertiary)
-                            .help(L("Published"))
-                            .accessibilityLabel(Text("Published", bundle: .module))
-                    }
                 }
                 Text(verbatim: going?.shortLine ?? row.subtitle)
                     .componentInspectionText(41, role: .caption, fallback: .micro, theme: theme)
@@ -533,18 +458,16 @@ struct WorkflowsSidebarWorkflowRow: View {
     @ViewBuilder
     private var actions: some View {
         HStack(spacing: theme.space.s8) {
-            if row.canAutomate {
-                SidebarRowActionButton(icon: "bolt", help: "Automate") { showsAutomate.toggle() }
-                    .accessibilityLabel(Text("Automate \(row.name)", bundle: .module))
-                    .anchoredCard(
-                        isPresented: $showsAutomate,
-                        size: CGSize(width: WorkflowAutomatePopover.width, height: automateHeight),
-                        besideAnchor: true, shadowPadding: theme.space.s20, shadowPassesThrough: true,
-                        accessibilityLabel: L("Automate \(row.name)")
-                    ) {
-                        automateCard
-                    }
-            }
+            SidebarRowActionButton(icon: "bolt", help: "Automate") { showsAutomate.toggle() }
+                .accessibilityLabel(Text("Automate \(row.name)", bundle: .module))
+                .anchoredCard(
+                    isPresented: $showsAutomate,
+                    size: CGSize(width: WorkflowAutomatePopover.width, height: automateHeight),
+                    besideAnchor: true, shadowPadding: theme.space.s20, shadowPassesThrough: true,
+                    accessibilityLabel: L("Automate \(row.name)")
+                ) {
+                    automateCard
+                }
             SettingsIconButton("play", help: "Run now", size: .extraExtraSmall, role: .secondary, action: onRun)
                 .accessibilityLabel(Text("Run \(row.name) now", bundle: .module))
         }

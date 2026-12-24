@@ -249,17 +249,6 @@ struct WorkflowsWindowRenderTests {
         let failedRun = run(longName, .failed, ago: 7200, took: 9)
         store.record(failedRun)
 
-        var published = WorkflowRegistryRecord(
-            templateID: digest.templateID, registryID: "reg-digest", slug: "morning-digest", version: 1,
-            contentHash: "sha256:00", url: URL(string: "https://web.test/w/morning-digest")!,
-            rawURL: URL(string: "https://registry.test/raw")!, deepLink: URL(string: "osaurus://templates-import")!,
-            address: "0xabc", registry: WorkflowRegistryRecordStore.registryKey(WorkflowsRegistryAPIClient.defaultBaseURL),
-            sharedAt: Date().addingTimeInterval(-86_400 * 3))
-        published.registryLatestVersion = 1
-        published.liveVersion = 1
-        published.listed = true
-        WorkflowRegistryRecordStore.shared.set(published)
-
         let drafts = WorkflowDraftStore.shared
         let draftSession = UUID()
         _ = drafts.create(
@@ -276,9 +265,6 @@ struct WorkflowsWindowRenderTests {
 
     private static func tearDown(_ seeded: Seeded?) {
         seeded?.window.cleanup()
-        if let digest = InstalledWorkflowStore.shared.workflows.first(where: { $0.name == "Morning Digest" }) {
-            WorkflowRegistryRecordStore.shared.remove(templateID: digest.templateID)
-        }
         WorkflowDraftStore.shared.resetForTesting()
         // The run database outlives the test root: open runs left in it
         // would read as abandoned to later tests.
@@ -535,7 +521,7 @@ struct WorkflowsWindowRenderTests {
             for entry in HomeBoardStarters.seed([], seeded: [], workflows: all).entries {
                 board.add(entry.workflowID, widgetID: entry.widgetID, size: entry.size, to: .home)
             }
-            let research = HomeBoardStarters.firstEntry(try #require(all.first { $0.name == "Research Brief" }))
+            let research = HomeBoardStarters.firstEntry(try #require(all.first { $0.name == "Ricerca su un tema" }))
             board.add(research.workflowID, widgetID: research.widgetID, size: .full, to: .home)
             try await renderLooks("21-home-board-first-day", width: HomeLayout.leftLaneWidth, height: 640) {
                 ScrollView {
@@ -663,131 +649,6 @@ struct WorkflowsWindowRenderTests {
             change(&$0)
         }
         return LessonRunner(catalog: .bundled, store: store, host: host, polls: false, actionDelay: 0)
-    }
-
-    /// Home right after setup, and each page of the Lessons window at its
-    /// default size: the overview (fresh, and with a plan, progress and
-    /// milestones), the plan, a step with a model note and its offer, a
-    /// permission step, a manual step just after one finished, a step whose
-    /// target is off screen, the interview, and a finished lesson (also at
-    /// halfway and with every lesson done).
-    @Test func homeLessons_everyState() async throws {
-        let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
-        defer { window.cleanup() }
-
-        try await renderEverywhere("30-home-welcome") { FirstRunHome(window: window, runner: Self.lessonRunner()) }
-        try await renderEverywhere("30-home-welcome-progress") {
-            FirstRunHome(
-                window: window,
-                runner: Self.lessonRunner {
-                    $0.plan = ["creating-a-workflow", "connect-to-calendar"]
-                    $0.interviewCompletedAt = Date()
-                    $0.lessons["start-a-chat"] = .init(doneSteps: ["open", "reply", "find"], completedAt: Date())
-                    $0.lessons["creating-a-workflow"] = .init(doneSteps: ["describe"], startedAt: Date())
-                })
-        }
-
-        let width = LessonsWindow.defaultSize.width
-        let height = LessonsWindow.defaultSize.height
-        func page(_ name: String, _ runner: LessonRunner, targetVisible: Bool = true) async throws {
-            try await renderLooks(name, width: width, height: height) {
-                LessonsWindowView(runner: runner, targetVisible: targetVisible)
-            }
-        }
-
-        try await page("37-lessons-overview", Self.lessonRunner())
-        let progressed = Self.lessonRunner {
-            $0.plan = ["creating-a-workflow", "scheduling-work"]
-            $0.interviewCompletedAt = Date()
-            $0.lessons["start-a-chat"] = .init(doneSteps: ["open", "reply", "find"], completedAt: Date())
-            $0.lessons["creating-a-workflow"] = .init(doneSteps: ["describe"], startedAt: Date())
-            $0.activeLesson = "creating-a-workflow"
-            $0.milestones = ["first-chat": Date(timeIntervalSinceNow: -60), "local-model": Date()]
-        }
-        progressed.showOverview()
-        try await page("37-lessons-overview-progress", progressed)
-
-        let planned = Self.lessonRunner()
-        planned.openInterview()
-        for question in planned.catalog.interview.questions {
-            planned.choose(question.options[0], in: question)
-            planned.nextQuestion()
-        }
-        #expect(planned.page == .plan)
-        try await page("39-lessons-plan", planned)
-
-        let host = FakeLessonHost()
-        host.current.model = .init(id: "small", displayName: "Small Model", kinds: [.local, .smallLocal])
-        host.models = [.osaurusCloud: "DeepSeek Flash", .largestLocal: "Raptor 0.7"]
-        let workflow = Self.lessonRunner(host: host)
-        workflow.open(lesson: "creating-a-workflow", source: .index)
-        try await page("38-lessons-step-model-note", workflow)
-
-        let calendar = Self.lessonRunner()
-        calendar.open(lesson: "connect-to-calendar", source: .index)
-        try await page("38-lessons-step-permission", calendar)
-
-        let manual = Self.lessonRunner()
-        manual.open(lesson: "customizing-home", source: .index)
-        manual.completeStep()
-        #expect(manual.justFinishedStep?.id == "edit")
-        try await page("38-lessons-step-just-done", manual)
-
-        let offScreen = Self.lessonRunner()
-        offScreen.open(lesson: "creating-a-space", source: .index)
-        try await page("38-lessons-step-show-me", offScreen, targetVisible: false)
-
-        let interview = Self.lessonRunner()
-        interview.openInterview()
-        let goal = try #require(interview.catalog.interview.questions.first)
-        interview.choose(goal.options[0], in: goal)
-        interview.choose(goal.options[3], in: goal)
-        try await page("39-lessons-interview", interview)
-
-        func finished(_ change: @escaping (inout LessonProgress) -> Void = { _ in }) -> LessonRunner {
-            let runner = Self.lessonRunner(change)
-            runner.open(lesson: "start-a-chat", source: .index)
-            for _ in 0 ..< 3 { runner.completeStep() }
-            return runner
-        }
-        let one = finished()
-        #expect(one.page == .finished("start-a-chat"))
-        try await page("39-lessons-finished", one)
-        let lessons = LessonCatalog.bundled.orderedLessons.filter { $0.id != "start-a-chat" }
-        let halfway = finished { progress in
-            for lesson in lessons.prefix((lessons.count + 2) / 2 - 1) {
-                progress.lessons[lesson.id] = .init(completedAt: Date())
-            }
-        }
-        #expect(halfway.moment == .halfway)
-        try await page("39-lessons-finished-halfway", halfway)
-        let all = finished { progress in
-            for lesson in lessons { progress.lessons[lesson.id] = .init(completedAt: Date()) }
-        }
-        #expect(all.moment == .allDone)
-        try await page("39-lessons-finished-all", all)
-    }
-
-    /// A workflow's page leads with its widget, drawn as Home draws it.
-    @Test func workflowPage_latestResultWidget() async throws {
-        try await ChatHistoryTestStorage.run {
-            let installed = InstalledWorkflowStore.shared
-            installed.reload()
-            let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
-            defer {
-                Self.tearDown(nil)
-                window.cleanup()
-            }
-            let workflow = try installed.install(
-                try #require(TeamSeeder.loadBundled("default-workflow-morning-brief")), bindings: InstallBindings())
-            #expect(!workflow.definition.widgets.isEmpty)
-            try await renderLooks("26-workflow-page-latest-result", width: 1200, height: 900) {
-                WorkflowDetailPage(
-                    windowState: window, workflowID: workflow.id, onSetUp: { _ in }, onRun: { _ in },
-                    onOpenRun: { _ in }, onShare: { _ in }, onSeeAllRuns: { _ in },
-                    actionMenu: { _ in EmptyView() })
-            }
-        }
     }
 
     @Test func forms_runSheetTestInputAndFollowUps() async throws {

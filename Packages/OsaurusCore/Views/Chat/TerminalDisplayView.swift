@@ -629,55 +629,6 @@ final class TerminalDisplayView: NSView {
     }
 }
 
-#if OSAURUS_DESIGN_INSPECTOR
-import SwiftUI
-
-/// Local publishers exercise original running/elapsed/Terminate chrome.
-/// No command, subprocess, registry entry or runtime request is created.
-private final class InspectorTerminalDisplayState: ObservableObject, @unchecked Sendable {
-    let status = CurrentValueSubject<LiveExecRegistry.LiveExecStatus, Never>(.running)
-    lazy var entry = LiveExecRegistry.Entry(toolCallId: "inspector-local-terminal", pid: "", command: "local display only", startedAt: Date(), outputPublisher: Empty<Data, Never>().eraseToAnyPublisher(), statusPublisher: status.eraseToAnyPublisher(), currentStatus: { [self] in status.value }, seed: { Data("Local terminal display\nNo command was executed.\n".utf8) }, terminate: { [self] _ in status.send(.killed(reason: "user")) })
-}
-
-struct InspectorTerminalLiveVerification: View {
-    @Environment(\.theme) private var theme
-    @StateObject private var state = InspectorTerminalDisplayState()
-    @State private var phase = "Running"
-    var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.s12) {
-            Text(verbatim: "Chat · command output returned by an agent tool")
-            Picker("Command state", selection: $phase) {
-                ForEach(["Running", "Completed", "Failed", "Stopped"], id: \.self) { Text($0).tag($0) }
-            }.onChange(of: phase) { _, value in
-                switch value {
-                case "Running": state.status.send(.running)
-                case "Stopped": state.status.send(.killed(reason: "user"))
-                case "Failed": state.status.send(.exited(1))
-                default: state.status.send(.exited(0))
-                }
-            }
-            InspectorTerminalLiveHost(state: state)
-            Text(verbatim: "Terminate changes only the local display status. No command or process is running.")
-                .font(SettingsFont.caption)
-        }
-    }
-}
-
-private struct InspectorTerminalLiveHost: NSViewRepresentable {
-    let state: InspectorTerminalDisplayState
-    @Environment(\.theme) private var theme
-    func makeNSView(context: Context) -> TerminalDisplayView { TerminalDisplayView() }
-    func updateNSView(_ view: TerminalDisplayView, context: Context) {
-        defer { view.updateCatalogInspection(context.environment.nativeCatalogInspection, selection: context.environment.nativeCatalogSelection) }
-        view.bind(.live(state.entry), theme: theme)
-        view.catalogAssignmentTarget(["background", "foreground", "secondary", "border", "borderWidth", "radius", "padding", "gap", "height", "code"].map { "component.library.39." + $0 }, name: "Terminal output", theme: theme)
-    }
-    func sizeThatFits(_ proposal: ProposedViewSize, nsView: TerminalDisplayView, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 760, height: nsView.currentMeasuredHeight)
-    }
-}
-#endif
-
 // MARK: - Test hooks
 //
 // `@testable internal` accessors so unit tests can exercise both the

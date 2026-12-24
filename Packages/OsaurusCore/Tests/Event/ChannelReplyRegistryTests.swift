@@ -15,7 +15,7 @@ import Testing
 @MainActor
 struct ChannelReplyRegistryTests {
 
-    static let target = WorkflowChannelReplyTarget(connectionId: "slack", kind: .slack, conversationId: "C-1")
+    static let target = WorkflowChannelReplyTarget(connectionId: "slack", kind: .customHTTP, conversationId: "C-1")
 
     static func sink(_ label: String, into log: WorkflowReplyStepTests.Log) -> ChannelReplySink {
         ChannelReplySink(
@@ -45,7 +45,7 @@ struct ChannelReplyRegistryTests {
         #expect(stranger?.ownerRunID == owner)
         #expect(stranger?.speaksForOwner == false, "a sink borrowed by conversation does not speak for its run")
 
-        let otherRoom = WorkflowChannelReplyTarget(connectionId: "slack", kind: .slack, conversationId: "C-2")
+        let otherRoom = WorkflowChannelReplyTarget(connectionId: "slack", kind: .customHTTP, conversationId: "C-2")
         #expect(registry.resolve(runID: UUID(), target: otherRoom, parentOf: { _ in nil }) == nil)
 
         registry.markReplied(runID: owner)
@@ -184,29 +184,12 @@ struct ChannelReplyRegistryTests {
         #expect(WorkflowRunStore.shared.noteChannelReply(runID: UUID()) == nil)
     }
 
-    @Test func fallbackFilesAndTelegramThreads() {
-        #expect(WorkflowChannelReplier.connectionSendsFiles(.imessage))
-        #expect(WorkflowChannelReplier.connectionSendsFiles(.whatsapp))
-        #expect(!WorkflowChannelReplier.connectionSendsFiles(.telegram))
-        #expect(!WorkflowChannelReplier.connectionSendsFiles(.slack))
-
-        var telegram = WorkflowChannelReplyTarget(connectionId: "tg", kind: .telegram, conversationId: "chat-1")
-        #expect(WorkflowChannelReplier.telegramReplyTo(telegram) == nil)
-        telegram.threadId = "812"
-        #expect(WorkflowChannelReplier.telegramReplyTo(telegram) == 812)
-        telegram.threadId = "topic-a"
-        #expect(WorkflowChannelReplier.telegramReplyTo(telegram) == nil)
-        var slack = Self.target
-        slack.threadId = "812"
-        #expect(WorkflowChannelReplier.telegramReplyTo(slack) == nil)
-    }
-
     @Test func replyTargetIsTakenFromTheMessage() {
         let message = ChannelInboundMessage(
             identity: ChannelIdentity(
-                kind: .slack, installationId: "slack", groupId: "C-1",
+                kind: .jsonAgent, installationId: "slack", groupId: "C-1",
                 sender: ChannelSenderMetadata(senderId: "U1", displayName: "Dana")),
-            kind: .slack, connectionId: "slack", providerEventId: "Ev-1",
+            kind: .customHTTP, connectionId: "slack", providerEventId: "Ev-1",
             providerRoute: AgentChannelProviderRoute(conversationId: "C-1", threadId: "T-9"),
             content: "hi", sourceLabel: "Slack")
         let target = EventManager.replyTarget(for: message)

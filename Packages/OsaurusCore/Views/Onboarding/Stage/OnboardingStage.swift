@@ -35,14 +35,9 @@ final class OnboardingStage: ObservableObject {
     static let helloX: CGFloat = 230
     static let brainX: CGFloat = 170
 
-    /// `classicUpgrade` greets someone who updated from Classic: they have
-    /// met Osaurus already.
-    init(scene: OnboardingScene = .current(), classicUpgrade: Bool = false) {
+    init(scene: OnboardingScene = .current()) {
         self.scene = scene
-        greetingLines =
-            classicUpgrade
-            ? [L("Welcome back."), L("Meet ORBITA.")]
-            : [scene.greeting, L("Meet ORBITA.")]
+        greetingLines = [scene.greeting, L("Meet ORBITA.")]
     }
 
     var greetingText: String { greetingLines.joined(separator: " ") }

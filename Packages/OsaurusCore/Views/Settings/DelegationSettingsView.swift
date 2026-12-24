@@ -3,8 +3,7 @@
 //  osaurus
 //
 //  Settings → Agents → Delegation: which agents the Orchestrator hands work
-//  to, whether it asks first, the per-subagent limits, and the local model
-//  handoff and memory check every agent shares. The card is the shared
+//  to, whether it asks first, and the per-subagent limits. The card is the shared
 //  `SubagentSettingsSection`; its configuration saves immediately through
 //  `SubagentConfigurationStore`.
 //
@@ -12,7 +11,6 @@
 import SwiftUI
 
 struct DelegationSettingsView: View {
-    @EnvironmentObject private var server: ServerController
     @ObservedObject private var themeManager = ThemeManager.shared
 
     private var theme: ThemeProtocol { themeManager.currentTheme }
@@ -39,21 +37,9 @@ struct DelegationSettingsView: View {
             configuration = latest
         }
         .onChange(of: configuration) { _, newValue in
-            // Only a direct edit of this form's batch limit may turn Server
-            // Concurrent Sessions from Automatic into an explicit number;
-            // store notifications update the baseline first, so mirrored
-            // values compare equal and never echo back as a user override.
-            let batchLimitWasExplicitlyEdited =
-                SpawnBatchConcurrencyContract.configuredLimit(for: newValue)
-                != SpawnBatchConcurrencyContract.configuredLimit(for: baseline)
             let saved = SubagentConfigurationStore.saveEditorSnapshot(newValue, loadedBaseline: baseline)
             baseline = saved
             if saved != newValue { configuration = saved }
-            if batchLimitWasExplicitlyEdited {
-                Task { @MainActor in
-                    await server.applyMainChatBatchLimit(from: saved)
-                }
-            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .subagentConfigurationChanged)) { _ in
             let latest = SubagentConfigurationStore.snapshot()

@@ -23,7 +23,6 @@ struct AgentWorkflowsTab: View {
     @Environment(\.theme) private var theme
     @ObservedObject private var store = InstalledWorkflowStore.shared
     @ObservedObject private var agents = AgentManager.shared
-    @ObservedObject private var links = HostedWorkflowLinkStore.shared
 
     @State private var searchText = ""
     @State private var filter: Filter = .all
@@ -45,11 +44,11 @@ struct AgentWorkflowsTab: View {
         Set(agents.agent(for: agentId)?.settings.enabledWorkflowIDs ?? [])
     }
 
-    private var totalCount: Int { store.workflows.count + links.links.count }
+    private var totalCount: Int { store.workflows.count }
 
     private var enabledCount: Int {
         let ids = enabled
-        return store.workflows.filter { ids.contains($0.id) }.count + links.links.filter { ids.contains($0.id) }.count
+        return store.workflows.filter { ids.contains($0.id) }.count
     }
 
     private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -62,12 +61,6 @@ struct AgentWorkflowsTab: View {
     private var listedWorkflows: [InstalledWorkflow] {
         store.workflows.filter { w in
             isListed(id: w.id, searchText: [w.searchText, w.toolName, w.summary ?? ""].joined(separator: " "))
-        }
-    }
-
-    private var listedLinks: [HostedWorkflowLink] {
-        links.links.filter { link in
-            isListed(id: link.id, searchText: [link.name, link.toolName, link.summary ?? "", link.hostLabel].joined(separator: " "))
         }
     }
 
@@ -117,50 +110,29 @@ struct AgentWorkflowsTab: View {
     @ViewBuilder
     private var lists: some View {
         let installed = listedWorkflows
-        let hosted = listedLinks
-        if installed.isEmpty && hosted.isEmpty {
+        if installed.isEmpty {
             filteredEmptyState
         } else {
-            if !installed.isEmpty {
-                SettingsSection(
-                    title: "On This Mac",
-                    subtitle: "Runs here, with this agent's own keys first, then the shared ones."
-                ) {
-                    ForEach(installed) { workflow in
-                        SettingsAbilityRow(
-                            title: workflow.name,
-                            description: workflow.summary ?? "",
-                            icon: "flowchart",
-                            isOn: binding(for: workflow.id),
-                            pausedNote: pausedNote(workflow),
-                            onPausedNoteTap: workflow.needsSetup
-                                ? nil
-                                : {
-                                    CredentialRegistry.shared.focusAgentId = agentId
-                                    ManagementStateManager.shared.selectedTab = .keys
-                                },
-                            verbatim: true
-                        ) {
-                            toolLine(workflow.toolName)
-                        }
-                    }
-                }
-            }
-            if !hosted.isEmpty {
-                SettingsSection(
-                    title: "On Teammates' Macs",
-                    subtitle: "Each run goes to its owner's Mac, waits for their approval, and uses their keys."
-                ) {
-                    ForEach(hosted) { link in
-                        SettingsAbilityRow(
-                            title: link.name,
-                            description: L("Runs on \(link.hostLabel)"),
-                            icon: "person.2",
-                            isOn: binding(for: link.id),
-                            verbatim: true
-                        ) {
-                            toolLine(link.toolName)
-                        }
+            SettingsSection(
+                title: "On This Mac",
+                subtitle: "Runs here, with this agent's own keys first, then the shared ones."
+            ) {
+                ForEach(installed) { workflow in
+                    SettingsAbilityRow(
+                        title: workflow.name,
+                        description: workflow.summary ?? "",
+                        icon: "flowchart",
+                        isOn: binding(for: workflow.id),
+                        pausedNote: pausedNote(workflow),
+                        onPausedNoteTap: workflow.needsSetup
+                            ? nil
+                            : {
+                                CredentialRegistry.shared.focusAgentId = agentId
+                                ManagementStateManager.shared.selectedTab = .keys
+                            },
+                        verbatim: true
+                    ) {
+                        toolLine(workflow.toolName)
                     }
                 }
             }

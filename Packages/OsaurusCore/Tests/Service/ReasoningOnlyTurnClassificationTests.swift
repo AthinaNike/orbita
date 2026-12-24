@@ -8,7 +8,7 @@ import Testing
 /// </think><|im_end|>` — blank content, non-blank thinking, natural `stop`, and
 /// no tool call. Deterministic at both quants.
 ///
-/// `requiresVisibleFinalResponse` is `hasStructuredToolWork || isRemoteAgentTarget`,
+/// `requiresVisibleFinalResponse` is `hasStructuredToolWork`,
 /// so on the FIRST turn — tools offered but none executed yet — it is false.
 /// That makes `classifyTerminal` skip both reasoning guards and fall through to
 /// `.finalResponse`: the run ends as a success with nothing the user can use.
@@ -39,7 +39,7 @@ struct ReasoningOnlyTurnClassificationTests {
             // First turn: tools are advertised, none has run yet.
             requiresVisibleFinalResponse: AgentLoopVisibleResponsePolicy
                 .requiresVisibleFinalResponse(
-                    hasStructuredToolWork: false, isRemoteAgentTarget: false),
+                    hasStructuredToolWork: false),
             toolsWereOffered: true
         )
         #expect(!isFinal(terminal),
@@ -74,7 +74,7 @@ struct ReasoningOnlyTurnClassificationTests {
             unclosedReasoning: false,
             requiresVisibleFinalResponse: AgentLoopVisibleResponsePolicy
                 .requiresVisibleFinalResponse(
-                    hasStructuredToolWork: true, isRemoteAgentTarget: false),
+                    hasStructuredToolWork: true),
             toolsWereOffered: true
         )
         #expect(isIncompleteReasoning(terminal))

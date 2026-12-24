@@ -15,7 +15,6 @@ struct SettingsEntityCandidate: Identifiable, Equatable {
     enum Kind: String, CaseIterable {
         case agent
         case workflow
-        case model
         case mcpServer
         case provider
 
@@ -24,7 +23,6 @@ struct SettingsEntityCandidate: Identifiable, Equatable {
             switch self {
             case .agent: "Agent"
             case .workflow: "Workflow"
-            case .model: "Model"
             case .mcpServer: "MCP Server"
             case .provider: "Provider"
             }
@@ -34,7 +32,6 @@ struct SettingsEntityCandidate: Identifiable, Equatable {
             switch self {
             case .agent: "person.crop.circle"
             case .workflow: "point.3.connected.trianglepath.dotted"
-            case .model: "cube"
             case .mcpServer: "server.rack"
             case .provider: "cloud"
             }
@@ -100,7 +97,7 @@ enum SettingsEntitySearch {
     // MARK: - Live state
 
     /// Everything the user owns that has a name, read once per search
-    /// session (model download checks touch disk).
+    /// session.
     @MainActor
     static func liveCandidates() -> [SettingsEntityCandidate] {
         var all: [SettingsEntityCandidate] = []
@@ -109,9 +106,6 @@ enum SettingsEntitySearch {
         }
         all += InstalledWorkflowStore.shared.workflows.map {
             .init(kind: .workflow, key: $0.id.uuidString, name: $0.name)
-        }
-        all += ModelManager.shared.availableModels.filter(\.isDownloaded).map {
-            .init(kind: .model, key: $0.id, name: $0.name)
         }
         all += MCPProviderManager.shared.configuration.providers.map {
             .init(kind: .mcpServer, key: $0.id.uuidString, name: $0.name)
@@ -133,9 +127,6 @@ enum SettingsEntitySearch {
         case .workflow:
             state.pendingWorkflowDetailId = UUID(uuidString: candidate.key)
             state.selectedTab = .workflows
-        case .model:
-            state.pendingModelDetailId = candidate.key
-            state.openLocalModels(kind: .language)
         case .mcpServer:
             state.pendingToolsSubTab = ToolsTab.services.rawValue
             state.pendingMCPProviderEditId = UUID(uuidString: candidate.key)

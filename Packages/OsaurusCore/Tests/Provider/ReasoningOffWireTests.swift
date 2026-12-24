@@ -158,41 +158,12 @@ struct ReasoningOffWireTests {
 
 @Suite("Compaction request contract (#3036)")
 struct CompactionRequestContractTests {
-    @Test func remoteSummaryRequestsReasoningOffAndCompleteOutput() {
+    @Test func summaryRequestsReasoningOffAndCompleteOutput() {
         let params = ContextCompactionService.summaryParameters(
-            sessionId: UUID(), requestSource: .chatUI, remote: true)
+            sessionId: UUID(), requestSource: .chatUI)
         #expect(params.modelOptions["disableThinking"]?.boolValue == true)
         #expect(params.requireCompleteOutput)
         #expect(RemoteReasoningPolicy.requestsReasoningOff(params.modelOptions))
-    }
-
-    @Test func localSummaryWithoutThinkingSwitchKeepsModelOptionsUntouched() {
-        let params = ContextCompactionService.summaryParameters(
-            sessionId: UUID(), requestSource: .chatUI, remote: false)
-        #expect(params.modelOptions.isEmpty)
-        #expect(params.requireCompleteOutput)
-    }
-
-    @Test func localSummaryUsesOnlyTheSupportedThinkingSwitch() {
-        let capability = LocalReasoningCapability.analyze(template: """
-            {% if enable_thinking is false %}{{ '<think></think>' }}
-            {% else %}{{ '<think>' }}{% endif %}
-            """)
-        #expect(capability.isToggleableThinking)
-        let params = ContextCompactionService.summaryParameters(
-            sessionId: UUID(), requestSource: .chatUI, remote: false,
-            localThinkingCapability: capability)
-        #expect(params.modelOptions == ["disableThinking": .bool(true)])
-        #expect(params.requireCompleteOutput)
-    }
-
-    @Test func thinkingWithoutATemplateSwitchIsNotOverridden() {
-        let capability = LocalReasoningCapability.analyze(template: "{{ '<think>' }}")
-        #expect(!capability.isToggleableThinking)
-        let params = ContextCompactionService.summaryParameters(
-            sessionId: nil, requestSource: .chatUI, remote: false,
-            localThinkingCapability: capability)
-        #expect(params.modelOptions.isEmpty)
     }
 
     @Test func truncationIsALoudCompactionError() {

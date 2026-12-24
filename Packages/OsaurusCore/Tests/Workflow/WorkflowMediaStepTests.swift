@@ -17,38 +17,15 @@ import UniformTypeIdentifiers
 @testable import OsaurusCore
 
 enum MediaFixtures {
-    static func local(
-        _ id: String, family: String? = "qwen-image-2.1", generate: Bool = true, edit: Bool = false,
-        upscale: Bool = false, ready: Bool = true
-    ) -> MediaModelCandidate {
-        MediaModelCandidate(
-            id: id, displayName: id, family: family, isLocal: true, ready: ready,
-            capabilities: ImageModelCapabilities(textToImage: generate, imageEdit: edit, upscale: upscale),
-            defaultSteps: 20, defaultGuidance: 4)
-    }
 
     static func remote(
-        _ model: String, kind: MediaGenerationKind = .image, constraints: MediaModelConstraints = MediaModelConstraints()
+        _ model: String, kind: MediaGenerationKind = .image, constraints: MediaModelConstraints = MediaModelConstraints(),
+        ready: Bool = true
     ) -> MediaModelCandidate {
         let info = MediaModelInfo(
-            target: MediaModelTarget(backend: .osaurusCloud, modelID: model), displayName: model, providerName: "Cloud",
+            target: MediaModelTarget(backend: .remoteProvider(UUID()), modelID: model), displayName: model, providerName: "Cloud",
             kind: kind, constraints: constraints, offline: false)
-        return MediaModelCandidate(id: info.id, displayName: model, family: nil, isLocal: false, ready: true, media: info)
-    }
-
-    /// A native Wan bundle, as the picker lists it.
-    static func localVideo(_ id: String = "Wan2.1-T2V-1.3B", kind: MediaGenerationKind = .textToVideo)
-        -> MediaModelCandidate
-    {
-        let info = MediaModelInfo(
-            target: MediaModelTarget(backend: .local, modelID: id), displayName: id, providerName: "Local (MLX)",
-            kind: kind,
-            constraints: MediaModelConstraints(
-                aspectRatios: ["16:9", "9:16", "1:1"], defaultAspectRatio: "16:9", resolutions: ["480p", "720p"],
-                defaultResolution: "480p", durations: ["3.0625s", "5.0625s"], defaultSteps: 50, dimensionDivisor: 16),
-            offline: false)
-        return MediaModelCandidate(
-            id: info.id, displayName: id, family: nil, isLocal: true, ready: true, defaultSteps: 50, media: info)
+        return MediaModelCandidate(id: info.id, displayName: model, ready: ready, media: info)
     }
 
     static func media(_ id: String, _ spec: MediaSpec, input: WorkflowBinding = .object([:]), mode: NodeMode = .always)
@@ -114,7 +91,7 @@ struct WorkflowMediaStepTests {
             return
         }
         #expect(node.mode == .bypass)
-        #expect(spec.model == MediaModelSelector(family: "qwen-image-2.1", locality: .any))
+        #expect(spec.model == MediaModelSelector(family: "qwen-image-2.1"))
         #expect(spec.negativePrompt == nil)
         #expect(spec.width == .value(1024))
         #expect(spec.height == .value(768))
@@ -128,64 +105,6 @@ struct WorkflowMediaStepTests {
         let again = try JSONDecoder().decode(WorkflowNode.self, from: JSONEncoder().encode(node))
         #expect(again.kind == node.kind)
         #expect(again.mode == .bypass)
-    }
-
-    @Test
-    func spec_roundTripsTheEngineKeys() throws {
-        let json = #"""
-            {"action":"generate","prompt":"x","batch_size":2,"sampler":"heun","scheduler":"{{input.scheduler}}",
-             "shift":"2.5","preview_interval":4}
-            """#
-        let spec = try JSONDecoder().decode(MediaSpec.self, from: Data(json.utf8))
-        #expect(spec.batchSize == .value(2))
-        #expect(spec.sampler == "heun")
-        #expect(spec.scheduler == "{{input.scheduler}}")
-        #expect(spec.shift == .value(2.5))
-        #expect(spec.previewInterval == .value(4))
-        #expect(spec.templates.contains("{{input.scheduler}}"))
-        let again = try JSONDecoder().decode(MediaSpec.self, from: JSONEncoder().encode(spec))
-        #expect(again == spec)
-
-        let video = try JSONDecoder().decode(
-            MediaSpec.self, from: Data(#"{"action":"video","prompt":"x","frame_count":81,"fps":"{{input.fps}}"}"#.utf8))
-        #expect(video.frameCount == .value(81))
-        #expect(video.fps == .bound("{{input.fps}}"))
-        let keys = try #require(
-            try JSONSerialization.jsonObject(with: JSONEncoder().encode(video)) as? [String: Any])
-        #expect(keys["frame_count"] as? Int == 81)
-        for key in ["batch_size", "sampler", "scheduler", "shift", "preview_interval", "frame_count", "fps"] {
-            #expect(MediaSpec.overridableKeys.contains(key))
-        }
-    }
-
-    @Test
-    func resolver_listsLocalWanBundlesAsLocalVideo() {
-        let wan = MediaFixtures.localVideo()
-        let item = ModelPickerItem(
-            id: wan.id, displayName: wan.displayName, source: .imageGeneration, imageKind: "videoGen",
-            imageReady: true, mediaModel: wan.media)
-        let candidates = MediaModelResolver.candidates(from: [item])
-        #expect(candidates.count == 1)
-        #expect(candidates.first?.isLocal == true)
-        #expect(candidates.first?.supports(.video) == true)
-        #expect(candidates.first?.supports(.generate) == false)
-        func pick(_ locality: MediaLocality, _ pool: [MediaModelCandidate]) -> MediaModelCandidate? {
-            try? MediaModelResolver.resolve(
-                MediaModelSelector(locality: locality), action: .video, candidates: pool).get()
-        }
-        let remote = MediaFixtures.remote("seedance", kind: .textToVideo)
-        #expect(pick(.local, [remote, wan])?.isLocal == true)
-        #expect(pick(.any, [remote, wan])?.isLocal == true)
-        #expect(pick(.remote, [remote, wan])?.isLocal == false)
-        #expect(pick(.local, [remote]) == nil)
-        let byFamily = try? MediaModelResolver.resolve(
-            MediaModelSelector(family: "wan-2.1"), action: .video, candidates: [remote, wan]
-        ).get()
-        #expect(byFamily?.id == wan.id)
-        let limits = wan.constraintsSummary
-        #expect(limits["frame_rule"] != nil)
-        #expect(limits["audio"] == .bool(false))
-        #expect(limits["default_steps"] == .number(50))
     }
 
     @Test
@@ -229,39 +148,8 @@ struct WorkflowMediaStepTests {
     }
 
     @Test
-    func validator_namesWhatEachActionNeeds() {
-        func has(_ spec: MediaSpec, _ needle: String, input: WorkflowBinding = .object([:])) -> Bool {
-            Self.issues(spec, input: input).contains { $0.contains(needle) }
-        }
-        #expect(has(MediaSpec(prompt: " "), "needs a `prompt`"))
-        #expect(!has(MediaSpec(), "needs a `prompt`", input: .object(["prompt": "{{input.subject}}"])))
-        #expect(has(MediaSpec(action: .edit, prompt: "x"), "needs `sources`"))
-        #expect(has(MediaSpec(prompt: "x", sources: ["{{input.subject}}"]), "use `edit`"))
-        #expect(has(MediaSpec(action: .upscale, sources: ["{{input.a}}", "{{input.b}}"]), "takes one source"))
-        #expect(has(MediaSpec(action: .edit, prompt: "x", sources: ["/Users/me/cat.png"]), "names a file on this Mac"))
-        #expect(!has(MediaSpec(action: .video, model: MediaModelSelector(locality: .local), prompt: "x", duration: "5"), "locality"))
-        #expect(!has(MediaSpec(action: .video, prompt: "x", frameCount: .value(49), fps: .value(16)), "needs a `duration`"))
-        #expect(has(MediaSpec(action: .video, prompt: "x", frameCount: .value(48), fps: .value(16)), "4n+1"))
-        #expect(has(MediaSpec(prompt: "x", frameCount: .value(49)), "`frame_count` applies to `video` only"))
-        #expect(has(MediaSpec(action: .upscale, sources: ["{{input.subject}}"], sampler: "euler"), "`sampler` applies to"))
-        #expect(has(MediaSpec(action: .edit, prompt: "x", sources: ["{{input.subject}}"], batchSize: .value(2)), "`batch_size` applies to `generate` only"))
-        #expect(has(MediaSpec(prompt: "x", previewInterval: .value(0)), "`preview_interval` must be between"))
-        #expect(!has(MediaSpec(action: .edit, model: MediaModelSelector(locality: .remote), prompt: "x", sources: ["{{input.subject}}"]), "runs on this Mac"))
-        #expect(!has(MediaSpec(action: .upscale, model: MediaModelSelector(locality: .remote), sources: ["{{input.subject}}"], resolution: "4K"), "runs on this Mac"))
-        #expect(!has(MediaSpec(action: .generate, prompt: "x", background: "transparent", task: "generate", thinkingLevel: "high"), "applies to"))
-        #expect(has(MediaSpec(action: .upscale, sources: ["{{input.subject}}"], background: "transparent"), "`background` applies to"))
-        #expect(has(MediaSpec(action: .video, model: MediaModelSelector(locality: .remote), prompt: "x"), "needs a `duration`"))
-        #expect(has(MediaSpec(prompt: "x", count: .value(9)), "`count` must be between 1 and 8"))
-        #expect(has(MediaSpec(prompt: "x", width: .value(32)), "`width` must be between"))
-        #expect(has(MediaSpec(action: .upscale, sources: ["{{input.subject}}"], scale: .value(3)), "`scale` must be 2 or 4"))
-        #expect(has(MediaSpec(prompt: "x", strength: .value(0.5)), "`strength` applies to `edit` only"))
-        #expect(has(MediaSpec(prompt: "x"), "not a media parameter", input: .object(["temperature": "1"])))
-        #expect(has(MediaSpec(prompt: "x"), "must be an object", input: .template("{{input}}")))
-    }
-
-    @Test
     func validator_refusesAVideoAsAnImageSource() {
-        let video = MediaSpec(action: .video, model: MediaModelSelector(locality: .remote), prompt: "x", duration: "5")
+        let video = MediaSpec(action: .video, prompt: "x", duration: "5")
         let def = MediaFixtures.definition(
             [
                 MediaFixtures.media("clip", video),
@@ -322,7 +210,7 @@ struct WorkflowMediaStepTests {
         let template = WF.template(Self.chain())
         func report(_ candidates: [MediaModelCandidate]) -> [SetupItem] {
             var env = SetupChecker.Environment(
-                registeredToolNames: [], modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+                registeredToolNames: [], modelCatalog: ConfigModelReference.Catalog(providers: []),
                 isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true },
                 knowledgeCollectionExists: { _ in true })
             env.mediaCandidates = candidates
@@ -333,15 +221,17 @@ struct WorkflowMediaStepTests {
         #expect(none.count == 3)
         #expect(none.first?.detail.contains("qwen-image-2.1") == true)
 
-        let partial = report([MediaFixtures.local("qwen-image-2.1-8bit", edit: true)])
+        let partial = report([
+            MediaFixtures.remote("qwen-image-2.1", constraints: MediaModelConstraints(supportsImageEdit: true))
+        ])
         #expect(partial.map(\.title) == ["Image upscaling"])
 
         let all = report([
-            MediaFixtures.local("qwen-image-2.1-8bit", edit: true),
-            MediaFixtures.local("esrgan", family: "real-esrgan", generate: false, upscale: true),
+            MediaFixtures.remote("qwen-image-2.1", constraints: MediaModelConstraints(supportsImageEdit: true)),
+            MediaFixtures.remote("esrgan", constraints: MediaModelConstraints(supportsUpscale: true)),
         ])
         #expect(all.isEmpty)
-        #expect(report([MediaFixtures.local("qwen-image-2.1-8bit", edit: true, ready: false)]).count == 3)
+        #expect(report([MediaFixtures.remote("qwen-image-2.1", ready: false)]).count == 3)
     }
 
     /// Before the model cache's first build every machine looks empty; that
@@ -349,7 +239,7 @@ struct WorkflowMediaStepTests {
     @Test
     func setup_doesNotBlockBeforeTheModelCacheLoads() {
         var env = SetupChecker.Environment(
-            registeredToolNames: [], modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            registeredToolNames: [], modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true },
             knowledgeCollectionExists: { _ in true })
         env.mediaCandidatesLoaded = false
@@ -370,15 +260,12 @@ struct WorkflowMediaStepTests {
                 WorkflowStepRisk.badges(for: node, in: def, locality: { _ in .local }).map { ($0.kind, $0.tone) },
                 uniquingKeysWith: { a, _ in a })
         }
-        let local = kinds(Self.generate)
-        #expect(local[.media] == .neutral)
-        #expect(local[.localModel] == .neutral)
-        #expect(local[.cloudModel] == nil)
-        let video = kinds(MediaSpec(action: .video, model: MediaModelSelector(locality: .remote), prompt: "x", duration: "5"))
+        let image = kinds(Self.generate)
+        #expect(image[.media] == .neutral)
+        #expect(image[.localModel] == nil)
+        #expect(image[.cloudModel] == .caution, "every image model runs at a connected provider")
+        let video = kinds(MediaSpec(action: .video, prompt: "x", duration: "5"))
         #expect(video[.cloudModel] == .caution)
-        let localVideo = kinds(MediaSpec(action: .video, model: MediaModelSelector(locality: .local), prompt: "x"))
-        #expect(localVideo[.cloudModel] == nil)
-        #expect(localVideo[.localModel] == .neutral)
     }
 
     // MARK: - Bypass
@@ -431,24 +318,6 @@ struct WorkflowMediaStepTests {
         #expect(!WF.code("empty").bypassPassesData)
         #expect(!MediaFixtures.media("gen", Self.generate).bypassPassesData)
         #expect(MediaFixtures.media("edit", Self.edit).bypassPassesData)
-    }
-
-    @Test
-    func qwen21Sizes_areCheckedWhereTheyWouldBeRefused() {
-        #expect(MediaSpec.qwen21SizeFix(1024) == nil)
-        #expect(MediaSpec.qwen21SizeFix(1000) == 992)
-        #expect(MediaSpec.qwen21SizeFix(3000) == 2048)
-        #expect(MediaModelSelector(family: "qwen-image-2.1").selectsQwen21)
-        #expect(MediaModelSelector(id: "Qwen-Image-2.1-8bit").selectsQwen21)
-        #expect(!MediaModelSelector(family: "flux").selectsQwen21)
-
-        func issues(_ selector: MediaModelSelector) -> [String] {
-            WorkflowValidator.mediaIssues(
-                MediaSpec(model: selector, prompt: "x", width: .value(1000), height: .value(1024)),
-                node: MediaFixtures.media("gen", Self.generate), def: MediaFixtures.definition([]))
-        }
-        #expect(issues(MediaModelSelector(family: "qwen-image-2.1")).contains { $0.contains("use 992") })
-        #expect(!issues(MediaModelSelector(family: "flux")).contains { $0.contains("Qwen-Image 2.1") })
     }
 
     @Test
@@ -540,7 +409,7 @@ struct WorkflowMediaStepTests {
     func gallery_reusableSpecMakesTheSameImageAgain() throws {
         let spec = try #require(WorkflowMediaGalleryModel.reusableSpec(Self.metadata))
         #expect(spec.action == .generate)
-        #expect(spec.model == MediaModelSelector(family: "qwen-image-2.1", id: "qwen-image-2.1-8bit", locality: .local))
+        #expect(spec.model == MediaModelSelector(family: "qwen-image-2.1", id: "qwen-image-2.1-8bit"))
         #expect(spec.seed == .value(42))
         #expect(spec.effectiveSeedMode == .fixed)
         #expect(spec.width == .value(1024))
@@ -581,37 +450,21 @@ struct WorkflowMediaStepTests {
     @Test
     func architect_mediaModelsListsReadyModelsAndWhatIsMissing() throws {
         let out = WorkflowDraftTool.mediaModels([
-            MediaFixtures.local("qwen-image-2.1-8bit", edit: true),
-            MediaFixtures.local("broken", ready: false),
+            MediaFixtures.remote(
+                "qwen-image-2.1", constraints: MediaModelConstraints(supportsImageEdit: true, maxSourceImages: 4)),
+            MediaFixtures.remote("broken", ready: false),
             MediaFixtures.remote("seedance", kind: .textToVideo, constraints: MediaModelConstraints(durations: ["5", "10"])),
         ])
         #expect(out["count"] as? Int == 2)
         let models = try #require(out["models"] as? [[String: Any]])
-        let local = try #require(models.first { $0["id"] as? String == "qwen-image-2.1-8bit" })
-        #expect(local["locality"] as? String == "local")
-        #expect(local["actions"] as? [String] == ["generate", "edit"])
-        #expect(local["billable"] == nil)
-        let limits = try #require(local["limits"] as? [String: Any])
-        #expect(limits["png_only"] as? Bool == true)
-        #expect(limits["max_dimension"] as? Int == 2048 || limits["max_dimension"] as? Double == 2048)
-        let video = try #require(models.first { $0["locality"] as? String == "remote" })
+        let image = try #require(models.first { $0["name"] as? String == "qwen-image-2.1" })
+        #expect(image["provider"] as? String == "Cloud")
+        #expect(image["actions"] as? [String] == ["generate", "edit"])
+        let limits = try #require(image["limits"] as? [String: Any])
+        #expect(limits["supports_edit"] as? Bool == true)
+        let video = try #require(models.first { $0["name"] as? String == "seedance" })
         #expect(video["actions"] as? [String] == ["video"])
-        #expect(video["billable"] as? Bool == true)
         let missing = try #require(out["unavailable"] as? [[String: Any]])
         #expect(missing.compactMap { $0["action"] as? String } == ["upscale"])
-
-        let q21 = MediaNodeExecutorTests.q21.constraintsSummary
-        #expect(q21["samplers"] == .array([.string("euler"), .string("heun")]))
-        #expect(q21["schedulers"] == .array([.string("qwen-image-2.1"), .string("linear")]))
-        #expect(q21["default_sampler"] == .string("euler"))
-        #expect(q21["shift"] == .bool(true))
-        #expect(q21["max_images"] == .number(8))
-        #expect(MediaNodeExecutorTests.turbo.constraintsSummary["shift"] == .bool(false))
-
-        let localVideo = WorkflowDraftTool.mediaModels([MediaFixtures.localVideo()])
-        let wan = try #require((localVideo["models"] as? [[String: Any]])?.first)
-        #expect(wan["locality"] as? String == "local")
-        #expect(wan["actions"] as? [String] == ["video"])
-        #expect(wan["billable"] == nil)
     }
 }

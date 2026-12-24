@@ -466,14 +466,3 @@ private final class ResumeOnce<Value: Sendable> {
         continuation = nil
     }
 }
-
-#if OSAURUS_DESIGN_INSPECTOR
-extension ChatFolderState {
-    /// A display-only folder; no bookmark/access grant, indexing or persisted chat mutation.
-    static func inspectorMenuSample() -> ChatFolderState {
-        let state = ChatFolderState()
-        state.context = FolderContext(rootPath: URL(fileURLWithPath: "/tmp/osaurus-menu-check"), projectType: .unknown, tree: "menu-sample.txt", manifest: nil, gitStatus: nil, isGitRepo: false)
-        return state
-    }
-}
-#endif

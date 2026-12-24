@@ -92,12 +92,6 @@ final class RunProgressMonitor: ObservableObject {
         clearsLatch = false
         guard next != state else { return }
         state = next
-        if next == .stalled {
-            CrashReportingService.recordBreadcrumb(
-                category: "chat.run",
-                message: "run stalled: no progress for \(Int(idle))s"
-            )
-        }
     }
 
     private func bindSources() {
@@ -116,10 +110,6 @@ final class RunProgressMonitor: ObservableObject {
                 self?.syncSubagentFeeds(feeds)
             }
             .store(in: &subscriptions)
-
-        let inference = InferenceProgressManager.shared
-        observeDiscrete(inference.$prefillProgress, throttleSeconds: 1)
-        observeDiscrete(inference.$loadInFlightCount)
 
         let sandbox = SandboxManager.State.shared
         observeDiscrete(sandbox.$status)

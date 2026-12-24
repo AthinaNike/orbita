@@ -130,52 +130,34 @@ indirect enum LessonCondition: Codable, Equatable, Sendable {
 
 @MainActor
 enum LessonModelReading {
-    /// Parameters in billions from a picker label like "7B", "1.7B",
-    /// "30B-A3B" or "270M"; nil when the label has no size.
-    static func billions(_ label: String?) -> Double? {
-        guard let label else { return nil }
-        let scanner = Scanner(string: label.uppercased())
-        scanner.charactersToBeSkipped = nil
-        _ = scanner.scanUpToCharacters(from: .decimalDigits)
-        guard let value = scanner.scanDouble() else { return nil }
-        if scanner.scanString("B") != nil { return value }
-        if scanner.scanString("M") != nil { return value / 1000 }
-        if scanner.scanString("T") != nil { return value * 1000 }
-        return nil
-    }
-
-    static func kinds(
-        of item: ModelPickerItem, encryptedChatEnabled: Bool = OsaurusRouter.isEncryptedChatEnabled
-    ) -> Set<LessonModelKind> {
+    static func kinds(of item: ModelPickerItem) -> Set<LessonModelKind> {
         var kinds: Set<LessonModelKind> = []
         switch item.source {
         case .foundation:
             kinds.insert(.foundation)
-        case .local, .imageGeneration:
+        case .remote where isLocal(item):
             kinds.insert(.local)
-            if let size = billions(item.parameterCount), size < 4 { kinds.insert(.smallLocal) }
-        case .remote(_, let providerId):
+            if let size = ModelMetadataParser.parameterCountBillions(from: item.id), size < 4 {
+                kinds.insert(.smallLocal)
+            }
+        case .remote:
             kinds.insert(.remote)
-            if providerId == RemoteProviderManager.osaurusRouterProviderId { kinds.insert(.osaurusCloud) }
         }
-        if item.goesEncrypted(enabled: encryptedChatEnabled) { kinds.insert(.encrypted) }
         if item.supportsToolCalling == false { kinds.insert(.noTools) }
         return kinds
     }
 
     /// What a model offers for Effort and where it is set. `levels` are the
     /// effort ids its Effort column lists, nil without one; `hasThinking`
-    /// is a Thinking on/off row; `effort` is the level in use; `resolved`
-    /// is false while a local bundle is still being read, so nothing is
-    /// claimed about it yet.
+    /// is a Thinking on/off row; `effort` is the level in use.
     static func effortKinds(
-        levels: [String]?, hasThinking: Bool, effort: String?, resolved: Bool = true
+        levels: [String]?, hasThinking: Bool, effort: String?
     ) -> Set<LessonModelKind> {
-        let thinkingLevels = (levels ?? []).filter { !DeclaredReasoningEffort.isOffEffort($0) }
+        let thinkingLevels = (levels ?? []).filter { !AgentGenerationReasoningChoices.isOffEffort($0) }
         if thinkingLevels.count >= 2 {
             var kinds: Set<LessonModelKind> = [.effortLevels]
             switch effort?.lowercased() {
-            case let value? where DeclaredReasoningEffort.isOffEffort(value): kinds.insert(.effortNone)
+            case let value? where AgentGenerationReasoningChoices.isOffEffort(value): kinds.insert(.effortNone)
             case "low": kinds.insert(.lightEffort)
             case "high", "xhigh", "max", "ultra": kinds.insert(.highEffort)
             default: break
@@ -183,16 +165,23 @@ enum LessonModelReading {
             return kinds
         }
         if thinkingLevels.count == 1 || hasThinking { return [.thinkingOnly] }
-        return resolved ? [.noEffort] : []
+        return [.noEffort]
     }
 
-    /// The largest downloaded chat model, by parameter count.
+    /// A model served on this Mac (Ollama, LM Studio).
+    static func isLocal(_ item: ModelPickerItem) -> Bool {
+        guard case .remote(_, let providerId) = item.source else { return false }
+        return RemoteProviderManager.shared.configuration.providers
+            .first { $0.id == providerId }?.isOnThisMac == true
+    }
+
+    /// The largest chat model on this Mac, by parameter count.
     static func largestLocal(in items: [ModelPickerItem]) -> ModelPickerItem? {
         items
-            .filter {
-                guard case .local = $0.source else { return false }
-                return $0.isMLXFormat && $0.isLikelyChatCapable
+            .filter { isLocal($0) && $0.isLikelyChatCapable }
+            .max {
+                (ModelMetadataParser.parameterCountBillions(from: $0.id) ?? 0)
+                    < (ModelMetadataParser.parameterCountBillions(from: $1.id) ?? 0)
             }
-            .max { (billions($0.parameterCount) ?? 0) < (billions($1.parameterCount) ?? 0) }
     }
 }

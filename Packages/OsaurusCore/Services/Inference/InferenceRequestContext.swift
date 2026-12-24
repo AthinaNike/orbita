@@ -25,26 +25,9 @@ struct AgentReasoningDefaults: Sendable, Equatable {
 /// explicit admission budget or turn a background load into an interactive one.
 struct InferenceRequestContext: Sendable {
     var agentReasoningDefaults: AgentReasoningDefaults? = nil
-    /// Local execution preference; never encoded into provider Responses/Chat payloads.
-    var speculativeDecoding: Bool? = nil
-    /// Local KV cache residency preference; never encoded into provider Responses/Chat payloads.
-    var keepCacheInRAM: Bool? = nil
     var modelOptions: [String: ModelOptionValue]? = nil
     var ttftTrace: TTFTTrace? = nil
     var turnId: UUID? = nil
-    var samplingParametersAreImplicit: Bool = false
     var isAgentRequest: Bool = false
     var idempotencyKey: String? = nil
-    var runAsRemoteAgent: Bool = false
-    var remoteAgentLogModel: String? = nil
-    var remoteAgentProviderId: UUID? = nil
-    var remoteAgentCallerId: UUID? = nil
-    var suppressProgressUI: Bool = false
-    var warmupPrefill: Bool = false
-    var cacheStableSystemPrefix: String? = nil
-    var admissionPositionLimit: Int? = nil
-    var admissionOutputTokensAreImplicit: Bool = false
-    var backgroundModelLoad: Bool = false
-    var alignmentRepairModel: String? = nil
-    var preserveExistingResidencyOwner: Bool = false
 }

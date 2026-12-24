@@ -60,7 +60,9 @@ struct WorkflowFailureTests {
         #expect(unavailable.fixIn == .settings)
         #expect(!unavailable.retryable)
         #expect(unavailable.errorType == "SubagentError.unavailable")
-        #expect(unavailable.hint?.contains("Swap Local Models for Subagents") == true)
+        #expect(
+            unavailable.hint
+                == L("Something this step needs is not available on this Mac right now; the message names it. When no model is set, see Model Defaults → Images & Video → Image Generation Model."))
 
         let timedOut = WorkflowFailure.classify(SubagentError.timedOut("slow"))
         #expect(timedOut.fixIn == .retry && timedOut.retryable)
@@ -112,18 +114,6 @@ struct WorkflowFailureTests {
     }
 
     @Test
-    func classify_settingBlocksNameTheSetting() {
-        let block = WorkflowSettingBlock(
-            message: "Too big.", setting: "Server → Memory Safety", kind: "memory_admission")
-        let failure = WorkflowFailure.classify(block)
-        #expect(failure.kind == "memory_admission")
-        #expect(failure.fixIn == .settings)
-        #expect(!failure.retryable)
-        #expect(failure.hint?.contains("Server → Memory Safety") == true)
-        #expect(WorkflowFailure.message(block) == "Too big.")
-    }
-
-    @Test
     func classify_stepErrors() {
         let noModel = WorkflowFailure.classify(WorkflowNodeError.noModel(slot: "main"))
         #expect(noModel.fixIn == .setup)
@@ -158,9 +148,6 @@ struct WorkflowFailureTests {
         #expect(provider(.requestFailed("HTTP 403: forbidden")).kind == "provider_auth")
         let funds = provider(.requestFailed(#"HTTP 402: {"error":{"code":"INSUFFICIENT_FUNDS"}}"#))
         #expect(funds.kind == "insufficient_funds" && funds.fixIn == .person && !funds.retryable)
-        #expect(
-            provider(.requestFailed(#"HTTP 402: {"error":{"code":"WORKSPACE_INSUFFICIENT_FUNDS"}}"#)).kind
-                == "workspace_insufficient_funds")
         let server = provider(.requestFailed("HTTP 502: bad gateway"))
         #expect(server.kind == "provider_http_5xx" && server.fixIn == .retry && server.retryable)
         let refused = provider(.requestFailed("HTTP 400: context too long"))
@@ -175,22 +162,6 @@ struct WorkflowFailureTests {
         #expect(WorkflowNodeError.isRetryable(RemoteProviderServiceError.requestFailed("HTTP 503: down")))
         #expect(WorkflowFailure.httpStatus(in: "Request failed: HTTP 429: slow down") == 429)
         #expect(WorkflowFailure.httpStatus(in: "no status here") == nil)
-    }
-
-    @Test
-    func classify_engineAndRouterErrors() {
-        let missing = WorkflowFailure.classify(ChatEngine.EngineError(kind: .modelNotFound(requested: "x/y")))
-        #expect(missing.kind == "model_unavailable" && missing.fixIn == .setup && !missing.retryable)
-        #expect(missing.errorType == "ChatEngine.EngineError.modelNotFound")
-        #expect(
-            WorkflowFailure.classify(ChatEngine.EngineError(kind: .routerSpendNotAuthorized)).fixIn == .settings)
-
-        #expect(WorkflowFailure.classify(OsaurusRouterAPIError.insufficientFunds).kind == "insufficient_funds")
-        #expect(WorkflowFailure.classify(OsaurusRouterAPIError.firstActionPending).fixIn == .person)
-        #expect(WorkflowFailure.classify(OsaurusRouterAPIError.noIdentity).kind == "router_no_identity")
-        let server = WorkflowFailure.classify(OsaurusRouterAPIError.server(code: "X", message: "m", status: 503))
-        #expect(server.kind == "provider_http_5xx" && server.retryable)
-        #expect(!WorkflowNodeError.isRetryable(OsaurusRouterAPIError.accountFrozen))
     }
 
     @Test
@@ -221,159 +192,7 @@ struct WorkflowFailureTests {
         }
     }
 
-    @Test
-    func runner_runLevelFailures_areClassified() async {
-        let def = WorkflowDefinition(
-            inputSchema: WF.object(["topic": .object(["type": .string("string")])], required: ["topic"]),
-            outputSchema: WF.object([:]), nodes: [WF.code("a")], edges: [], output: .object([:]))
-        let template = WF.template(def)
-        let run = await WorkflowRunner(
-            request: WorkflowRunner.Request(
-                workflowID: UUID(), workflowName: template.name, template: template,
-                caller: WorkflowCaller(kind: .user), input: .object([:]), workspace: WF.tempDir()),
-            executor: ClosureExecutor { _, _ in WorkflowNodeOutcome(output: .object([:])) }
-        ).execute()
-        #expect(run.status == .failed)
-        #expect(run.primaryFailure?.kind == "input_mismatch")
-        #expect(run.primaryFailure?.errorType == "WorkflowRunError.inputMismatch")
-        #expect(run.primaryFailure?.fixIn == .workflow)
-        #expect(WorkflowRunTelemetry.stage(kind: "input_mismatch", nodeID: nil) == "preflight")
-    }
-
     // MARK: - Telemetry tokens
-
-    @Test
-    func telemetry_failureFields_comeFromTheRun() {
-        var run = WorkflowRun(
-            workflowID: UUID(), workflowName: "W", templateID: UUID(), templateVersion: 1,
-            caller: WorkflowCaller(kind: .orchestrator), input: .object([:]), nodeIDs: ["fetch", "write"])
-        run.status = .failed
-        run.update("fetch") { $0.status = .done }
-        run.update("write") {
-            $0.status = .failed
-            $0.model = "osaurus/deepseek-v4-1-flash"
-            $0.failure = NodeRunFailure(
-                kind: "provider_disconnected", retryable: true, errorType: "RemoteProviderUnavailable.stillConnecting",
-                fixIn: .retry)
-        }
-        run.error = WorkflowRunError(nodeID: "write", reason: "r", failure: run.node("write")?.failure)
-        run.wrapperAgentID = UUID()
-
-        let failure = WorkflowRunTelemetry.failure(
-            run, stepKinds: ["fetch": "http", "write": "inference"], route: { _ in ("remote", "osaurus") })
-        #expect(failure?.stage == "step")
-        #expect(failure?.kind == "provider_disconnected")
-        #expect(failure?.fixIn == "retry")
-        #expect(failure?.stepKind == "inference")
-        #expect(failure?.stepsDone == 1)
-        #expect(failure?.modelSource == "remote" && failure?.providerType == "osaurus")
-        #expect(WorkflowRunTelemetry.runKind(run) == "wrapper")
-
-        run.status = .completed
-        #expect(WorkflowRunTelemetry.failure(run, stepKinds: [:], route: { _ in ("local", "mlx") }) == nil)
-
-        var early = WorkflowRun(
-            workflowID: UUID(), workflowName: "W", templateID: UUID(), templateVersion: 1,
-            caller: WorkflowCaller(kind: .test), input: .object([:]), nodeIDs: ["a"])
-        early.status = .failed
-        early.error = WorkflowRunError(reason: "legacy, no classification")
-        let unclassified = WorkflowRunTelemetry.failure(early, stepKinds: ["a": "code"], route: { _ in ("local", "mlx") })
-        #expect(unclassified?.kind == "unclassified" && unclassified?.stage == "run")
-        #expect(unclassified?.stepKind == nil && unclassified?.modelSource == nil)
-        #expect(WorkflowRunTelemetry.runKind(early) == "test")
-        #expect(WorkflowRunTelemetry.stage(kind: "sandbox_unavailable", nodeID: nil) == "sandbox")
-        #expect(WorkflowRunTelemetry.stage(kind: "output_mismatch", nodeID: nil) == "output")
-        #expect(WorkflowRunTelemetry.stage(kind: "output_mismatch", nodeID: "a") == "step")
-        #expect(ProcessLaunch.date <= Date())
-    }
-
-    @Test
-    func telemetry_attributesTheFailedStep() {
-        var run = WorkflowRun(
-            workflowID: UUID(), workflowName: "W", templateID: UUID(), templateVersion: 1,
-            caller: WorkflowCaller(kind: .event), input: .object([:]), nodeIDs: ["read", "ask", "write"])
-        run.status = .failed
-        run.update("read") { $0.status = .done }
-        run.update("ask") {
-            $0.status = .failed
-            $0.failure = NodeRunFailure(
-                kind: "subagent_failed", retryable: false, errorType: "SubagentError.executionFailed",
-                fixIn: .workflow, tool: "agent", reason: SubagentFailureReason.noReply.rawValue)
-        }
-        run.error = WorkflowRunError(nodeID: "ask", reason: "r", failure: run.node("ask")?.failure)
-
-        let failure = WorkflowRunTelemetry.failure(
-            run, stepKinds: ["ask": "agent"], agentTargets: ["ask": "helper_research"],
-            route: { _ in ("local", "mlx") })
-        #expect(failure?.subagentReason == "no_reply")
-        #expect(failure?.agentTarget == "helper_research")
-        #expect(failure?.toolName == "agent")
-        #expect(failure?.failedNodeIndex == 1)
-        #expect(failure?.permission == nil)
-
-        run.update("ask") {
-            $0.failure = NodeRunFailure(
-                kind: "permission_denied", retryable: false, errorType: "WorkflowNodeError.toolFailed",
-                fixIn: .settings, tool: "calendar_list_events", permission: "calendar",
-                permissionOutcome: "not_answered")
-        }
-        run.error = WorkflowRunError(nodeID: "ask", reason: "r", failure: run.node("ask")?.failure)
-        let denied = WorkflowRunTelemetry.failure(
-            run, stepKinds: [:], route: { _ in ("local", "mlx") }, isBuiltInTool: { $0 == "calendar_list_events" })
-        #expect(denied?.toolName == "calendar_list_events")
-        #expect(denied?.agentTarget == nil)
-        #expect(denied?.permission == "calendar")
-        #expect(denied?.permissionOutcome == "not_answered")
-    }
-
-    @Test
-    func telemetry_toolNamesAreOsaurusOwnOrOther() {
-        let builtIn: (String) -> Bool = { $0 == "file_write" }
-        #expect(WorkflowRunTelemetry.toolToken("file_write", isBuiltIn: builtIn) == "file_write")
-        #expect(WorkflowRunTelemetry.toolToken("agent", isBuiltIn: builtIn) == "agent")
-        #expect(WorkflowRunTelemetry.toolToken("http", isBuiltIn: builtIn) == "http")
-        #expect(WorkflowRunTelemetry.toolToken("reply", isBuiltIn: builtIn) == "reply")
-        #expect(WorkflowRunTelemetry.toolToken("workflow_daily_digest", isBuiltIn: builtIn) == "workflow")
-        #expect(WorkflowRunTelemetry.toolToken("acme_crm_lookup", isBuiltIn: builtIn) == "other")
-    }
-
-    @Test
-    func telemetry_agentTargetsNameWhoAStepDelegatesTo() throws {
-        let worker = try #require(BuiltInWorker.allCases.first)
-        let nodes = [
-            WorkflowNode(id: "mine", name: "Mine", kind: .agent(AgentNodeSpec(agent: "Planner", task: "x"))),
-            WorkflowNode(
-                id: "shared", name: "Shared",
-                kind: .agent(
-                    AgentNodeSpec(
-                        agent: "HR", workspace: WorkspaceAgentRef(workspaceId: "ws1", agentAddress: "0xabc"), task: "x"))),
-            WF.code("code"),
-        ]
-        #expect(
-            WorkflowRunTelemetry.agentTargets(nodes, wrapperAgentID: nil) == ["mine": "custom", "shared": "workspace"])
-        #expect(WorkflowRunTelemetry.agentTargets(nodes, wrapperAgentID: worker.agentId)["mine"] == "helper_" + worker.rawValue)
-        #expect(WorkflowRunTelemetry.agentTarget(wrapperAgentID: UUID(), sharedAgent: false) == "custom")
-    }
-
-    @Test
-    func classify_privacyFilterBlocks() {
-        let review = WorkflowFailure.classify(PrivacyFilterPipelineError.reviewRequiresInteractive(detectionCount: 2))
-        #expect(review.kind == "privacy_review_required")
-        #expect(review.fixIn == .settings && !review.retryable)
-        #expect(review.hint?.contains("Require Review for Background Requests") == true)
-        #expect(review.errorType.hasPrefix("PrivacyFilterPipelineError"))
-
-        let engine = WorkflowFailure.classify(PrivacyFilterPipelineError.engineUnavailable("missing"))
-        #expect(engine.kind == "privacy_engine_unavailable" && engine.fixIn == .settings)
-
-        #expect(WorkflowFailure.classify(PrivacyFilterPipelineError.reviewCanceled).fixIn == .person)
-        for error: PrivacyFilterPipelineError in [
-            .scrubNoOp(approvedCount: 1), .scrubLeaked(categoryCounts: [:]), .signedReasoningRedactionUnsupported,
-        ] {
-            #expect(WorkflowFailure.classify(error).kind == "privacy_scrub_failed")
-            #expect(!WorkflowNodeError.isRetryable(error))
-        }
-    }
 
     // MARK: - Stored and bound
 
@@ -435,14 +254,14 @@ struct WorkflowFailureTests {
             output: .object([:]))
     }
 
-    static func run(_ def: WorkflowDefinition, seen: ParentLog) async -> WorkflowRun {
+    static func run(_ def: WorkflowDefinition, seen: InputLog) async -> WorkflowRun {
         let template = WF.template(def)
         return await WorkflowRunner(
             request: WorkflowRunner.Request(
                 workflowID: UUID(), workflowName: template.name, template: template,
                 caller: WorkflowCaller(kind: .user), input: .object([:]), workspace: WF.tempDir()),
             executor: ClosureExecutor { ctx, _ in
-                await seen.record(ctx.node.id, parent: ctx.residentParentModel, input: ctx.input)
+                await seen.record(ctx.node.id, input: ctx.input)
                 switch ctx.node.id {
                 case "write": return WorkflowNodeOutcome(output: .object(["text": .string("hi")]), model: "qwen3.8-27b")
                 case "img": throw SubagentError.unavailable("Another model is loaded for an API request.")
@@ -452,18 +271,16 @@ struct WorkflowFailureTests {
         ).execute()
     }
 
-    actor ParentLog {
-        var parents: [String: String?] = [:]
+    actor InputLog {
         var inputs: [String: JSONValue] = [:]
-        func record(_ id: String, parent: String?, input: JSONValue) {
-            parents[id] = parent
+        func record(_ id: String, input: JSONValue) {
             inputs[id] = input
         }
     }
 
     @Test
-    func runner_recordsTheFailureOnTheStepAndTheRun_andHandsOnTheModel() async {
-        let seen = ParentLog()
+    func runner_recordsTheFailureOnTheStepAndTheRun() async {
+        let seen = InputLog()
         let run = await Self.run(Self.chain(onError: .fail), seen: seen)
         #expect(run.status == .failed)
         #expect(run.error?.reason == "Another model is loaded for an API request.")
@@ -471,66 +288,15 @@ struct WorkflowFailureTests {
         #expect(run.node("img")?.failure?.kind == "unavailable")
         #expect(run.node("img")?.error == "Another model is loaded for an API request.")
         #expect(run.primaryFailure?.errorType == "SubagentError.unavailable")
-        #expect(await seen.parents["write"] == .some(nil))
-        #expect(await seen.parents["img"] == .some("qwen3.8-27b"))
     }
 
     @Test
     func runner_onErrorContinue_bindsWhereTheFixBelongs() async {
-        let seen = ParentLog()
+        let seen = InputLog()
         let run = await Self.run(Self.chain(onError: .continue), seen: seen)
         #expect(run.status == .completed, "\(run.error?.reason ?? "")")
         #expect(run.node("img")?.failure?.fixIn == .settings)
         #expect(await seen.inputs["after"]?.value(atPath: "fix") == .string("settings"))
     }
 
-    // MARK: - Who owns the model loads
-
-    @Test
-    func caller_residencySource() {
-        #expect(WorkflowCaller(kind: .user).residencySource == .chat)
-        #expect(WorkflowCaller(kind: .test).residencySource == .chat)
-        #expect(WorkflowCaller(kind: .agent, isExternalSurface: true).residencySource == .http)
-        #expect(WorkflowCaller(kind: .event).residencySource == .automation)
-        #expect(WorkflowCaller(kind: .agent, isUnattendedDispatch: true).residencySource == .schedule)
-    }
-
-    @Test
-    func bind_setsTheResidencySource_andCloudModelsKeepTheAPIOwner() async throws {
-        let node = WF.code("a")
-        let context = WorkflowNodeContext(
-            runID: UUID(), workflowID: UUID(), workflowName: "W", node: node, input: .object([:]),
-            bindings: BindingContext(input: .object([:])), model: nil, secretAccounts: [:],
-            caller: WorkflowCaller(kind: .agent, isUnattendedDispatch: true), workspace: WF.tempDir(), attempt: 1,
-            timeout: 30)
-        #expect(WorkflowExecutionContext.residencySource == nil)
-        let (source, owner) = try await WorkflowExecutionContext.bind(context) {
-            (
-                WorkflowExecutionContext.residencySource,
-                InferenceNodeExecutor.residencyRequestSource(model: "openai/gpt-test")
-            )
-        }
-        #expect(source == .schedule)
-        #expect(owner == .httpAPI)
-        #expect(InferenceNodeExecutor.residencyRequestSource(model: "openai/gpt-test") == .httpAPI)
-    }
-
-    @Test
-    func mediaInvocation_isEmptyWithoutAResidentParent() async {
-        var runtime = MediaNodeRuntime.live
-        runtime.residentLocalModel = { $0 == "loaded" ? "canonical-loaded" : nil }
-        func context(_ parent: String?) -> WorkflowNodeContext {
-            WorkflowNodeContext(
-                runID: UUID(), workflowID: UUID(), workflowName: "W", node: WF.code("a"), input: .object([:]),
-                bindings: BindingContext(input: .object([:])), model: nil, secretAccounts: [:],
-                caller: WorkflowCaller(kind: .user), workspace: WF.tempDir(), attempt: 1, timeout: 30,
-                residentParentModel: parent)
-        }
-        let loaded = await MediaNodeExecutor.invocation(context: context("loaded"), runtime: runtime)
-        #expect(loaded == ModelJobInvocation(parentModelName: "canonical-loaded", source: .chat))
-        let unloaded = await MediaNodeExecutor.invocation(context: context("gone"), runtime: runtime)
-        #expect(unloaded == ModelJobInvocation(parentModelName: nil, source: nil))
-        let none = await MediaNodeExecutor.invocation(context: context(nil), runtime: runtime)
-        #expect(none == ModelJobInvocation(parentModelName: nil, source: nil))
-    }
 }

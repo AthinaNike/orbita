@@ -18,8 +18,9 @@ import Testing
 struct WorkflowInstallToastsTests {
 
     private final class Machine {
-        var progress = 0.25
         var sandboxFails = false
+        var sandboxReady = false
+        var packagesReady = false
     }
 
     private struct Boom: LocalizedError {
@@ -29,23 +30,19 @@ struct WorkflowInstallToastsTests {
     private func coordinator(_ machine: Machine) -> WorkflowInstallCoordinator {
         WorkflowInstallCoordinator(
             environment: .init(
-                startChat: { .chat($0) },
-                startMedia: { _ in },
-                transfer: { _ in
-                    .init(
-                        state: machine.progress >= 1 ? .completed : .downloading(progress: machine.progress),
-                        received: Int64(machine.progress * 1_000), total: 1_000)
+                provisionSandbox: {
+                    if machine.sandboxFails { throw Boom() }
+                    while !machine.sandboxReady { try await Task.sleep(nanoseconds: 2_000_000) }
                 },
-                cancel: { _ in },
-                provisionSandbox: { if machine.sandboxFails { throw Boom() } },
-                installPackages: { _, _ in },
+                installPackages: { _, _ in
+                    while !machine.packagesReady { try await Task.sleep(nanoseconds: 2_000_000) }
+                },
                 check: { SetupReport(subjectId: $0.subjectID, items: []) },
                 commit: { _ in UUID() },
                 storeURL: nil,
                 now: { Date() },
                 tickInterval: nil,
-                retryDelays: [],
-                remainingRefresh: 3))
+                retryDelays: []))
     }
 
     private let name = "Toast Forge \(UUID().uuidString.prefix(6))"
@@ -56,13 +53,12 @@ struct WorkflowInstallToastsTests {
             bindings: InstallBindings(), name: name)
     }
 
-    private let chatItem = WorkflowInstallPlan.Item(
-        id: "chat:org/chat", work: .chatModel(repoId: "org/chat"), title: "Text model", detail: "org/chat",
-        activity: "Downloading the text model", sizeBytes: 1_000, covers: [])
+    private let packagesItem = WorkflowInstallPlan.Item(
+        id: "packages", work: .packages([WorkflowDependency(manager: .pip, packages: ["yt-dlp"])]), title: "Tools",
+        detail: "", activity: "Installing the tools it uses", covers: [])
 
     private let sandboxItem = WorkflowInstallPlan.Item(
-        id: "sandbox", work: .sandbox, title: "Sandbox", detail: "", activity: "Setting up the sandbox",
-        sizeBytes: nil, covers: [])
+        id: "sandbox", work: .sandbox, title: "Sandbox", detail: "", activity: "Setting up the sandbox", covers: [])
 
     private var mine: [Toast] { ToastManager.shared.toasts.filter { $0.title.contains(name) } }
 
@@ -92,7 +88,7 @@ struct WorkflowInstallToastsTests {
             let toaster = WorkflowInstallToasts(coordinator: coordinator)
             toaster.start()
             defer { withExtendedLifetime(toaster) {} }
-            let id = coordinator.start(subject, items: [chatItem])
+            let id = coordinator.start(subject, items: [sandboxItem, packagesItem])
             coordinator.tick()
             try await settle()
 
@@ -101,7 +97,7 @@ struct WorkflowInstallToastsTests {
             #expect(mine.first?.actionTitle == "Show")
             let first = try #require(mine.first?.progress)
 
-            machine.progress = 0.6
+            machine.sandboxReady = true
             coordinator.tick()
             try await settle()
             #expect(mine.count == 1)
@@ -119,7 +115,7 @@ struct WorkflowInstallToastsTests {
             defer { withExtendedLifetime(toaster) {} }
             let subject = subject
             coordinator.setPresented(subject.template.id, true)
-            _ = coordinator.start(subject, items: [chatItem])
+            _ = coordinator.start(subject, items: [sandboxItem, packagesItem])
             coordinator.tick()
             try await settle()
             #expect(mine.isEmpty)
@@ -142,13 +138,13 @@ struct WorkflowInstallToastsTests {
             let toaster = WorkflowInstallToasts(coordinator: coordinator)
             toaster.start()
             defer { withExtendedLifetime(toaster) {} }
-            _ = coordinator.start(subject, items: [chatItem])
+            _ = coordinator.start(subject, items: [sandboxItem, packagesItem])
             coordinator.tick()
             try await settle()
             let toast = try #require(mine.first)
             ToastManager.shared.dismiss(id: toast.id, reason: .user)
 
-            machine.progress = 0.7
+            machine.sandboxReady = true
             coordinator.tick()
             try await settle()
             #expect(mine.isEmpty)
@@ -163,11 +159,12 @@ struct WorkflowInstallToastsTests {
             let toaster = WorkflowInstallToasts(coordinator: coordinator)
             toaster.start()
             defer { withExtendedLifetime(toaster) {} }
-            let id = coordinator.start(subject, items: [chatItem])
+            let id = coordinator.start(subject, items: [sandboxItem, packagesItem])
             coordinator.tick()
             try await settle()
 
-            machine.progress = 1
+            machine.sandboxReady = true
+            machine.packagesReady = true
             coordinator.tick()
             try await settle()
 
@@ -208,14 +205,16 @@ struct WorkflowInstallToastsTests {
 
     @Test
     func theHomeRowSaysHowFarAlongItIs() async throws {
-        let coordinator = coordinator(Machine())
-        let id = coordinator.start(subject, items: [chatItem])
-        coordinator.tick()
+        let machine = Machine()
+        machine.sandboxReady = true
+        let coordinator = coordinator(machine)
+        let id = coordinator.start(subject, items: [sandboxItem, packagesItem])
         try await settle()
+        coordinator.tick()
         let job = try #require(coordinator.job(id: id))
 
         #expect(WorkflowsInstalling.status(job.phase) == .running)
-        #expect(WorkflowsInstalling.line(job).hasPrefix("25% · Downloading the text model"))
+        #expect(WorkflowsInstalling.line(job).hasPrefix("50% · Installing the tools it uses"))
         #expect(WorkflowsInstalling.status(.needsYou) == .awaitingUser)
     }
 

@@ -9,7 +9,8 @@
 //  `paragraph 12`) instead of a line number, because "line 12" of an
 //  extracted text layer is not a line of the file. Results are cached per
 //  path + mtime + size so a folder of PDFs is extracted once per edit,
-//  not once per search.
+//  not once per search. A PDF with no text layer is a scan: its text comes
+//  from `ScannedPDFTextStore`, which keeps it across launches.
 //
 
 import Foundation
@@ -25,6 +26,8 @@ struct DocumentSearchUnit: Sendable, Equatable {
 struct ExtractedDocumentText: Sendable {
     let format: String
     let units: [DocumentSearchUnit]
+    /// A long scan of which only the first pages were recognised.
+    var isPartialScan = false
     /// Total characters across units (cache accounting).
     var characterCount: Int { units.reduce(0) { $0 + $1.text.count } }
 }
@@ -32,12 +35,18 @@ struct ExtractedDocumentText: Sendable {
 actor DocumentTextExtractionCache {
     static let shared = DocumentTextExtractionCache()
 
+    private let scans: ScannedPDFTextStore
+
+    init(scans: ScannedPDFTextStore = .shared) {
+        self.scans = scans
+    }
+
     /// Per-file byte cap for search-time extraction. Larger documents are
     /// reported as skipped with a `file_read` pointer instead of stalling
     /// the whole search on one giant file.
     static let maxDocumentBytes = 25 * 1024 * 1024
     /// Cache bounds: entries and total extracted characters.
-    static let maxEntries = 128
+    static let maxEntries = 1024
     static let maxTotalCharacters = 16_000_000
 
     struct Key: Hashable, Sendable {
@@ -68,31 +77,46 @@ actor DocumentTextExtractionCache {
         case tooLarge(bytes: Int)
         case unsupported
         case failed
+        /// A scan nobody has read yet, when the caller did not want to wait
+        /// for recognition.
+        case scanNotRead
+    }
+
+    /// Whether `url` can be searched right now without opening it.
+    func isCached(_ url: URL) -> Bool {
+        guard let key = try? Self.key(for: url) else { return false }
+        return entries[key] != nil
     }
 
     /// Extracted, cached search units for `url`. Throws `ExtractionError`
     /// when the document cannot be searched; the caller counts it as
-    /// skipped and names the type in the search note.
+    /// skipped and names the type in the search note. With
+    /// `recognizeScans` false, a scan is searched only if it was read before.
     func units(
         for url: URL,
-        registry: DocumentFormatRegistry = .shared
+        registry: DocumentFormatRegistry = .shared,
+        recognizeScans: Bool = true
     ) async throws -> ExtractedDocumentText {
-        let values = try url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
-        let size = values.fileSize ?? 0
-        guard size <= Self.maxDocumentBytes else { throw ExtractionError.tooLarge(bytes: size) }
-        let key = Key(
-            path: url.standardizedFileURL.path,
-            modified: values.contentModificationDate ?? .distantPast,
-            size: size
-        )
+        let key = try Self.key(for: url)
+        guard key.size <= Self.maxDocumentBytes else { throw ExtractionError.tooLarge(bytes: key.size) }
         if var hit = entries[key] {
             hit.lastUsed = Date()
             entries[key] = hit
             return hit.value
         }
-        let extracted = try await Self.extract(url: url, registry: registry)
+        let extracted = try await Self.extract(
+            url: url, registry: registry, scans: scans, recognizeScans: recognizeScans)
         insert(extracted, for: key)
         return extracted
+    }
+
+    private static func key(for url: URL) throws -> Key {
+        let values = try url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+        return Key(
+            path: url.standardizedFileURL.path,
+            modified: values.contentModificationDate ?? .distantPast,
+            size: values.fileSize ?? 0
+        )
     }
 
     func removeAll() {
@@ -122,10 +146,13 @@ actor DocumentTextExtractionCache {
 
     private static func extract(
         url: URL,
-        registry: DocumentFormatRegistry
+        registry: DocumentFormatRegistry,
+        scans: ScannedPDFTextStore,
+        recognizeScans: Bool
     ) async throws -> ExtractedDocumentText {
         let ext = url.pathExtension.lowercased()
         guard isSearchableDocument(extension: ext) else { throw ExtractionError.unsupported }
+        if ext == "pdf", let scan = await scans.storedText(for: url) { return extracted(from: scan) }
         DocumentAdaptersBootstrap.registerBuiltIns(registry: registry)
         guard let adapter = registry.adapter(for: url) else { throw ExtractionError.unsupported }
         let document: StructuredDocument
@@ -138,6 +165,15 @@ actor DocumentTextExtractionCache {
             throw CancellationError()
         } catch let error as DocumentAdapterError {
             if case .emptyContent = error {
+                // A PDF with no text is a scan: search what macOS reads in it.
+                if ext == "pdf" {
+                    guard recognizeScans else { throw ExtractionError.scanNotRead }
+                    guard let scan = await scans.text(for: url) else {
+                        try Task.checkCancellation()
+                        throw ExtractionError.failed
+                    }
+                    return extracted(from: scan)
+                }
                 return ExtractedDocumentText(format: ext, units: [])
             }
             if case .cancelled = error { throw CancellationError() }
@@ -147,6 +183,15 @@ actor DocumentTextExtractionCache {
         }
         try Task.checkCancellation()
         return ExtractedDocumentText(format: ext, units: units(from: document, ext: ext))
+    }
+
+    /// Recognised lines, marked `OCR` so the model knows they may hold
+    /// reading mistakes.
+    private static func extracted(from scan: ScannedPDFText) -> ExtractedDocumentText {
+        let units = scan.pages.enumerated().flatMap { index, lines in
+            lines.map { DocumentSearchUnit(locator: "page \(index + 1), OCR", text: $0) }
+        }
+        return ExtractedDocumentText(format: "pdf", units: units, isPartialScan: scan.isPartial)
     }
 
     /// Split a parsed document into locator-bearing units by representation.

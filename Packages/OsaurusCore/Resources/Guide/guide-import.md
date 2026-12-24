@@ -51,7 +51,6 @@ A Claude plugin marketplace repository installs its plugins' skills, commands, a
 
 - SSH git remotes (share the https link instead), Azure DevOps repositories, and private or missing GitHub repositories.
 - A2A agent cards: ORBITA doesn't connect to remote A2A agents.
-- ORBITA template links that don't come from the template store; store links open the template review instead.
 - Plain http links and downloads that are too large.
 
-ORBITA records where each import came from in `~/.osaurus/chat-imports.json`, so importing the same source again shows what's already installed or has an update.
+ORBITA records where each import came from in `~/.orbita/chat-imports.json`, so importing the same source again shows what's already installed or has an update.

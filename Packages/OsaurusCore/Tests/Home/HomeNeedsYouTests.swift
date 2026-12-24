@@ -192,8 +192,4 @@ struct HomeNeedsYouTests {
         #expect(HomeHeader.greeting(at(22), calendar: calendar) == "Good evening")
     }
 
-    @Test func lanesStackInANarrowColumn() {
-        #expect(HomeLayout.stacksLanes(width: 600, gap: 32))
-        #expect(!HomeLayout.stacksLanes(width: 900, gap: 32))
-    }
 }

@@ -24,7 +24,6 @@ extension WorkflowsView {
                 onRun: runOrSetUp,
                 onSetUp: { setupSubject = .setup($0) },
                 onAllActivity: { windowState.showWorkflowsActivity(.init(filter: .ranOnTheirOwn)) })
-            PublishedByYouLine(kind: .workflow, anchor: "workflows.publishedByYou")
         }
     }
 
@@ -42,6 +41,13 @@ extension WorkflowsView {
                 .settingsLandingAnchor("workflows.architect")
                 homeMenu
             }
+            Text(
+                "Create a series of actions ORBITA repeats for you, or improve the ones you already have.",
+                bundle: .module
+            )
+            .font(SettingsFont.body)
+            .foregroundStyle(theme.text.primary)
+            .fixedSize(horizontal: false, vertical: true)
             WorkflowsHomeSubtitle(overview: windowState.workflowsOverview)
         }
     }
@@ -69,39 +75,9 @@ extension WorkflowsView {
     }
 }
 
-// MARK: - Store
-
-/// The foot of Home: workflows other people made, on store.osaurus.ai.
-struct WorkflowsStoreCard: View {
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        HStack(alignment: .center, spacing: theme.space.s12) {
-            LibraryIcon(symbol: "storefront", tint: theme.text.secondary, size: theme.space.s32)
-            VStack(alignment: .leading, spacing: theme.space.s2) {
-                Text("Find more in the Osaurus Store", bundle: .module)
-                    .textStyle(.body, weight: 500)
-                    .foregroundStyle(theme.text.primary)
-                Text("Workflows other people made for mail, meetings, research and more, ready to add.", bundle: .module)
-                    .font(SettingsFont.footnote)
-                    .foregroundStyle(theme.text.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            SettingsButton(.secondary, "Browse the Store", icon: "arrow.up.right", size: .small) {
-                WorkflowsSidebar.openStore()
-            }
-        }
-        .padding(theme.space.s16)
-        .settingsChrome(.card)
-        .accessibilityElement(children: .contain)
-        .settingsLandingAnchor("workflows.storeCard")
-    }
-}
-
 // MARK: - Installing
 
-/// Workflows being added in the background: their downloads and setup,
+/// Workflows being added in the background: their setup,
 /// what needs the person, and what stopped. Show reopens the installer.
 /// Hidden when nothing is being added; a finished one leaves for Your
 /// Workflows.
@@ -132,7 +108,7 @@ struct WorkflowsInstalling: View {
         .themedAlert(
             L("Cancel Install?"),
             isPresented: Binding(get: { cancelling != nil }, set: { if !$0 { cancelling = nil } }),
-            message: cancelling.map { L("Downloads ORBITA started for \($0.name) stop, and the workflow is not added.") },
+            message: cancelling.map { L("\($0.name) is not added.") },
             primaryButton: .destructive(L("Cancel Install")) {
                 if let job = cancelling { coordinator.cancel(job.id) }
                 cancelling = nil
@@ -171,13 +147,12 @@ struct WorkflowsInstalling: View {
         }
     }
 
-    /// "42% · Downloading the image model · About 5 minutes left".
+    /// "42% · Installing the tools its steps use".
     static func line(_ job: WorkflowInstallCoordinator.Job) -> String {
         switch job.phase {
         case .running:
-            return ["\(Int((job.progress * 100).rounded(.down)))%", job.activity,
-                job.remaining.map(WorkflowInstallCoordinator.remainingText)]
-                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+            return ["\(Int((job.progress * 100).rounded(.down)))%", job.activity]
+                .filter { !$0.isEmpty }.joined(separator: " · ")
         case .needsYou: return L("Needs one more answer from you")
         case .failed(let message): return message
         case .done: return L("Ready")

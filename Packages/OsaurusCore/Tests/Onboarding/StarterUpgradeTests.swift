@@ -135,4 +135,52 @@ struct StarterUpgradeTests {
         #expect(saved.templateVersion == old.version)
         #expect(saved.definition.widgets.isEmpty)
     }
+
+    @Test
+    func everyBundledStarterHasItsEnglishWords() {
+        let bundled = TeamSeeder.bundledDefaultWorkflows()
+        #expect(Set(TeamSeeder.englishStarterWords.keys) == Set(bundled.map(\.id)))
+        for template in bundled {
+            #expect(TeamSeeder.englishStarterWords[template.id]?.name != template.name)
+            #expect(TeamSeeder.englishStarterWords[template.id]?.summary != template.summary)
+        }
+    }
+
+    @Test
+    func anEnglishStarterTakesTheItalianWords() throws {
+        let store = InstalledWorkflowStore.shared
+        let bundled = try pair("default-workflow-end-of-day").new
+        let english = [bundled.id: (name: "End \(UUID().uuidString)", summary: "What happened today.")]
+        var old = bundled
+        old.name = english[bundled.id]!.name
+        old.summary = english[bundled.id]!.summary
+        let installed = try store.install(old.sealed(), bindings: InstallBindings())
+        defer { store.delete(id: installed.id) }
+
+        #expect(
+            TeamSeeder.translateDefaultWorkflows(store: store, bundled: [bundled], english: english) == [installed.id])
+        let saved = try #require(store.workflow(id: installed.id))
+        #expect(saved.name.hasPrefix(bundled.name) && saved.summary == bundled.summary)
+        #expect(saved.formerNames.contains(old.name), "agents still find it by its old name")
+        #expect(saved.template.id == installed.template.id)
+        #expect(saved.templateVersion == installed.templateVersion)
+        #expect(TeamSeeder.fingerprint(saved.definition) == TeamSeeder.fingerprint(installed.definition))
+        #expect(TeamSeeder.translateDefaultWorkflows(store: store, bundled: [bundled], english: english).isEmpty)
+    }
+
+    @Test
+    func wordsThePersonChoseAreKept() throws {
+        let store = InstalledWorkflowStore.shared
+        let bundled = try pair("default-workflow-end-of-day").new
+        let english = [bundled.id: (name: "End of Day", summary: "What happened today.")]
+        var mine = bundled
+        mine.name = "La mia sera \(UUID().uuidString)"
+        mine.summary = "La mia descrizione"
+        let installed = try store.install(mine.sealed(), bindings: InstallBindings())
+        defer { store.delete(id: installed.id) }
+
+        #expect(TeamSeeder.translateDefaultWorkflows(store: store, bundled: [bundled], english: english).isEmpty)
+        let saved = try #require(store.workflow(id: installed.id))
+        #expect(saved.name == mine.name && saved.summary == "La mia descrizione")
+    }
 }

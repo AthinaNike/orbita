@@ -2,16 +2,13 @@
 //  WorkflowInstallCoordinator.swift
 //  osaurus
 //
-//  Finishes a workflow install in the background. It downloads every model
-//  the plan lists (taking over a download already running rather than
-//  starting it again), sets up the sandbox and the workflow's packages,
-//  then checks the workflow again: with nothing left blocking it installs
+//  Finishes a workflow install in the background. It sets up the
+//  sandbox and the workflow's packages, then checks the workflow again: with nothing left blocking it installs
 //  it, otherwise it waits for the person. Nothing is installed before that
 //  check passes, so a started install is a job, not a half-installed
 //  workflow.
 //
-//  Jobs are saved to disk and resume on launch; both download services skip
-//  files already verified, so a resumed download picks up where it was.
+//  Jobs are saved to disk and resume on launch.
 //
 
 import Foundation
@@ -24,7 +21,7 @@ final class WorkflowInstallCoordinator: ObservableObject {
 
     enum Phase: Codable, Equatable, Sendable {
         case running
-        /// Everything Osaurus could do is done; something only the person
+        /// Everything ORBITA could do is done; something only the person
         /// can answer still blocks.
         case needsYou
         case failed(String)
@@ -45,49 +42,19 @@ final class WorkflowInstallCoordinator: ObservableObject {
         }
     }
 
-    /// Which service's state a download is read from.
-    enum DownloadKey: Codable, Equatable, Hashable, Sendable {
-        case chat(String)
-        case media(String)
-    }
-
-    /// A download as its service reports it.
-    struct Transfer: Equatable {
-        var state: DownloadState
-        var received: Int64?
-        var total: Int64?
-        var bytesPerSecond: Double?
-    }
-
     struct Job: Identifiable {
         let id: UUID
         var subject: WorkflowSetupSubject
         var items: [Item]
         var states: [String: ItemState]
         var phase: Phase
-        /// Downloads this job started (not adopted): the only ones Cancel
-        /// stops.
-        var started: Set<String> = []
-        /// The download each item is read from, once known.
-        var keys: [String: DownloadKey] = [:]
         var attempts: [String: Int] = [:]
         var retryAt: [String: Date] = [:]
-        /// Model slots the person chose to set up after the install. They
-        /// don't hold it back; the workflow installs reading Needs setup.
-        var deferredSlots: Set<String> = []
-
         // Recomputed every tick; not saved.
-        /// Byte-weighted, 0...1.
+        /// 0...1.
         var progress: Double = 0
         /// What is happening now, in plain words.
         var activity: String = ""
-        /// Smoothed seconds left, refreshed every few seconds. Nil when not
-        /// known yet.
-        var remaining: TimeInterval?
-        fileprivate var rawRemaining: TimeInterval?
-        fileprivate var remainingPublishedAt: Date?
-        /// Downloads whose start is still resolving the repo.
-        fileprivate var starting: Set<String> = []
         /// Sandbox and package work in flight.
         fileprivate var running: Set<String> = []
 
@@ -100,13 +67,6 @@ final class WorkflowInstallCoordinator: ObservableObject {
 
     /// Everything the coordinator does to the machine, injectable for tests.
     struct Environment {
-        /// Starts a chat model download; returns the key its progress is
-        /// read from (an image bundle linked as a chat repo reports as
-        /// media).
-        var startChat: @MainActor (String) async throws -> DownloadKey
-        var startMedia: @MainActor (MediaModelSource) -> Void
-        var transfer: @MainActor (DownloadKey) -> Transfer?
-        var cancel: @MainActor (DownloadKey) -> Void
         var provisionSandbox: @MainActor () async throws -> Void
         var installPackages: @MainActor ([WorkflowDependency], UUID) async throws -> Void
         var check: @MainActor (WorkflowSetupSubject) -> SetupReport
@@ -115,8 +75,6 @@ final class WorkflowInstallCoordinator: ObservableObject {
         /// Drops a rail wizard parked on the same workflow: one owner per
         /// install.
         var clearParked: @MainActor (WorkflowSetupSubject) -> Void = { _ in }
-        /// Marks an installed workflow Needs setup (a deferred model slot).
-        var flagNeedsSetup: @MainActor (UUID) -> Void = { _ in }
         /// Where jobs are saved; nil keeps them in memory only.
         var storeURL: URL?
         var now: @MainActor () -> Date = { Date() }
@@ -125,8 +83,6 @@ final class WorkflowInstallCoordinator: ObservableObject {
         var tickInterval: Duration? = .seconds(1)
         /// Waits before each quiet retry of a failed item.
         var retryDelays: [TimeInterval] = [5, 20, 60]
-        /// How often the time left may change on screen.
-        var remainingRefresh: TimeInterval = 3
     }
 
     @Published private(set) var jobs: [Job] = []
@@ -147,11 +103,6 @@ final class WorkflowInstallCoordinator: ObservableObject {
 
     func setPresented(_ templateID: UUID, _ isPresented: Bool) {
         if isPresented { presented.insert(templateID) } else { presented.remove(templateID) }
-    }
-
-    /// The download behind `item`, for its Details line.
-    func transfer(of item: Item, in job: Job) -> Transfer? {
-        job.keys[item.id].flatMap { environment.transfer($0) }
     }
 
     /// Reopens `job`'s installer in Workflows.
@@ -175,25 +126,20 @@ final class WorkflowInstallCoordinator: ObservableObject {
     /// Starts installing `subject` with the plan's items. A workflow already
     /// being installed keeps its job.
     @discardableResult
-    func start(_ subject: WorkflowSetupSubject, items: [Item], deferring deferredSlots: Set<String> = []) -> UUID {
+    func start(_ subject: WorkflowSetupSubject, items: [Item]) -> UUID {
         if let existing = job(forTemplate: subject.template.id) { return existing.id }
         environment.clearParked(subject)
         let job = Job(
             id: UUID(), subject: subject, items: items, states: Dictionary(uniqueKeysWithValues: items.map { ($0.id, .waiting) }),
-            phase: .running, deferredSlots: deferredSlots)
+            phase: .running)
         jobs.append(job)
         tick()
         ensureTicking()
         return job.id
     }
 
-    /// Stops the job and only the downloads it started; a download that was
-    /// already running when it began keeps going.
+    /// Stops the job.
     func cancel(_ id: UUID) {
-        guard let job = job(id: id) else { return }
-        for item in job.items where job.started.contains(item.id) && !job.state(of: item).isSettled {
-            if let key = job.keys[item.id] { environment.cancel(key) }
-        }
         jobs.removeAll { $0.id == id }
         persist()
     }
@@ -283,115 +229,53 @@ final class WorkflowInstallCoordinator: ObservableObject {
                 if let due = job.retryAt[item.id], due > now { continue }
                 job.retryAt[item.id] = nil
                 begin(item, in: &job)
-            case .working:
-                guard let key = job.keys[item.id], !job.starting.contains(item.id) else { continue }
-                switch environment.transfer(key)?.state ?? .notStarted {
-                case .completed:
-                    job.states[item.id] = .done
-                case .failed(let error):
-                    retryOrFail(item, message: error, in: &job, now: now)
-                case .downloading, .paused:
-                    break
-                case .notStarted:
-                    // Stopped from the Models tab: the person meant it.
-                    job.states[item.id] = .failed(L("The download was stopped."))
-                }
-            case .done, .failed:
+            case .working, .done, .failed:
                 continue
             }
         }
-        measure(&job, now: now)
+        measure(&job)
         if job.items.allSatisfy({ job.state(of: $0).isSettled }) { settle(&job) }
     }
 
     private func begin(_ item: Item, in job: inout Job) {
-        switch item.work {
-        case .chatModel(let repo):
-            if let key = adoptable(.chat(repo)) {
-                job.keys[item.id] = key
-                job.states[item.id] = .working
+        // Packages install into the sandbox, so they wait for it.
+        if case .packages = item.work, let sandbox = job.items.first(where: { $0.work == .sandbox }) {
+            switch job.state(of: sandbox) {
+            case .done: break
+            case .failed:
+                job.states[item.id] = .failed(L("These need the sandbox, which could not be set up."))
                 return
-            }
-            job.states[item.id] = .working
-            job.started.insert(item.id)
-            job.starting.insert(item.id)
-            let jobID = job.id
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                do {
-                    let key = try await self.environment.startChat(repo)
-                    // Cancelled while the repo was resolving.
-                    guard self.job(id: jobID) != nil else {
-                        self.environment.cancel(key)
-                        return
-                    }
-                    self.mutate(jobID) {
-                        $0.keys[item.id] = key
-                        $0.starting.remove(item.id)
-                    }
-                } catch {
-                    self.mutate(jobID) {
-                        $0.starting.remove(item.id)
-                        self.retryOrFail(item, message: WorkflowErrorText.text(error), in: &$0, now: self.environment.now())
-                    }
-                }
-            }
-        case .mediaModel(let source):
-            let key = DownloadKey.media(source.id)
-            job.keys[item.id] = key
-            job.states[item.id] = .working
-            if adoptable(key) == nil {
-                job.started.insert(item.id)
-                environment.startMedia(source)
-            }
-        case .sandbox, .packages:
-            // Packages install into the sandbox, so they wait for it.
-            if case .packages = item.work, let sandbox = job.items.first(where: { $0.work == .sandbox }) {
-                switch job.state(of: sandbox) {
-                case .done: break
-                case .failed:
-                    job.states[item.id] = .failed(L("These need the sandbox, which could not be set up."))
-                    return
-                case .waiting, .working: return
-                }
-            }
-            guard !job.running.contains(item.id) else { return }
-            job.states[item.id] = .working
-            job.running.insert(item.id)
-            let jobID = job.id
-            let templateID = job.templateID
-            let environment = environment
-            Task { @MainActor [weak self] in
-                let failure: String?
-                do {
-                    if case .packages(let dependencies) = item.work {
-                        try await environment.installPackages(dependencies, templateID)
-                    } else {
-                        try await environment.provisionSandbox()
-                    }
-                    failure = nil
-                } catch {
-                    failure = WorkflowErrorText.text(error)
-                }
-                guard let self else { return }
-                self.mutate(jobID) {
-                    $0.running.remove(item.id)
-                    if let failure {
-                        self.retryOrFail(item, message: failure, in: &$0, now: environment.now())
-                    } else {
-                        $0.states[item.id] = .done
-                    }
-                }
-                self.tick()
+            case .waiting, .working: return
             }
         }
-    }
-
-    /// A download of `key` already running or finished.
-    private func adoptable(_ key: DownloadKey) -> DownloadKey? {
-        switch environment.transfer(key)?.state {
-        case .downloading?, .paused?, .completed?: return key
-        default: return nil
+        guard !job.running.contains(item.id) else { return }
+        job.states[item.id] = .working
+        job.running.insert(item.id)
+        let jobID = job.id
+        let templateID = job.templateID
+        let environment = environment
+        Task { @MainActor [weak self] in
+            let failure: String?
+            do {
+                if case .packages(let dependencies) = item.work {
+                    try await environment.installPackages(dependencies, templateID)
+                } else {
+                    try await environment.provisionSandbox()
+                }
+                failure = nil
+            } catch {
+                failure = WorkflowErrorText.text(error)
+            }
+            guard let self else { return }
+            self.mutate(jobID) {
+                $0.running.remove(item.id)
+                if let failure {
+                    self.retryOrFail(item, message: failure, in: &$0, now: environment.now())
+                } else {
+                    $0.states[item.id] = .done
+                }
+            }
+            self.tick()
         }
     }
 
@@ -404,8 +288,6 @@ final class WorkflowInstallCoordinator: ObservableObject {
         }
         job.states[item.id] = .waiting
         job.retryAt[item.id] = now.addingTimeInterval(environment.retryDelays[attempt - 1])
-        // A retried download is started again, not read from the failed one.
-        if item.work.isDownload { job.keys[item.id] = nil }
     }
 
     private func mutate(_ id: UUID, _ change: (inout Job) -> Void) {
@@ -429,9 +311,7 @@ final class WorkflowInstallCoordinator: ObservableObject {
             return nil
         }
         let report = environment.check(job.subject)
-        let deferred = job.deferredSlots
-        let isDeferred = { (item: SetupItem) in item.kind == .model && deferred.contains(item.value) }
-        guard report.blocking.allSatisfy(isDeferred) else {
+        guard !report.hasBlockers else {
             job.phase = .needsYou
             return report
         }
@@ -440,7 +320,6 @@ final class WorkflowInstallCoordinator: ObservableObject {
                 job.phase = .failed(L("The workflow could not be installed."))
                 return report
             }
-            if report.hasBlockers { environment.flagNeedsSetup(installedID) }
             job.phase = .done(installedID: installedID)
             job.progress = 1
         } catch {
@@ -451,83 +330,16 @@ final class WorkflowInstallCoordinator: ObservableObject {
 
     // MARK: - Progress
 
-    /// Work other than downloads counts as this share of the downloads, so
-    /// it moves the bar without dwarfing a model.
-    private static let setupShare = 0.05
-
-    private func measure(_ job: inout Job, now: Date) {
-        var weights: [(weight: Double, done: Double)] = []
-        var downloadBytes = 0.0
-        var bytesLeft = 0.0
-        var speed = 0.0
-        var activity: String?
-        for item in job.items where item.work.isDownload {
-            let transfer = job.keys[item.id].flatMap { environment.transfer($0) }
-            let total = Double(transfer?.total ?? item.sizeBytes ?? 0)
-            let state = job.state(of: item)
-            let fraction: Double
-            switch (state, transfer?.state) {
-            case (.done, _): fraction = 1
-            case (.working, .downloading(let p)?), (.working, .paused(let p)?): fraction = p
-            default: fraction = 0
-            }
-            downloadBytes += total
-            weights.append((total, fraction))
-            if !state.isSettled {
-                bytesLeft += total * (1 - fraction)
-                if case .downloading? = transfer?.state { speed += transfer?.bytesPerSecond ?? 0 }
-                if activity == nil, state == .working {
-                    if case .paused? = transfer?.state {
-                        activity = L("Paused")
-                    } else {
-                        activity = item.activity
-                    }
-                }
-            }
+    private func measure(_ job: inout Job) {
+        let done = job.items.filter { job.state(of: $0) == .done }.count
+        job.progress = job.items.isEmpty ? 0 : Double(done) / Double(job.items.count)
+        if let working = job.items.first(where: { job.state(of: $0) == .working }) {
+            job.activity = working.activity
+        } else if job.items.contains(where: { job.retryAt[$0.id] != nil }) {
+            job.activity = L("Trying again in a moment…")
+        } else {
+            job.activity = L("Getting ready…")
         }
-        let setupWeight = downloadBytes > 0 ? downloadBytes * Self.setupShare : 1
-        for item in job.items where !item.work.isDownload {
-            let state = job.state(of: item)
-            weights.append((setupWeight, state == .done ? 1 : 0))
-            if activity == nil, state == .working { activity = item.activity }
-        }
-        let totalWeight = weights.reduce(0) { $0 + $1.weight }
-        job.progress = totalWeight > 0 ? weights.reduce(0) { $0 + $1.weight * $1.done } / totalWeight : 0
-        if activity == nil, job.items.contains(where: { job.retryAt[$0.id] != nil }) {
-            activity = L("Trying again in a moment…")
-        }
-        job.activity = activity ?? L("Getting ready…")
-
-        if speed > 0, bytesLeft > 0 {
-            job.rawRemaining = Self.smoothed(previous: job.rawRemaining, sample: bytesLeft / speed)
-        } else if bytesLeft == 0 {
-            job.rawRemaining = nil
-        }
-        let due = job.remainingPublishedAt.map { now.timeIntervalSince($0) >= environment.remainingRefresh } ?? true
-        if due || job.remaining == nil {
-            job.remaining = job.rawRemaining
-            job.remainingPublishedAt = now
-        }
-    }
-
-    /// An exponential average, so one slow second does not swing the
-    /// estimate.
-    nonisolated static func smoothed(previous: TimeInterval?, sample: TimeInterval) -> TimeInterval {
-        guard let previous else { return sample }
-        return previous * 0.7 + sample * 0.3
-    }
-
-    /// "About 8 minutes left", rounded so it does not tick every second.
-    nonisolated static func remainingText(_ seconds: TimeInterval) -> String {
-        if seconds < 60 { return L("Less than a minute left") }
-        let minutes = Int((seconds / 60).rounded())
-        if minutes < 2 { return L("About a minute left") }
-        if minutes < 10 { return L("About \(minutes) minutes left") }
-        if minutes < 60 { return L("About \(Int((Double(minutes) / 5).rounded()) * 5) minutes left") }
-        let hours = (seconds / 3600 * 2).rounded() / 2
-        if hours <= 1 { return L("About an hour left") }
-        let text = hours.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(hours)) : String(format: "%.1f", hours)
-        return L("About \(text) hours left")
     }
 
     // MARK: - Saving
@@ -543,9 +355,6 @@ final class WorkflowInstallCoordinator: ObservableObject {
         var items: [Item]
         var states: [String: ItemState]
         var phase: Phase
-        var started: Set<String>
-        var keys: [String: DownloadKey]
-        var deferredSlots: Set<String>?
 
         init(_ job: Job) {
             id = job.id
@@ -558,23 +367,16 @@ final class WorkflowInstallCoordinator: ObservableObject {
             items = job.items
             states = job.states
             phase = job.phase
-            started = job.started
-            keys = job.keys
-            deferredSlots = job.deferredSlots.isEmpty ? nil : job.deferredSlots
         }
 
-        /// Work that was in flight starts over (the services skip what
-        /// already landed), so it is read from the download it starts.
+        /// Work that was in flight starts over.
         var job: Job {
             var subject = WorkflowSetupSubject(mode: mode, template: template, bindings: bindings, name: name)
             subject.agentStepsAllowed = agentStepsAllowed
             subject.source = source
-            var job = Job(
-                id: id, subject: subject, items: items, states: states, phase: phase, started: started, keys: keys,
-                deferredSlots: deferredSlots ?? [])
+            var job = Job(id: id, subject: subject, items: items, states: states, phase: phase)
             for item in items where job.state(of: item) == .working {
                 job.states[item.id] = .waiting
-                job.keys[item.id] = nil
             }
             return job
         }
@@ -584,8 +386,6 @@ final class WorkflowInstallCoordinator: ObservableObject {
     private struct Signature: Equatable {
         var phase: Phase
         var states: [String: ItemState]
-        var keys: [String: DownloadKey]
-        var started: Set<String>
         var bindings: InstallBindings
     }
 
@@ -594,7 +394,7 @@ final class WorkflowInstallCoordinator: ObservableObject {
     private func persistIfChanged() {
         let current = Dictionary(
             uniqueKeysWithValues: jobs.map {
-                ($0.id, Signature(phase: $0.phase, states: $0.states, keys: $0.keys, started: $0.started, bindings: $0.subject.bindings))
+                ($0.id, Signature(phase: $0.phase, states: $0.states, bindings: $0.subject.bindings))
             })
         guard current != savedSignatures else { return }
         persist()
@@ -603,7 +403,7 @@ final class WorkflowInstallCoordinator: ObservableObject {
     private func persist() {
         savedSignatures = Dictionary(
             uniqueKeysWithValues: jobs.map {
-                ($0.id, Signature(phase: $0.phase, states: $0.states, keys: $0.keys, started: $0.started, bindings: $0.subject.bindings))
+                ($0.id, Signature(phase: $0.phase, states: $0.states, bindings: $0.subject.bindings))
             })
         guard let url = environment.storeURL else { return }
         let stored = jobs.filter { job in
@@ -624,44 +424,6 @@ final class WorkflowInstallCoordinator: ObservableObject {
 extension WorkflowInstallCoordinator.Environment {
     static func live() -> Self {
         Self(
-            startChat: { repo in
-                switch await ModelManager.shared.resolveModelForDeepLink(byRepoId: repo) {
-                case .model(let model):
-                    ModelManager.shared.downloadModel(model)
-                    return .chat(model.id)
-                case .image(let repoId):
-                    let bundle = ImageModelDownload.directoryName(forRepoId: repoId)
-                    ImageModelDownloadService.shared.download(repoId: repoId, displayName: bundle)
-                    return .media(bundle)
-                case .unsupported:
-                    throw WorkflowInstallError(L("Hugging Face has no MLX model Osaurus can run at \(repo)."))
-                case .registryGated:
-                    throw WorkflowInstallError(L("\(repo) isn't in the Osaurus model catalog."))
-                }
-            },
-            startMedia: { ImageModelDownloadService.shared.download(repoId: $0.repoId, displayName: $0.displayName) },
-            transfer: { key in
-                let state: DownloadState?
-                let metrics: ModelDownloadService.DownloadMetrics?
-                switch key {
-                case .chat(let id):
-                    state = ModelDownloadService.shared.downloadStates[id]
-                    metrics = ModelDownloadService.shared.downloadMetrics[id]
-                case .media(let id):
-                    state = ImageModelDownloadService.shared.states[id]
-                    metrics = ImageModelDownloadService.shared.metrics[id]
-                }
-                guard let state else { return nil }
-                return .init(
-                    state: state, received: metrics?.bytesReceived, total: metrics?.totalBytes,
-                    bytesPerSecond: metrics?.bytesPerSecond)
-            },
-            cancel: { key in
-                switch key {
-                case .chat(let id): ModelManager.shared.cancelDownload(id)
-                case .media(let id): ImageModelDownloadService.shared.cancel(id)
-                }
-            },
             provisionSandbox: { try await SandboxManager.shared.provision() },
             installPackages: { try await WorkflowSandboxEnvironment.shared.install($0, environmentID: $1) },
             check: { subject in
@@ -683,13 +445,6 @@ extension WorkflowInstallCoordinator.Environment {
                 state.pendingSetupSubject = nil
                 ParkedWorkflowSetupWatcher.shared.stop()
             },
-            flagNeedsSetup: { InstalledWorkflowStore.shared.setNeedsSetup(true, id: $0) },
             storeURL: OsaurusPaths.workflows().appendingPathComponent("installs.json"))
     }
-}
-
-struct WorkflowInstallError: LocalizedError {
-    let message: String
-    init(_ message: String) { self.message = message }
-    var errorDescription: String? { message }
 }

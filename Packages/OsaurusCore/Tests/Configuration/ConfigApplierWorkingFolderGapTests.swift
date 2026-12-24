@@ -51,7 +51,7 @@ struct ConfigApplierWorkingFolderGapTests {
             agent,
             environment: SetupChecker.Environment(
                 registeredToolNames: ["fetch", "time"],
-                modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+                modelCatalog: ConfigModelReference.Catalog(providers: []),
                 isPermissionGranted: { _ in true },
                 bookmarkResolves: { _ in true },
                 knowledgeCollectionExists: { _ in true })

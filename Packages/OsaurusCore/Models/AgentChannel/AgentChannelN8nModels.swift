@@ -12,11 +12,11 @@ import Foundation
 
 // MARK: - Connection configuration
 
-/// Transport policy for callers that are not on loopback. The Osaurus
-/// default is end-to-end encryption (`/secure/call`); operators running n8n
-/// inside Docker on the same Mac (whose traffic arrives from the bridge
-/// network, not loopback) can opt into plaintext HTTP because the request is
-/// still authenticated by the connection secret.
+/// Transport policy for callers that are not on loopback. By default only
+/// this Mac may call; operators running n8n on another machine of a trusted
+/// network can opt into plaintext HTTP because the request is still
+/// authenticated by the connection secret. `secureChannelRequired` keeps
+/// its stored name.
 enum AgentChannelN8nRemoteTransportPolicy: String, Codable, CaseIterable, Sendable {
     case secureChannelRequired = "secure_channel_required"
     case plaintextAllowed = "plaintext_allowed"
@@ -25,20 +25,18 @@ enum AgentChannelN8nRemoteTransportPolicy: String, Codable, CaseIterable, Sendab
 /// Where the operator's n8n instance runs relative to this Mac. Chosen in the
 /// setup sheet's "Where is your n8n?" step and persisted so a reopened
 /// channel regenerates a pairing code with exactly the URLs that can reach
-/// this Mac from there: loopback, the Docker Desktop host alias, the LAN
-/// address, or the public relay URL.
+/// this Mac from there: loopback, the Docker Desktop host alias, or the LAN
+/// address.
 enum AgentChannelN8nCallerLocation: String, Codable, CaseIterable, Equatable, Hashable, Sendable {
     case thisMac = "this_mac"
     case dockerDesktop = "docker_desktop"
     case lan = "lan"
-    case remote = "remote"
 
     var title: String {
         switch self {
         case .thisMac: return L("This Mac")
         case .dockerDesktop: return L("Docker Desktop on this Mac")
         case .lan: return L("Another machine on my network")
-        case .remote: return L("Remote (hosted or another network)")
         }
     }
 
@@ -51,8 +49,6 @@ enum AgentChannelN8nCallerLocation: String, Codable, CaseIterable, Equatable, Ha
             return L("n8n calls host.docker.internal; Docker Desktop delivers it as a same-Mac request.")
         case .lan:
             return L("n8n calls this Mac's LAN address. The server must be exposed to the network.")
-        case .remote:
-            return L("n8n reaches this Mac through the Osaurus relay, end-to-end encrypted. No ports to open.")
         }
     }
 
@@ -197,10 +193,9 @@ struct AgentChannelN8nConfiguration: Codable, Equatable, Sendable {
                 AgentChannelN8nOutboundConfiguration.self,
                 forKey: .outbound
             ) ?? AgentChannelN8nOutboundConfiguration(),
-            callerLocation: try container.decodeIfPresent(
-                AgentChannelN8nCallerLocation.self,
-                forKey: .callerLocation
-            )
+            // A location this version no longer offers reads as not chosen.
+            callerLocation: try container.decodeIfPresent(String.self, forKey: .callerLocation)
+                .flatMap(AgentChannelN8nCallerLocation.init(rawValue:))
         )
     }
 

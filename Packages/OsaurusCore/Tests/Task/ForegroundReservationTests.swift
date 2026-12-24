@@ -77,7 +77,7 @@ struct ForegroundReservationTests {
     /// An agent that names no model runs on the session's fallback pick, so
     /// its claim must name that model rather than claim nothing.
     @Test func anAgentWithoutAModelClaimsTheSessionsFallbackPick() {
-        let item = ModelPickerItem(id: "mlx-test/local-chat", displayName: "Local Chat", source: .local)
+        let item = ModelPickerItem(id: "mlx-test/local-chat", displayName: "Local Chat", source: .ollamaFixture)
         let agentId = UUID()
         #expect(ChatSession.initialModel(for: agentId, in: [item]) == item.id)
         #expect(ResourceArbiter.claim(forAgent: agentId, pickerItems: [item]).model == item.id)

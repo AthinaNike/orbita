@@ -148,22 +148,6 @@ struct AcknowledgementsView: View {
             licenseUrl: "https://github.com/apple/swift-nio/blob/main/LICENSE.txt"
         ),
         Acknowledgement(
-            name: "Sparkle",
-            identity: "sparkle",
-            version: "2.8",
-            repository: "https://github.com/sparkle-project/Sparkle",
-            license: "MIT",
-            licenseUrl: "https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE"
-        ),
-        Acknowledgement(
-            name: "vMLX Swift",
-            identity: "vmlx-swift",
-            version: "0b85cad0",
-            repository: "https://github.com/osaurus-ai/vmlx-swift",
-            license: "MIT",
-            licenseUrl: "https://github.com/osaurus-ai/vmlx-swift/blob/main/LICENSE"
-        ),
-        Acknowledgement(
             name: "FluidAudio",
             identity: "fluidaudio",
             version: "0.18",
@@ -178,14 +162,6 @@ struct AcknowledgementsView: View {
             repository: "https://github.com/modelcontextprotocol/swift-sdk",
             license: "MIT",
             licenseUrl: "https://github.com/modelcontextprotocol/swift-sdk/blob/main/LICENSE"
-        ),
-        Acknowledgement(
-            name: "Swift Transformers",
-            identity: "swift-transformers",
-            version: "1.1",
-            repository: "https://github.com/huggingface/swift-transformers",
-            license: "Apache 2.0",
-            licenseUrl: "https://github.com/huggingface/swift-transformers/blob/main/LICENSE"
         ),
         Acknowledgement(
             name: "Swift HuggingFace",

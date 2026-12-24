@@ -15,16 +15,22 @@ import Testing
 @MainActor
 struct SetupCheckerTests {
 
+    /// A connected local provider listing `ids`.
+    private static func catalog(_ ids: [String]) -> ConfigModelReference.Catalog {
+        ConfigModelReference.Catalog(
+            providers: [.init(prefix: "ollama", name: "Ollama", models: ids, isOnThisMac: true)])
+    }
+
     private func env(
         tools: Set<String> = ["fetch", "time"],
-        locals: [String] = ["mlx-community/Qwen3-4bit"],
+        locals: [String] = ["qwen3:8b"],
         granted: Set<SystemPermission> = [.accessibility, .automation],
         bookmarkOK: Bool = true,
         collections: Set<UUID> = []
     ) -> SetupChecker.Environment {
         SetupChecker.Environment(
             registeredToolNames: tools,
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: locals, providers: []),
+            modelCatalog: Self.catalog(locals),
             isPermissionGranted: { granted.contains($0) },
             bookmarkResolves: { _ in bookmarkOK },
             knowledgeCollectionExists: { collections.contains($0) })
@@ -37,7 +43,7 @@ struct SetupCheckerTests {
     @Test
     func cleanAgent_hasNoItems() {
         var a = agent()
-        a.defaultModel = "mlx-community/Qwen3-4bit"
+        a.defaultModel = "qwen3:8b"
         a.toolSelectionMode = .manual
         a.manualToolNames = ["fetch"]
         #expect(SetupChecker.check(a, environment: env()).isClean)
@@ -75,7 +81,7 @@ struct SetupCheckerTests {
         #expect(AgentSetupPromptCoordinator.waitingFolder(in: elsewhereReport, for: elsewhere) == nil)
 
         var alsoNeedsAModel = keeper
-        alsoNeedsAModel.defaultModel = "qwen3-coder-next-mlx"
+        alsoNeedsAModel.defaultModel = "ollama-gone/qwen3-coder"
         let both = SetupChecker.check(alsoNeedsAModel, environment: env())
         #expect(AgentSetupPromptCoordinator.waitingFolder(in: both, for: alsoNeedsAModel) == nil)
     }
@@ -92,55 +98,9 @@ struct SetupCheckerTests {
     @Test
     func missingModel_blocks() {
         var a = agent()
-        a.defaultModel = "qwen3-coder-next-mlx"
+        a.defaultModel = "ollama-gone/qwen3-coder"
         let report = SetupChecker.check(a, environment: env())
         #expect(report.blocking.map(\.kind) == [.model])
-    }
-
-    private func downloading(standIn: String?) -> SetupChecker.Environment {
-        var e = env()
-        e.modelDownloading = { $0 == "mlx-community/Gemma-4-4bit" }
-        e.modelStandIn = { _ in standIn }
-        return e
-    }
-
-    /// A fresh install pins each teammate to the model still downloading;
-    /// its hand-offs run on the Cloud stand-in until it lands.
-    @Test
-    func aModelStillDownloading_withAStandIn_isAdvisory() {
-        var a = agent()
-        a.defaultModel = "mlx-community/Gemma-4-4bit"
-        let report = SetupChecker.check(a, environment: downloading(standIn: "osaurus/router-auto"))
-        #expect(!report.hasBlockers)
-        #expect(report.items.map(\.kind) == [.model])
-        #expect(report.items.first?.isModelDownloading == true)
-        #expect(report.items.first?.detail.contains("still downloading") == true)
-    }
-
-    @Test
-    func aModelStillDownloading_withNoStandIn_orALock_blocks() {
-        var a = agent()
-        a.defaultModel = "mlx-community/Gemma-4-4bit"
-        let noStandIn = SetupChecker.check(a, environment: downloading(standIn: nil))
-        #expect(noStandIn.blocking.map(\.kind) == [.model])
-        #expect(noStandIn.blocking.first?.detail.contains("still downloading") == true)
-        #expect(noStandIn.blocking.first?.isModelDownloading == false)
-
-        a.modelLocked = true
-        let locked = SetupChecker.check(a, environment: downloading(standIn: "osaurus/router-auto"))
-        #expect(locked.blocking.map(\.kind) == [.model])
-        #expect(locked.blocking.first?.detail.contains("still downloading") == true)
-    }
-
-    @Test
-    func aDownloadingModel_doesNotExcuseAFolderWithoutABookmark() {
-        var a = agent()
-        a.defaultModel = "mlx-community/Gemma-4-4bit"
-        a.workingFolderPath = "/Users/someone/Downloads"
-        a.workingFolderBookmark = nil
-        let report = SetupChecker.check(a, environment: downloading(standIn: "osaurus/router-auto"))
-        #expect(report.blocking.map(\.kind) == [.workingFolder])
-        #expect(!report.items.allSatisfy { $0.isModelDownloading })
     }
 
     @Test
@@ -226,7 +186,7 @@ struct AgentSetupWiringGuardTests {
     @Test
     func delegation_runsTheSetupGate() throws {
         let workflows = try source("Tools/Workflow/WorkflowTools.swift")
-        #expect(workflows.contains("agentSetupRefusal(agentID: id, tool: tool, check: setupCheck)"))
+        #expect(workflows.contains("agentSetupRefusal(agentID: target.id, tool: tool, check: setupCheck)"))
     }
 
     @Test
@@ -266,14 +226,14 @@ struct AgentSetupTemplateGroupTests {
         var e = SetupChecker.Environment(
             registeredToolNames: [],
             modelCatalog: ConfigModelReference.Catalog(
-                localModelIds: ["mlx-community/Qwen3-4bit", "foundation"], providers: []),
+                providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
         e.structuredOutput = { id, _ -> StructuredOutputSupport in
             id == "foundation" ? .supported : .unsupported("no constrained decoding")
         }
         let slot = ModelRequirement(slot: "main")
         #expect(SetupChecker.canBind("foundation", to: slot, environment: e))
-        #expect(!SetupChecker.canBind("mlx-community/Qwen3-4bit", to: slot, environment: e), "can't enforce a schema")
+        #expect(!SetupChecker.canBind("qwen3:8b", to: slot, environment: e), "can't enforce a schema")
         #expect(!SetupChecker.canBind("not-installed/model", to: slot, environment: e), "doesn't resolve here")
     }
 }

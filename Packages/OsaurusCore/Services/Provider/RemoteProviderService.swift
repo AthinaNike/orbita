@@ -396,41 +396,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         self.availableModels = models
     }
 
-    /// Unprefixed Osaurus Router model ids that advertise image/vision input
-    /// in the `/models` capability catalog. Pushed by `RemoteProviderManager`
-    /// on connect and on catalog refetch; consulted when normalizing user
-    /// media for the Router wire (non-vision upstream adapters reject
-    /// array-form user content). Empty for non-Router providers.
-    private var routerVisionModelIds: Set<String> = []
-    /// Router models whose live upstream rejected image content despite the
-    /// signed Router catalog advertising vision support. Keep this narrowly
-    /// scoped quarantine for the service lifetime so stale Router metadata
-    /// cannot poison every later request with the same historical image.
-    private var routerRejectedImageInputModelIds: Set<String> = []
-
-    public func updateOsaurusRouterVisionModels(_ modelIds: Set<String>) {
-        routerVisionModelIds = modelIds
-    }
-
-    func recordRouterImageInputRejection(for modelId: String) {
-        routerRejectedImageInputModelIds.insert(modelId)
-    }
-
-    func routerModelSupportsImageInput(_ modelId: String) -> Bool {
-        routerVisionModelIds.contains(modelId)
-            && !routerRejectedImageInputModelIds.contains(modelId)
-    }
-
-    func routerWireCompatibleMessagesForCurrentCapabilities(
-        _ messages: [ChatMessage],
-        modelId: String
-    ) -> [ChatMessage] {
-        Self.routerWireCompatibleMessages(
-            messages,
-            modelSupportsImageInput: routerModelSupportsImageInput(modelId)
-        )
-    }
-
     func codexMessagesForCurrentCapabilities(
         _ messages: [ChatMessage],
         modelId: String
@@ -522,8 +487,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
     /// the cancel came from the review sheet or from `Task.cancel()`.
     private func applyPrivacyOutbound(
         messages: [ChatMessage],
-        parameters: GenerationParameters,
-        confidential: Bool = false
+        parameters: GenerationParameters
     ) async throws -> (messages: [ChatMessage], map: RedactionMap?) {
         do {
             let scrubbed = try await PrivacyFilterPipeline.applyOutboundDetailed(
@@ -531,8 +495,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                 sessionId: parameters.sessionId,
                 providerId: provider.id,
                 requestSource: parameters.requestSource,
-                reviewMode: parameters.privacyReviewMode,
-                confidential: confidential
+                reviewMode: parameters.privacyReviewMode
             )
             // Every remote request funnels through here, so this is the one
             // place attached images get sized for the wire (oversized Retina
@@ -583,18 +546,14 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
 
     /// Providers whose backend only serves streaming responses, so one-shot
     /// requests must stream and collect the visible text:
-    /// - the native Osaurus agent (/agents/{id}/run) and the streaming-first
-    ///   Osaurus Router return a `stream:false` body that isn't a decodable
-    ///   chat-completion (the DecodingError behind distillation failing
-    ///   against `osaurus/*` core models);
-    /// - the ChatGPT/Codex sign-in backend rejects `stream:false` outright
-    ///   with HTTP 400 `{"detail":"Stream must be set to true"}`.
+    /// the ChatGPT/Codex sign-in backend rejects `stream:false` outright with
+    ///   HTTP 400 `{"detail":"Stream must be set to true"}`.
     static func oneShotRequiresStreaming(
         providerType: RemoteProviderType,
         authType: RemoteProviderAuthType
     ) -> Bool {
         switch providerType {
-        case .osaurus, .osaurusRouter, .openAICodex:
+        case .openAICodex:
             return true
         default:
             return authType == .openAICodexOAuth
@@ -608,7 +567,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
     ) async throws -> String {
         if parameters.responseSchema != nil,
             case .unsupported(let reason) = StructuredOutputCapability.support(
-                for: requestedModel ?? "", providerType: provider.providerType, isLocalMLX: false,
+                for: requestedModel ?? "", providerType: provider.providerType,
                 foundationAvailable: false)
         {
             throw StructuredOutputError.unsupportedModel(model: requestedModel ?? provider.name, reason: reason)
@@ -655,13 +614,11 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         guard let httpResponse = response as? HTTPURLResponse else {
             throw RemoteProviderServiceError.invalidResponse
         }
-        OsaurusRelayPresenceSignal.observe(url: httpResponse.url, statusCode: httpResponse.statusCode, body: data)
 
         if httpResponse.statusCode >= 400 {
             if let rateLimited = RemoteProviderServiceError.rateLimited(from: httpResponse) { throw rateLimited }
             let errorMessage =
-                OsaurusRelayPresenceSignal.unreachableMessage(statusCode: httpResponse.statusCode, body: data)
-                ?? String(data: data, encoding: .utf8) ?? "Unknown error"
+                String(data: data, encoding: .utf8) ?? "Unknown error"
             throw RemoteProviderServiceError.requestFailed("HTTP \(httpResponse.statusCode): \(errorMessage)")
         }
         WireTransportProbe.current?.recordCompletion(
@@ -829,18 +786,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         toolChoice: ToolChoiceOption?,
         requestedModel: String?
     ) async throws -> String {
-        // Mode 2 — native Osaurus agent run: tools execute server-side and the
-        // peer only exposes a streaming endpoint, so route through
-        // generateOneShot (consumes the SSE stream). Mode 1 falls through to the
-        // standard OpenAI-compatible non-streaming path so local tool calls are
-        // surfaced back to the caller.
-        if provider.providerType == .osaurus && parameters.runAsRemoteAgent {
-            return try await generateOneShot(
-                messages: messages,
-                parameters: parameters,
-                requestedModel: requestedModel
-            )
-        }
 
         guard let modelName = extractModelName(requestedModel) else {
             throw RemoteProviderServiceError.noModelsAvailable
@@ -873,13 +818,11 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         guard let httpResponse = response as? HTTPURLResponse else {
             throw RemoteProviderServiceError.invalidResponse
         }
-        OsaurusRelayPresenceSignal.observe(url: httpResponse.url, statusCode: httpResponse.statusCode, body: data)
 
         if httpResponse.statusCode >= 400 {
             if let rateLimited = RemoteProviderServiceError.rateLimited(from: httpResponse) { throw rateLimited }
             let errorMessage =
-                OsaurusRelayPresenceSignal.unreachableMessage(statusCode: httpResponse.statusCode, body: data)
-                ?? String(data: data, encoding: .utf8) ?? "Unknown error"
+                String(data: data, encoding: .utf8) ?? "Unknown error"
             throw RemoteProviderServiceError.requestFailed("HTTP \(httpResponse.statusCode): \(errorMessage)")
         }
 
@@ -918,25 +861,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         toolChoice: ToolChoiceOption?,
         requestedModel: String?
     ) async throws -> AsyncThrowingStream<String, Error> {
-        // Mode 2 — native Osaurus agent run. The /agents/{id}/run endpoint
-        // handles the full inference+tool loop server-side and streams back
-        // only text deltas; no tool invocations are propagated to the client.
-        // Mode 1 (no `runAsRemoteAgent`) falls through and treats the `.osaurus`
-        // peer as a plain OpenAI-compatible inference backend, keeping tools so
-        // the *local* agent loop executes them.
-        if provider.providerType == .osaurus && parameters.runAsRemoteAgent {
-            RemoteAgentRunLog.client(
-                "stream start provider=\(provider.name) type=\(provider.providerType.rawValue) "
-                    + "endpoint=\(osaurusEndpointURL(runAsRemoteAgent: true)?.absoluteString ?? "<unresolved>") "
-                    + "modelOnWire=omitted msgs=\(messages.count)"
-            )
-            return try await streamDeltas(
-                messages: messages,
-                parameters: parameters,
-                requestedModel: requestedModel,
-                stopSequences: stopSequences
-            )
-        }
 
         guard let modelName = extractModelName(requestedModel) else {
             throw RemoteProviderServiceError.noModelsAvailable
@@ -996,7 +920,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
     private static func openAICompatibleFramingOptions(
         for providerType: RemoteProviderType
     ) -> OpenAICompatibleStreamFramer.Options {
-        providerType == .osaurusRouter ? .routerCompatible : .strict
+        .strict
     }
 
     /// Wraps `URLSession.AsyncBytes` in an `AsyncThrowingStream<Data, Error>`
@@ -1165,8 +1089,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
     /// stop, window close, or any consumer teardown — possibly off the producer
     /// thread) cancels the task directly so the socket closes *immediately*,
     /// rather than waiting for the cooperative chunk-stream → pump-task unwind.
-    /// Prompt socket close is what trips the peer's channel-close hook, which
-    /// cancels the remote agent run (Mode 2) and its generation server-side.
+    /// Prompt socket close is what lets the server cancel its generation.
     final class LiveURLSessionTaskBox: @unchecked Sendable {
         private let lock = NSLock()
         private var task: URLSessionTask?
@@ -1205,11 +1128,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         providerType: RemoteProviderType,
         decoder: JSONDecoder = JSONDecoder()
     ) -> String? {
-        if providerType == .osaurusRouter,
-            let routerError = try? decoder.decode(OsaurusRouterErrorEnvelope.self, from: jsonData)
-        {
-            return "\(routerError.error.code): \(routerError.error.message)"
-        }
 
         // Generic OpenAI-compatible error envelope: {"error":{"message":"..."}}
         if let openAIError = try? decoder.decode(OpenAIError.self, from: jsonData) {
@@ -1232,348 +1150,8 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         return nil
     }
 
-    private static var routerStreamDebugEnabled: Bool {
-        UserDefaults.standard.bool(forKey: "ai.osaurus.router.debugStream")
-    }
-
-    private static func routerStreamDebug(
-        providerType: RemoteProviderType,
-        _ message: @autoclosure () -> String
-    ) {
-        guard providerType == .osaurusRouter, routerStreamDebugEnabled else { return }
-        print("[Osaurus][Router][Stream] \(message())")
-    }
-
-    private static func routerStreamFinalDebug(
-        providerType: RemoteProviderType,
-        marker: String,
-        state: StreamingState
-    ) {
-        routerStreamDebug(
-            providerType: providerType,
-            "final marker=\(marker) yieldedTextDeltas=\(state.yieldedTextCount) yieldedTextBytes=\(state.yieldedTextBytes) finishReason=\(state.lastFinishReason ?? "nil")"
-        )
-    }
-
-    private static func logRouterEmptyStreamIfNeeded(_ diagnostics: RouterStreamDiagnostics?) {
-        guard let diagnostics, diagnostics.shouldLogEmptyTerminal else { return }
-        print("[Osaurus][Router][EmptyStream] \(diagnostics.sanitizedSummary)")
-    }
-
-    /// Coarse per-event classification kind for the router diagnostics
-    /// counters. Production streams record only this (via `routerEventKind`,
-    /// a byte/substring sniff); the JSON decode + re-serialize work of
-    /// `routerEventDebugSummary` runs only when the debug flag is on.
-    enum RouterEventKind: String {
-        case doneMarker = "done-marker"
-        case summary
-        case usage
-        case choice
-        case error
-        case unrecognized
-    }
-
-    /// Cheap classification for the per-event diagnostics counters. Substring
-    /// sniffing is intentionally approximate (it's a counter, not a parser):
-    /// `"choices"` is checked first because every real content/tool delta has
-    /// it, so a content payload that merely *mentions* "osaurus" or "usage"
-    /// in its text still counts as a choice event.
-    static func routerEventKind(_ dataContent: String) -> RouterEventKind {
-        let trimmed = dataContent.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed == "[DONE]" { return .doneMarker }
-        guard trimmed.utf8.first == UInt8(ascii: "{") else { return .unrecognized }
-        if trimmed.contains("\"choices\"") { return .choice }
-        if trimmed.contains("\"osaurus\"") { return .summary }
-        if trimmed.contains("\"error\"") { return .error }
-        if trimmed.contains("\"usage\"") { return .usage }
-        return .unrecognized
-    }
-
-    private static func routerEventDebugSummary(_ dataContent: String) -> String {
-        let trimmed = dataContent.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed == "[DONE]" { return "done-marker" }
-        guard let data = trimmed.data(using: .utf8) else { return "non-utf8 payload" }
-
-        if let summary = try? JSONDecoder().decode(OsaurusRouterSummaryEvent.self, from: data) {
-            return
-                "summary status=\(summary.osaurus.status) inputTokens=\(summary.osaurus.inputTokens) outputTokens=\(summary.osaurus.outputTokens) costMicro=\(summary.osaurus.costMicro)"
-        }
-
-        guard let object = try? JSONSerialization.jsonObject(with: data),
-            let root = object as? [String: Any]
-        else {
-            return "non-json bytes=\(data.count)"
-        }
-
-        if let error = root["error"] as? [String: Any] {
-            return "error code=\(error["code"] ?? "nil") messageBytes=\((error["message"] as? String)?.utf8.count ?? 0)"
-        }
-
-        if let choices = root["choices"] as? [[String: Any]], let first = choices.first {
-            let finish = first["finish_reason"] as? String ?? "nil"
-            if let delta = first["delta"] as? [String: Any] {
-                return "choice.delta finish=\(finish) \(openAIMessageDebugSummary(delta))"
-            }
-            if let message = first["message"] as? [String: Any] {
-                return "choice.message finish=\(finish) \(openAIMessageDebugSummary(message))"
-            }
-            return "choice finish=\(finish) keys=\(sortedKeys(first))"
-        }
-
-        if let usage = root["usage"] as? [String: Any] {
-            return "usage keys=\(sortedKeys(usage))"
-        }
-
-        return "object keys=\(sortedKeys(root)) bytes=\(data.count)"
-    }
-
-    private static func openAIMessageDebugSummary(_ message: [String: Any]) -> String {
-        let contentBytes = (message["content"] as? String)?.utf8.count ?? 0
-        let reasoningBytes = (message["reasoning_content"] as? String)?.utf8.count ?? 0
-        let toolCallCount = (message["tool_calls"] as? [Any])?.count ?? 0
-        return
-            "contentBytes=\(contentBytes) reasoningBytes=\(reasoningBytes) toolCalls=\(toolCallCount) keys=\(sortedKeys(message))"
-    }
-
     private static func sortedKeys(_ object: [String: Any]) -> String {
         "[" + object.keys.sorted().joined(separator: ",") + "]"
-    }
-
-    private static func streamOutcomeDebugDescription(_ outcome: StreamEventOutcome) -> String {
-        switch outcome {
-        case .continue:
-            return "continue"
-        case .finishNormal:
-            return "finishNormal"
-        case .finishWithToolCall(let invocations):
-            let summary =
-                invocations
-                .map { "\($0.toolName), argsBytes=\($0.jsonArguments.utf8.count)" }
-                .joined(separator: "; ")
-            return "finishWithToolCall(\(summary))"
-        case .finishWithError(let error):
-            return "finishWithError(\(error.localizedDescription))"
-        }
-    }
-
-    struct RouterStreamDiagnostics: Equatable, Sendable {
-        let model: String
-        let messageCount: Int
-        let messageRoles: [String]
-        let toolNames: [String]
-        let toolChoice: String
-        let idempotencyKeySuffix: String?
-        let requestBodyBytes: Int
-        let routerTransformsApplied: Bool
-
-        var httpStatus: Int?
-        var contentType: String?
-        var connectAttempt: Int = 0
-        var chunkCount: Int = 0
-        var byteCount: Int = 0
-        var eventCount: Int = 0
-        var doneMarkerCount: Int = 0
-        var summaryCount: Int = 0
-        var usageOnlyCount: Int = 0
-        var unrecognizedEventCount: Int = 0
-        var visibleTextDeltas: Int = 0
-        var visibleTextBytes: Int = 0
-        var reasoningDeltas: Int = 0
-        var toolHintDeltas: Int = 0
-        var billingHintDeltas: Int = 0
-        var prefillHintDeltas: Int = 0
-        var artifactHintDeltas: Int = 0
-        var toolCallFinishes: Int = 0
-        var errorFinishes: Int = 0
-        var finishMarker: String?
-        var pendingEventBytes: Int = 0
-        var pendingToolSlots: Int = 0
-        var lastEventSummary: String?
-        var lastOutcome: String?
-        var recentEventSummaries: [String] = []
-
-        init(
-            model: String = "osaurus/test",
-            messageRoles: [String] = ["user"],
-            toolNames: [String] = [],
-            toolChoice: String = "auto",
-            idempotencyKeySuffix: String? = "test",
-            requestBodyBytes: Int = 0,
-            routerTransformsApplied: Bool = true
-        ) {
-            self.model = model
-            self.messageCount = messageRoles.count
-            self.messageRoles = messageRoles
-            self.toolNames = toolNames.sorted()
-            self.toolChoice = toolChoice
-            self.idempotencyKeySuffix = idempotencyKeySuffix
-            self.requestBodyBytes = requestBodyBytes
-            self.routerTransformsApplied = routerTransformsApplied
-        }
-
-        init(
-            request: RemoteChatRequest,
-            urlRequest: URLRequest,
-            toolNames: [String],
-            providerType: RemoteProviderType
-        ) {
-            self.model = request.model
-            self.messageCount = request.messages.count
-            self.messageRoles = request.messages.map(\.role)
-            self.toolNames = toolNames.sorted()
-            self.toolChoice = Self.describeToolChoice(request.tool_choice)
-            if let key = request.idempotencyKey, !key.isEmpty {
-                self.idempotencyKeySuffix = String(key.suffix(12))
-            } else {
-                self.idempotencyKeySuffix = nil
-            }
-            self.requestBodyBytes = urlRequest.httpBody?.count ?? 0
-            self.routerTransformsApplied = providerType == .osaurusRouter
-        }
-
-        mutating func recordResponse(status: Int, contentType: String?, attempt: Int) {
-            httpStatus = status
-            self.contentType = contentType
-            connectAttempt = attempt
-        }
-
-        mutating func recordChunk(_ chunk: Data) {
-            chunkCount += 1
-            byteCount += chunk.count
-        }
-
-        /// Bump the per-event counters from the cheap `kind` classification.
-        /// `summary` is the expensive human-readable debug string — non-nil
-        /// only when the router debug flag is on; production events store the
-        /// compact kind label instead.
-        mutating func recordEvent(kind: RouterEventKind, summary: String? = nil) {
-            eventCount += 1
-            let stored = summary ?? kind.rawValue
-            lastEventSummary = stored
-            recentEventSummaries.append(stored)
-            if recentEventSummaries.count > 5 {
-                recentEventSummaries.removeFirst(recentEventSummaries.count - 5)
-            }
-            switch kind {
-            case .doneMarker:
-                doneMarkerCount += 1
-            case .summary:
-                summaryCount += 1
-            case .usage:
-                usageOnlyCount += 1
-            case .unrecognized:
-                unrecognizedEventCount += 1
-            case .choice, .error:
-                break
-            }
-        }
-
-        mutating func recordYield(_ delta: String) {
-            if StreamingBillingHint.decode(delta) != nil {
-                billingHintDeltas += 1
-            } else if StreamingPrefillProgressHint.decode(delta) != nil {
-                prefillHintDeltas += 1
-            } else if StreamingArtifactHint.decode(delta) != nil {
-                artifactHintDeltas += 1
-            } else if StreamingReasoningHint.decode(delta) != nil {
-                reasoningDeltas += 1
-            } else if StreamingToolHint.isSentinel(delta) {
-                toolHintDeltas += 1
-            } else if !delta.isEmpty {
-                visibleTextDeltas += 1
-                visibleTextBytes += delta.utf8.count
-            }
-        }
-
-        mutating func recordOutcome(_ outcome: StreamEventOutcome) {
-            lastOutcome = RemoteProviderService.streamOutcomeDebugDescription(outcome)
-            switch outcome {
-            case .finishWithToolCall:
-                toolCallFinishes += 1
-            case .finishWithError:
-                errorFinishes += 1
-            case .continue, .finishNormal:
-                break
-            }
-        }
-
-        mutating func recordTerminal(
-            marker: String,
-            yieldedTextCount: Int,
-            yieldedTextBytes: Int,
-            pendingToolSlots: Int,
-            pendingEventBytes: Int
-        ) {
-            finishMarker = marker
-            self.pendingEventBytes = pendingEventBytes
-            self.pendingToolSlots = pendingToolSlots
-            visibleTextDeltas = max(visibleTextDeltas, yieldedTextCount)
-            visibleTextBytes = max(visibleTextBytes, yieldedTextBytes)
-        }
-
-        var modelOutputCount: Int {
-            visibleTextDeltas + reasoningDeltas + toolHintDeltas + toolCallFinishes
-        }
-
-        var emptyClassification: String {
-            if modelOutputCount > 0 { return "non-empty" }
-            if chunkCount == 0 && eventCount == 0 { return "raw-empty" }
-            if summaryCount > 0 && eventCount == summaryCount + doneMarkerCount { return "summary-only" }
-            if usageOnlyCount > 0 && eventCount == usageOnlyCount + doneMarkerCount { return "usage-only" }
-            if unrecognizedEventCount > 0 { return "unrecognized-events" }
-            return "empty-after-events"
-        }
-
-        var shouldLogEmptyTerminal: Bool {
-            modelOutputCount == 0 && errorFinishes == 0
-        }
-
-        var sanitizedSummary: String {
-            [
-                "kind=\(emptyClassification)",
-                "model=\(model)",
-                "messages=\(messageCount)",
-                "roles=\(messageRoles.joined(separator: ">"))",
-                "tools=\(toolNames.count)[\(toolNames.joined(separator: ","))]",
-                "tool_choice=\(toolChoice)",
-                "idempotency_suffix=\(idempotencyKeySuffix ?? "nil")",
-                "bodyBytes=\(requestBodyBytes)",
-                "routerTransforms=\(routerTransformsApplied)",
-                "http=\(httpStatus.map(String.init) ?? "nil")",
-                "contentType=\(contentType ?? "nil")",
-                "attempt=\(connectAttempt)",
-                "chunks=\(chunkCount)",
-                "bytes=\(byteCount)",
-                "events=\(eventCount)",
-                "done=\(doneMarkerCount)",
-                "summaries=\(summaryCount)",
-                "usageOnly=\(usageOnlyCount)",
-                "unrecognized=\(unrecognizedEventCount)",
-                "visibleDeltas=\(visibleTextDeltas)",
-                "visibleBytes=\(visibleTextBytes)",
-                "reasoningDeltas=\(reasoningDeltas)",
-                "toolHints=\(toolHintDeltas)",
-                "billingHints=\(billingHintDeltas)",
-                "prefillHints=\(prefillHintDeltas)",
-                "toolFinishes=\(toolCallFinishes)",
-                "finish=\(finishMarker ?? "nil")",
-                "pendingEventBytes=\(pendingEventBytes)",
-                "pendingToolSlots=\(pendingToolSlots)",
-                "lastOutcome=\(lastOutcome ?? "nil")",
-                "lastEvent=\(lastEventSummary ?? "nil")",
-                "recentEvents=\(recentEventSummaries.joined(separator: " | "))",
-            ].joined(separator: " ")
-        }
-
-        private static func describeToolChoice(_ choice: ToolChoiceOption?) -> String {
-            guard let choice else { return "nil" }
-            switch choice {
-            case .auto: return "auto"
-            case .none: return "none"
-            case .required: return "required"
-            case .function(let function): return "function:\(function.function.name)"
-            }
-        }
     }
 
     // MARK: - Streaming Pipeline Shared Helpers
@@ -1619,19 +1197,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         /// and surfaced as an actionable terminal error, never as a silent
         /// empty completion or ordinary assistant answer.
         var accumulatedRefusal: String = ""
-
-        /// Router-only low-volume diagnostics. Nil for all other providers so
-        /// the shared parser path stays cheap.
-        var routerDiagnostics: RouterStreamDiagnostics?
-        /// Stable router request id for local correlation. This is the signed
-        /// idempotency key unless the router summary frame provides request_id.
-        var routerRequestId: String?
-        /// Set when the Router's billing summary frame was decoded on this
-        /// stream. A router stream that reached the wire but terminated
-        /// without it triggers a debounced server-truth balance/usage
-        /// reconciliation (the optimistic local decrement never ran, yet the
-        /// server may have charged for partial generation).
-        var routerSummarySeen: Bool = false
 
         /// Non-nil only for providers that inline reasoning as `<think>` in the
         /// content rail (MiniMax). When set, content deltas are split so the
@@ -1776,32 +1341,8 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         tools: [Tool],
         continuation: AsyncThrowingStream<String, Error>.Continuation
     ) -> Bool {
-        // Per-event diagnostics are router-only, and the expensive debug
-        // summary (JSON decode + re-serialize of every SSE event) runs only
-        // when the debug flag is on. Production keeps the cheap sniffed
-        // counters; other providers skip this block entirely.
-        if providerType == .osaurusRouter {
-            let debugSummary =
-                routerStreamDebugEnabled ? routerEventDebugSummary(dataContent) : nil
-            state.routerDiagnostics?.recordEvent(
-                kind: routerEventKind(dataContent),
-                summary: debugSummary
-            )
-            if let debugSummary {
-                routerStreamDebug(providerType: providerType, "event \(debugSummary)")
-            }
-        }
 
         if dataContent.trimmingCharacters(in: .whitespaces) == "[DONE]" {
-            routerStreamFinalDebug(providerType: providerType, marker: "[DONE]", state: state)
-            state.routerDiagnostics?.recordTerminal(
-                marker: "[DONE]",
-                yieldedTextCount: state.yieldedTextCount,
-                yieldedTextBytes: state.yieldedTextBytes,
-                pendingToolSlots: state.accumulatedToolCalls.count,
-                pendingEventBytes: 0
-            )
-            logRouterEmptyStreamIfNeeded(state.routerDiagnostics)
             dispatchFinal(
                 state: state,
                 tools: tools,
@@ -1813,156 +1354,17 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
 
         guard let jsonData = dataContent.data(using: .utf8) else { return false }
 
-        // Server-side agent tool loop trace (`osaurus_agent_tool`). The chunk
-        // carries no content (`choices: []`); surface it as a sanitized
-        // progress hint so a Mode 2 observer can see which tool is running on
-        // the remote agent during the otherwise-silent tool phase. The cheap
-        // substring pre-check avoids JSON-parsing every normal content chunk.
-        if dataContent.contains("osaurus_agent_tool"),
-            let root = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
-            let trace = root["osaurus_agent_tool"] as? [String: Any],
-            let phase = trace["phase"] as? String,
-            let name = trace["name"] as? String
-        {
-            let hint = StreamingAgentToolHint.encode(
-                StreamingAgentToolHint.Trace(
-                    phase: phase,
-                    name: name,
-                    callId: trace["call_id"] as? String,
-                    isError: (trace["is_error"] as? Bool) ?? false,
-                    endRun: (trace["end_run"] as? Bool) ?? false
-                )
-            )
-            state.routerDiagnostics?.recordYield(hint)
-            continuation.yield(hint)
-            return false
-        }
-
-        // A teammate's host waiting on its owner to approve a tool call
-        // (`osaurus_owner_approval`, docs/MOBILE_PROTOCOL.md §21).
-        if dataContent.contains("osaurus_owner_approval"),
-            let root = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
-            let approval = root["osaurus_owner_approval"] as? [String: Any],
-            let phase = approval["phase"] as? String,
-            let approvalId = approval["approval_id"] as? String,
-            let name = approval["name"] as? String
-        {
-            let hint = StreamingOwnerApprovalHint.encode(
-                StreamingOwnerApprovalHint.Status(
-                    phase: phase,
-                    approvalId: approvalId,
-                    name: name,
-                    owner: (approval["owner"] as? String) ?? "the owner",
-                    expiresAt: approval["expires_at"] as? String
-                )
-            )
-            state.routerDiagnostics?.recordYield(hint)
-            continuation.yield(hint)
-            return false
-        }
-
-        // The agent's owner speaking in this conversation mid-run
-        // (`osaurus_participant_message`, docs/MOBILE_PROTOCOL.md §21.4).
-        if dataContent.contains("osaurus_participant_message"),
-            let root = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
-            let message = root["osaurus_participant_message"] as? [String: Any],
-            let id = message["id"] as? String,
-            let text = message["text"] as? String, !text.isEmpty
-        {
-            let hint = StreamingParticipantMessageHint.encode(
-                StreamingParticipantMessageHint.Message(
-                    id: id,
-                    text: text,
-                    authorKind: (message["author_kind"] as? String) ?? "owner",
-                    authorHandle: message["author_handle"] as? String,
-                    authorWallet: message["author_wallet"] as? String
-                )
-            )
-            state.routerDiagnostics?.recordYield(hint)
-            continuation.yield(hint)
-            return false
-        }
-
-        // Artifacts a teammate's host shared during a Mode 2 run
-        // (`osaurus_artifacts`, one chunk before finish). Carried as a
-        // sentinel so `ChatSession` can import the files into the session's
-        // store; never visible text.
-        if providerType == .osaurus,
-            dataContent.contains("\"osaurus_artifacts\""),
-            let chunk = try? state.decoder.decode(RemoteRunArtifactsChunk.self, from: jsonData),
-            let artifacts = chunk.osaurus_artifacts, !artifacts.isEmpty
-        {
-            let hint = StreamingArtifactHint.encode(artifacts)
-            state.routerDiagnostics?.recordYield(hint)
-            continuation.yield(hint)
-            return false
-        }
-
-        // Router billing summary. Emitted by the Osaurus Router itself, and
-        // relayed verbatim by a teammate's Osaurus host on a workspace-billed
-        // `/agents/{id}/run` stream (`.osaurus` provider) so the caller's spend
-        // chip ticks live. The cheap substring pre-check keeps ordinary
-        // content chunks from paying for a failed decode.
-        if providerType == .osaurusRouter || providerType == .osaurus,
-            dataContent.contains("\"osaurus\""),
-            let summary = try? state.decoder.decode(OsaurusRouterSummaryEvent.self, from: jsonData)
-        {
-            state.routerSummarySeen = true
-            // A relayed team-pool charge must not touch this device's personal
-            // balance; the workspace ledger refresh handles it. Direct router
-            // streams keep the existing accounting.
-            if providerType == .osaurusRouter || summary.osaurus.billedWorkspaceId != nil {
-                Task { @MainActor in
-                    OsaurusRouterAccountService.shared.noteRouterSummary(summary.osaurus)
-                }
-            }
-            // Surface the charge on the stream so the chat layer can keep +
-            // explain a billed-but-empty turn and record the on-device ledger
-            // row. The `\u{FFFE}` sentinel keeps it out of visible output and
-            // token counting; it carries no prompt/response text.
-            var billingSummary = RouterBillingSummary(summary.osaurus)
-            if billingSummary.requestId == nil {
-                billingSummary.requestId = state.routerRequestId
-            }
-            let hint = StreamingBillingHint.encode(billingSummary)
-            state.routerDiagnostics?.recordYield(hint)
-            continuation.yield(hint)
-            return false
-        }
-
-        var emittedDeltas: [String] = []
         let outcome = handleStreamEvent(
             jsonData: jsonData,
             providerType: providerType,
             state: &state,
-            yield: {
-                emittedDeltas.append($0)
-                continuation.yield($0)
-            }
-        )
-        for delta in emittedDeltas {
-            state.routerDiagnostics?.recordYield(delta)
-        }
-        state.routerDiagnostics?.recordOutcome(outcome)
-
-        routerStreamDebug(
-            providerType: providerType,
-            "event outcome=\(streamOutcomeDebugDescription(outcome)) yieldedTextDeltas=\(state.yieldedTextCount) yieldedTextBytes=\(state.yieldedTextBytes) finishReason=\(state.lastFinishReason ?? "nil")"
+            yield: { continuation.yield($0) }
         )
 
         switch outcome {
         case .continue:
             return false
         case .finishNormal:
-            routerStreamFinalDebug(providerType: providerType, marker: "finishNormal", state: state)
-            state.routerDiagnostics?.recordTerminal(
-                marker: "finishNormal",
-                yieldedTextCount: state.yieldedTextCount,
-                yieldedTextBytes: state.yieldedTextBytes,
-                pendingToolSlots: state.accumulatedToolCalls.count,
-                pendingEventBytes: 0
-            )
-            logRouterEmptyStreamIfNeeded(state.routerDiagnostics)
             dispatchFinal(
                 state: state,
                 tools: tools,
@@ -2004,14 +1406,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                 return try handleAnthropicEvent(jsonData, state: &state, yield: yield)
             case .openResponses, .openAICodex:
                 return try handleOpenResponsesEvent(jsonData, state: &state, yield: yield)
-            case .osaurusRouter:
-                return try OpenAICompatibleStreamParser.handleEvent(
-                    jsonData: jsonData,
-                    options: openAICompatibleParserOptions(for: providerType),
-                    state: &state,
-                    yield: yield
-                )
-            case .openaiLegacy, .azureOpenAI, .osaurus:
+            case .openaiLegacy, .azureOpenAI:
                 return try OpenAICompatibleStreamParser.handleEvent(
                     jsonData: jsonData,
                     options: openAICompatibleParserOptions(for: providerType),
@@ -2055,7 +1450,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         for providerType: RemoteProviderType
     ) -> OpenAICompatibleStreamParser.Options {
         var options: OpenAICompatibleStreamParser.Options =
-            providerType == .osaurusRouter ? .routerCompatible : .strict
+            .strict
         // Defer a tool-call finish to the stream's end ONLY for upstreams we
         // requested `usage` from, so the trailing usage chunk is captured and
         // surfaced as completion-token telemetry before the call dispatches.
@@ -2066,8 +1461,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
     /// OpenAI Chat-Completions upstreams that honor `stream_options.include_usage`
     /// and emit a final `usage` chunk we can surface as completion-token
     /// telemetry. Scoped to the genuinely OpenAI-compatible `/chat/completions`
-    /// targets (xAI/Grok, OpenAI-compatible third parties, Azure OpenAI). The
-    /// Osaurus Router carries billed token counts in its own summary frame;
+    /// targets (xAI/Grok, OpenAI-compatible third parties, Azure OpenAI).
     /// Anthropic, Gemini, the Responses API, and Codex use different request and
     /// usage shapes — all excluded here so only the proven-compatible path
     /// changes its outbound request and dispatch timing.
@@ -2075,7 +1469,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         switch providerType {
         case .openaiLegacy, .azureOpenAI:
             return true
-        case .osaurus, .osaurusRouter, .anthropic, .gemini, .openResponses, .openAICodex:
+        case .anthropic, .gemini, .openResponses, .openAICodex:
             return false
         }
     }
@@ -2085,12 +1479,8 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
     /// rates for multi-turn conversations (OpenAI already auto-caches
     /// >=1024-token prefixes; the key routes same-session requests to the
     /// same cache shard). Allowlisted targets only — third-party
-    /// OpenAI-compat schemas can be strict about unknown fields (the same
-    /// reason `idempotency_key` is router-only), and Gemini/Anthropic have
+    /// OpenAI-compat schemas can be strict about unknown fields, and Gemini/Anthropic have
     /// their own caching (implicit / `cache_control`):
-    /// - Osaurus Router (any host): validates the key and forwards it to
-    ///   upstreams with keyed caches (OpenAI, xAI), so a conversation's turns
-    ///   bill at the cached-input rate instead of full price.
     /// - Genuine OpenAI hosts on the Chat Completions / Responses wires.
     /// - Azure OpenAI Foundry: same OpenAI request schema.
     /// - OpenRouter: forwards `prompt_cache_key` to OpenAI-backed models and
@@ -2119,13 +1509,13 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
 
     static func supportsPromptCacheKey(providerType: RemoteProviderType, host: String) -> Bool {
         switch providerType {
-        case .osaurusRouter, .azureOpenAI:
+        case .azureOpenAI:
             return true
         case .openaiLegacy, .openResponses:
             let normalizedHost = host.lowercased()
             return normalizedHost == "api.openai.com" || normalizedHost.hasSuffix(".openai.com")
                 || Self.isOpenRouterHost(normalizedHost)
-        case .anthropic, .gemini, .openAICodex, .osaurus:
+        case .anthropic, .gemini, .openAICodex:
             return false
         }
     }
@@ -2136,7 +1526,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
     /// Wire value for `prompt_cache_key`. Stable per conversation so every
     /// turn (and every agent-loop tool round) of one session hashes to the
     /// same upstream cache shard. OpenAI caps the key at
-    /// `promptCacheKeyMaxLength` characters and the Osaurus Router accepts
+    /// `promptCacheKeyMaxLength` characters and stricter hosts accept
     /// only `[A-Za-z0-9._:-]`. A chat UUID fits as `osaurus-session-<uuid>`;
     /// worker ids such as `handoff-configurator_handoff-<uuid>` (contains
     /// `_`, 81 characters with the prefix) or `spawn-<uuid>-<uuid>` do not,
@@ -2197,11 +1587,10 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         providerType: RemoteProviderType,
         parameters: GenerationParameters
     ) -> Int? {
-        // Router upstreams and Anthropic's Messages API both require an
-        // explicit output cap. Preserve ChatEngine's resolved implicit budget
-        // for them instead of falling through to a smaller transport-local
+        // Anthropic's Messages API requires an explicit output cap. Preserve
+        // ChatEngine's resolved implicit budget instead of falling through to a smaller transport-local
         // fallback (Anthropic previously dropped 16K to 4K).
-        if providerType == .osaurusRouter || providerType == .anthropic {
+        if providerType == .anthropic {
             return parameters.maxTokens
         }
         return parameters.maxTokensExplicit ? parameters.maxTokens : nil
@@ -3058,34 +2447,12 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
             configuredProviderType: self.provider.providerType,
             request: request
         )
-        // Native Osaurus peers: the plaintext request (Bearer included) is
-        // sealed into a `/secure/call` envelope per attempt inside the
-        // producer, and the SSE response is decrypted frame-by-frame before
-        // the line parser. No downgrade path — if the peer can't handshake,
-        // the user-facing SecureChannelClientError says to upgrade it.
-        let secureProvider = initialProviderType == .osaurus ? self.provider : nil
         let inactivityTimeout = self.streamInactivityTimeout
         let toolList = tools ?? []
-        Self.routerStreamDebug(
-            providerType: initialProviderType,
-            "request model=\(modelName) url=\(initialURLRequest.url?.absoluteString ?? "nil") stream=\(request.stream) tools=\(toolList.count) bodyBytes=\(initialURLRequest.httpBody?.count ?? 0)"
-        )
         // Only the with-tools path needs accumulated text for the inline
         // tool-call fallback; streamDeltas has no tools, so skip the
         // memory cost of growing a 100% unused buffer.
         let trackContent = !toolList.isEmpty
-        let initialRouterDiagnostics =
-            initialProviderType == .osaurusRouter
-            ? RouterStreamDiagnostics(
-                request: request,
-                urlRequest: initialURLRequest,
-                toolNames: toolList.map(\.function.name),
-                providerType: initialProviderType
-            )
-            : nil
-        let recoverableRequestContainsImageInput =
-            initialProviderType == .osaurusRouter
-            && request.messages.contains { !$0.imageUrls.isEmpty }
 
         let (stream, continuation) = AsyncThrowingStream<String, Error>.makeStream()
 
@@ -3100,8 +2467,8 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         let probe = WireTransportProbe.current
 
         // Holds the connected URLSession task so stream teardown can close the
-        // socket immediately (see `LiveURLSessionTaskBox`). Critical for Mode 2:
-        // a prompt close lets the peer cancel the in-flight remote agent run.
+        // socket immediately (see `LiveURLSessionTaskBox`). A prompt close
+        // lets the server stop generating.
         let liveTaskBox = LiveURLSessionTaskBox()
 
         let producerTask = Task.detached {
@@ -3110,25 +2477,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
             var usedCapabilityFallback = false
             var state = StreamingState(stopSequences: stopSequences, trackContent: trackContent)
             state.requireCompleteOutput = parameters.requireCompleteOutput
-            state.routerDiagnostics = initialRouterDiagnostics
-            state.routerRequestId = request.idempotencyKey
-            // True once a 2xx stream response was accepted (chunk loop
-            // entered). Connect-phase failures never reach the router's
-            // billed path, so they don't need reconciliation.
-            var routerStreamConnected = false
-            // Billing reconciliation: however this producer exits (natural
-            // end, finish marker, error, cancel), a connected router stream
-            // that never delivered its summary frame may still have been
-            // charged server-side — and the optimistic local balance
-            // decrement never ran. Ask the account service for a debounced
-            // server-truth balance/usage refresh.
-            defer {
-                if providerType == .osaurusRouter, routerStreamConnected, !state.routerSummarySeen {
-                    Task { @MainActor in
-                        OsaurusRouterAccountService.shared.reconcileAfterStreamWithoutSummary()
-                    }
-                }
-            }
             do {
                 // Idempotent connect-phase retry: only retries the
                 // `bytes(for:)` call (no stream data has been delivered
@@ -3145,7 +2493,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                 // entire xctest process. See the doc comment on
                 // `sessionInvalidatedFlag`.
                 var connectedBytes: URLSession.AsyncBytes? = nil
-                var secureDecoder: SecureFrameStreamDecoder? = nil
                 var attempt = 0
                 connectLoop: while true {
                     attempt += 1
@@ -3159,23 +2506,8 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                     guard self.beginSessionRequest() else { throw RemoteProviderServiceError.sessionReplaced }
                     let bytes: URLSession.AsyncBytes
                     let response: URLResponse
-                    var secureOpener: SecureResponseOpener? = nil
                     do {
                         var outboundRequest = urlRequest
-                        if let secureProvider {
-                            // Seal per attempt: each call consumes a fresh
-                            // sequence number, so a retry can't be a replay.
-                            let wrapped = try await SecureChannelClient.shared.wrappedRequest(
-                                for: urlRequest,
-                                provider: secureProvider,
-                                urlSession: currentSession
-                            )
-                            outboundRequest = wrapped.request
-                            // Hold the opener; the decoder is built only once we
-                            // confirm the response is an encrypted SSE stream. A
-                            // buffered error envelope is decoded separately below.
-                            secureOpener = wrapped.opener
-                        }
                         (bytes, response) = try await Self.connectWithRetry(
                             session: currentSession,
                             urlRequest: outboundRequest,
@@ -3193,23 +2525,14 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                         continuation.finish(throwing: RemoteProviderServiceError.invalidResponse)
                         return
                     }
-                    Self.routerStreamDebug(
-                        providerType: providerType,
-                        "response status=\(httpResponse.statusCode) contentType=\(httpResponse.value(forHTTPHeaderField: "Content-Type") ?? "nil") attempt=\(attempt)"
-                    )
-                    state.routerDiagnostics?.recordResponse(
-                        status: httpResponse.statusCode,
-                        contentType: httpResponse.value(forHTTPHeaderField: "Content-Type"),
-                        attempt: attempt
-                    )
-                    // A Mode 2 turn through the relay is the freshest
-                    // presence evidence there is: 2xx/4xx came from the
-                    // host (online); 502 agent_offline means no tunnel.
-                    if httpResponse.statusCode < 400 {
-                        OsaurusRelayPresenceSignal.observe(
-                            url: httpResponse.url, statusCode: httpResponse.statusCode, body: nil)
+                    // The model is loaded now, so Ollama can say which context
+                    // it really runs with.
+                    if httpResponse.statusCode < 400, OllamaModelCatalog.isLocalOllama(self.provider) {
+                        let ollama = self.provider
+                        Task.detached(priority: .utility) {
+                            await OllamaModelCatalog.refreshRunningContext(for: ollama)
+                        }
                     }
-
                     if httpResponse.statusCode >= 400 {
                         var errorData = Data()
                         for try await byte in bytes {
@@ -3226,40 +2549,12 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                             usedCapabilityFallback = true
                             continue connectLoop
                         }
-                        // Server restarted and forgot the session — drop the
-                        // cached keys, re-handshake, retry once.
-                        if let secureProvider, attempt == 1,
-                            SecureChannelClient.isSessionUnknownError(
-                                statusCode: httpResponse.statusCode,
-                                body: errorData
-                            )
-                        {
-                            await SecureChannelClient.shared.invalidateSession(for: secureProvider)
-                            continue connectLoop
-                        }
                         if let rateLimited = RemoteProviderServiceError.rateLimited(from: httpResponse) {
                             continuation.finish(throwing: rateLimited)
                             return
                         }
-                        // Capability acceptance can drift from the live Router
-                        // upstream while its signed metadata is briefly stale.
-                        // Quarantine image input only for that Router model. The
-                        // next turn truthfully flattens historical images
-                        // instead of replaying the same 400 forever (#2559).
-                        if recoverableRequestContainsImageInput,
-                            Self.isUserMediaContentShapeRejection(errorData)
-                        {
-                            await self.recordRouterImageInputRejection(for: request.model)
-                        }
-                        // Parse the error envelope instead of dumping the raw
-                        // JSON body into chat; known upstream rejections map
-                        // to actionable copy.
-                        OsaurusRelayPresenceSignal.observe(
-                            url: httpResponse.url, statusCode: httpResponse.statusCode, body: errorData)
                         let errorMessage =
-                            OsaurusRelayPresenceSignal.unreachableMessage(
-                                statusCode: httpResponse.statusCode, body: errorData)
-                            ?? Self.extractErrorMessage(
+                            Self.extractErrorMessage(
                                 from: errorData,
                                 statusCode: httpResponse.statusCode
                             )
@@ -3271,60 +2566,9 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                         return
                     }
 
-                    // Secure peers seal a streamed agent run as encrypted SSE
-                    // (outer `text/event-stream`). An inner response that
-                    // finished before any SSE header was written — an early
-                    // error (e.g. 403 agent_scope_denied, 503, 400) or a
-                    // non-streamed body — instead arrives as a single buffered
-                    // frame in an `application/json` envelope (outer 200, real
-                    // status inside the ciphertext). Decode it here and surface
-                    // the real inner status/body, rather than feeding it to the
-                    // SSE frame decoder, which would fail with a misleading
-                    // `streamTruncated`.
-                    if let secureOpener {
-                        let outerContentType =
-                            httpResponse.value(forHTTPHeaderField: "Content-Type") ?? ""
-                        if !outerContentType.lowercased().hasPrefix("text/event-stream") {
-                            var buffered = Data()
-                            for try await byte in bytes {
-                                buffered.append(byte)
-                            }
-                            let inner: SecureChannel.InnerResponse
-                            do {
-                                inner = try SecureChannelClient.openBufferedResponse(
-                                    buffered,
-                                    opener: secureOpener
-                                )
-                            } catch {
-                                continuation.finish(throwing: error)
-                                return
-                            }
-                            let innerBody =
-                                inner.body.flatMap { Data(base64urlEncoded: $0) } ?? Data()
-                            if inner.status >= 400 {
-                                let message = String(decoding: innerBody, as: UTF8.self)
-                                continuation.finish(
-                                    throwing: RemoteProviderServiceError.requestFailed(
-                                        "HTTP \(inner.status): \(message)"
-                                    )
-                                )
-                            } else {
-                                // Buffered 2xx — unusual for a stream request,
-                                // but still a complete answer: surface its body
-                                // and finish cleanly.
-                                if !innerBody.isEmpty {
-                                    continuation.yield(String(decoding: innerBody, as: UTF8.self))
-                                }
-                                continuation.finish()
-                            }
-                            return
-                        }
-                        secureDecoder = SecureFrameStreamDecoder(opener: secureOpener)
-                    }
 
                     probe?.recordAttempt(request: urlRequest, statusCode: httpResponse.statusCode, accepted: true)
                     connectedBytes = bytes
-                    routerStreamConnected = true
                     // Expose the live task so `onTermination` can hard-cancel
                     // it (closes the socket) the instant the consumer stops.
                     liveTaskBox.store(bytes.task)
@@ -3352,9 +2596,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                 // chunk arrival — no intermediate AsyncStream layer.
                 var sseEventData = ""
                 var lineParser = SSELineParser()
-                var routerChunkCount = 0
-                var routerByteCount = 0
-                var routerEventCount = 0
                 // Inactivity is enforced by the chunk stream's built-in
                 // watchdog (single deadline-reset task; see `makeChunkStream`)
                 // — a timeout surfaces here as a clean `nil`, identical to
@@ -3374,40 +2615,16 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                     let chunk = try await chunkIter.next()
 
                     if let chunk = chunk {
-                        if providerType == .osaurusRouter {
-                            routerChunkCount += 1
-                            routerByteCount += chunk.count
-                            state.routerDiagnostics?.recordChunk(chunk)
-                        }
-                        if let secureDecoder {
-                            // Decrypt outer secure frames into the original
-                            // SSE bytes before line parsing. The probe sees
-                            // the decrypted stream (the logical wire) — the
-                            // raw bytes are ciphertext.
-                            let plain = try secureDecoder.feed(chunk)
-                            if !plain.isEmpty {
-                                lineParser.append(plain)
-                                probe?.appendResponseChunk(plain)
-                            }
-                        } else {
-                            lineParser.append(chunk)
-                            // Wire-verification tap. Capture the raw
-                            // pre-unscrub bytes before they're parsed
-                            // into SSE events. We tap inside the
-                            // stream loop (not at the bytes(for:) site)
-                            // so the inactivity timeout / cancel paths
-                            // still get their last delivered chunk in
-                            // the snapshot. No-op when no probe is set.
-                            probe?.appendResponseChunk(chunk)
-                        }
+                        lineParser.append(chunk)
+                        // Wire-verification tap. Capture the raw
+                        // pre-unscrub bytes before they're parsed
+                        // into SSE events. We tap inside the
+                        // stream loop (not at the bytes(for:) site)
+                        // so the inactivity timeout / cancel paths
+                        // still get their last delivered chunk in
+                        // the snapshot. No-op when no probe is set.
+                        probe?.appendResponseChunk(chunk)
                     } else {
-                        // Stream ended naturally or inactivity timeout fired.
-                        // An encrypted stream must have delivered its
-                        // authenticated `fin` frame by now, or it was
-                        // silently truncated.
-                        if let secureDecoder {
-                            try secureDecoder.verifyCompleted()
-                        }
                         // Flush any unterminated trailing bytes as a final line.
                         lineParser.flushPending()
                     }
@@ -3421,9 +2638,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                         guard !sseEventData.isEmpty else { continue }
                         let dataContent = sseEventData
                         sseEventData = ""
-                        if providerType == .osaurusRouter {
-                            routerEventCount += 1
-                        }
                         if let nativeResponses, providerType == .openResponses || providerType == .openAICodex || providerType == .anthropic {
                             if try nativeResponses.consume(dataContent) { continuation.finish(); return }
                             continue
@@ -3444,9 +2658,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                         if !sseEventData.isEmpty {
                             let dataContent = sseEventData
                             sseEventData = ""
-                            if providerType == .osaurusRouter {
-                                routerEventCount += 1
-                            }
                             if let nativeResponses, providerType == .openResponses || providerType == .openAICodex || providerType == .anthropic {
                                 if try nativeResponses.consume(dataContent) { continuation.finish(); return }
                             } else if Self.processEventPayload(
@@ -3469,18 +2680,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
                     return
                 }
                 // Stream ended naturally without a finish marker.
-                Self.routerStreamDebug(
-                    providerType: providerType,
-                    "stream-end chunks=\(routerChunkCount) bytes=\(routerByteCount) events=\(routerEventCount) yieldedTextDeltas=\(state.yieldedTextCount) yieldedTextBytes=\(state.yieldedTextBytes) finishReason=\(state.lastFinishReason ?? "nil") pendingEventBytes=\(sseEventData.utf8.count)"
-                )
-                state.routerDiagnostics?.recordTerminal(
-                    marker: "stream-end",
-                    yieldedTextCount: state.yieldedTextCount,
-                    yieldedTextBytes: state.yieldedTextBytes,
-                    pendingToolSlots: state.accumulatedToolCalls.count,
-                    pendingEventBytes: sseEventData.utf8.count
-                )
-                Self.logRouterEmptyStreamIfNeeded(state.routerDiagnostics)
                 Self.dispatchFinal(
                     state: state,
                     tools: toolList,
@@ -3533,10 +2732,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
 
     /// Build a chat completion request structure.
     ///
-    /// `internal` (not `private`) so the Mode 1 / Mode 2 wire-shape contract can
-    /// be asserted in tests: Mode 2 (`parameters.runAsRemoteAgent`) OMITS the
-    /// `model` field on the wire and stamps `runAsRemoteAgent`; Mode 1 preserves
-    /// the resolved model and tools.
+    /// `internal` (not `private`) so tests can assert the wire shape.
     func buildChatRequest(
         messages: [ChatMessage],
         parameters: GenerationParameters,
@@ -3566,9 +2762,8 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         )
         let effortValue = toggleControls.effort ?? requestedEffort
         let thinking = effortThinking ?? toggleControls.thinking
-        let isAgentRun = parameters.runAsRemoteAgent
         var maxTokens = Self.remoteChatMaxTokens(providerType: provider.providerType, parameters: parameters)
-        if provider.providerType == .anthropic, !parameters.maxTokensExplicit, !isAgentRun, let resolved = maxTokens,
+        if provider.providerType == .anthropic, !parameters.maxTokensExplicit, let resolved = maxTokens,
             let info = AnthropicModelCatalog.info(providerId: provider.id, modelId: model)
         {
             let toolTokens = tools.flatMap { try? JSONEncoder().encode($0) }.map { $0.count / TokenEstimator.charsPerToken } ?? 0
@@ -3584,7 +2779,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
             provider.providerType == .anthropic
             ? AnthropicModelCatalog.info(providerId: provider.id, modelId: model)?.capabilities : nil
         let anthropicReasoning: AnthropicReasoningContract.WireControls? =
-            provider.providerType == .anthropic && !isAgentRun
+            provider.providerType == .anthropic
             ? AnthropicReasoningContract.wireControls(
                 capabilities: anthropicCapabilities,
                 effort: RemoteReasoningPolicy.requestsReasoningOff(parameters.modelOptions)
@@ -3636,75 +2831,36 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
             wireTools = tools
         }
 
-        // Mode 2 (remote agent run): the remote agent owns its generation
-        // config. The `model` field is omitted on the wire (see
-        // `RemoteChatRequest.encode`) so the peer resolves its own live
-        // effective model, and we strip every caller-supplied sampling/reasoning
-        // field below — otherwise the host's run loop applies the caller's local
-        // defaults and silently overrides the agent's native
-        // `generation_config.json` (faithfulness regression). `model` is passed
-        // through for Mode 1 and for local reasoning-profile checks only.
         var request = RemoteChatRequest(
             model: model,
             messages: messages,
             // Reasoning models (o1, gpt-5) forbid temperature/top_p when reasoning is active as inferred from
             // https://community.openai.com/t/gpt-5-nano-accepted-parameters/1355086/2
-            temperature: isAgentRun ? nil : (reasoningSuppressesSamplers ? nil : parameters.temperature),
-            max_completion_tokens: isAgentRun ? nil : maxTokens,
+            temperature: (reasoningSuppressesSamplers ? nil : parameters.temperature),
+            max_completion_tokens: maxTokens,
             stream: stream,
-            top_p: isAgentRun ? nil : (reasoningSuppressesSamplers ? nil : parameters.topPOverride),
+            top_p: (reasoningSuppressesSamplers ? nil : parameters.topPOverride),
             // Forward the raw OpenAI penalties — most upstream OpenAI-
             // compatible providers accept these natively, and stripping
             // them silently was a previous gap that surprised clients.
-            frequency_penalty: isAgentRun ? nil : (reasoningSuppressesSamplers ? nil : parameters.frequencyPenalty),
-            presence_penalty: isAgentRun ? nil : (reasoningSuppressesSamplers ? nil : parameters.presencePenalty),
+            frequency_penalty: (reasoningSuppressesSamplers ? nil : parameters.frequencyPenalty),
+            presence_penalty: (reasoningSuppressesSamplers ? nil : parameters.presencePenalty),
             stop: nil,
             tools: wireTools,
             tool_choice: wireToolChoice,
-            reasoning_effort: isAgentRun ? nil : effortValue,
-            reasoning: isAgentRun
-                ? nil
-                : (allowsReasoningObject ? effortValue.map { ReasoningConfig(effort: $0) } : nil),
-            thinking: isAgentRun ? nil : thinking,
+            reasoning_effort: effortValue,
+            reasoning: (allowsReasoningObject ? effortValue.map { ReasoningConfig(effort: $0) } : nil),
+            thinking: thinking,
             modelOptions: parameters.modelOptions,
-            veniceParameters: buildVeniceParameters(from: parameters.modelOptions),
-            // Router-only: the body is signed, so this rides the existing
-            // signature. Gated here so no other OpenAI-compat upstream receives
-            // an unexpected `idempotency_key` field (some 422 on unknown keys).
-            // Surfaces that don't derive their own key (subagent runner,
-            // plugin completions, other headless dispatch) get a synthesized
-            // per-request key: the body is built once and connect-phase
-            // retries re-POST the same bytes, so the router can still dedupe
-            // a request it already received (e.g. a timeout after receipt)
-            // instead of billing it twice.
-            idempotencyKey: provider.providerType == .osaurusRouter
-                ? (parameters.idempotencyKey ?? "auto-\(UUID().uuidString)") : nil
+            veniceParameters: buildVeniceParameters(from: parameters.modelOptions)
         )
         request.anthropicReasoning = anthropicReasoning
         request.anthropicAcceptsSamplerKnobs =
             provider.providerType == .anthropic
             ? AnthropicReasoningContract.acceptsSamplerKnobs(anthropicCapabilities) : nil
         request.requestsReasoningSummary =
-            !isAgentRun
-            && Self.requestsReasoningSummary(providerType: provider.providerType, host: provider.host, model: model)
+            Self.requestsReasoningSummary(providerType: provider.providerType, host: provider.host, model: model)
 
-        // Workspace-billed inference (router only). Precedence:
-        // 1. An explicit `workspaceBillingContext` bound by the HTTP agent-run
-        //    surface — a teammate driving this agent through a redeemed workspace
-        //    session; it carries their `caller_attestation` for usage
-        //    attribution.
-        // 2. The agent's own billing preference (Settings → Workspaces), keyed by
-        //    the send-turn TaskLocal agent id.
-        // Turns with neither bill the personal wallet as before.
-        if provider.providerType == .osaurusRouter {
-            if let bound = ChatExecutionContext.workspaceBillingContext {
-                request.workspaceContext = bound
-            } else if let agentId = ChatExecutionContext.currentAgentId,
-                let workspaceContext = WorkspacesService.workspaceContext(forAgentId: agentId)
-            {
-                request.workspaceContext = workspaceContext
-            }
-        }
 
         // Ask OpenAI Chat-Completions upstreams to emit a final `usage` chunk so
         // the streaming path can report real completion tokens (the parser
@@ -3718,7 +2874,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         // Local-only key used to keep Codex Responses Lite affinity stable
         // across every turn in the same Osaurus conversation. The actual wire
         // value is a provider-compatible UUIDv7 generated by the service.
-        if !isAgentRun, provider.providerType == .openAICodex,
+        if provider.providerType == .openAICodex,
             let sessionId = parameters.sessionId, !sessionId.isEmpty
         {
             request.codexSessionKey = sessionId
@@ -3726,27 +2882,25 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         // OpenCode (Zen / Go) rejects requests without `x-opencode-session`
         // with HTTP 400 "cannot be routed efficiently". Keep the key
         // conversation-scoped so every turn lands on the same upstream shard.
-        if !isAgentRun, Self.isOpenCodeHost(provider.host),
+        if Self.isOpenCodeHost(provider.host),
             let sessionId = parameters.sessionId, !sessionId.isEmpty
         {
             request.opencodeSessionKey = sessionId
         }
         // Session-scoped prompt-cache routing hint for OpenAI-keyed caches
-        // (genuine OpenAI, Azure, OpenRouter) and the Osaurus Router, which
-        // forwards it upstream and bills cached input at the discounted rate.
+        // (genuine OpenAI, Azure, OpenRouter).
         // The chat surface already threads a stable per-conversation
         // `session_id`; scoping the key to it keeps one conversation's turns
         // (including agent-loop tool rounds) on one cache shard without
         // coupling unrelated sessions.
-        if !isAgentRun,
-            let sessionId = parameters.sessionId, !sessionId.isEmpty,
+        if let sessionId = parameters.sessionId, !sessionId.isEmpty,
             Self.supportsPromptCacheKey(providerType: provider.providerType, host: provider.host)
         {
             request.promptCacheKey = Self.promptCacheKey(forSession: sessionId)
         }
         // OpenRouter sticky routing: pin the conversation to one upstream
         // replica so its passthrough prompt cache can hit turn-over-turn.
-        if !isAgentRun, provider.providerType == .openaiLegacy, Self.isOpenRouterHost(provider.host),
+        if provider.providerType == .openaiLegacy, Self.isOpenRouterHost(provider.host),
             let sessionId = parameters.sessionId, !sessionId.isEmpty
         {
             request.openRouterSessionId = sessionId
@@ -3762,8 +2916,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         // Canonical signed Int seeds use a UInt64 bit pattern in the local
         // sampler. Recover that same signed value on remote wires (including -1).
         let gatesOpenAISamplerExtensions =
-            !isAgentRun
-            && (provider.providerType == .openaiLegacy
+            (provider.providerType == .openaiLegacy
                 || provider.providerType == .openResponses
                 || provider.providerType == .azureOpenAI)
             && !RemoteReasoningPolicy.supportsExtendedOpenAISamplers(
@@ -3772,66 +2925,30 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
             )
         request.seed = parameters.seed.map { Int(truncatingIfNeeded: $0) }
         request.repetition_penalty = gatesOpenAISamplerExtensions ? nil : parameters.repetitionPenalty
-        if !isAgentRun {
-            if let schema = parameters.responseSchema {
-                request.response_format = .jsonSchema(schema)
-            } else if let format = parameters.responsesProviderOptions?.text?.format {
-                request.response_format = ResponseFormat(type: format.type, json_schema: format.schema.map {
-                    ResponseJSONSchema(name: format.name ?? "", description: format.description, schema: $0, strict: format.strict)
-                })
-            } else if parameters.jsonMode {
-                request.response_format = ResponseFormat(type: "json_object")
-            }
+        if let schema = parameters.responseSchema {
+            request.response_format = .jsonSchema(schema)
+        } else if let format = parameters.responsesProviderOptions?.text?.format {
+            request.response_format = ResponseFormat(type: format.type, json_schema: format.schema.map {
+                ResponseJSONSchema(name: format.name ?? "", description: format.description, schema: $0, strict: format.strict)
+            })
+        } else if parameters.jsonMode {
+            request.response_format = ResponseFormat(type: "json_object")
         }
         request.responsesProviderOptions = parameters.responsesProviderOptions
-        request.runAsRemoteAgent = parameters.runAsRemoteAgent
-        if !isAgentRun {
-            request.top_k = gatesOpenAISamplerExtensions ? nil : parameters.topKOverride
-            request.min_p = gatesOpenAISamplerExtensions ? nil : parameters.minPOverride
-            var kwargs = toggleControls.templateKwargs?.mapValues(JSONValue.bool) ?? [:]
-            kwargs.merge(parameters.templateKwargs ?? [:]) { _, explicit in explicit }
-            // Match local dispatch precedence when both representations exist.
-            if let disabled = parameters.modelOptions["disableThinking"]?.boolValue {
-                for key in ["enable_thinking", "thinking"] where kwargs[key] != nil {
-                    kwargs[key] = .bool(!disabled)
-                }
+        request.top_k = gatesOpenAISamplerExtensions ? nil : parameters.topKOverride
+        request.min_p = gatesOpenAISamplerExtensions ? nil : parameters.minPOverride
+        var kwargs = toggleControls.templateKwargs?.mapValues(JSONValue.bool) ?? [:]
+        kwargs.merge(parameters.templateKwargs ?? [:]) { _, explicit in explicit }
+        // Match local dispatch precedence when both representations exist.
+        if let disabled = parameters.modelOptions["disableThinking"]?.boolValue {
+            for key in ["enable_thinking", "thinking"] where kwargs[key] != nil {
+                kwargs[key] = .bool(!disabled)
             }
-            if kwargs["reasoning_effort"] != nil, let effortValue {
-                kwargs["reasoning_effort"] = .string(effortValue)
-            }
-            request.chat_template_kwargs = (gatesOpenAISamplerExtensions || kwargs.isEmpty) ? nil : kwargs
         }
-        // Mode 2 against an Osaurus peer: thread the conversation id so the
-        // host groups this chat's turns into one history row (see
-        // `remoteAgentSessionId`).
-        if isAgentRun, provider.providerType == .osaurus,
-            let sessionId = parameters.sessionId, !sessionId.isEmpty
-        {
-            request.remoteAgentSessionId = sessionId
-            request.remoteAgentCallerId = parameters.remoteAgentCallerId
+        if kwargs["reasoning_effort"] != nil, let effortValue {
+            kwargs["reasoning_effort"] = .string(effortValue)
         }
-        return request
-    }
-
-    /// Mode 2 against an Osaurus peer: the run's `osaurus_caller` when one
-    /// of this Mac's agents sent it, and only the new message when the peer
-    /// keeps the conversation (`host_history`).
-    private func preparingSharedAgentRun(_ request: RemoteChatRequest) async -> RemoteChatRequest {
-        guard request.runAsRemoteAgent, provider.providerType == .osaurus,
-            let sessionId = request.remoteAgentSessionId, !sessionId.isEmpty
-        else { return request }
-        var request = request
-        if let callerId = request.remoteAgentCallerId,
-            let target = provider.remoteAgentAddress, !target.isEmpty
-        {
-            request.osaurusCaller = await RemoteAgentCallerSigner.declaration(
-                agentId: callerId, targetAgentAddress: target, sessionId: sessionId)
-        }
-        if RemotePeerFeatures.supports(RemotePeerFeatures.hostHistory, providerId: provider.id) {
-            let outbound = RemoteAgentHostHistory.outbound(request.messages, sessionId: sessionId)
-            request.messages = outbound.messages
-            request.osaurusHistory = outbound.host ? "host" : nil
-        }
+        request.chat_template_kwargs = (gatesOpenAISamplerExtensions || kwargs.isEmpty) ? nil : kwargs
         return request
     }
 
@@ -4160,44 +3277,9 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         return stream
     }
 
-    /// Endpoint URL for a native Osaurus peer, split by mode. This is the single
-    /// place the Mode 1 / Mode 2 routing decision lives (exposed `internal` for
-    /// tests):
-    ///
-    /// - Mode 2 (`runAsRemoteAgent == true`): `POST /agents/{identifier}/run`,
-    ///   where the agent runs fully server-side (own model/context/tools).
-    ///   Address the agent by its pinned crypto address — the identity the
-    ///   Secure Channel verifies and the host resolves — falling back to the
-    ///   receiver-minted `remoteAgentId` only for legacy providers paired before
-    ///   an address was pinned.
-    /// - Mode 1 (`runAsRemoteAgent == false`): `POST /chat/completions`. The
-    ///   peer is treated as a plain OpenAI-compatible backend; its endpoint is a
-    ///   passthrough that honors the caller's model + tools, so the *local*
-    ///   agent persona/tools drive the turn and tool calls run locally.
-    ///   (`.osaurus.chatEndpoint` is the unused `/run` sentinel, so the path is
-    ///   built explicitly here.)
-    ///
-    /// Returns nil only when a Mode 2 request has no resolvable agent identifier.
-    ///
-    /// `nonisolated` because it's a pure function of the immutable `provider`
-    /// (no actor state), so `ChatEngine` can build Insights connection metadata
-    /// for the endpoint synchronously without an actor hop.
-    nonisolated func osaurusEndpointURL(runAsRemoteAgent: Bool) -> URL? {
-        guard runAsRemoteAgent else {
-            return provider.url(for: "/chat/completions")
-        }
-        let identifier =
-            provider.remoteAgentAddress.flatMap { $0.isEmpty ? nil : $0 }
-            ?? provider.remoteAgentId?.uuidString
-        guard let identifier else { return nil }
-        return provider.url(for: "/agents/\(identifier)/run")
-    }
-
     /// Build a URLRequest for the chat completions endpoint.
     ///
-    /// `internal` (not `private`) so the Mode 2 defense-in-depth guard — a
-    /// `runAsRemoteAgent` request against a non-`.osaurus` provider must throw
-    /// rather than POST `/chat/completions` — can be asserted directly in tests.
+    /// `internal` (not `private`) so tests can assert it directly.
     func buildURLRequest(for request: RemoteChatRequest, providerTypeOverride: RemoteProviderType? = nil) async throws -> URLRequest {
         let url: URL
         let requestProviderType = providerTypeOverride ?? Self.effectiveRequestProviderType(
@@ -4221,22 +3303,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
             Self.isOpenCodeHost(provider.host)
             ? self.opencodeSessionId(for: request.opencodeSessionKey) : nil
 
-        // Mode 2 hard guard (defense-in-depth): a remote-agent run must only
-        // ever target a native Osaurus peer's `/agents/{address}/run`. If
-        // routing ever lands a `runAsRemoteAgent` request on a non-Osaurus
-        // provider (e.g. a stale model prefix pointing at a local third-party
-        // provider), fail fast with a clear error instead of POSTing
-        // `/chat/completions` — that path produced the opaque upstream 404
-        // ("Model default not found ['fugu', ...]") this guard exists to stop.
-        if request.runAsRemoteAgent && provider.providerType != .osaurus {
-            RemoteAgentRunLog.clientError(
-                "agent run blocked: provider '\(provider.name)' type=\(provider.providerType.rawValue) is not an Osaurus agent endpoint"
-            )
-            throw RemoteProviderServiceError.requestFailed(
-                "Remote agent run cannot use provider '\(provider.name)' — it is not an Osaurus agent endpoint. "
-                    + "Reconnect to the remote agent and try again."
-            )
-        }
 
         if requestProviderType == .gemini {
             // Gemini uses model-in-URL pattern: /models/{model}:generateContent or :streamGenerateContent
@@ -4298,15 +3364,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
             } else {
                 url = geminiURL
             }
-        } else if requestProviderType == .osaurus {
-            // Native Osaurus peer, split by mode (see `osaurusEndpointURL`):
-            // Mode 2 (`runAsRemoteAgent`) → /agents/{address}/run (the agent
-            // runs fully server-side); Mode 1 → the OpenAI-compatible
-            // /chat/completions inference endpoint.
-            guard let osaurusURL = osaurusEndpointURL(runAsRemoteAgent: request.runAsRemoteAgent) else {
-                throw RemoteProviderServiceError.invalidURL
-            }
-            url = osaurusURL
         } else {
             let endpoint = requestProviderType.chatEndpoint
             guard let standardURL = provider.url(for: endpoint) else {
@@ -4334,9 +3391,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         }
 
         var headers: [String: String]
-        if provider.providerType == .osaurusRouter {
-            headers = [:]
-        } else if provider.authType == .openAICodexOAuth {
+        if provider.authType == .openAICodexOAuth {
             let oauthHeaders = try await codexOAuthHeaders()
             if usesCodexResponsesLite, let codexSessionId {
                 headers = oauthHeaders.merging(
@@ -4429,37 +3484,34 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
             outbound.messages = ToolResultMediaBridge.hoistingToolImagesToUserMessages(outbound.messages)
             let geminiRequest = outbound.toGeminiRequest()
             bodyData = try encoder.encode(geminiRequest)
-        case .openaiLegacy, .azureOpenAI, .osaurus, .osaurusRouter:
+        case .openaiLegacy, .azureOpenAI:
             // OpenAI-compat wire. RemoteReasoningPolicy decides how prior-turn
             // reasoning is re-sent: strip (default), keep `reasoning_content`
             // (DeepSeek), or fold it back into `<think>` content (MiniMax).
-            var outbound = await preparingSharedAgentRun(request)
+            var outbound = request
             // Chat Completions rejects image parts on the tool role: hoist
             // tool-result images into a following user message.
             outbound.messages = ToolResultMediaBridge.hoistingToolImagesToUserMessages(outbound.messages)
-            outbound.messages = RemoteReasoningPolicy.resolve(
+            let reasoningPolicy = RemoteReasoningPolicy.resolve(
                 providerType: requestProviderType,
                 host: provider.host,
-                model: request.model
-            ).transformOutbound(outbound.messages)
-            if requestProviderType == .osaurusRouter {
-                outbound.messages = routerWireCompatibleMessagesForCurrentCapabilities(
-                    outbound.messages,
-                    modelId: request.model
-                )
-                outbound.clamp_to_balance = false
-            } else {
-                // Plain OpenAI-compat upstreams enforce tool pairing both ways
-                // ("an assistant message with tool_calls must be followed by
-                // tool messages" and "a tool message must follow tool_calls").
-                // Collapse same-id duplicates, then drop any orphaned half-pair
-                // so a trimmed/over-budget history can't 400 — same backstop the
-                // router, Anthropic, and Gemini paths already run.
-                outbound.messages = Self.enforcingToolUseResultPairing(
-                    Self.mergingDuplicateToolResults(outbound.messages),
-                    provider: String(describing: requestProviderType)
-                )
+                model: request.model,
+                port: provider.baseURL?.port ?? provider.port
+            )
+            outbound.messages = reasoningPolicy.transformOutbound(outbound.messages)
+            if reasoningPolicy.outbound == .echoCurrentRunAsReasoning {
+                encoder.userInfo[.reasoningAsOllamaField] = true
             }
+            // Plain OpenAI-compat upstreams enforce tool pairing both ways
+            // ("an assistant message with tool_calls must be followed by
+            // tool messages" and "a tool message must follow tool_calls").
+            // Collapse same-id duplicates, then drop any orphaned half-pair
+            // so a trimmed/over-budget history can't 400 — same backstop the
+            // router, Anthropic, and Gemini paths already run.
+            outbound.messages = Self.enforcingToolUseResultPairing(
+                Self.mergingDuplicateToolResults(outbound.messages),
+                provider: String(describing: requestProviderType)
+            )
             bodyData = try encoder.encode(outbound)
         }
         // Authored `properties` order for tools that declare one (the
@@ -4467,18 +3519,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         // runs before the router signer hashes the body.
         bodyData = ToolWirePropertyOrder.apply(to: bodyData)
         urlRequest.httpBody = bodyData
-        if provider.providerType == .osaurusRouter {
-            // The signer hashes `bodyData`, so the `idempotency_key` embedded
-            // above is signature-covered (no separate header to protect).
-            //
-            // Server-side contract (out of this repo, required to fully close
-            // double-billing): the router must treat `idempotency_key` as a
-            // dedupe key — a repeat POST with the same key returns the original
-            // result/charge instead of billing again — and SHOULD echo a stable
-            // `request_id` in the summary frame. Until then, the local ledger
-            // uses this signed key as its request id for usage correlation.
-            try await OsaurusRouterAuthSigner().sign(request: &urlRequest, body: bodyData)
-        }
         // Wire-verification capture: record the post-scrub bytes
         // BEFORE we hand them to URLSession. Idempotent inside the
         // probe (only the first write wins) so request retries
@@ -4774,140 +3814,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
         return result
     }
 
-    /// Router fan-out advertises one OpenAI-compatible request to many
-    /// upstreams, so it uses the strictest shared chat-completions history
-    /// shape. Assistant history leaves Osaurus as string `content` because
-    /// several upstreams reject assistant arrays or omitted assistant content
-    /// on tool-call turns.
-    ///
-    /// User media is capability-gated: image parts stay multimodal only when
-    /// the target model advertises image input (`modelSupportsImageInput`,
-    /// from the Router `/models` capability catalog). For non-vision models
-    /// the Router's upstream adapters (notably Anthropic/Claude) reject
-    /// array-form user content with HTTP 400 "user message content must be a
-    /// string" — and because history is replayed every turn, one media
-    /// message anywhere in the conversation used to fail every subsequent
-    /// turn. Audio/video parts have no mapping on any Router upstream and
-    /// are always flattened. Removed attachments are replaced with a visible
-    /// text notice (truthful removal) instead of being silently dropped.
-    static func routerWireCompatibleMessages(
-        _ messages: [ChatMessage],
-        modelSupportsImageInput: Bool = true
-    ) -> [ChatMessage] {
-        // Collapse same-id tool results FIRST: the router fans out to Claude,
-        // which rejects more than one tool_result per tool_use_id. THEN drop
-        // any orphaned tool_use/tool_result half-pair (also a Claude 400) so
-        // the fan-out target never sees a dangling tool call.
-        let deduped = enforcingToolUseResultPairing(
-            mergingDuplicateToolResults(messages),
-            provider: "osaurusRouter"
-        )
-        let wireMessages = routerMessagesDroppingUnsupportedAssistantPrefill(deduped)
-        return wireMessages.map { message in
-            if requiresRouterAssistantStringContent(message) {
-                return routerAssistantWireMessage(message)
-            }
-            return routerUserWireMessage(
-                message,
-                modelSupportsImageInput: modelSupportsImageInput
-            )
-        }
-    }
-
-    private static func routerMessagesDroppingUnsupportedAssistantPrefill(
-        _ messages: [ChatMessage]
-    ) -> [ChatMessage] {
-        guard let last = messages.last,
-            isUnsupportedRouterAssistantPrefill(last)
-        else { return messages }
-        return Array(messages.dropLast())
-    }
-
-    private static func isUnsupportedRouterAssistantPrefill(_ message: ChatMessage) -> Bool {
-        message.role.lowercased() == "assistant"
-            && (message.tool_calls?.isEmpty ?? true)
-            && message.tool_call_id == nil
-    }
-
-    private static func requiresRouterAssistantStringContent(_ message: ChatMessage) -> Bool {
-        message.role.lowercased() == "assistant" && (message.contentParts != nil || message.content == nil)
-    }
-
-    private static func routerAssistantWireMessage(_ message: ChatMessage) -> ChatMessage {
-        ChatMessage(
-            role: message.role,
-            content: message.content ?? "",
-            tool_calls: message.tool_calls,
-            tool_call_id: message.tool_call_id,
-            reasoning_content: message.reasoning_content,
-            reasoning_item_id: message.reasoning_item_id,
-            reasoning_encrypted: message.reasoning_encrypted,
-            responses_output_items: message.responses_output_items,
-            anthropic_thinking_blocks: message.anthropic_thinking_blocks
-        )
-    }
-
-    /// Normalize a user message's media parts for the Router wire. Returns the
-    /// message unchanged when it carries no unsupported media. Otherwise the
-    /// unsupported parts (audio/video always; images when the model lacks
-    /// image input) are removed and replaced with one visible text notice so
-    /// neither the model nor the user is silently lied to about what shipped.
-    /// When only supported image parts remain, the message stays multimodal;
-    /// when no media parts remain, it collapses to plain string content —
-    /// which is exactly the shape non-vision Router upstream adapters accept.
-    private static func routerUserWireMessage(
-        _ message: ChatMessage,
-        modelSupportsImageInput: Bool
-    ) -> ChatMessage {
-        guard message.role.lowercased() == "user", let parts = message.contentParts else {
-            return message
-        }
-
-        var keptParts: [MessageContentPart] = []
-        var removedKinds: [String] = []
-        for part in parts {
-            switch part {
-            case .text:
-                keptParts.append(part)
-            case .imageUrl:
-                if modelSupportsImageInput {
-                    keptParts.append(part)
-                } else {
-                    removedKinds.append("image")
-                }
-            case .audioInput:
-                removedKinds.append("audio")
-            case .videoUrl:
-                removedKinds.append("video")
-            }
-        }
-        guard !removedKinds.isEmpty else { return message }
-
-        let summary = Self.removedMediaSummary(removedKinds)
-        let notice = "[Osaurus: \(summary) removed — not supported by this model on Osaurus Router]"
-        wirePairingLogger.warning(
-            "Router wire: removed unsupported user media (\(summary, privacy: .public)) for non-capable model (truthful removal)"
-        )
-
-        let keptText = keptParts.compactMap { part -> String? in
-            if case .text(let text) = part { return text }
-            return nil
-        }
-        let hasRemainingMedia = keptParts.contains { part in
-            if case .text = part { return false }
-            return true
-        }
-        if hasRemainingMedia {
-            return ChatMessage(
-                role: message.role,
-                content: message.content,
-                contentParts: keptParts + [.text(notice)]
-            )
-        }
-        let flattened = (keptText + [notice]).joined(separator: "\n")
-        return ChatMessage(role: message.role, content: flattened)
-    }
-
     /// Once a route has explicitly rejected image-bearing user content for a
     /// model, collapse those historical turns to text on later requests. The
     /// visible notice makes the removal truthful while preserving the user's
@@ -4990,7 +3896,7 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
 
             return (textContent.isEmpty ? nil : textContent, toolCalls.isEmpty ? nil : toolCalls)
 
-        case .openaiLegacy, .azureOpenAI, .osaurusRouter:
+        case .openaiLegacy, .azureOpenAI:
             return try Self.parseOpenAICompatibleChatCompletion(data)
 
         case .openResponses, .openAICodex:
@@ -5075,13 +3981,6 @@ public actor RemoteProviderService: ToolCapableService, ResponsesGenerationServi
 
             return (textContent.isEmpty ? nil : textContent, toolCalls.isEmpty ? nil : toolCalls)
 
-        case .osaurus:
-            // Native Osaurus agents execute tools server-side and expose only
-            // text deltas to this client, so no client-dispatched tool_calls
-            // are returned from the legacy peer endpoint.
-            let response = try JSONDecoder().decode(ChatCompletionResponse.self, from: data)
-            let content = response.choices.first?.message.content
-            return (content, nil)
         }
     }
 
@@ -5372,23 +4271,6 @@ struct RemoteChatRequest: Encodable {
     var top_k: Int? = nil
     var min_p: Float? = nil
     var repetition_penalty: Float? = nil
-    /// Router-only billing behavior. `false` keeps insufficient-balance
-    /// requests explicit (402) instead of silently shrinking the token cap.
-    var clamp_to_balance: Bool? = nil
-    /// Router-only idempotency token. Stable across connect-phase and transient
-    /// agent-loop retries of the same logical step so the router can dedupe
-    /// billing on a re-POST. Lives in the body so it's covered by the request
-    /// signature. Only ever set for `.osaurusRouter` (see `buildChatRequest`),
-    /// so other OpenAI-compat upstreams never see an unknown field.
-    var idempotencyKey: String? = nil
-    /// Router-only workspace billing. When the executing agent opted into billing
-    /// a workspace's credit pool (Settings → Workspaces), this carries
-    /// `{workspace_id, agent_address}` so the router charges the pool instead of
-    /// the signer's personal balance. Lives in the body so the request
-    /// signature covers it; encoded only when non-nil, so no other
-    /// OpenAI-compat upstream ever sees the field. Set in `buildChatRequest`
-    /// for `.osaurusRouter` only.
-    var workspaceContext: OsaurusRouterWorkspaceContext? = nil
     /// OpenAI `stream_options`. Set (in `buildChatRequest`) only for *streaming*
     /// requests to OpenAI Chat-Completions upstreams that honor it (see
     /// `requestsStreamUsageOptions`), so the provider emits a final `usage`
@@ -5401,9 +4283,7 @@ struct RemoteChatRequest: Encodable {
     /// upstream prompt-cache hit rates (OpenAI auto-caches >=1024-token
     /// prefixes; the key routes same-session requests to the same cache
     /// shard). Set (in `buildChatRequest`) only for the allowlisted targets in
-    /// `supportsPromptCacheKey` — genuine OpenAI hosts, Azure, OpenRouter, and
-    /// the Osaurus Router (which forwards it upstream and bills cached input
-    /// at the discounted rate) — so strict third-party OpenAI-compat schemas
+    /// `supportsPromptCacheKey` — genuine OpenAI hosts, Azure and OpenRouter — so strict third-party OpenAI-compat schemas
     /// never see an unknown field. Encoded only when non-nil.
     var promptCacheKey: String? = nil
     /// OpenAI deterministic-sampling `seed`. Forwarded from the caller's
@@ -5417,33 +4297,13 @@ struct RemoteChatRequest: Encodable {
     /// `generationConfig.responseMimeType` in `toGeminiRequest`. Anthropic
     /// has no equivalent, so it is omitted there. Encoded only when non-nil.
     var response_format: ResponseFormat? = nil
-    /// Local-only routing marker (Mode 2). When true, `buildURLRequest` targets
-    /// the peer's `/agents/{address}/run` endpoint instead of
-    /// `/chat/completions`. Intentionally absent from `CodingKeys` so it never
-    /// reaches the wire — the endpoint choice already encodes the intent.
-    var runAsRemoteAgent: Bool = false
     /// Local-only source conversation key for Codex Responses Lite affinity.
     /// Intentionally absent from `CodingKeys`.
     var codexSessionKey: String? = nil
-    /// Mode 2 only: the caller's stable conversation id, sent as `session_id`
-    /// on `/agents/{address}/run` so the hosting Osaurus can group a workspace
-    /// teammate's turns into one persisted conversation (its local history
-    /// row under the shared agent) instead of one row per request. Never
-    /// encoded for `/chat/completions` — that wire is a plain OpenAI body.
-    var remoteAgentSessionId: String? = nil
-    /// Mode 2 only, local: the agent this run speaks for (see
-    /// `GenerationParameters.remoteAgentCallerId`). Never encoded.
-    var remoteAgentCallerId: UUID? = nil
-    /// Mode 2 only: `"host"` when only the new message is sent and the
-    /// host's transcript is the history.
-    var osaurusHistory: String? = nil
-    /// Mode 2 only: the calling agent's signed declaration.
-    var osaurusCaller: OsaurusCallerDeclaration? = nil
     /// OpenRouter only: the conversation id sent as `session_id` on
     /// `/chat/completions` so OpenRouter keeps every turn of one conversation
     /// on the same upstream provider replica (sticky routing) — a prerequisite
-    /// for its passthrough prompt caching to hit. Shares the `session_id`
-    /// wire key with `remoteAgentSessionId` but is only set for OpenRouter
+    /// for its passthrough prompt caching to hit. Only set for OpenRouter
     /// hosts (see `buildChatRequest`), so no other upstream sees the field.
     var openRouterSessionId: String? = nil
     /// Local-only source conversation key for OpenCode session affinity
@@ -5467,17 +4327,12 @@ struct RemoteChatRequest: Encodable {
     static let anthropicFallbackMaxTokens = 4096
 
     enum CodingKeys: String, CodingKey {
+        case openRouterSessionId = "session_id"
         case model, messages, temperature, max_completion_tokens, max_tokens, stream
         case top_p, top_k, min_p, repetition_penalty, frequency_penalty, presence_penalty, stop, tools, tool_choice
         case reasoning_effort
         case reasoning
         case thinking
-        case clamp_to_balance
-        case remoteAgentSessionId = "session_id"
-        case osaurusHistory = "osaurus_history"
-        case osaurusCaller = "osaurus_caller"
-        case idempotencyKey = "idempotency_key"
-        case workspaceContext = "workspace_context"
         case veniceParameters = "venice_parameters"
         case chat_template_kwargs
         case streamOptions = "stream_options"
@@ -5489,25 +4344,10 @@ struct RemoteChatRequest: Encodable {
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        // Mode 2 (remote agent run): omit `model` entirely. The peer resolves
-        // the agent's own effective model server-side; sending any caller-side
-        // model — even the "default" sentinel — is wrong and previously leaked
-        // to a mis-routed upstream as an opaque 404 ("Model default not
-        // found"). The endpoint choice (/agents/{address}/run) already encodes
-        // the intent. Every other path keeps its exact current wire bytes.
-        if !runAsRemoteAgent {
-            try container.encode(model, forKey: .model)
-            // OpenRouter sticky routing: same `session_id` wire key, different
-            // intent (see `openRouterSessionId`). Only set for OpenRouter hosts.
-            if let openRouterSessionId, !openRouterSessionId.isEmpty {
-                try container.encode(openRouterSessionId, forKey: .remoteAgentSessionId)
-            }
-        } else {
-            if let remoteAgentSessionId, !remoteAgentSessionId.isEmpty {
-                try container.encode(remoteAgentSessionId, forKey: .remoteAgentSessionId)
-            }
-            try container.encodeIfPresent(osaurusHistory, forKey: .osaurusHistory)
-            try container.encodeIfPresent(osaurusCaller, forKey: .osaurusCaller)
+        try container.encode(model, forKey: .model)
+        // OpenRouter sticky routing. Only set for OpenRouter hosts.
+        if let openRouterSessionId, !openRouterSessionId.isEmpty {
+            try container.encode(openRouterSessionId, forKey: .openRouterSessionId)
         }
         try container.encode(messages, forKey: .messages)
         try container.encodeIfPresent(responsesProviderOptions?.metadata, forKey: .metadata)
@@ -5553,9 +4393,6 @@ struct RemoteChatRequest: Encodable {
         try container.encodeIfPresent(reasoning_effort, forKey: .reasoning_effort)
         try container.encodeIfPresent(reasoning, forKey: .reasoning)
         try container.encodeIfPresent(thinking, forKey: .thinking)
-        try container.encodeIfPresent(clamp_to_balance, forKey: .clamp_to_balance)
-        try container.encodeIfPresent(idempotencyKey, forKey: .idempotencyKey)
-        try container.encodeIfPresent(workspaceContext, forKey: .workspaceContext)
         try container.encodeIfPresent(veniceParameters, forKey: .veniceParameters)
         try container.encodeIfPresent(chat_template_kwargs, forKey: .chat_template_kwargs)
         try container.encodeIfPresent(streamOptions, forKey: .streamOptions)
@@ -6284,10 +5121,6 @@ struct RemoteChatRequest: Encodable {
         if let reason = RequestValidator.repetitionPenaltyReason(repetition_penalty) {
             throw RemoteProviderServiceError.unsupportedParameter(reason)
         }
-        if runAsRemoteAgent, seed != nil || repetition_penalty != nil {
-            throw RemoteProviderServiceError.unsupportedParameter(
-                "Remote agents own their sampling settings; seed and repetition_penalty overrides are not supported.")
-        }
         var unsupported: [String] = []
         if providerType == .anthropic || providerType == .openAICodex {
             if seed != nil { unsupported.append("seed") }
@@ -6788,7 +5621,7 @@ extension RemoteProviderService {
         host: String
     ) -> Bool {
         switch providerType {
-        case .azureOpenAI, .openAICodex, .anthropic, .osaurusRouter: return true
+        case .azureOpenAI, .openAICodex, .anthropic: return true
         default: break
         }
         let normalizedHost = host.lowercased()
@@ -6861,14 +5694,7 @@ extension RemoteProviderService {
             return try await fetchGeminiModels(from: provider)
         }
 
-        // Native Osaurus agent — fetch all models from the server's /models endpoint
-        if provider.providerType == .osaurus {
-            return try await fetchOsaurusModels(from: provider)
-        }
 
-        if provider.providerType == .osaurusRouter {
-            return try await fetchOsaurusRouterModels(from: provider)
-        }
 
         if isFireworksProvider(provider) {
             return try await fetchFireworksModels(from: provider)
@@ -7377,426 +6203,9 @@ extension RemoteProviderService {
         switch providerType {
         case .openaiLegacy, .openResponses, .azureOpenAI:
             return true
-        case .anthropic, .openAICodex, .gemini, .osaurus, .osaurusRouter:
+        case .anthropic, .openAICodex, .gemini:
             return false
         }
-    }
-
-    private static func fetchOsaurusRouterModels(from provider: RemoteProvider) async throws -> [String] {
-        try await fetchOsaurusRouterModelsDiscovery(from: provider).models
-    }
-
-    /// Like `fetchOsaurusRouterModels` but returns the full discovery, including
-    /// the per-model metadata catalog, so callers (connect/refetch) can cache
-    /// pricing/provider/context for the picker without a second request.
-    static func fetchOsaurusRouterModelsDiscovery(
-        from provider: RemoteProvider
-    ) async throws -> OsaurusRouterModelDiscovery {
-        guard let url = provider.url(for: "/models") else {
-            throw RemoteProviderServiceError.invalidURL
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-        request.timeoutInterval = modelDiscoveryTimeout(provider.timeout)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        try await OsaurusRouterAuthSigner().sign(request: &request, body: Data())
-
-        let (data, response) = try await GlobalProxySettings.sharedSession().data(for: request)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw RemoteProviderServiceError.invalidResponse
-        }
-        if httpResponse.statusCode >= 400 {
-            // Throw a typed router error that carries the HTTP status so the
-            // launch connect-retry can tell retryable 5xx from terminal 4xx.
-            // Mirrors `OsaurusRouterAPIClient.ensureOK`.
-            if let envelope = try? JSONDecoder().decode(OsaurusRouterErrorEnvelope.self, from: data) {
-                throw OsaurusRouterAPIError.from(
-                    code: envelope.error.code,
-                    message: envelope.error.message,
-                    status: httpResponse.statusCode,
-                    retryAfter: httpResponse.value(forHTTPHeaderField: "retry-after")
-                )
-            }
-            throw OsaurusRouterAPIError.server(
-                code: "HTTP_\(httpResponse.statusCode)",
-                message: extractErrorMessage(from: data, statusCode: httpResponse.statusCode),
-                status: httpResponse.statusCode
-            )
-        }
-
-        let discovery = try decodeOsaurusRouterModelsDiscovery(data: data)
-        if discovery.staleCount > 0 {
-            print(
-                "[Osaurus] Router model discovery: \(discovery.models.count) fresh models (\(discovery.staleCount) stale hidden of \(discovery.totalCount) total)"
-            )
-        }
-        return discovery
-    }
-
-    static func decodeOsaurusRouterModelsResponse(data: Data) throws -> [String] {
-        try decodeOsaurusRouterModelsDiscovery(data: data).models
-    }
-
-    static func decodeOsaurusRouterModelsDiscovery(data: Data) throws -> OsaurusRouterModelDiscovery {
-        let decoded = try JSONDecoder().decode(OsaurusRouterModelListResponse.self, from: data)
-        let freshModels = decoded.data.filter { !$0.stale }
-        let freshIds = freshModels.map(\.id)
-        let catalog = Dictionary(freshModels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return OsaurusRouterModelDiscovery(
-            models: freshIds,
-            totalCount: decoded.data.count,
-            staleCount: decoded.data.count - freshIds.count,
-            catalog: catalog
-        )
-    }
-
-    /// Fetch models for a native Osaurus agent.
-    /// Tries the server's /models endpoint first (returns all available models so the user can
-    /// select one in the picker). Falls back to GET /agents/{id} when /models is unavailable.
-    private static func fetchOsaurusModels(from provider: RemoteProvider) async throws -> [String] {
-        let headers = await provider.resolvedHeadersOffMainActor()
-        // Tracks whether the peer answered at all (any HTTP status, even an
-        // error). Distinguishes "couldn't reach / Secure Channel handshake
-        // failed" (no response) from "reached but degraded" so we fail closed
-        // on the former instead of synthesizing a fake ["default"] model that
-        // makes an unreachable or unauthenticated peer look connected.
-        var reachedPeer = false
-
-        // Try /models first
-        if let url = provider.url(for: "/models") {
-            var req = URLRequest(url: url)
-            req.httpMethod = "GET"
-            req.setValue("application/json", forHTTPHeaderField: "Accept")
-            req.timeoutInterval = min(provider.timeout, 10)
-            for (key, value) in headers { req.setValue(value, forHTTPHeaderField: key) }
-            if let (data, status) = await osaurusGET(req, provider: provider) {
-                reachedPeer = true
-                if let catalog = Self.peerModelCatalog(status: status, data: data) {
-                    return catalog
-                }
-            }
-        }
-
-        // Fallback: fetch the agent's configured default_model. Address by the
-        // crypto address first (the stable identity the host resolves and a
-        // paired peer knows), falling back to the minted remoteAgentId, so the
-        // host's /agents/{id} resolves the agent instead of 400-ing on a random
-        // UUID. Mirrors buildURLRequest.
-        let identifier =
-            provider.remoteAgentAddress.flatMap { $0.isEmpty ? nil : $0 }
-            ?? provider.remoteAgentId?.uuidString
-        if let identifier, let url = provider.url(for: "/agents/\(identifier)") {
-            var req = URLRequest(url: url)
-            req.httpMethod = "GET"
-            req.setValue("application/json", forHTTPHeaderField: "Accept")
-            req.timeoutInterval = min(provider.timeout, 10)
-            for (key, value) in headers { req.setValue(value, forHTTPHeaderField: key) }
-            if let (data, status) = await osaurusGET(req, provider: provider) {
-                reachedPeer = true
-                if status < 400 {
-                    // A reachable agent with no concrete `default_model` still
-                    // degrades to ["default"] here (legit graceful fallback);
-                    // only an unreachable/error peer fails below.
-                    struct AgentInfo: Decodable { let default_model: String? }
-                    let model =
-                        (try? JSONDecoder().decode(AgentInfo.self, from: data))?.default_model
-                        ?? "default"
-                    return [model]
-                }
-            }
-        }
-
-        // No usable response from either endpoint. Fail closed so
-        // `RemoteProviderManager.connect` records `lastError` and leaves the
-        // provider disconnected, instead of reporting a phantom connection.
-        throw RemoteProviderServiceError.requestFailed(
-            reachedPeer
-                ? Self.peerRejectedConnectionMessage
-                : "Could not reach the remote agent (Secure Channel handshake failed)."
-        )
-    }
-
-    /// Reads a native peer's `/models` answer. A `2xx`/`3xx` body that parses
-    /// as an OpenAI models list is authoritative — INCLUDING an empty one,
-    /// which is how a host that has not shared its models for inference
-    /// (`PeerInferenceSharing`) answers a paired peer. Connecting with zero
-    /// models keeps the pairing usable for Mode 2 agent runs while leaving the
-    /// peer off every inference surface (Cloud Models, picker, `/v1/models`).
-    /// `nil` means "no catalog here" (error status or unparseable body, e.g. a
-    /// host predating `/models`) and the caller falls through to the
-    /// `default_model` probe. Pure so the contract is unit-testable.
-    nonisolated static func peerModelCatalog(status: Int, data: Data) -> [String]? {
-        guard status < 400,
-            let parsed = try? JSONDecoder().decode(ModelsResponse.self, from: data)
-        else { return nil }
-        return parsed.data.map { $0.id }
-    }
-
-    /// The peer answered but refused our credentials (4xx on the agent
-    /// endpoints). For a workspace pairing this almost always means the
-    /// attested key expired or was revoked — a fresh handshake repairs it,
-    /// so callers check for this exact message before offering a dead Retry.
-    nonisolated static let peerRejectedConnectionMessage =
-        "Remote agent rejected the connection (check pairing and authorization)."
-
-    /// True when `error` is the peer-rejection above (or its user-facing
-    /// rendering via `ChatErrorMessages`).
-    nonisolated static func isPeerRejection(_ error: Error) -> Bool {
-        if case RemoteProviderServiceError.requestFailed(let message) = error {
-            return message == peerRejectedConnectionMessage
-        }
-        return false
-    }
-
-    /// Live metadata for a paired/discovered Osaurus agent, fetched from
-    /// `GET /agents/{id}` after connect (Mode 2). All fields are optional so a
-    /// partial / legacy peer response still yields whatever it could resolve.
-    public struct RemoteAgentMetadata: Sendable, Equatable {
-        /// The model the agent will actually run (prefers `effective_model`,
-        /// falls back to `default_model`). nil when the peer exposes no
-        /// concrete model (i.e. only the `"default"` sentinel).
-        public let effectiveModel: String?
-        /// The agent's live display name (may differ from the name captured at
-        /// pair time if the owner renamed it).
-        public let name: String?
-        /// nil means an older peer omitted the field; an explicit empty
-        /// string clears a previously cached purpose and requires repair.
-        public let description: String?
-        /// Mascot avatar id (e.g. "green"); nil = monogram fallback.
-        public let avatar: String?
-        /// The agent's custom Action Bar (chat quick actions), surfaced in the
-        /// empty state so a remote chat offers the agent's own prompt shortcuts
-        /// instead of the local neutral defaults. nil = agent uses defaults.
-        public let quickActions: [AgentQuickAction]?
-        /// What the peer supports beyond the base protocol (`features`).
-        public var features: Set<String> = []
-        /// Workflows the agent runs for the people it's shared with
-        /// (`hosted_workflows`); empty from an older peer.
-        public var hostedWorkflows: [HostedWorkflowWire] = []
-    }
-
-    /// Fetch a paired/discovered Osaurus agent's *live* metadata (effective
-    /// model + name/description/avatar), used to pin the model chip and surface
-    /// the remote agent's own identity/avatar in Mode 2 (remote agent run).
-    /// Returns nil only when the peer can't be reached. Routes through the
-    /// Secure Channel GET so the Bearer never crosses the wire in cleartext,
-    /// mirroring `fetchOsaurusModels`.
-    static func fetchOsaurusAgentMetadata(from provider: RemoteProvider) async -> RemoteAgentMetadata? {
-        let identifier =
-            provider.remoteAgentAddress.flatMap { $0.isEmpty ? nil : $0 }
-            ?? provider.remoteAgentId?.uuidString
-        guard let identifier, let url = provider.url(for: "/agents/\(identifier)") else {
-            return nil
-        }
-        let headers = await provider.resolvedHeadersOffMainActor()
-        var req = URLRequest(url: url)
-        req.httpMethod = "GET"
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.timeoutInterval = min(provider.timeout, 10)
-        for (key, value) in headers { req.setValue(value, forHTTPHeaderField: key) }
-        guard let (data, status) = await osaurusGET(req, provider: provider), status < 400 else {
-            return nil
-        }
-        let metadata = parseAgentMetadata(from: data)
-        if let metadata { RemotePeerFeatures.record(metadata.features, providerId: provider.id) }
-        return metadata
-    }
-
-    /// One page of `GET /conversations/{session_id}/events?after=N`: what the
-    /// shared agent's owner said in this conversation while no run carried it.
-    struct ConversationEventsPage: Sendable, Equatable {
-        let messages: [StreamingParticipantMessageHint.Message]
-        let next: Int
-        /// The host's log restarted below our cursor: resume from `next`.
-        let reset: Bool
-    }
-
-    /// Nil when the peer can't be reached or doesn't answer the route.
-    static func fetchConversationEvents(
-        from provider: RemoteProvider, sessionId: String, after: Int
-    ) async -> ConversationEventsPage? {
-        let encoded = sessionId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? sessionId
-        guard let url = provider.url(for: "/conversations/\(encoded)/events?after=\(max(0, after))") else {
-            return nil
-        }
-        let headers = await provider.resolvedHeadersOffMainActor()
-        var req = URLRequest(url: url)
-        req.httpMethod = "GET"
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.timeoutInterval = min(provider.timeout, 10)
-        for (key, value) in headers { req.setValue(value, forHTTPHeaderField: key) }
-        guard let (data, status) = await osaurusGET(req, provider: provider), status < 400 else { return nil }
-        return parseConversationEvents(from: data)
-    }
-
-    static func parseConversationEvents(from data: Data) -> ConversationEventsPage? {
-        struct Wire: Decodable {
-            struct Message: Decodable {
-                let id: String
-                let text: String
-                let author_kind: String?
-                let author_handle: String?
-                let author_wallet: String?
-            }
-            let messages: [Message]
-            let next: Int
-            let reset: Bool?
-        }
-        guard let wire = try? JSONDecoder().decode(Wire.self, from: data) else { return nil }
-        let messages = wire.messages.compactMap { message -> StreamingParticipantMessageHint.Message? in
-            guard !message.text.isEmpty else { return nil }
-            return StreamingParticipantMessageHint.Message(
-                id: message.id,
-                text: String(message.text.prefix(AttentionLimits.textCharacters)),
-                authorKind: message.author_kind ?? ParticipantKind.owner.rawValue,
-                authorHandle: message.author_handle,
-                authorWallet: message.author_wallet
-            )
-        }
-        return ConversationEventsPage(messages: messages, next: max(0, wire.next), reset: wire.reset == true)
-    }
-
-    /// Decode + normalize a peer's `GET /agents/{id}` body into
-    /// `RemoteAgentMetadata`. Split out from the network fetch so the decode /
-    /// trimming / sentinel-collapsing contract (notably the mascot `avatar`
-    /// field and the `"default"`-model collapse) is unit-testable without a
-    /// live peer. Returns nil only when the body isn't decodable JSON.
-    static func parseAgentMetadata(from data: Data) -> RemoteAgentMetadata? {
-        struct AgentInfo: Decodable {
-            let effective_model: String?
-            let default_model: String?
-            let name: String?
-            let description: String?
-            let avatar: String?
-            let features: [String]?
-        }
-        guard let info = try? JSONDecoder().decode(AgentInfo.self, from: data) else { return nil }
-        let rawModel = info.effective_model ?? info.default_model
-        let model: String? =
-            (rawModel?.isEmpty == false && rawModel != "default") ? rawModel : nil
-        let trimmedName = info.name?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedDescription = info.description?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedAvatar = info.avatar?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return RemoteAgentMetadata(
-            effectiveModel: model,
-            name: (trimmedName?.isEmpty == false) ? trimmedName : nil,
-            description: trimmedDescription,
-            avatar: (trimmedAvatar?.isEmpty == false) ? trimmedAvatar : nil,
-            quickActions: parseQuickActions(from: data),
-            features: Set(info.features ?? []),
-            hostedWorkflows: parseHostedWorkflows(from: data)
-        )
-    }
-
-    /// `hosted_workflows` on its own envelope, so one bad entry can't fail
-    /// the agent's metadata.
-    static func parseHostedWorkflows(from data: Data) -> [HostedWorkflowWire] {
-        struct Envelope: Decodable { let hosted_workflows: [Lossy]? }
-        struct Lossy: Decodable {
-            let value: HostedWorkflowWire?
-            init(from decoder: Decoder) throws { value = try? HostedWorkflowWire(from: decoder) }
-        }
-        let entries = (try? JSONDecoder().decode(Envelope.self, from: data))?.hosted_workflows ?? []
-        return entries.compactMap(\.value).prefix(100).map { $0 }
-    }
-
-    /// A buffered JSON request to a paired Osaurus agent, over the Secure
-    /// Channel when the provider has one (never a cleartext fallback).
-    /// Nil when the peer can't be reached; otherwise the inner status and
-    /// body, errors included.
-    static func osaurusJSONRequest(
-        provider: RemoteProvider, method: String, path: String, body: Data? = nil, timeout: TimeInterval = 15
-    ) async -> (data: Data, statusCode: Int)? {
-        guard let url = provider.url(for: path) else { return nil }
-        let headers = await provider.resolvedHeadersOffMainActor()
-        var req = URLRequest(url: url)
-        req.httpMethod = method
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let body {
-            req.httpBody = body
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        }
-        req.timeoutInterval = timeout
-        for (key, value) in headers { req.setValue(value, forHTTPHeaderField: key) }
-        return await osaurusGET(req, provider: provider)
-    }
-
-    /// Decode + sanitize the agent's Action Bar (`chat_quick_actions`) from a
-    /// `GET /agents/{id}` body. Uses a standalone envelope (not `AgentInfo`) so a
-    /// malformed list can't fail the whole metadata decode; drops entries with an
-    /// empty text/prompt and caps the count. nil = nothing usable (client falls
-    /// back to its neutral defaults).
-    private static func parseQuickActions(from data: Data) -> [AgentQuickAction]? {
-        struct QuickActionsEnvelope: Decodable { let chat_quick_actions: [AgentQuickAction]? }
-        guard
-            let raw = (try? JSONDecoder().decode(QuickActionsEnvelope.self, from: data))?
-                .chat_quick_actions
-        else { return nil }
-        let sanitized = raw.compactMap { action -> AgentQuickAction? in
-            let text = action.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            let prompt = action.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty, !prompt.isEmpty else { return nil }
-            return action
-        }
-        let capped = Array(sanitized.prefix(6))
-        return capped.isEmpty ? nil : capped
-    }
-
-    /// Back-compat thin wrapper: just the live effective model id (used to pin
-    /// the model chip). Returns nil when unreachable or no concrete model.
-    static func fetchOsaurusAgentEffectiveModel(from provider: RemoteProvider) async -> String? {
-        await fetchOsaurusAgentMetadata(from: provider)?.effectiveModel
-    }
-
-    /// Metadata GET against an Osaurus peer.
-    ///
-    /// When the provider has a pinned `remoteAgentAddress` the peer is expected
-    /// to speak the Secure Channel, so metadata is treated exactly like chat
-    /// traffic: it goes **only** through the channel and never downgrades to a
-    /// plaintext request. A plaintext GET would put the agent-scoped Bearer on
-    /// the wire in cleartext (sniffable on a LAN, and pair-invite keys live
-    /// ~1 year), so on any secure failure we fail closed and return nil. The
-    /// caller then falls back to a safe default (the pinned chip shows
-    /// "Default"; the wire model stays "default", so the run is still correct).
-    ///
-    /// Only genuinely addressless legacy peers (paired before the channel
-    /// existed) use the plaintext path, matching the server keeping `/models`
-    /// and agent metadata plaintext-accessible for third-party SDK clients.
-    private static func osaurusGET(
-        _ request: URLRequest,
-        provider: RemoteProvider
-    ) async -> (data: Data, statusCode: Int)? {
-        let urlSession = GlobalProxySettings.sharedSession()
-        if let address = provider.remoteAgentAddress, !address.isEmpty {
-            do {
-                let (outer, opener) = try await SecureChannelClient.shared.wrappedRequest(
-                    for: request,
-                    provider: provider,
-                    urlSession: urlSession
-                )
-                let (data, response) = try await urlSession.data(for: outer)
-                guard let http = response as? HTTPURLResponse else { return nil }
-                if SecureChannelClient.isSessionUnknownError(statusCode: http.statusCode, body: data) {
-                    // Session rotated out from under us — drop it so the next
-                    // call re-handshakes. Fail closed for this attempt rather
-                    // than retrying in plaintext.
-                    await SecureChannelClient.shared.invalidateSession(for: provider)
-                    return nil
-                }
-                guard http.statusCode < 400 else { return nil }
-                let inner = try SecureChannelClient.openBufferedResponse(data, opener: opener)
-                let body = inner.body.flatMap { Data(base64urlEncoded: $0) } ?? Data()
-                return (body, inner.status)
-            } catch {
-                // peerUnsupported, handshake, or transport failure: never fall
-                // back to a cleartext Bearer when a secure channel was expected.
-                return nil
-            }
-        }
-        guard let (data, response) = try? await urlSession.data(for: request),
-            let http = response as? HTTPURLResponse
-        else { return nil }
-        return (data, http.statusCode)
     }
 
     /// Fetch models from Gemini API (different response format from OpenAI)
@@ -8095,8 +6504,8 @@ extension RemoteProviderService {
         message.lowercased().contains("user message content must be a string")
     }
 
-    /// Rewrite known upstream-adapter rejections into actionable copy. The
-    /// Router's non-vision upstream adapters reject array-form user content
+    /// Rewrite known upstream-adapter rejections into actionable copy. Some
+    /// non-vision upstream adapters reject array-form user content
     /// with a terse protocol message that means nothing to a user staring at
     /// a chat bubble — translate it to what actually happened and how to
     /// recover. Returns nil for everything else (message passes through).

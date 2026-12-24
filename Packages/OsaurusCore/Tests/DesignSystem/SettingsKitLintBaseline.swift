@@ -10,16 +10,9 @@
 //
 
 enum SettingsKitLintBaseline {
-    /// Wrapped (`Views/Wrapped/`) is a fixed-look festive surface, like
-    /// onboarding: it keeps its own type, colors and motion on every theme.
-    static let wrappedTokenExceptions: Set<String> = [
-        "rawSystemFont", "fontBridge", "styleArithmetic", "namedColor", "themeOpacityTone", "rawLineWidth", "handAnimation", "handShadow", "literalRadius", "glyphTextStyle",
-    ]
-
     static let allowlist: [String: Set<String>] = [
         // Chat-shared components (chat header, code blocks, markdown, global dialogs).
         "Views/Common/AnimatedProgressComponents.swift": ["rawTextFont"],
-        "Views/Common/AnnouncementDialogContent.swift": ["handChrome", "familyThemeWrapper", "inspectionSpacing"],
         "Views/Common/InspectorSubTabBar.swift": ["capsuleFill", "adHocButton"],
         "Views/Common/SharedHeaderComponents.swift": ["capsuleFill", "uppercaseTitle", "rawTextFont", "adHocButton", "fakePopUp", "familyThemeWrapper", "inspectionSpacing"],
         "Views/Common/ThemedAlertDialog.swift": ["rawTextFont", "inspectionSpacing"],
@@ -50,34 +43,31 @@ enum SettingsKitLintBaseline {
         // Illustrations, rendered artwork, and theme previews.
         "Views/Agent/AgentAvatarView.swift": ["rawTextFont"],  // avatar glyph
         "Views/Agent/Templates/AgentTemplatesIntroCard.swift": ["handChrome", "capsuleFill", "rawTextFont"],  // illustration
-        "Views/Model/SystemStatusBar.swift": ["handChrome"],  // meters
         "Views/Sandbox/ProvisioningJourneyView.swift": ["rawTextFont"],  // animated journey
-        "Views/Template/WorkflowShareCardView.swift": ["capsuleFill", "uppercaseTitle", "rawTextFont", "rawSystemFont", "namedColor"],  // rendered share image: fixed ink-on-paper artwork
-        "Views/Workspaces/WorkspacesIntroExplainer.swift": ["handChrome", "capsuleFill", "rawTextFont"],  // illustration
-        "Views/Settings/ClassicUpgradeExplainer.swift": ["handChrome", "capsuleFill", "rawFixedWidth"],  // illustration
 
         // Shared components the kit builds on.
         "Views/Common/InlineBanner.swift": ["rawTextFont"],  // shared component
         "Views/Common/SimpleComponents.swift": ["handChrome", "capsuleFill", "adHocButton"],  // shared component
-        "Views/Model/ModelFavoriteButtonStyle.swift": ["handChrome"],  // ButtonStyle
 
         // Composite controls with no kit equivalent.
         "Views/Event/EventFormComponents.swift": ["rawTextInput", "adHocButton"],  // composite time and day entry controls
 
         // Documented exceptions to the design-token rules.
         "Views/Common/CategoryPalettes.swift": ["namedColor"],  // brand, category, mascot, model-family and chart-series palettes
+        // ORBITA's own HUD look (dark HUD, cyan #4FD8FF, amber #FFB547): a fixed-look
+        // branded surface like onboarding, drawn the same on every theme.
+        "Views/Home/OrbitaHomeHUD.swift": ["rawTextInput", "uppercaseTitle", "rawTextFont", "rawPadding", "rawFixedWidth", "rawSystemFont", "namedColor", "rawLineWidth"],
+        // The Plancia instruments the HUD is built from: dials, orbit and rail icons drawn to scale.
+        "Views/Plancia/PlanciaChatPanel.swift": ["rawTextFont", "rawPadding", "rawFixedWidth", "rawSystemFont", "rawLineWidth"],
+        "Views/Plancia/PlanciaKit.swift": ["uppercaseTitle", "rawTextFont", "rawSystemFont", "namedColor", "rawLineWidth"],
+        "Views/Plancia/PlanciaOrbit.swift": ["rawTextFont", "rawPadding", "rawFixedWidth", "rawSystemFont", "rawLineWidth", "handAnimation", "handShadow"],
+        "Views/Plancia/PlanciaPages.swift": ["rawTextFont", "rawPadding", "rawSystemFont", "rawLineWidth"],
+        "Views/Plancia/PlanciaRail.swift": ["rawTextFont", "rawPadding", "rawRadius", "rawFixedWidth", "rawSystemFont", "rawLineWidth", "literalRadius"],
+        "Views/Plancia/PlanciaThemePicker.swift": ["rawRadius", "rawLineWidth", "literalRadius"],
+        "Views/Plugin/OrbitaAccessRequestFrame.swift": ["uppercaseTitle", "rawTextFont", "rawPadding", "rawRadius", "rawSystemFont", "namedColor", "rawLineWidth", "handAnimation", "literalRadius"],
+        "Views/Project/ProjectOrbitaSections.swift": ["rawTextFont", "rawPadding", "rawRadius", "rawSystemFont", "rawLineWidth", "literalRadius"],
+        "Views/Onboarding/DesignSystem/OrbitaVisuals.swift": ["namedColor", "rawLineWidth"],
         "Views/Onboarding/DesignSystem/OnboardingDesign.swift": ["namedColor", "rawSystemFont"],  // onboarding brand constants (dino green, comic bubble, glass highlights) and display type ramp
-        "Views/Wrapped/WrappedBackdrop.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
-        "Views/Wrapped/WrappedChatSnowfall.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
-        "Views/Wrapped/WrappedDino.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
-        "Views/Wrapped/WrappedGlassChip.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
-        "Views/Wrapped/WrappedGreetingChip.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
-        "Views/Wrapped/WrappedPodium.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
-        "Views/Wrapped/WrappedQuips.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
-        "Views/Wrapped/WrappedShareCard.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
-        "Views/Wrapped/WrappedSnowCoordinator.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
-        "Views/Wrapped/WrappedSnowPile.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
-        "Views/Wrapped/WrappedView.swift": wrappedTokenExceptions,  // Wrapped: fixed festive look on every theme, like onboarding
         "Views/DesignSystem/SettingsSearchHighlight.swift": ["themeOpacityTone", "handShadow"],  // animated focus glow on the search landing target
     ]
 
@@ -90,7 +80,6 @@ enum SettingsKitLintBaseline {
             "Views/Event/EventFormComponents.swift": 1,
         ],
         "rawFixedWidth": [
-            "PrivacyFilter/Views/PIIModelDownloadPromptView.swift": 1,
             "PrivacyFilter/Views/PrivacyCustomRuleEditor.swift": 2,
             "PrivacyFilter/Views/PrivacyPresetRulesSection.swift": 3,
             "PrivacyFilter/Views/RedactionReviewSheet.swift": 2,
@@ -100,10 +89,7 @@ enum SettingsKitLintBaseline {
             "Views/Agent/Database/DatabaseSharedUI.swift": 1,
             "Views/Agent/Database/DatabaseTablesView.swift": 2,
             "Views/Agent/NextRunPanelView.swift": 1,
-            "Views/Agent/RemoteAgentViews.swift": 1,
             "Views/Agent/Setup/AgentSetupWizardView.swift": 2,
-            "Views/Agent/ShareAgentSheet.swift": 1,
-            "Views/Agent/SpawnConfigurationEditor.swift": 2,
             "Views/Agent/Templates/AgentTemplateSheets.swift": 2,
             "Views/Agent/Templates/AgentTemplatesIntroCard.swift": 4,
             "Views/Common/AnimatedProgressComponents.swift": 1,
@@ -112,7 +98,6 @@ enum SettingsKitLintBaseline {
             "Views/Common/PickerCardStyle.swift": 1,
             "Views/Common/SimpleComponents.swift": 1,
             "Views/Common/ThemedAlertDialog.swift": 1,
-            "Views/Credits/CreditsView.swift": 1,
             "Views/Event/AutomationHistoryView.swift": 1,
             "Views/Event/ChannelRoutingSection.swift": 8,
             "Views/Event/EventDetailView.swift": 5,
@@ -120,10 +105,8 @@ enum SettingsKitLintBaseline {
             "Views/Event/EventFormComponents.swift": 7,
             "Views/Identity/AgentKeyManagement.swift": 2,
             "Views/Identity/IdentityView.swift": 2,
-            "Views/Identity/LoginConsentView.swift": 2,
             "Views/Identity/MasterMnemonicCard.swift": 1,
             "Views/Identity/RecoverFromMnemonicSheet.swift": 1,
-            "Views/Identity/SignInWithOsaurusSection.swift": 1,
             "Views/Insights/InsightsDetailPane.swift": 4,
             "Views/Insights/InsightsView.swift": 10,
             "Views/Knowledge/KnowledgeView.swift": 3,
@@ -133,12 +116,7 @@ enum SettingsKitLintBaseline {
             "Views/Memory/MemoryDiagnosticsViews.swift": 3,
             "Views/Memory/MemoryManagementConsoleView.swift": 6,
             "Views/Memory/MemoryView.swift": 1,
-            "Views/Model/ChatModelPickerCard.swift": 1,
-            "Views/Model/ChatModelPickerPreviews.swift": 1,
-            "Views/Model/CloudModelBrowserDialog.swift": 2,
-            "Views/Model/HuggingFaceTokenViews.swift": 2,
-            "Views/Model/ModelCacheInspectorView.swift": 1,
-            "Views/Model/ModelPickerView.swift": 7,
+            "Views/Model/ModelPickerView.swift": 4,
             "Views/Plugin/ClaudeMarketplaceDetailView.swift": 3,
             "Views/Plugin/ClaudePluginDetailView.swift": 3,
             "Views/Plugin/GitHubImportSheet.swift": 14,
@@ -147,7 +125,6 @@ enum SettingsKitLintBaseline {
             "Views/Plugin/PluginsView.swift": 1,
             "Views/Plugin/ToolPermissionView.swift": 1,
             "Views/Provider/ProviderCredentialPromptSheet.swift": 3,
-            "Views/Router/RouterAccountUsageCenterView.swift": 4,
             "Views/Sandbox/ProvisioningJourneyView.swift": 2,
             "Views/Sandbox/SandboxView.swift": 5,
             "Views/Settings/AgentChannelAuditRows.swift": 2,
@@ -160,7 +137,6 @@ enum SettingsKitLintBaseline {
             "Views/Settings/ClaudeCodeSetupStep.swift": 2,
             "Views/Settings/ComputerUseSettingsView.swift": 1,
             "Views/Settings/ConfigurationView.swift": 2,
-            "Views/Settings/IMessageSettingsView.swift": 2,
             "Views/Settings/N8nSettingsView.swift": 1,
             "Views/Settings/OrchestratorSupportSections.swift": 1,
             "Views/Settings/ProviderDiagnosticsRowsView.swift": 2,
@@ -174,19 +150,11 @@ enum SettingsKitLintBaseline {
             "Views/Settings/ServerSettings/ServerSettingsHelpers.swift": 1,
             "Views/Settings/ServerSettings/ServerSettingsSidebarNav.swift": 1,
             "Views/Settings/ServerView.swift": 2,
-            "Views/Settings/SlackSettingsView.swift": 3,
             "Views/Settings/StorageSettingsView.swift": 2,
-            "Views/Settings/TelegramSettingsView.swift": 2,
-            "Views/Settings/WhatsAppSettingsView.swift": 3,
-            "Views/Shared/ShareLinkComponents.swift": 1,
             "Views/Skill/SkillEditorSheet.swift": 2,
-            "Views/Template/PublishedWorkflowDashboard.swift": 4,
             "Views/Template/SetupWizardParts.swift": 2,
-            "Views/Template/ShareOptionRow.swift": 1,
-            "Views/Template/ShareWorkflowSheet.swift": 1,
             "Views/Template/TemplateImportReviewView.swift": 2,
             "Views/Template/TemplateVersionHistorySheet.swift": 2,
-            "Views/Template/WorkflowShareCardView.swift": 1,
             "Views/Tool/ToolAdvancedDiagnosticsSection.swift": 1,
             "Views/Tool/ToolCatalogRows.swift": 2,
             "Views/Tool/ToolPermissionBanner.swift": 1,
@@ -205,12 +173,6 @@ enum SettingsKitLintBaseline {
             "Views/Workflow/Library/WorkflowsPaneView.swift": 1,
             "Views/Workflow/WorkflowMediaGallery.swift": 1,
             "Views/Workflow/WorkflowRunFilesView.swift": 1,
-            "Views/Workspaces/WorkspaceAuditView.swift": 1,
-            "Views/Workspaces/WorkspaceDetailView.swift": 2,
-            "Views/Workspaces/WorkspacePoolActivityView.swift": 2,
-            "Views/Workspaces/WorkspaceSheets.swift": 1,
-            "Views/Workspaces/WorkspacesIntroExplainer.swift": 8,
-            "Views/Workspaces/WorkspacesView.swift": 1,
         ],
     ]
     // END COUNTS

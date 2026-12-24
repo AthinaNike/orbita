@@ -2,17 +2,9 @@
 //  AgentLifecycleConfigResolutionTests.swift
 //  OsaurusCoreTests
 //
-//  Regression coverage for two lifecycle/config defects:
+//  Regression coverage for two lifecycle/config behaviours:
 //
-//  1. Teardown ordering: `AgentManager.delete(id:)` swept the agent's
-//     Keychain secrets BEFORE posting `.agentRemoved`, so plugins that
-//     read config (e.g. Telegram's `bot_token`) inside their webhook
-//     deregistration callback found nothing — the webhook stayed
-//     registered upstream forever. Deletion now awaits
-//     `PluginManager.tearDownPluginsForRemovedAgent` (synchronous
-//     `tunnel_url=""` delivery to every routed plugin) and only then
-//     sweeps. The test drives a real `ExternalPlugin` with a C
-//     `on_config_changed` that reads the secret mid-teardown.
+//  1. Deleting an agent sweeps the values its plugins saved.
 //
 //  2. Config default resolution: tool payload injection merged
 //     `Agent.defaultId` values as global defaults, but `config_get`,
@@ -28,174 +20,28 @@ import Testing
 
 @testable import OsaurusCore
 
-// MARK: - Teardown ordering
+// MARK: - Deletion
 
 @MainActor
 @Suite(.serialized)
-struct AgentDeletionPluginTeardownOrderingTests {
-
-    /// Shared with the C `on_config_changed` callback via the plugin's
-    /// opaque `ctx` pointer. The callback simulates a Telegram-style
-    /// plugin: on `tunnel_url=""` (webhook deregistration signal) it
-    /// reads its `bot_token` from the keychain — exactly what the real
-    /// plugin needs to call Telegram's `deleteWebhook` API.
-    final class TeardownRecorder: @unchecked Sendable {
-        private let lock = NSLock()
-        private var _pluginId = ""
-        private var _agentId: UUID?
-        private var _sawDeregister = false
-        private var _tokenDuringDeregister: String?
-
-        var pluginId: String {
-            get { lock.withLock { _pluginId } }
-            set { lock.withLock { _pluginId = newValue } }
-        }
-        var agentId: UUID? {
-            get { lock.withLock { _agentId } }
-            set { lock.withLock { _agentId = newValue } }
-        }
-        var sawDeregister: Bool { lock.withLock { _sawDeregister } }
-        var tokenDuringDeregister: String? { lock.withLock { _tokenDuringDeregister } }
-
-        func recordDeregister(token: String?) {
-            lock.withLock {
-                _sawDeregister = true
-                _tokenDuringDeregister = token
-            }
-        }
-    }
-
-    private static let deregisteringConfigChanged: osr_on_config_changed_t = { ctxPtr, keyPtr, valuePtr in
-        guard let ctxPtr, let keyPtr, let valuePtr else { return }
-        let key = String(cString: keyPtr)
-        let value = String(cString: valuePtr)
-        guard key == "tunnel_url", value.isEmpty else { return }
-        let recorder = Unmanaged<TeardownRecorder>.fromOpaque(ctxPtr).takeUnretainedValue()
-        guard let agentId = recorder.agentId else {
-            recorder.recordDeregister(token: nil)
-            return
-        }
-        // The regression: this read returned nil because the keychain
-        // sweep ran before plugin teardown.
-        let token = ToolSecretsKeychain.getSecret(
-            id: "bot_token",
-            for: recorder.pluginId,
-            agentId: agentId
-        )
-        recorder.recordDeregister(token: token)
-    }
-
-    private func makeRoutedPlugin(
-        recorder: TeardownRecorder,
-        pluginId: String
-    ) -> (loaded: PluginManager.LoadedPlugin, retain: Unmanaged<TeardownRecorder>) {
-        let retain = Unmanaged.passRetained(recorder)
-        let ctx = retain.toOpaque()
-        let api = osr_plugin_api(
-            free_string: { ptr in
-                guard let ptr else { return }
-                free(UnsafeMutableRawPointer(mutating: ptr))
-            },
-            init: nil,
-            destroy: { _ in },
-            get_manifest: nil,
-            invoke: { _, _, _, _ in nil },
-            version: 6,
-            handle_route: { _, _ in UnsafePointer(strdup(#"{"status":200}"#)) },
-            on_config_changed: Self.deregisteringConfigChanged,
-            on_task_event: nil
-        )
-        let route = PluginManifest.RouteSpec(
-            id: "webhook",
-            path: "/webhook",
-            methods: ["POST"]
-        )
-        let manifest = PluginManifest(
-            plugin_id: pluginId,
-            description: nil,
-            capabilities: .init(
-                tools: nil, routes: [route], config: nil, web: nil, artifact_handler: nil),
-            instructions: nil,
-            name: nil,
-            version: nil,
-            license: nil,
-            authors: nil,
-            min_macos: nil,
-            min_osaurus: nil,
-            secrets: nil,
-            docs: nil
-        )
-        let plugin = ExternalPlugin(
-            handle: ctx,
-            api: api,
-            ctx: ctx,
-            manifest: manifest,
-            path: "/tmp/teardown-order-\(pluginId)",
-            abiVersion: 6
-        )
-        let loaded = PluginManager.LoadedPlugin(
-            plugin: plugin,
-            handle: ctx,
-            tools: [],
-            skills: [],
-            routes: [route],
-            webConfig: nil,
-            readmePath: nil,
-            changelogPath: nil
-        )
-        return (loaded, retain)
-    }
-
-    /// Deleting an agent must deliver the webhook-deregistration signal
-    /// (`tunnel_url=""`) to routed plugins WHILE the agent's secrets are
-    /// still in the keychain, and only sweep afterwards — all completed
-    /// by the time `delete(id:)` returns.
+struct AgentDeletionSecretSweepTests {
+    /// Deleting an agent leaves none of its plugin values in the keychain.
     @Test
-    func deleteNotifiesPluginsBeforeSweepingSecrets() async throws {
+    func deleteSweepsTheAgentsPluginSecrets() async throws {
         try await ChatHistoryTestStorage.run {
-            let pluginId = "com.test.teardown-order.\(UUID().uuidString)"
-            let recorder = TeardownRecorder()
-            recorder.pluginId = pluginId
-
-            let (loaded, retain) = self.makeRoutedPlugin(recorder: recorder, pluginId: pluginId)
-            PluginManager.shared.injectLoadedPluginForTesting(loaded)
-            defer {
-                PluginManager.shared.removeLoadedPluginForTesting(pluginId: pluginId)
-                retain.release()
-            }
-
+            let pluginId = "com.test.teardown.\(UUID().uuidString)"
             let agent = Agent(
-                name: "TeardownOrder-\(UUID().uuidString.prefix(6))",
+                name: "Teardown-\(UUID().uuidString.prefix(6))",
                 systemPrompt: "Test identity",
                 agentAddress: "test-teardown-\(UUID().uuidString)",
                 autonomousExec: AutonomousExecConfig(enabled: false)
             )
             AgentManager.shared.add(agent)
-            recorder.agentId = agent.id
-
             ToolSecretsKeychain.saveSecret("tok-123", id: "bot_token", for: pluginId, agentId: agent.id)
 
             let result = await AgentManager.shared.delete(id: agent.id)
             #expect(result.deleted)
-
-            // Teardown ran, and — the ordering regression — the plugin
-            // could still read its bot_token during deregistration.
-            #expect(recorder.sawDeregister, "plugin must receive tunnel_url=\"\" during delete()")
-            #expect(
-                recorder.tokenDuringDeregister == "tok-123",
-                "secrets must still exist while the plugin deregisters its webhook"
-            )
-
-            // ...and the sweep still happened afterwards.
-            #expect(
-                ToolSecretsKeychain.getSecret(id: "bot_token", for: pluginId, agentId: agent.id) == nil,
-                "secrets must be swept once teardown completed"
-            )
-
-            // Let the belt-and-braces `.agentRemoved` handler task run
-            // while the injected plugin is still registered (its delivery
-            // is deduped plugin-side, so the recorder must not fire again).
-            try await Task.sleep(nanoseconds: 100_000_000)
+            #expect(ToolSecretsKeychain.getSecret(id: "bot_token", for: pluginId, agentId: agent.id) == nil)
         }
     }
 }

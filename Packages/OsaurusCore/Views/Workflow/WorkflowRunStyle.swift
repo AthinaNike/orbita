@@ -23,11 +23,6 @@ enum WorkflowRunStyle {
     /// Who started a run, in words: the agent's or event's name, else the
     /// kind of caller.
     static func caller(_ caller: WorkflowCaller) -> String {
-        if let teammate = caller.onBehalfOf {
-            let who = ParticipantFormatter.short(teammate)
-            guard let agent = caller.agentName, !agent.isEmpty else { return who }
-            return L("\(who) via \(agent)")
-        }
         if caller.kind == .event, let name = caller.eventName, !name.isEmpty { return L("Automation · \(name)") }
         if let name = caller.agentName, !name.isEmpty { return name }
         switch caller.kind {

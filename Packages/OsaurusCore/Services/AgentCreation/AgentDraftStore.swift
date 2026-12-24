@@ -254,7 +254,6 @@ public final class AgentDraftStore: ObservableObject {
         guard draft.agent != before else { return }
         let note = Self.note(for: field, agent: draft.agent)
         let edited = draft.agent
-        if !draft.userEdited.contains(field) { FeatureTelemetry.agentCreationEdited(field: field.rawValue) }
         mutate(id) { d in
             d.agent = edited
             d.userEdited.insert(field)

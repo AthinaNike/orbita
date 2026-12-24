@@ -2,13 +2,10 @@
 //  ResourceArbiter.swift
 //  osaurus
 //
-//  Stage two of admission. The real RAM and load gates (`ModelRuntime`
-//  cold-load slots, `refuseBackgroundLoadIfItWouldDisturb`, `MetalGate`,
-//  subagent batch admission) still run inside the worker; the arbiter adds
-//  the foreground yield: a background task that would swap a local model
-//  out from under a live chat turn waits for the turn instead. It also holds
-//  a task whose sandbox identity would have to join a busy VM, since joining
-//  restarts the VM.
+//  Stage two of admission: a background task that would make Ollama or
+//  LM Studio swap models under a live chat turn waits for the turn instead.
+//  It also holds a task whose sandbox identity would have to join a busy VM,
+//  since joining restarts the VM.
 //
 
 import Foundation

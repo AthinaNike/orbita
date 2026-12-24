@@ -121,28 +121,6 @@ struct RemoteChatRequestEncodingTests {
         #expect(payload["max_completion_tokens"] == nil)
     }
 
-    // MARK: - Router idempotency key (double-billing guard)
-
-    /// The router idempotency token rides the request BODY (so it's covered by
-    /// the `sha256(body)` signature). A re-POST with the same key lets the
-    /// router dedupe the charge.
-    @Test func encode_includesIdempotencyKey_whenSet() throws {
-        var request = Self.makeRequest(model: "venice/minimax-m3", maxTokens: 256)
-        request.idempotencyKey = "run-abc:2"
-        let payload = try Self.encodeAsDictionary(request)
-
-        #expect(payload["idempotency_key"] as? String == "run-abc:2")
-    }
-
-    /// Non-router paths never set the key, so it must be omitted (some
-    /// OpenAI-compat upstreams 422 on unknown top-level fields).
-    @Test func encode_omitsIdempotencyKey_whenNil() throws {
-        let request = Self.makeRequest(model: "gpt-4o-mini", maxTokens: 256)
-        let payload = try Self.encodeAsDictionary(request)
-
-        #expect(payload["idempotency_key"] == nil)
-    }
-
     // MARK: - stream_options.include_usage (remote completion-token telemetry)
 
     /// When set, `stream_options` encodes as the nested OpenAI object so the
@@ -435,27 +413,10 @@ struct RemoteChatRequestEncodingTests {
     @Test func requestsStreamUsageOptions_truthTable() {
         #expect(RemoteProviderService.requestsStreamUsageOptions(providerType: .openaiLegacy))
         #expect(RemoteProviderService.requestsStreamUsageOptions(providerType: .azureOpenAI))
-        #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .osaurus))
-        #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .osaurusRouter))
         #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .anthropic))
         #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .gemini))
         #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .openResponses))
         #expect(!RemoteProviderService.requestsStreamUsageOptions(providerType: .openAICodex))
-    }
-
-    @Test func routerImplicitMaxTokens_forwardsChatDefaultToAvoidUpstream1024Cap() {
-        let params = GenerationParameters(
-            temperature: nil,
-            maxTokens: 16_384,
-            maxTokensExplicit: false
-        )
-
-        #expect(
-            RemoteProviderService.remoteChatMaxTokens(
-                providerType: .osaurusRouter,
-                parameters: params
-            ) == 16_384
-        )
     }
 
     @Test func nonRouterImplicitMaxTokens_preservesProviderDefault() {
@@ -1969,226 +1930,6 @@ struct RemoteChatRequestEncodingTests {
         #expect(message.content == "hi")
     }
 
-    @Test func routerWireCompatibleMessages_keepsUserMediaAndStringifiesAssistantContent() throws {
-        let assistant = ChatMessage(
-            role: "assistant",
-            content: "I looked at the image.",
-            contentParts: [
-                .text("I looked at the image."),
-                .imageUrl(url: "data:image/png;base64,AAAA", detail: nil),
-            ]
-        )
-        let user = ChatMessage(
-            role: "user",
-            content: "describe this",
-            contentParts: [
-                .text("describe this"),
-                .imageUrl(url: "data:image/png;base64,BBBB", detail: nil),
-            ]
-        )
-
-        let normalized = RemoteProviderService.routerWireCompatibleMessages([assistant, user])
-        let array = try Self.encodeAsArray(normalized)
-        let assistantJSON = try #require(array.first)
-        let userJSON = try #require(array.dropFirst().first)
-
-        #expect(assistantJSON["content"] as? String == "I looked at the image.")
-        #expect(userJSON["content"] is [[String: Any]])
-    }
-
-    /// Regression for the Router + Opus HTTP 400 "user message content must
-    /// be a string": once a media user turn exists anywhere in the history,
-    /// EVERY subsequent turn replays it, and non-vision Router upstream
-    /// adapters reject the array-form content on each one. For a model
-    /// without image input, user media must flatten to string content (with
-    /// a visible removal notice) across the whole replayed history.
-    @Test func routerWireCompatibleMessages_flattensUserImageForNonVisionModel() throws {
-        let imageTurn = ChatMessage(
-            role: "user",
-            content: "describe this",
-            contentParts: [
-                .text("describe this"),
-                .imageUrl(url: "data:image/png;base64,BBBB", detail: nil),
-            ]
-        )
-        let history: [ChatMessage] = [
-            ChatMessage(role: "system", content: "You are helpful."),
-            imageTurn,
-            ChatMessage(role: "assistant", content: "It's a chart.", tool_calls: nil, tool_call_id: nil),
-            ChatMessage(role: "user", content: "Now summarize it."),
-            ChatMessage(role: "assistant", content: "Summary done.", tool_calls: nil, tool_call_id: nil),
-            ChatMessage(role: "user", content: "Third message in the sequence."),
-        ]
-
-        let normalized = RemoteProviderService.routerWireCompatibleMessages(
-            history,
-            modelSupportsImageInput: false
-        )
-        let array = try Self.encodeAsArray(normalized)
-
-        // No message anywhere in the replayed history may carry array content.
-        for json in array {
-            #expect(!(json["content"] is [[String: Any]]), "array content leaked: \(json)")
-        }
-        let flattened = try #require(array.dropFirst().first)
-        let content = try #require(flattened["content"] as? String)
-        #expect(content.contains("describe this"))
-        #expect(content.contains("removed"), "removal notice must be visible, not silent")
-    }
-
-    /// Vision-capable Router models keep the documented "user media stays
-    /// multimodal" contract.
-    @Test func routerWireCompatibleMessages_keepsUserImageForVisionModel() throws {
-        let user = ChatMessage(
-            role: "user",
-            content: "describe this",
-            contentParts: [
-                .text("describe this"),
-                .imageUrl(url: "data:image/png;base64,BBBB", detail: nil),
-            ]
-        )
-        let normalized = RemoteProviderService.routerWireCompatibleMessages(
-            [user],
-            modelSupportsImageInput: true
-        )
-        let array = try Self.encodeAsArray(normalized)
-        #expect(try #require(array.first)["content"] is [[String: Any]])
-    }
-
-    /// Issue #2559: a Router model can advertise vision while its live
-    /// upstream still rejects array-form user content. Remembering that
-    /// rejection must downgrade the whole replayed history on the next turn,
-    /// otherwise the original image poisons every later text-only request.
-    @Test func routerImageRejection_quarantinesCatalogVisionClaimForLaterTurns() async throws {
-        let model = "openai/gpt-5.6-sol"
-        let service = RemoteProviderService(
-            provider: RemoteProvider(
-                name: "Osaurus Router",
-                host: "router.osaurus.ai",
-                providerProtocol: .https,
-                port: nil,
-                basePath: "/v1",
-                authType: .none,
-                providerType: .osaurusRouter
-            ),
-            models: [model],
-            resolvedHeaders: [:]
-        )
-        await service.updateOsaurusRouterVisionModels([model])
-
-        let history = [
-            ChatMessage(
-                role: "user",
-                content: "describe this",
-                contentParts: [
-                    .text("describe this"),
-                    .imageUrl(url: "data:image/png;base64,BBBB", detail: nil),
-                ]
-            ),
-            ChatMessage(role: "user", content: "There is no image attached now."),
-        ]
-
-        let before = await service.routerWireCompatibleMessagesForCurrentCapabilities(
-            history,
-            modelId: model
-        )
-        #expect(before.first?.contentParts != nil)
-
-        await service.recordRouterImageInputRejection(for: model)
-
-        let after = await service.routerWireCompatibleMessagesForCurrentCapabilities(
-            history,
-            modelId: model
-        )
-        #expect(after.first?.contentParts == nil)
-        #expect(after.first?.content?.contains("removed") == true)
-        #expect(after.last?.content == "There is no image attached now.")
-    }
-
-    /// A Router metadata quarantine must never leak into the ChatGPT OAuth
-    /// path. Current Codex models support input_image; one rejection is a
-    /// payload defect to diagnose, not permission to silently disable vision.
-    @Test func codexImageRejection_doesNotQuarantineVisionModel() async throws {
-        let model = "gpt-5.6-sol"
-        let service = RemoteProviderService(
-            provider: OpenAICodexOAuthService.makeProvider(),
-            models: [model],
-            resolvedHeaders: [:]
-        )
-        let history = [
-            ChatMessage(
-                role: "user",
-                content: "describe this",
-                contentParts: [
-                    .text("describe this"),
-                    .imageUrl(url: "data:image/png;base64,BBBB", detail: nil),
-                ]
-            ),
-            ChatMessage(role: "user", content: "There is no image attached now."),
-        ]
-
-        let before = await service.codexMessagesForCurrentCapabilities(
-            history,
-            modelId: model
-        )
-        let beforePayload = try Self.makeRequest(
-            model: model,
-            maxTokens: nil,
-            messages: before
-        ).toCodexOpenResponsesRequest().toCodexOAuthPayloadData(
-            sessionId: nil,
-            usesResponsesLite: false
-        )
-        #expect(String(decoding: beforePayload, as: UTF8.self).contains("input_image"))
-
-        await service.recordRouterImageInputRejection(for: model)
-
-        let after = await service.codexMessagesForCurrentCapabilities(
-            history,
-            modelId: model
-        )
-        let afterPayload = try Self.makeRequest(
-            model: model,
-            maxTokens: nil,
-            messages: after
-        ).toCodexOpenResponsesRequest().toCodexOAuthPayloadData(
-            sessionId: nil,
-            usesResponsesLite: false
-        )
-        let wire = String(decoding: afterPayload, as: UTF8.self)
-        #expect(wire.contains("input_image"))
-        #expect(wire.contains("There is no image attached now."))
-    }
-
-    /// Audio/video have no mapping on any Router upstream: they are removed
-    /// (with the notice) even for vision-capable models, while supported
-    /// image parts stay multimodal.
-    @Test func routerWireCompatibleMessages_stripsAudioEvenForVisionModel() throws {
-        let user = ChatMessage(
-            role: "user",
-            content: "listen and look",
-            contentParts: [
-                .text("listen and look"),
-                .imageUrl(url: "data:image/png;base64,BBBB", detail: nil),
-                .audioInput(data: "AAAA", format: "wav"),
-            ]
-        )
-        let normalized = RemoteProviderService.routerWireCompatibleMessages(
-            [user],
-            modelSupportsImageInput: true
-        )
-        let message = try #require(normalized.first)
-        let parts = try #require(message.contentParts)
-        #expect(message.audioInputs.isEmpty, "audio part must be removed")
-        #expect(message.imageUrls == ["data:image/png;base64,BBBB"], "image part must survive")
-        // The removal notice rides as a trailing text part.
-        let texts = parts.compactMap { part -> String? in
-            if case .text(let text) = part { return text }
-            return nil
-        }
-        #expect(texts.contains { $0.contains("removed") })
-    }
-
     /// The terse Router upstream rejection maps to actionable user copy.
     @Test func friendlyUpstreamRejection_mapsRouterStringContentError() {
         let friendly = RemoteProviderService.friendlyUpstreamRejection(
@@ -2231,152 +1972,6 @@ struct RemoteChatRequestEncodingTests {
         )
         let extracted = RemoteProviderService.extractErrorMessage(from: body, statusCode: 502)
         #expect(extracted == "Provider returned error: upstream exploded")
-    }
-
-    @Test func routerWireCompatibleMessages_includesEmptyStringForAssistantToolHistory() throws {
-        let assistant = ChatMessage(
-            role: "assistant",
-            content: nil,
-            tool_calls: [
-                ToolCall(
-                    id: "call_1",
-                    type: "function",
-                    function: ToolCallFunction(name: "sandbox_exec", arguments: #"{"cmd":"pwd"}"#)
-                )
-            ],
-            tool_call_id: nil
-        )
-
-        let normalized = RemoteProviderService.routerWireCompatibleMessages([assistant])
-        let array = try Self.encodeAsArray(normalized)
-        let assistantJSON = try #require(array.first)
-
-        #expect(assistantJSON["content"] as? String == "")
-        #expect(assistantJSON["tool_calls"] != nil)
-    }
-
-    @Test func routerWireCompatibleMessages_dropsTrailingPlainAssistantPrefill() throws {
-        let messages = [
-            ChatMessage(role: "system", content: "You are helpful."),
-            ChatMessage(role: "user", content: "Build tetris."),
-            ChatMessage(role: "assistant", content: "I'll build that now."),
-        ]
-
-        let normalized = RemoteProviderService.routerWireCompatibleMessages(messages)
-
-        #expect(normalized.map(\.role) == ["system", "user"])
-        #expect(normalized.last?.content == "Build tetris.")
-    }
-
-    @Test func routerWireCompatibleMessages_keepsTrailingAssistantToolCallTurn() throws {
-        let assistant = ChatMessage(
-            role: "assistant",
-            content: nil,
-            tool_calls: [
-                ToolCall(
-                    id: "call_1",
-                    type: "function",
-                    function: ToolCallFunction(name: "sandbox_write_file", arguments: #"{"path":"tetris.html"}"#)
-                )
-            ],
-            tool_call_id: nil
-        )
-
-        let normalized = RemoteProviderService.routerWireCompatibleMessages([
-            ChatMessage(role: "user", content: "Build tetris."),
-            assistant,
-        ])
-        let array = try Self.encodeAsArray(normalized)
-        let assistantJSON = try #require(array.last)
-
-        #expect(normalized.map { $0.role } == ["user", "assistant"])
-        #expect(assistantJSON["content"] as? String == "")
-        #expect(assistantJSON["tool_calls"] != nil)
-    }
-
-    @Test func routerWireCompatibleMessages_collapsesDuplicateToolResultsByCallId() throws {
-        let assistant = ChatMessage(
-            role: "assistant",
-            content: nil,
-            tool_calls: [
-                ToolCall(
-                    id: "toolu_1",
-                    type: "function",
-                    function: ToolCallFunction(name: "read_file", arguments: #"{"path":"a"}"#)
-                )
-            ],
-            tool_call_id: nil
-        )
-        let result = ChatMessage(role: "tool", content: "FILE CONTENTS", tool_calls: nil, tool_call_id: "toolu_1")
-        let notice = ChatMessage(
-            role: "tool",
-            content: "[System Notice] history compacted",
-            tool_calls: nil,
-            tool_call_id: "toolu_1"
-        )
-
-        let normalized = RemoteProviderService.routerWireCompatibleMessages([assistant, result, notice])
-
-        #expect(normalized.map(\.role) == ["assistant", "tool"])
-        let toolMessage = try #require(normalized.last)
-        #expect(toolMessage.tool_call_id == "toolu_1")
-        #expect(toolMessage.content == "FILE CONTENTS\n\n[System Notice] history compacted")
-    }
-
-    @Test func routerWireCompatibleMessages_keepsDistinctParallelToolResults() throws {
-        let assistant = ChatMessage(
-            role: "assistant",
-            content: nil,
-            tool_calls: [
-                ToolCall(
-                    id: "toolu_1",
-                    type: "function",
-                    function: ToolCallFunction(name: "read_file", arguments: "{}")
-                ),
-                ToolCall(
-                    id: "toolu_2",
-                    type: "function",
-                    function: ToolCallFunction(name: "list_dir", arguments: "{}")
-                ),
-            ],
-            tool_call_id: nil
-        )
-        let first = ChatMessage(role: "tool", content: "A", tool_calls: nil, tool_call_id: "toolu_1")
-        let second = ChatMessage(role: "tool", content: "B", tool_calls: nil, tool_call_id: "toolu_2")
-
-        let normalized = RemoteProviderService.routerWireCompatibleMessages([assistant, first, second])
-
-        #expect(normalized.map(\.role) == ["assistant", "tool", "tool"])
-        #expect(normalized.dropFirst().compactMap(\.tool_call_id) == ["toolu_1", "toolu_2"])
-        #expect(normalized.dropFirst().compactMap(\.content) == ["A", "B"])
-    }
-
-    /// Regression for the Osaurus Router HTTP 400 "each tool_use must have a
-    /// single result": a transient `[System Notice]` riding the prior result's
-    /// tool_call_id must not become a second tool entry on the wire.
-    @Test func routerWireCompatibleMessages_singleToolEntryOnWireForNoticeRide() throws {
-        let assistant = ChatMessage(
-            role: "assistant",
-            content: nil,
-            tool_calls: [
-                ToolCall(id: "toolu_1", type: "function", function: ToolCallFunction(name: "run", arguments: "{}"))
-            ],
-            tool_call_id: nil
-        )
-        let result = ChatMessage(role: "tool", content: "ok", tool_calls: nil, tool_call_id: "toolu_1")
-        let notice = ChatMessage(
-            role: "tool",
-            content: "[System Notice] nudge",
-            tool_calls: nil,
-            tool_call_id: "toolu_1"
-        )
-
-        let normalized = RemoteProviderService.routerWireCompatibleMessages([assistant, result, notice])
-        let array = try Self.encodeAsArray(normalized)
-
-        let toolEntries = array.filter { ($0["tool_call_id"] as? String) == "toolu_1" }
-        #expect(toolEntries.count == 1)
-        #expect(toolEntries.first?["content"] as? String == "ok\n\n[System Notice] nudge")
     }
 
     @Test func toOpenResponsesRequest_translatesUserImagePartsToInputImageParts() throws {
@@ -2822,52 +2417,6 @@ struct RemoteChatRequestEncodingTests {
         _ = try JSONEncoder().encode(anthropic)
     }
 
-    @Test func routerWireCompatibleMessages_dropsOrphanToolUse() throws {
-        let normalized = RemoteProviderService.routerWireCompatibleMessages([
-            ChatMessage(role: "user", content: "go"),
-            ChatMessage(
-                role: "assistant",
-                content: "Looking into it.",
-                tool_calls: [
-                    ToolCall(
-                        id: "toolu_orphan",
-                        type: "function",
-                        function: ToolCallFunction(name: "read_file", arguments: "{}")
-                    )
-                ],
-                tool_call_id: nil
-            ),
-            ChatMessage(role: "user", content: "next"),
-        ])
-
-        let hasOrphanCall = normalized.contains {
-            $0.tool_calls?.contains { $0.id == "toolu_orphan" } ?? false
-        }
-        #expect(!hasOrphanCall)
-        Self.assertChatMessageToolPairing(normalized)
-    }
-
-    @Test func routerWireCompatibleMessages_dropsOrphanToolResult() throws {
-        let normalized = RemoteProviderService.routerWireCompatibleMessages([
-            ChatMessage(role: "user", content: "go"),
-            ChatMessage(role: "tool", content: "STALE", tool_calls: nil, tool_call_id: "toolu_ghost"),
-            ChatMessage(
-                role: "assistant",
-                content: nil,
-                tool_calls: [
-                    ToolCall(id: "toolu_1", type: "function", function: ToolCallFunction(name: "run", arguments: "{}"))
-                ],
-                tool_call_id: nil
-            ),
-            ChatMessage(role: "tool", content: "FRESH", tool_calls: nil, tool_call_id: "toolu_1"),
-        ])
-
-        #expect(!normalized.contains { $0.role == "tool" && $0.tool_call_id == "toolu_ghost" })
-        // The valid pair survives untouched.
-        #expect(normalized.contains { $0.role == "tool" && $0.tool_call_id == "toolu_1" })
-        Self.assertChatMessageToolPairing(normalized)
-    }
-
     // MARK: - Empty/whitespace content (Anthropic non-whitespace rule)
 
     /// Empty/whitespace tool output must ride as a NON-WHITESPACE marker.
@@ -3216,7 +2765,7 @@ struct RemoteChatRequestEncodingTests {
     }
 
     @Test func echoesReasoningContent_falseForNonOpenAICompatProviders() throws {
-        for providerType: RemoteProviderType in [.anthropic, .openResponses, .openAICodex, .gemini, .osaurus] {
+        for providerType: RemoteProviderType in [.anthropic, .openResponses, .openAICodex, .gemini] {
             #expect(
                 RemoteProviderService.echoesReasoningContent(
                     providerType: providerType,
@@ -3296,24 +2845,6 @@ struct RemoteChatRequestEncodingTests {
         #expect(!body.contains("internal trace"))
     }
 
-    @Test func wireBody_routerExplicitlyRejectsClampToBalance() throws {
-        let routerBody = try Self.encodedWireBody(
-            providerType: .osaurusRouter,
-            host: "router.osaurus.ai",
-            model: "venice/minimax-m3",
-            assistantReasoning: "hidden trace"
-        )
-        let openAICompatBody = try Self.encodedWireBody(
-            providerType: .openaiLegacy,
-            host: "api.openai.com",
-            model: "gpt-5",
-            assistantReasoning: "hidden trace"
-        )
-
-        #expect(routerBody.contains("\"clamp_to_balance\":false"))
-        #expect(!openAICompatBody.contains("\"clamp_to_balance\""))
-    }
-
     // MARK: - prompt_cache_key (session-scoped OpenAI prompt-cache routing)
 
     @Test func supportsPromptCacheKey_allowlistsKeyedCacheTargets() throws {
@@ -3333,20 +2864,6 @@ struct RemoteChatRequestEncodingTests {
             RemoteProviderService.supportsPromptCacheKey(
                 providerType: .openResponses,
                 host: "api.openai.com"
-            )
-        )
-        // Osaurus Router validates and forwards the key upstream (OpenAI,
-        // xAI) so cached turns bill at the discounted rate — any host.
-        #expect(
-            RemoteProviderService.supportsPromptCacheKey(
-                providerType: .osaurusRouter,
-                host: "router.osaurus.ai"
-            )
-        )
-        #expect(
-            RemoteProviderService.supportsPromptCacheKey(
-                providerType: .osaurusRouter,
-                host: "staging-router.example.com"
             )
         )
         // Azure OpenAI Foundry shares OpenAI's request schema.
@@ -3390,12 +2907,6 @@ struct RemoteChatRequestEncodingTests {
             !RemoteProviderService.supportsPromptCacheKey(
                 providerType: .gemini,
                 host: "generativelanguage.googleapis.com"
-            )
-        )
-        #expect(
-            !RemoteProviderService.supportsPromptCacheKey(
-                providerType: .osaurus,
-                host: "127.0.0.1"
             )
         )
         #expect(
@@ -3491,311 +3002,6 @@ struct RemoteChatRequestEncodingTests {
         #expect(payload["prompt_cache_key"] as? String == "osaurus-session-ABC")
     }
 
-    @Test func buildChatRequest_setsSessionScopedPromptCacheKeyPerTarget() async throws {
-        func service(host: String, providerType: RemoteProviderType) -> RemoteProviderService {
-            RemoteProviderService(
-                provider: RemoteProvider(
-                    name: "p",
-                    host: host,
-                    providerProtocol: .https,
-                    port: nil,
-                    basePath: "/v1",
-                    authType: .none,
-                    providerType: providerType
-                ),
-                models: ["gpt-5.2"],
-                resolvedHeaders: [:]
-            )
-        }
-        let params = GenerationParameters(
-            temperature: 0.7,
-            maxTokens: 256,
-            sessionId: "SESSION-1"
-        )
-
-        let openAIReq = await service(host: "api.openai.com", providerType: .openaiLegacy)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: params,
-                model: "gpt-5.2",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(openAIReq.promptCacheKey == "osaurus-session-SESSION-1")
-
-        let compatReq = await service(host: "api.x.ai", providerType: .openaiLegacy)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: params,
-                model: "grok-4",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(compatReq.promptCacheKey == nil)
-        #expect(compatReq.openRouterSessionId == nil)
-
-        // No session id → no key, even on the genuine OpenAI host.
-        let noSessionReq = await service(host: "api.openai.com", providerType: .openaiLegacy)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: GenerationParameters(temperature: 0.7, maxTokens: 256),
-                model: "gpt-5.2",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(noSessionReq.promptCacheKey == nil)
-
-        // Router: key travels with every session turn, including agent-loop
-        // tool rounds (same session id, tool-result tail), next to the
-        // router-only idempotency fields.
-        let routerReq = await service(host: "router.osaurus.ai", providerType: .osaurusRouter)
-            .buildChatRequest(
-                messages: [
-                    ChatMessage(role: "user", content: "hi"),
-                    ChatMessage(
-                        role: "assistant",
-                        content: "",
-                        tool_calls: [
-                            ToolCall(
-                                id: "call_1",
-                                type: "function",
-                                function: ToolCallFunction(name: "f", arguments: "{}")
-                            )
-                        ],
-                        tool_call_id: nil
-                    ),
-                    ChatMessage(role: "tool", content: "ok", tool_calls: nil, tool_call_id: "call_1"),
-                ],
-                parameters: params,
-                model: "gpt-5.2",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(routerReq.promptCacheKey == "osaurus-session-SESSION-1")
-        #expect(routerReq.openRouterSessionId == nil)
-        let routerPayload = try Self.decodeAsDictionary(
-            try JSONEncoder.osaurusCanonical().encode(routerReq)
-        )
-        #expect(routerPayload["prompt_cache_key"] as? String == "osaurus-session-SESSION-1")
-        #expect(routerPayload["session_id"] == nil)
-
-        // Azure: key only (no session_id).
-        let azureReq = await service(host: "my-resource.openai.azure.com", providerType: .azureOpenAI)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: params,
-                model: "gpt-5.2",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(azureReq.promptCacheKey == "osaurus-session-SESSION-1")
-        #expect(azureReq.openRouterSessionId == nil)
-        let azurePayload = try Self.decodeAsDictionary(
-            try JSONEncoder.osaurusCanonical().encode(azureReq)
-        )
-        #expect(azurePayload["prompt_cache_key"] as? String == "osaurus-session-SESSION-1")
-        #expect(azurePayload["session_id"] == nil)
-
-        // OpenRouter: key + sticky-routing session_id, model still on the wire.
-        let openRouterReq = await service(host: "openrouter.ai", providerType: .openaiLegacy)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: params,
-                model: "openai/gpt-5.2",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(openRouterReq.promptCacheKey == "osaurus-session-SESSION-1")
-        #expect(openRouterReq.openRouterSessionId == "SESSION-1")
-        #expect(openRouterReq.remoteAgentSessionId == nil)
-        let openRouterPayload = try Self.decodeAsDictionary(
-            try JSONEncoder.osaurusCanonical().encode(openRouterReq)
-        )
-        #expect(openRouterPayload["prompt_cache_key"] as? String == "osaurus-session-SESSION-1")
-        #expect(openRouterPayload["session_id"] as? String == "SESSION-1")
-        #expect(openRouterPayload["model"] as? String == "openai/gpt-5.2")
-        #expect(openRouterPayload["idempotency_key"] == nil)
-
-        // OpenRouter without a session id: neither field.
-        let openRouterNoSession = await service(host: "openrouter.ai", providerType: .openaiLegacy)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: GenerationParameters(temperature: 0.7, maxTokens: 256),
-                model: "openai/gpt-5.2",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(openRouterNoSession.promptCacheKey == nil)
-        #expect(openRouterNoSession.openRouterSessionId == nil)
-        let bare = try JSONEncoder.osaurusCanonical().encode(openRouterNoSession)
-        #expect(!String(decoding: bare, as: UTF8.self).contains("session_id"))
-
-        // Other compat hosts: neither, even with a session.
-        for host in ["api.deepseek.com", "api.fireworks.ai"] {
-            let req = await service(host: host, providerType: .openaiLegacy)
-                .buildChatRequest(
-                    messages: [ChatMessage(role: "user", content: "hi")],
-                    parameters: params,
-                    model: "m",
-                    stream: true,
-                    tools: nil,
-                    toolChoice: nil
-                )
-            #expect(req.promptCacheKey == nil, Comment(rawValue: host))
-            #expect(req.openRouterSessionId == nil, Comment(rawValue: host))
-            let payload = try Self.decodeAsDictionary(try JSONEncoder.osaurusCanonical().encode(req))
-            #expect(payload["prompt_cache_key"] == nil, Comment(rawValue: host))
-            #expect(payload["session_id"] == nil, Comment(rawValue: host))
-        }
-    }
-
-    /// Surfaces that don't derive a key (subagent runner, plugin
-    /// completions) still get a synthesized per-request `auto-` key on the
-    /// Router path, so `connectWithRetry` re-POSTs can be deduped
-    /// server-side instead of double-billing. Non-router upstreams must
-    /// keep omitting the field (some 422 on unknown keys).
-    @Test func buildChatRequest_synthesizesRouterIdempotencyKeyWhenNil() async throws {
-        func service(host: String, providerType: RemoteProviderType) -> RemoteProviderService {
-            RemoteProviderService(
-                provider: RemoteProvider(
-                    name: "p",
-                    host: host,
-                    providerProtocol: .https,
-                    port: nil,
-                    basePath: "/v1",
-                    authType: .none,
-                    providerType: providerType
-                ),
-                models: ["osaurus/minimax-m3"],
-                resolvedHeaders: [:]
-            )
-        }
-        let params = GenerationParameters(temperature: 0.7, maxTokens: 256)
-
-        let routerReq = await service(host: "router.osaurus.ai", providerType: .osaurusRouter)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: params,
-                model: "osaurus/minimax-m3",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        let synthesized = try #require(routerReq.idempotencyKey)
-        #expect(synthesized.hasPrefix("auto-"))
-        #expect(synthesized.count > "auto-".count)
-
-        // A surface-supplied key is passed through untouched.
-        let suppliedReq = await service(host: "router.osaurus.ai", providerType: .osaurusRouter)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: GenerationParameters(
-                    temperature: 0.7,
-                    maxTokens: 256,
-                    idempotencyKey: "run-abc:2:deadbeef"
-                ),
-                model: "osaurus/minimax-m3",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(suppliedReq.idempotencyKey == "run-abc:2:deadbeef")
-
-        // Non-router: still no key, even with none supplied.
-        let compatReq = await service(host: "api.x.ai", providerType: .openaiLegacy)
-            .buildChatRequest(
-                messages: [ChatMessage(role: "user", content: "hi")],
-                parameters: params,
-                model: "grok-4",
-                stream: true,
-                tools: nil,
-                toolChoice: nil
-            )
-        #expect(compatReq.idempotencyKey == nil)
-    }
-
-    @Test func wireBody_routerMatchesVeniceToolRequest_exceptRouterOnlyFields() throws {
-        let priorCall = ToolCall(
-            id: "call_write_1",
-            type: "function",
-            function: ToolCallFunction(
-                name: "sandbox_write_file",
-                arguments: #"{"path":"tetris.html","content":"<html></html>"}"#
-            )
-        )
-        let messages = [
-            ChatMessage(role: "user", content: "build me a game of tetris"),
-            ChatMessage(
-                role: "assistant",
-                content: nil,
-                tool_calls: [priorCall],
-                tool_call_id: nil
-            ),
-            ChatMessage(
-                role: "tool",
-                content: #"{"ok":true,"path":"tetris.html"}"#,
-                tool_calls: nil,
-                tool_call_id: "call_write_1"
-            ),
-        ]
-
-        let veniceBody = try Self.encodedWireBody(
-            providerType: .openaiLegacy,
-            host: "api.venice.ai",
-            model: "minimax-m3",
-            assistantReasoning: "hidden trace",
-            tools: [Self.topLevelAnyOfTool],
-            messages: messages,
-            toolChoice: .auto
-        )
-        let routerBody = try Self.encodedWireBody(
-            providerType: .osaurusRouter,
-            host: "router.osaurus.ai",
-            model: "venice/minimax-m3",
-            assistantReasoning: "hidden trace",
-            tools: [Self.topLevelAnyOfTool],
-            messages: messages,
-            toolChoice: .auto,
-            idempotencyKey: "run-abc:1"
-        )
-
-        let venice = try Self.decodeAsDictionary(Data(veniceBody.utf8))
-        let router = try Self.decodeAsDictionary(Data(routerBody.utf8))
-
-        #expect(venice["tool_choice"] as? String == "auto")
-        #expect(router["tool_choice"] as? String == "auto")
-        #expect(venice["clamp_to_balance"] == nil)
-        #expect(router["clamp_to_balance"] as? Bool == false)
-        #expect(venice["idempotency_key"] == nil)
-        #expect(router["idempotency_key"] as? String == "run-abc:1")
-
-        let veniceMessages = try #require(venice["messages"] as? [[String: Any]])
-        let routerMessages = try #require(router["messages"] as? [[String: Any]])
-        #expect(veniceMessages[1]["content"] == nil)
-        #expect(routerMessages[1]["content"] as? String == "")
-        #expect(veniceMessages[1]["tool_calls"] != nil)
-        #expect(routerMessages[1]["tool_calls"] != nil)
-
-        let veniceTools = try #require(venice["tools"] as? [[String: Any]])
-        let routerTools = try #require(router["tools"] as? [[String: Any]])
-        let veniceFunction = try #require(veniceTools.first?["function"] as? [String: Any])
-        let routerFunction = try #require(routerTools.first?["function"] as? [String: Any])
-        #expect(veniceFunction["name"] as? String == "share_artifact")
-        #expect(routerFunction["name"] as? String == "share_artifact")
-
-        let veniceParams = try #require(veniceFunction["parameters"] as? [String: Any])
-        let routerParams = try #require(routerFunction["parameters"] as? [String: Any])
-        #expect(veniceParams["anyOf"] != nil)
-        #expect(routerParams["anyOf"] == nil)
-    }
-
     /// Mirrors the strip-or-echo branch in `buildURLRequest`, then encodes
     /// with the canonical encoder. Returns the wire body as a string.
     private static func encodedWireBody(
@@ -3805,8 +3011,7 @@ struct RemoteChatRequestEncodingTests {
         assistantReasoning: String,
         tools: [Tool]? = nil,
         messages: [ChatMessage]? = nil,
-        toolChoice: ToolChoiceOption? = nil,
-        idempotencyKey: String? = nil
+        toolChoice: ToolChoiceOption? = nil
     ) throws -> String {
         let wireTools: [Tool]?
         if let tools,
@@ -3849,7 +3054,6 @@ struct RemoteChatRequestEncodingTests {
         )
 
         var outbound = request
-        outbound.idempotencyKey = idempotencyKey
         if !RemoteProviderService.echoesReasoningContent(
             providerType: providerType,
             host: host,
@@ -3857,17 +3061,12 @@ struct RemoteChatRequestEncodingTests {
         ) {
             outbound.messages = RemoteProviderService.strippingReasoningContent(from: outbound.messages)
         }
-        if providerType == .osaurusRouter {
-            outbound.messages = RemoteProviderService.routerWireCompatibleMessages(outbound.messages)
-            outbound.clamp_to_balance = false
-        } else {
-            // Mirror buildURLRequest: plain OpenAI-compat upstreams run the
-            // dedupe + pairing backstop so a trimmed half-pair can't 400.
-            outbound.messages = RemoteProviderService.enforcingToolUseResultPairing(
-                RemoteProviderService.mergingDuplicateToolResults(outbound.messages),
-                provider: String(describing: providerType)
-            )
-        }
+        // Mirror buildURLRequest: plain OpenAI-compat upstreams run the
+        // dedupe + pairing backstop so a trimmed half-pair can't 400.
+        outbound.messages = RemoteProviderService.enforcingToolUseResultPairing(
+            RemoteProviderService.mergingDuplicateToolResults(outbound.messages),
+            provider: String(describing: providerType)
+        )
         let data = try JSONEncoder.osaurusCanonical().encode(outbound)
         return String(decoding: data, as: UTF8.self)
     }
@@ -4455,26 +3654,6 @@ struct RemoteChatRequestEncodingTests {
         #expect(mode["anyOf"] != nil, "nested anyOf must survive")
     }
 
-    @Test func routerWireBody_stripsTopLevelToolCombinatorsOnly() throws {
-        let body = try Self.encodedWireBody(
-            providerType: .osaurusRouter,
-            host: "router.osaurus.ai",
-            model: "claude-opus-4-8",
-            assistantReasoning: "hidden trace",
-            tools: [Self.topLevelAnyOfTool]
-        )
-        let payload = try Self.decodeAsDictionary(Data(body.utf8))
-        let tools = try #require(payload["tools"] as? [[String: Any]])
-        let function = try #require(tools.first?["function"] as? [String: Any])
-        let params = try #require(function["parameters"] as? [String: Any])
-
-        #expect(params["anyOf"] == nil, "router wire schema must drop top-level anyOf")
-        #expect(params["type"] as? String == "object")
-        let properties = try #require(params["properties"] as? [String: Any])
-        let mode = try #require(properties["mode"] as? [String: Any])
-        #expect(mode["anyOf"] != nil, "nested anyOf must survive for provider-side guidance")
-    }
-
     @Test func nonStrictOpenAICompatWireBody_keepsTopLevelToolCombinators() throws {
         let body = try Self.encodedWireBody(
             providerType: .openaiLegacy,
@@ -4507,12 +3686,6 @@ struct RemoteChatRequestEncodingTests {
             RemoteProviderService.enforcesTopLevelParameterSchemaRestrictions(
                 providerType: .azureOpenAI,
                 host: "myorg.example.azure.com"
-            )
-        )
-        #expect(
-            RemoteProviderService.enforcesTopLevelParameterSchemaRestrictions(
-                providerType: .osaurusRouter,
-                host: "router.osaurus.ai"
             )
         )
         #expect(

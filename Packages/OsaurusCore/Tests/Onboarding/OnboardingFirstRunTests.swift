@@ -32,46 +32,21 @@ struct MacProfileTests {
 
 @Suite("Onboarding brain state")
 struct OnboardingBrainStateTests {
-    private func resolve(_ source: OnboardingBrainState.Inputs.Source, pending: Bool = false, fits: Bool = true)
-        -> OnboardingBrainState
-    {
-        OnboardingBrainState.resolve(.init(pendingLocalDownload: pending, source: source, isCompatible: { _ in fits }))
-    }
-
-    @Test
-    func eachRowOfTheBrainTable_resolves_andSaysWhereItRuns() {
-        #expect(resolve(.local(modelName: "m")) == .local(comfortable: true))
-        #expect(resolve(.local(modelName: "m"), fits: false) == .local(comfortable: false))
-        #expect(resolve(.remote(providerName: "Osaurus", isOsaurusRouter: true), pending: true) == .bridged)
-        #expect(resolve(.local(modelName: "m"), pending: true) == .downloadingLocked)
-        #expect(resolve(.remote(providerName: "Osaurus", isOsaurusRouter: true)) == .provider("Osaurus Cloud"))
-        #expect(resolve(.remote(providerName: "Anthropic", isOsaurusRouter: false)) == .provider("Anthropic"))
-        #expect(resolve(.none) == .none)
+    @Test @MainActor
+    func theBrain_comesFromThePickedModel() {
+        #expect(OnboardingBrainState.resolve(nil) == .none)
+        #expect(OnboardingBrainState.resolve(.foundation) == .local)
         #expect(
-            OnboardingBrainState.resolve(.init(pendingLocalDownload: false, source: .none, cloudPending: true) { _ in true })
-                == .cloudConnecting)
-        #expect(
-            OnboardingBrainState.resolve(
-                .init(
-                    pendingLocalDownload: false, source: .remote(providerName: "Osaurus", isOsaurusRouter: true),
-                    cloudPending: true
-                ) { _ in true }) == .provider("Osaurus Cloud"), "a model in the picker wins")
-        #expect(!OnboardingBrainState.cloudConnecting.canAnswer)
-        #expect(OnboardingBrainState.cloudConnecting.holdsPersonalAsks)
-
-        #expect(OnboardingBrainState.bridged.holdsPersonalAsks)
-        #expect(!OnboardingBrainState.provider("Anthropic").holdsPersonalAsks)
-        #expect(OnboardingBrainState.provider("Anthropic").disclosedProvider == "Anthropic")
-        #expect(OnboardingBrainState.local(comfortable: true).disclosedProvider == nil)
-        #expect(!OnboardingBrainState.downloadingLocked.canAnswer)
+            OnboardingBrainState.resolve(.remote(providerName: "Anthropic", providerId: UUID()))
+                == .provider("Anthropic"))
     }
 
     @Test
     func runLocationLabel_matchesTheSource_andReadsOfflineWhenTheNetworkIsDown() {
-        let local = OnboardingBrainState.local(comfortable: true)
+        let local = OnboardingBrainState.local
         #expect(local.runLocation(offline: false) == .thisMac)
         #expect(local.runLocation(offline: true) == .thisMacOffline)
-        #expect(OnboardingBrainState.bridged.runLocation(offline: false) == .provider("Osaurus Cloud"))
+        #expect(OnboardingBrainState.provider("Anthropic").runLocation(offline: true) == .provider("Anthropic"))
         #expect(OnboardingBrainState.none.runLocation(offline: false) == nil)
         #expect(ChatRunLocation.thisMac.label(tokensPerSecond: 41.6) == "On this Mac · 42 tok/s")
         #expect(ChatRunLocation.thisMac.label(tokensPerSecond: nil) == "On this Mac")
@@ -84,10 +59,10 @@ struct OnboardingBrainStateTests {
 struct OnboardingOpeningTests {
     @Test
     func theOpening_greets_saysWhereItRuns_andAsksOneQuestion() {
-        let text = OnboardingOpening.text(profile: profile, brain: .local(comfortable: true))
+        let text = OnboardingOpening.text(profile: profile, brain: .local)
         #expect(
             text == "Hi, I am VEGA, your personal AI agent in ORBITA. I am running right here, on this Mac.\n\n"
-                + "Ask me a question or give me a job. I can change Osaurus settings when you ask, and when a job "
+                + "Ask me a question or give me a job. I can change ORBITA settings when you ask, and when a job "
                 + "needs your calendar, email, or files, I pass it to a teammate who knows that one thing well. "
                 + "Who do you want to start with?")
         #expect(text.filter { $0 == "?" }.count == 1)
@@ -104,45 +79,8 @@ struct OnboardingOpeningTests {
     }
 
     @Test
-    func theOpening_saysWhatOsaurusDoes_inEveryState() {
-        for brain: OnboardingBrainState in [
-            .local(comfortable: true), .bridged, .downloadingLocked, .provider("Anthropic"), .cloudConnecting, .none,
-        ] {
-            #expect(OnboardingOpening.text(profile: profile, brain: brain).contains(OnboardingOpening.introLine), "\(brain)")
-        }
-    }
-
-    @Test
-    func theOpening_leavesTheMacAndTheTeam_toTheCards() {
-        for brain: OnboardingBrainState in [
-            .local(comfortable: true), .local(comfortable: false), .bridged, .downloadingLocked,
-            .provider("Anthropic"), .none,
-        ] {
-            let text = OnboardingOpening.text(profile: profile, brain: brain)
-            #expect(!text.contains("MacBook Air") && !text.contains("16 GB"), "\(brain)")
-            #expect(!team.contains { text.contains($0.name) }, "\(brain)")
-        }
-    }
-
-    @Test
-    func eachBrainState_hasItsOwnWhereLine() {
-        let lines = [
-            OnboardingBrainState.local(comfortable: true), .bridged, .downloadingLocked, .provider("Anthropic"),
-            .cloudConnecting, .none,
-        ].map(OnboardingOpening.whereLine)
-        #expect(Set(lines).count == lines.count)
-        #expect(OnboardingOpening.whereLine(.bridged).contains("Osaurus Cloud"))
-        #expect(OnboardingOpening.whereLine(.provider("Anthropic")) == "I am running on Anthropic.")
-        let none = OnboardingOpening.text(profile: profile, brain: .none)
-        #expect(none.hasSuffix(OnboardingSteps.BrainStep().fallbackLine))
-        let connecting = OnboardingOpening.text(profile: profile, brain: .cloudConnecting)
-        #expect(connecting.contains("Osaurus Cloud is still connecting"))
-        #expect(connecting.hasSuffix("You can wait a moment, or choose another model."))
-    }
-
-    @Test
     func theOpening_neverGreetsByName() {
-        for brain: OnboardingBrainState in [.local(comfortable: true), .bridged, .provider("Anthropic"), .none] {
+        for brain: OnboardingBrainState in [.local, .provider("Anthropic"), .none] {
             #expect(
                 OnboardingOpening.text(profile: profile, brain: brain).hasPrefix("Hi, I am VEGA, your personal AI agent in ORBITA. "),
                 "\(brain)")
@@ -159,54 +97,26 @@ struct OnboardingPlanTests {
     }
 
     @Test
-    func planFromState_hidesTheBrainStep_whenAModelIsCommitted() {
-        let local = advanced(OnboardingPlan(sessionId: UUID()), .local(comfortable: true))
-        #expect(local.status(of: OnboardingSteps.brain) == .done)
-        #expect(local.current?.id == OnboardingSteps.choice)
-
-        let locked = advanced(OnboardingPlan(sessionId: UUID()), .downloadingLocked)
-        #expect(locked.current?.id == OnboardingSteps.choice, "cards still work while the model downloads")
-
-        let none = advanced(OnboardingPlan(sessionId: UUID()), .none)
-        #expect(none.current?.id == OnboardingSteps.brain)
-        #expect(none.status(of: OnboardingSteps.choice) == .pending)
-        #expect(advanced(none, .provider("Anthropic")).current?.id == OnboardingSteps.choice)
-
-        let connecting = advanced(OnboardingPlan(sessionId: UUID()), .cloudConnecting)
-        #expect(connecting.current?.id == OnboardingSteps.brain, "Choose a Model stays offered while Cloud connects")
-        #expect(advanced(connecting, .provider("Osaurus Cloud")).current?.id == OnboardingSteps.choice)
-    }
-
-    @Test
-    func zeroModelRun_reachesTheFirstTask_throughButtonsAlone() {
-        var plan = advanced(OnboardingPlan(sessionId: UUID()), .downloadingLocked)
-        plan.select(pathId: "planner")
-        plan = advanced(plan, .downloadingLocked)
-        #expect(plan.current?.id == OnboardingSteps.firstTask)
-        #expect(plan.status(of: OnboardingSteps.choice) == .done)
-    }
-
-    @Test
     func back_returnsToTheCards() {
-        var plan = advanced(OnboardingPlan(sessionId: UUID()), .local(comfortable: true))
+        var plan = advanced(OnboardingPlan(sessionId: UUID()), .local)
         plan.select(pathId: "courier")
-        plan = advanced(plan, .local(comfortable: true))
+        plan = advanced(plan, .local)
         #expect(plan.current?.id == OnboardingSteps.firstTask)
 
         plan.back()
-        plan = advanced(plan, .local(comfortable: true))
+        plan = advanced(plan, .local)
         #expect(plan.pathId == nil)
         #expect(plan.current?.id == OnboardingSteps.choice)
     }
 
     @Test
     func skipSetup_endsSetup_fromEveryStep() {
-        var onCards = advanced(OnboardingPlan(sessionId: UUID()), .local(comfortable: true))
+        var onCards = advanced(OnboardingPlan(sessionId: UUID()), .local)
         onCards.select(pathId: "courier")
         let starts: [(String, OnboardingPlan, OnboardingBrainState)] = [
             ("brain", advanced(OnboardingPlan(sessionId: UUID()), .none), .none),
-            ("cards", advanced(OnboardingPlan(sessionId: UUID()), .local(comfortable: true)), .local(comfortable: true)),
-            ("first task", advanced(onCards, .local(comfortable: true)), .local(comfortable: true)),
+            ("cards", advanced(OnboardingPlan(sessionId: UUID()), .local), .local),
+            ("first task", advanced(onCards, .local), .local),
         ]
         for (name, start, brain) in starts {
             #expect(start.current != nil, "\(name)")
@@ -226,23 +136,23 @@ struct OnboardingPlanTests {
 
     @Test
     func setup_endsWithTheFirstTask() {
-        var plan = advanced(OnboardingPlan(sessionId: UUID()), .local(comfortable: true))
+        var plan = advanced(OnboardingPlan(sessionId: UUID()), .local)
         plan.select(pathId: "planner")
         plan.requestOutcome = .granted
-        plan = advanced(plan, .local(comfortable: true))
+        plan = advanced(plan, .local)
         plan.finish(.firstTask, askId: "planner.today")
         plan.firstTaskSucceeded = true
-        plan = advanced(plan, .local(comfortable: true))
+        plan = advanced(plan, .local)
         #expect(plan.isComplete && plan.current == nil)
         #expect(OnboardingSteps.all.map(\.id) == [OnboardingSteps.brain, OnboardingSteps.choice, OnboardingSteps.firstTask])
     }
 
     @Test
     func afterTheFirstTask_theTeamStaysOpen_untilDone_andTheFirstTaskKeepsItsRecord() throws {
-        var plan = advanced(OnboardingPlan(sessionId: UUID()), .local(comfortable: true))
+        var plan = advanced(OnboardingPlan(sessionId: UUID()), .local)
         plan.select(pathId: "planner")
         plan.requestOutcome = .granted
-        plan = advanced(plan, .local(comfortable: true))
+        plan = advanced(plan, .local)
         #expect(!plan.canExplore, "the walkthrough is still on its first task")
         plan.finish(.firstTask, askId: "planner.today")
         #expect(plan.canExplore && plan.offerPending == true && !plan.isClosed)
@@ -312,7 +222,7 @@ struct OnboardingPlanTests {
     func aStoredPlan_fromBeforeTheKeepStepWasRetired_loadsWithoutIt() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("plan-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
-        var plan = advanced(OnboardingPlan(sessionId: UUID()), .local(comfortable: true))
+        var plan = advanced(OnboardingPlan(sessionId: UUID()), .local)
         plan.select(pathId: "planner")
         plan.finish(.firstTask, askId: "planner.today")
         plan.firstTaskSucceeded = true
@@ -325,7 +235,7 @@ struct OnboardingPlanTests {
             return store.load()
         }
         #expect(loaded?.steps.map(\.id) == plan.steps.map(\.id))
-        #expect(loaded.map { advanced($0, .local(comfortable: true)).isComplete } == true)
+        #expect(loaded.map { advanced($0, .local).isComplete } == true)
     }
 }
 
@@ -337,11 +247,11 @@ struct OnboardingPanelTests {
         var plan = OnboardingPlan(sessionId: sessionId)
         if let pathId { plan.select(pathId: pathId) }
         plan.requestOutcome = outcome
-        plan.advance(OnboardingAppSnapshot(plan: plan, brain: .local(comfortable: true)))
+        plan.advance(OnboardingAppSnapshot(plan: plan, brain: .local))
         return plan
     }
 
-    private func panel(_ plan: OnboardingPlan, _ brain: OnboardingBrainState = .local(comfortable: true))
+    private func panel(_ plan: OnboardingPlan, _ brain: OnboardingBrainState = .local)
         -> OnboardingPanel?
     {
         OnboardingPanel.make(plan: plan, brain: brain, team: team, sessionId: sessionId)
@@ -363,12 +273,12 @@ struct OnboardingPanelTests {
     func osaurusComesLast_byName_sayingWhatItDoes() throws {
         let osaurus = try #require(panel(plan(nil))?.cards.last)
         #expect(osaurus.id == "osaurus")
-        #expect(osaurus.name == "Osaurus")
+        #expect(osaurus.name == OrbitaBranding.orchestratorName)
         #expect(osaurus.mascotId == Agent.defaultAgentStockAvatar, "the sidebar's dino, not a monogram")
         #expect(osaurus.pitch.contains("setting") && osaurus.pitch.contains("teammate"))
         let firstTask = try #require(panel(plan("osaurus")))
         #expect(
-            firstTask.teammate == .init(pathId: "osaurus", name: "Osaurus", mascotId: Agent.defaultAgentStockAvatar))
+            firstTask.teammate == .init(pathId: "osaurus", name: OrbitaBranding.orchestratorName, mascotId: Agent.defaultAgentStockAvatar))
         #expect(asks(firstTask) == ["osaurus.help", "osaurus.theme", "osaurus.team"])
         #expect(firstTask.buttons.first?.action != .request, "Osaurus needs no access first")
     }
@@ -423,17 +333,6 @@ struct OnboardingPanelTests {
         #expect(denied.buttons.contains { $0.action == .openSettings(.calendar) })
         let keeper = try #require(panel(plan("keeper", outcome: .denied)))
         #expect(asks(keeper) == ["keeper.note"])
-    }
-
-    @Test
-    func heldOnTheBridge_personalAsksWait_forThePrivateModel() throws {
-        let bridged = try #require(panel(plan("planner", outcome: .granted), .bridged))
-        #expect(asks(bridged).isEmpty)
-        #expect(bridged.note?.contains("private model") == true)
-        let scout = try #require(panel(plan("scout"), .bridged))
-        #expect(asks(scout).count == 2, "web asks read nothing personal")
-        let locked = try #require(panel(plan("scout"), .downloadingLocked))
-        #expect(asks(locked).isEmpty, "nothing can answer yet")
     }
 
     @Test
@@ -573,16 +472,6 @@ struct PreparedAskTests {
         #expect(!OnboardingFirstRun.firstTaskSucceeded(turns(result: ok, reply: "")))
     }
 
-    @Test
-    func runtimeNotices_coverTheBridgeHandover_only() {
-        #expect(OnboardingFirstRun.notice(from: .bridged, to: .local(comfortable: true))?.key == "onboarding.local-ready")
-        #expect(OnboardingFirstRun.notice(from: .downloadingLocked, to: .bridged)?.key == "onboarding.bridge-ready")
-        #expect(OnboardingFirstRun.notice(from: nil, to: .local(comfortable: true)) == nil)
-        #expect(
-            OnboardingFirstRun.notice(from: .cloudConnecting, to: .provider("Osaurus Cloud"))?.key
-                == "onboarding.cloud-ready")
-        #expect(OnboardingFirstRun.notice(from: .provider("A"), to: .provider("B")) == nil)
-    }
 }
 
 @Suite("Authored turn fields")

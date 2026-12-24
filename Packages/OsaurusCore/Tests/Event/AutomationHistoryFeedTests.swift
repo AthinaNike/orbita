@@ -125,8 +125,8 @@ struct AutomationHistoryFeedTests {
     @Test func unclaimedMessageAuditRowCarriesTheReasonAndARedactedPreview() {
         let message = ChannelInboundMessage(
             identity: ChannelIdentity(
-                kind: .slack, installationId: "slack", groupId: "C-9", sender: ChannelSenderMetadata(senderId: "U1")),
-            kind: .slack,
+                kind: .jsonAgent, installationId: "slack", groupId: "C-9", sender: ChannelSenderMetadata(senderId: "U1")),
+            kind: .customHTTP,
             connectionId: "slack",
             providerEventId: "Ev-1",
             providerRoute: AgentChannelProviderRoute(conversationId: "C-9"),
@@ -170,8 +170,8 @@ struct AutomationHistoryFeedTests {
 
         let message = ChannelInboundMessage(
             identity: ChannelIdentity(
-                kind: .slack, installationId: "slack", groupId: "C-9", sender: ChannelSenderMetadata(senderId: "U1")),
-            kind: .slack, connectionId: "slack", providerEventId: "Ev-2",
+                kind: .jsonAgent, installationId: "slack", groupId: "C-9", sender: ChannelSenderMetadata(senderId: "U1")),
+            kind: .customHTTP, connectionId: "slack", providerEventId: "Ev-2",
             providerRoute: AgentChannelProviderRoute(conversationId: "C-9"), content: "yes", sourceLabel: "Slack")
         let record = EventManager.dialogAnswerAuditRecord(
             message, submission: .fired(eventNames: ["Intake"], rule: "dialog_expired"), at: base)

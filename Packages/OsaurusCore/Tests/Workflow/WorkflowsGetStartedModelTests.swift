@@ -16,12 +16,10 @@ struct WorkflowsGetStartedModelTests {
     private static func defaultID(_ n: Int) -> UUID { UUID(uuidString: "0f5c1a4e-6b7d-4c1a-9a01-000000000\(n)")! }
 
     private static func workflow(
-        _ name: String, templateID: UUID = UUID(), needsSetup: Bool = false, fromStore: Bool = false
+        _ name: String, templateID: UUID = UUID(), needsSetup: Bool = false
     ) -> InstalledWorkflow {
         let template = Template(id: templateID, name: name, summary: "Test", payload: .workflow(WF.intake()))
-        var w = InstalledWorkflow(template: template, bindings: InstallBindings(), needsSetup: needsSetup)
-        if fromStore { w.source = .init(registryID: "listing") }
-        return w
+        return InstalledWorkflow(template: template, bindings: InstallBindings(), needsSetup: needsSetup)
     }
 
     private static let defaults = [
@@ -61,7 +59,6 @@ struct WorkflowsGetStartedModelTests {
         #expect(Self.make(hasAutomation: true).done == [.automate])
         #expect(Self.make(hasDraft: true).done == [.create])
         #expect(Self.make(workflows: Self.defaults + [Self.workflow("Mine")]).done == [.create])
-        #expect(Self.make(workflows: Self.defaults + [Self.workflow("Listing", fromStore: true)]).done == [.store])
     }
 
     @Test func theWorkflowToAutomateCanRunWithoutAnInput() {
@@ -84,17 +81,17 @@ struct WorkflowsGetStartedModelTests {
         #expect(needInput == ["Research Brief"])
     }
 
-    @Test func defaultsBuiltInsAndStoreWorkflowsAreNotYourOwn() {
+    @Test func defaultsAndBuiltInsAreNotYourOwn() {
         let builtIn = Self.workflow("Email Reply")
         let model = Self.make(
-            workflows: Self.defaults + [builtIn, Self.workflow("Listing", fromStore: true)],
+            workflows: Self.defaults + [builtIn],
             isBuiltIn: { $0 == builtIn.templateID })
         #expect(!model.done.contains(.create))
     }
 
     @Test func aRememberedStepStaysDone() {
-        let model = Self.make(remembered: [.tryOne, .store])
-        #expect(model.done == [.tryOne, .store])
+        let model = Self.make(remembered: [.tryOne, .create])
+        #expect(model.done == [.tryOne, .create])
         #expect(model.newlyDone.isEmpty)
         #expect(model.next == .automate)
         #expect(model.doneCount == 2)

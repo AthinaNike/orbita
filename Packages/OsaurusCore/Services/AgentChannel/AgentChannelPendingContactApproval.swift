@@ -25,66 +25,11 @@ enum AgentChannelPendingContactApprovalError: LocalizedError, Equatable {
 }
 
 enum AgentChannelPendingContactApproval {
-    /// Adds the sender, and the room when it was refused too, to the
-    /// channel's allowlists, then refreshes its listener and clears the
-    /// request. `allowsSending` also lets agents post in that room, as
-    /// quick setup does; the global Sending switch still applies.
+    /// Adds the sender to the channel's allowlist, then refreshes its
+    /// listener and clears the request. `allowsSending` also lets agents
+    /// send from that account; the global Sending switch still applies.
     static func allow(_ contact: AgentChannelPendingContact, allowsSending: Bool = false) async throws {
-        let room = contact.roomAllowed ? nil : contact.conversationId
-        let writable = allowsSending ? contact.conversationId : nil
-        let supervisor = AgentChannelTransportSupervisor.shared
         switch contact.kind {
-        case .telegram:
-            guard let service = ChannelAccountServices.telegram(contact.connectionId) else {
-                throw AgentChannelPendingContactApprovalError.channelUnavailable
-            }
-            var configuration = service.configuration()
-            configuration.readableChatIds = appending(room, to: configuration.readableChatIds)
-            configuration.writableChatIds = appending(writable, to: configuration.writableChatIds)
-            if allowsSending { configuration.writeEnabled = true }
-            configuration.senderAllowlist = appending(contact.senderId, to: configuration.senderAllowlist)
-            try service.saveConfiguration(configuration)
-            await supervisor.refreshTelegramRuntime()
-        case .slack:
-            guard let service = ChannelAccountServices.slack(contact.connectionId) else {
-                throw AgentChannelPendingContactApprovalError.channelUnavailable
-            }
-            var configuration = service.configuration()
-            configuration.readableChannelIds = appending(room, to: configuration.readableChannelIds)
-            configuration.writableChannelIds = appending(writable, to: configuration.writableChannelIds)
-            if allowsSending { configuration.writeEnabled = true }
-            configuration.senderAllowlist = appending(contact.senderId, to: configuration.senderAllowlist)
-            try service.saveConfiguration(configuration)
-            await supervisor.refreshSlackRuntime()
-        case .discord:
-            guard let service = ChannelAccountServices.discord(contact.connectionId) else {
-                throw AgentChannelPendingContactApprovalError.channelUnavailable
-            }
-            var configuration = service.configuration()
-            configuration.readableChannelIds = appending(room, to: configuration.readableChannelIds)
-            configuration.writableChannelIds = appending(writable, to: configuration.writableChannelIds)
-            if allowsSending { configuration.writeEnabled = true }
-            configuration.senderAllowlist = appending(contact.senderId, to: configuration.senderAllowlist)
-            try service.saveConfiguration(configuration)
-            await supervisor.refreshDiscordRuntime()
-        case .imessage:
-            let service = IMessageConnectionService.shared
-            var configuration = service.configuration()
-            configuration.readableChatIds = appending(room, to: configuration.readableChatIds)
-            configuration.writableChatIds = appending(writable, to: configuration.writableChatIds)
-            if allowsSending { configuration.writeEnabled = true }
-            configuration.senderAllowlist = appending(contact.senderId, to: configuration.senderAllowlist)
-            try service.saveConfiguration(configuration)
-            await supervisor.refreshIMessageRuntime()
-        case .whatsapp:
-            let service = WhatsAppConnectionService.shared
-            var configuration = service.configuration()
-            configuration.readableChatIds = appending(room, to: configuration.readableChatIds)
-            configuration.writableChatIds = appending(writable, to: configuration.writableChatIds)
-            if allowsSending { configuration.writeEnabled = true }
-            configuration.senderAllowlist = appending(contact.senderId, to: configuration.senderAllowlist)
-            try service.saveConfiguration(configuration)
-            await supervisor.refreshWhatsAppRuntime()
         case .email:
             let service = EmailChannelService.shared
             var configuration = service.configuration()
@@ -97,7 +42,7 @@ enum AgentChannelPendingContactApproval {
                 contact.senderId, to: configuration.accounts[index].senderAllowlist)
             if allowsSending { configuration.accounts[index].writeEnabled = true }
             try service.saveConfiguration(configuration)
-            await supervisor.refreshEmailRuntime()
+            await AgentChannelTransportSupervisor.shared.refreshEmailRuntime()
         case .n8n, .customHTTP:
             throw AgentChannelPendingContactApprovalError.unsupportedKind(contact.kind)
         }

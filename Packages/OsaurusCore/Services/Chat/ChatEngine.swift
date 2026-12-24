@@ -10,13 +10,11 @@ import os
 
 actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
     private let services: [ModelService]
-    private let installedModelsProvider: @Sendable () -> [String]
     private let remoteServicesProvider: @Sendable () async -> [ModelService]
-    private let reasoningCapabilityProvider: @Sendable (String) -> LocalReasoningCapability.Capability
     private let agentModelOptionsProvider:
         @Sendable (String) async -> [String: ModelOptionValue]?
     private let agentReasoningChoicesProvider:
-        @Sendable (String, Bool) async -> AgentGenerationReasoningChoices
+        @Sendable (String) async -> AgentGenerationReasoningChoices
     /// Finds the saved agents carrying stale reasoning for a model and, when the
     /// values translate cleanly, saves the translation. Returns those agents' names.
     private let agentReasoningRepairHandler: AgentReasoningRepairHandler
@@ -66,31 +64,22 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
     private let privacyReviewMode: PrivacyReviewMode
 
     init(
-        services: [ModelService] = [FoundationModelService(), MLXService()],
-        installedModelsProvider: @escaping @Sendable () -> [String] = {
-            MLXService.getAvailableModels()
-        },
+        services: [ModelService] = [FoundationModelService()],
         remoteServicesProvider: @escaping @Sendable () async -> [ModelService] = {
             await MainActor.run {
                 RemoteProviderManager.shared.connectedServices().map { $0 as ModelService }
             }
         },
-        reasoningCapabilityProvider:
-            @escaping @Sendable (String) ->
-            LocalReasoningCapability.Capability = {
-                LocalReasoningCapability.capability(forModelId: $0)
-            },
         agentModelOptionsProvider:
             @escaping @Sendable (String) async ->
             [String: ModelOptionValue]? = { modelId in
-                _ = await LocalReasoningCapability.resolveForDispatch(modelId: modelId)
-                return await MainActor.run {
+                await MainActor.run {
                     ModelOptionsStore.shared.loadOptions(for: modelId)
                 }
             },
         agentReasoningChoicesProvider:
-            @escaping @Sendable (String, Bool) async -> AgentGenerationReasoningChoices = { modelId, isLocal in
-                await AgentGenerationReasoningChoices.resolve(modelID: modelId, isLocal: isLocal)
+            @escaping @Sendable (String) async -> AgentGenerationReasoningChoices = { modelId in
+                await AgentGenerationReasoningChoices.resolve(modelID: modelId)
             },
         agentReasoningRepairHandler: @escaping AgentReasoningRepairHandler = { model, choices, settings in
             await AgentManager.shared.repairStaleReasoning(model: model, choices: choices, settings: settings)
@@ -100,9 +89,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         privacyReviewMode: PrivacyReviewMode = .interactive
     ) {
         self.services = services
-        self.installedModelsProvider = installedModelsProvider
         self.remoteServicesProvider = remoteServicesProvider
-        self.reasoningCapabilityProvider = reasoningCapabilityProvider
         self.agentModelOptionsProvider = agentModelOptionsProvider
         self.agentReasoningChoicesProvider = agentReasoningChoicesProvider
         self.agentReasoningRepairHandler = agentReasoningRepairHandler
@@ -126,18 +113,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             /// Routing returned `.none` for a non-empty model request for some
             /// other reason (e.g. provider marked disconnected). Maps to 503.
             case noServiceAvailable(requested: String)
-            /// A Mode 2 remote-agent run was requested but the paired agent's
-            /// provider isn't among the connected services (e.g. it
-            /// disconnected mid-flight). Fails closed instead of falling back
-            /// to model-string routing, which could silently retarget a
-            /// different local provider. Maps to 503.
-            case remoteAgentUnavailable
-            /// An HTTP-origin request routed to the Osaurus Router without
-            /// spend authorization. Router requests are signed with the
-            /// user's master key and spend real credits, so key-less
-            /// loopback-trusted callers are refused unless the user opted in.
-            /// Maps to 403.
-            case routerSpendNotAuthorized
             case invalidStructuredOutput(String)
             /// The agent is locked to `model` (`Agent.modelLocked`) and that
             /// model is not available. Fails closed instead of running the
@@ -158,11 +133,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 return "Model '\(requested)' is not installed or registered with any provider."
             case .noServiceAvailable(let requested):
                 return "No service is currently available to handle model '\(requested)'."
-            case .remoteAgentUnavailable:
-                return "The selected remote agent isn't connected. Reconnect to the agent and try again."
-            case .routerSpendNotAuthorized:
-                return
-                    "This model routes through the Osaurus Router and spends account credits. Include a valid Osaurus access key (Authorization: Bearer <key>), or enable 'Allow local API access without a key' for the Router in Osaurus Credits settings."
             case .agentModelUnavailable(let agentName, let model):
                 return
                     "\(agentName) is locked to model '\(model)', which isn't available. Repair the model or its provider in the app that installed this agent, or change the model in the agent's settings."
@@ -176,8 +146,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             switch kind {
             case .modelNotFound: return 404
             case .noServiceAvailable: return 503
-            case .remoteAgentUnavailable: return 503
-            case .routerSpendNotAuthorized: return 403
             case .invalidStructuredOutput: return 400
             case .agentModelUnavailable: return 503
             case .providerUnavailable: return 503
@@ -210,24 +178,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         service: ModelService,
         effectiveModel: String
     ) async throws {
-        let defaults = request.context.agentReasoningDefaults
-        guard defaults != nil || request.context.speculativeDecoding != nil || request.context.keepCacheInRAM != nil else { return }
-        guard !request.context.runAsRemoteAgent else {
-            throw ChatTurnOverrides.ValidationError.invalid(
-                "Configure saved reasoning defaults on the remote agent's host; its effective model is owned there.")
-        }
-        if request.context.speculativeDecoding != nil, !(service is MLXService) {
-            throw ChatTurnOverrides.ValidationError.invalid(
-                "Saved speculative decoding controls require a local model on this host. Choose Inherit for a remote model.")
-        }
-        if request.context.keepCacheInRAM != nil, !(service is MLXService) {
-            throw ChatTurnOverrides.ValidationError.invalid(
-                "Saved RAM cache controls require a local model on this host. Choose Inherit for a remote model.")
-        }
-        // Speculation eligibility is re-evaluated by the real load/admission plan. Do not rescan
-        // safetensor headers on every tool iteration just to validate saved reasoning values.
-        guard let defaults else { return }
-        let choices = await agentReasoningChoicesProvider(effectiveModel, service is MLXService)
+        guard let defaults = request.context.agentReasoningDefaults else { return }
+        let choices = await agentReasoningChoicesProvider(effectiveModel)
         guard choices.reasoningIssue(settings: defaults.settings) != nil else {
             try choices.validate(settings: defaults.settings)
             return
@@ -278,16 +230,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         {
             throw EngineError(kind: .invalidStructuredOutput(reason))
         }
-        let jsonSchema = request.generation.outputFormat?.type == "json_schema"
-            ? try request.generation.outputFormat?.json_schema?.encodedSchema() : nil
-        if jsonSchema != nil && request.generation.stop?.isEmpty == false {
-            throw EngineError(kind: .invalidStructuredOutput(
-                "JSON schema output cannot be combined with text stop strings; completion uses the schema and EOS."))
-        }
-        if jsonSchema != nil && (request.context.runAsRemoteAgent || request.tools?.isEmpty == false) {
-            throw EngineError(kind: .invalidStructuredOutput(
-                "JSON schema output is not yet supported with tools or remote agent execution."))
-        }
         let temperature = request.generation.temperature
         let maxTokens = request.generation.maxOutputTokens ?? 16384
         // Multiplicative repetition and additive frequency/presence are
@@ -311,8 +253,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             if let explicit = request.context.modelOptions {
                 explicit
             } else if (inferenceSource == .chatUI || inferenceSource == .evaluation),
-                request.context.isAgentRequest,
-                !request.context.runAsRemoteAgent
+                request.context.isAgentRequest
             {
                 // The request's own Thinking/effort replaces the saved model default as a unit.
                 await agentModelOptionsProvider(request.model).map {
@@ -346,22 +287,12 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         }()
 
         // Keep UI/API choices explicit. An omitted reasoning control preserves
-        // the same bundle/template default on ordinary, agent and tool turns.
-        let hasEnabledToolSurface =
-            request.tools?.isEmpty == false
-            && Self.allowsLocalToolDispatch(request.toolChoice)
-        let isAgentOrToolRequest = request.context.isAgentRequest || hasEnabledToolSurface
-        let usesReasoningEffortControl = ModelProfileRegistry.options(for: request.model)
-            .contains { $0.id == "reasoningEffort" }
-        if !request.context.runAsRemoteAgent,
-            !isHy3,
+        // the backend default on ordinary, agent and tool turns.
+        if !isHy3,
             let agentEnableThinking = AgentReasoningPolicy.defaultEnableThinking(
-                isAgentOrToolRequest: isAgentOrToolRequest,
                 explicitEnableThinking: explicitEnableThinking,
                 explicitReasoningEffort: requestReasoningEffort,
-                modelOptions: modelOptions,
-                usesReasoningEffortControl: usesReasoningEffortControl,
-                capability: reasoningCapabilityProvider(request.model)
+                modelOptions: modelOptions
             ),
             explicitEnableThinking == nil,
             modelOptions["disableThinking"] == nil
@@ -371,7 +302,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
         modelOptions = AgentReasoningPolicy.applyingExplicitReasoning(
             request.generation, to: modelOptions, modelID: request.model)
-        try DeclaredReasoningEffort.validateModeRequest(modelId: request.model, options: modelOptions)
         ComputerUseTraceLog.recordEffectiveDispatch(
             request: request,
             modelOptions: modelOptions
@@ -381,73 +311,26 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             temperature: temperature,
             maxTokens: maxTokens,
             maxTokensExplicit: request.generation.maxOutputTokens != nil,
-            admissionOutputTokensAreImplicit: request.context.admissionOutputTokensAreImplicit,
             topPOverride: request.generation.topP,
             topKOverride: request.generation.topK,
             minPOverride: request.generation.minP,
             repetitionPenalty: repPenalty,
-            samplingParametersAreImplicit: request.context.samplingParametersAreImplicit,
             frequencyPenalty: request.generation.frequencyPenalty,
             presencePenalty: request.generation.presencePenalty,
             seed: seedBits,
             jsonMode: isJSONObject,
-            jsonSchema: jsonSchema,
             modelOptions: modelOptions,
             templateKwargs: request.generation.templateKwargs,
-            speculativeDecoding: request.context.speculativeDecoding,
-            keepCacheInRAM: request.context.keepCacheInRAM,
             sessionId: request.sessionID,
             activitySource: activitySource,
             ttftTrace: trace,
             idempotencyKey: request.context.idempotencyKey,
-            runAsRemoteAgent: request.context.runAsRemoteAgent,
-            suppressProgressUI: request.context.suppressProgressUI,
-            warmupPrefill: request.context.warmupPrefill,
-            cacheStableSystemPrefix: request.context.cacheStableSystemPrefix,
-            admissionPositionLimit: request.context.admissionPositionLimit,
             requestSource: inferenceSource,
             privacyReviewMode: privacyReviewMode,
-            loadIntent: request.context.backgroundModelLoad ? .background : .interactive,
-            alignmentRepairModel: inferenceSource == .chatUI && !request.context.backgroundModelLoad
-                && !request.context.warmupPrefill && !request.context.suppressProgressUI
-                ? request.context.alignmentRepairModel : nil,
-            preserveExistingResidencyOwner: request.context.preserveExistingResidencyOwner,
             collectCompleteToolResponse: inferenceSource == .httpAPI && !request.context.isAgentRequest,
             responsesProviderOptions: request.providerOptions
         )
-        if request.context.runAsRemoteAgent { params.remoteAgentCallerId = request.context.remoteAgentCallerId }
         params.reasoningBudgetTokens = request.generation.reasoningBudgetTokens
-        params.implicitOutputFillsContext = request.generation.maxOutputTokens == nil
-
-        // Mode 2 (remote agent run): route to the *selected agent's provider*,
-        // never by the model string. A stale `selectedModel` left over from
-        // earlier local testing (e.g. "fugu/...") must not redirect an agent
-        // run to a different local provider — that produced opaque upstream
-        // 404s ("Model default not found"). The peer resolves its own
-        // effective model server-side, so the model field here is irrelevant.
-        if request.context.runAsRemoteAgent, let agentProviderId = request.context.remoteAgentProviderId {
-            let remoteServices = await remoteServicesProvider()
-            if let agentService = Self.remoteAgentService(
-                providerId: agentProviderId,
-                in: remoteServices
-            ) {
-                let effective = request.context.remoteAgentLogModel ?? request.model
-                RemoteAgentRunLog.client(
-                    "dispatch route=provider providerId=\(agentProviderId.uuidString) effectiveModel=\(effective) reqModel=\(request.model)"
-                )
-                try await validateAgentReasoningDefaults(
-                    request: request, service: agentService, effectiveModel: effective)
-                return Dispatch(
-                    route: .service(service: agentService, effectiveModel: effective),
-                    params: params,
-                    remoteServices: remoteServices
-                )
-            }
-            RemoteAgentRunLog.clientError(
-                "dispatch remote agent providerId=\(agentProviderId.uuidString) not in connected services; failing closed"
-            )
-            return Dispatch(route: .none, params: params, remoteServices: remoteServices)
-        }
 
         let services = self.services
         trace?.mark("route_resolve_local")
@@ -458,22 +341,14 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         )
         if case .service(let service, let effectiveModel) = localRoute {
             try Self.validateSamplingExtensions(params, for: service)
-            if jsonSchema != nil && !(service is MLXService) {
-                throw EngineError(kind: .invalidStructuredOutput(
-                    "JSON schema output is currently supported only by the local MLX runtime."))
-            }
             try await validateAgentReasoningDefaults(
                 request: request, service: service, effectiveModel: effectiveModel)
             return Dispatch(route: localRoute, params: params, remoteServices: [])
         }
 
-        if jsonSchema != nil {
-            throw EngineError(kind: .invalidStructuredOutput(
-                "JSON schema output is currently supported only by the local MLX runtime."))
-        }
         // Only touch remote provider state after local services decline the
-        // model. Provider startup can block on Keychain; local MLX requests
-        // must not inherit that unrelated startup dependency.
+        // model. Provider startup can block on Keychain; Apple Foundation
+        // requests must not inherit that unrelated startup dependency.
         trace?.mark("fetch_remote_services")
         var remoteServices = await remoteServicesProvider()
         trace?.mark("route_resolve")
@@ -498,94 +373,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 request: request, service: service, effectiveModel: effectiveModel)
         }
         return Dispatch(route: route, params: params, remoteServices: remoteServices)
-    }
-
-    // MARK: - Osaurus Router spend gate
-
-    /// Pure decision core for the Router credit-spend gate, split out so the
-    /// policy is unit-testable without a live provider or HTTP channel.
-    ///
-    /// Osaurus Router requests are signed with the user's master key and
-    /// spend real credits, while the loopback HTTP API is deliberately
-    /// unauthenticated. Without this gate any local process could silently
-    /// drain the user's Router balance. Policy: HTTP-origin requests may
-    /// route to the Router only when the caller proved possession of a valid
-    /// access key, or the user explicitly opted in to key-less loopback
-    /// spend. App-internal sources (chat UI, plugins with their own
-    /// permission model, P2P) are not affected.
-    static func routerSpendAuthorizationError(
-        serviceIsOsaurusRouter: Bool,
-        source: InferenceSource,
-        callerHasVerifiedAccessKey: Bool,
-        allowsUnkeyedLoopbackSpend: Bool
-    ) -> EngineError? {
-        guard serviceIsOsaurusRouter, source == .httpAPI else { return nil }
-        if callerHasVerifiedAccessKey || allowsUnkeyedLoopbackSpend { return nil }
-        return EngineError(kind: .routerSpendNotAuthorized)
-    }
-
-    /// Enforce the Router spend gate for a resolved route. Must run in the
-    /// caller's task (before any detached producer) so the
-    /// `HTTPCallerContext` task-local bound by `HTTPHandler.runRequestTask`
-    /// is still visible.
-    private func checkRouterSpendAuthorization(service: ModelService) throws {
-        let isRouter =
-            (service as? RemoteProviderService)?.provider.providerType == .osaurusRouter
-        if let error = Self.routerSpendAuthorizationError(
-            serviceIsOsaurusRouter: isRouter,
-            source: inferenceSource,
-            callerHasVerifiedAccessKey: HTTPCallerContext.current?.hasVerifiedAccessKey == true,
-            allowsUnkeyedLoopbackSpend: OsaurusRouter.allowsUnkeyedLoopbackSpend
-        ) {
-            throw error
-        }
-    }
-
-    /// Emit the opt-in `message_sent` KPI event for a top-level chat turn.
-    ///
-    /// De-dup rule (no protocol/flag plumbing): a "message" is a fresh
-    /// user/client turn, identified by the request's last message being a
-    /// `user` message. Tool-loop continuations — the agent-run server loop,
-    /// the Chat UI tool loop, and plugin loops — re-enter the engine with a
-    /// trailing `tool`/`assistant` message appended, so they are naturally
-    /// skipped and never inflate the count. Only the role enum is inspected;
-    /// no message content is read. Fired fire-and-forget on the main actor
-    /// (where `TelemetryService` lives) so it never blocks dispatch, and the
-    /// service itself no-ops unless the user opted in.
-    private func emitMessageSentIfPrimaryTurn(
-        request: ChatCompletionRequest,
-        service: ModelService,
-        effectiveModel: String,
-        stream: Bool
-    ) {
-        emitMessageSentIfPrimaryTurn(request: ResponsesInferenceRequest(chatCompletion: request),
-            service: service, effectiveModel: effectiveModel, stream: stream)
-    }
-
-    private func emitMessageSentIfPrimaryTurn(
-        request: ResponsesInferenceRequest,
-        service: ModelService,
-        effectiveModel: String,
-        stream: Bool
-    ) {
-        // Warmup prefills replay conversation history to heat the KV cache;
-        // they are not a user message even when that history happens to end
-        // with a user turn.
-        guard !request.context.warmupPrefill else { return }
-        guard FeatureTelemetry.isPrimaryUserTurn(request.input) else { return }
-        // Task-locals are read here, at request time; they are not reliable
-        // on the stream's termination path.
-        let info = FeatureTelemetry.messageInfo(
-            service: service,
-            effectiveModel: effectiveModel,
-            source: inferenceSource,
-            isAgent: request.context.isAgentRequest,
-            stream: stream,
-            inWorkflow: ChatExecutionContext.currentWorkflowRunId != nil,
-            isSubagent: activitySource == .agent || ChatExecutionContext.currentSessionSource == .delegation,
-            forSyncedDevice: ChatExecutionContext.syncReviewerScope != nil
-        )
-        Task { @MainActor in FeatureTelemetry.messageSent(info) }
     }
 
     /// This Foundation service's implemented options carry neither field.
@@ -815,17 +602,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         } else {
             coerced = normalized
         }
-        // Preserve the model's emitted top-level key order so persisted
-        // assistant tool_calls replay into vMLX's `_vmlx_tool_argument_orders`
-        // without invalidating the KV prefix on XML-tool models.
-        if let dict = coerced as? [String: Any],
-            let ordered = GenerationEventMapper.serializeJSONObjectPreservingTopLevelKeyOrder(
-                dict,
-                rawJSON: matched.raw
-            )
-        {
-            return ordered
-        }
         guard JSONSerialization.isValidJSONObject(coerced),
             let data = try? JSONSerialization.data(withJSONObject: coerced, options: .osaurusCanonical),
             let string = String(data: data, encoding: .utf8)
@@ -851,9 +627,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         return value
     }
 
-    /// Insights describes user-visible/API work, not the hidden KV prefill
-    /// generations used to warm a chat session.
-    ///
     /// Every in-process caller is logged here — chat UI, agents and
     /// subagents, scheduled/watcher/self-scheduled runs, channels, plugins —
     /// so the activity log is a complete record of model work on this Mac.
@@ -861,10 +634,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
     /// with request-level attribution (client IP, access key, audience) in
     /// `HTTPHandler.logRequest`: inbound HTTP API traffic and inbound P2P.
     static func shouldLogInferenceToInsights(
-        source: InferenceSource,
-        warmupPrefill: Bool
+        source: InferenceSource
     ) -> Bool {
-        guard !warmupPrefill else { return false }
         switch source {
         case .httpAPI, .p2p: return false
         default: return true
@@ -899,7 +670,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         tools: [Tool]? = nil,
         connection: RequestConnectionInfo? = nil,
         logPath: String? = nil,
-        warmupPrefill: Bool = false,
         attribution: InsightsService.ActivityAttribution = .none
     ) -> ChatCompletionResponse {
         let schemasByName = Dictionary(
@@ -961,9 +731,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         )
 
         if Self.shouldLogInferenceToInsights(
-            source: inferenceSource,
-            warmupPrefill: warmupPrefill
-        ) {
+            source: inferenceSource) {
             let durationMs = Date().timeIntervalSince(startTime) * 1000
             InsightsService.logInference(
                 source: inferenceSource,
@@ -1015,21 +783,14 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         trace?.mark("chatengine_start")
         let dispatch = try await prepareDispatch(request: request, trace: trace)
         guard case .service(let service, let effectiveModel) = dispatch.route else {
-            if request.context.runAsRemoteAgent, request.context.remoteAgentProviderId != nil {
-                throw EngineError(kind: .remoteAgentUnavailable)
-            }
             throw EngineError(kind: .modelNotFound(requested: request.model))
         }
-        try checkRouterSpendAuthorization(service: service)
-        emitMessageSentIfPrimaryTurn(request: request, service: service,
-            effectiveModel: effectiveModel, stream: true)
         let source = loggedSource
-        let shouldLog = Self.shouldLogInferenceToInsights(source: source,
-            warmupPrefill: request.context.warmupPrefill)
+        let shouldLog = Self.shouldLogInferenceToInsights(source: source)
         let attribution = InsightsService.ActivityAttribution.current()
         let connection = shouldLog
             ? Self.remoteConnectionInfo(
-                for: service, runAsRemoteAgent: dispatch.params.runAsRemoteAgent, model: effectiveModel) : nil
+                for: service, model: effectiveModel) : nil
         let probe: WireTransportProbe? = connection != nil ? WireTransportProbe() : nil
         let inner: AsyncThrowingStream<ResponsesGenerationEvent, Error>
         if let probe {
@@ -1047,8 +808,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             else { return nil }
             return parent
         }()
-        let loggedModel = connection?.info.mode == .remoteAgentRun
-            ? request.context.remoteAgentLogModel?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
         let requestBodyJSONProvider: (@Sendable () -> String?)? =
             shouldLog ? { @Sendable in Self.serializeResponseRequestForLog(request) } : nil
         // Record caller overrides, not the dispatch placeholder. An omitted
@@ -1057,7 +816,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         return wrapStreamWithLogging(inner, logEvent: Self.responsesLogEvent,
             source: source, turnId: turnID, parentTurnId: parentTurnID,
             requestId: request.context.idempotencyKey,
-            model: loggedModel?.isEmpty == false ? loggedModel! : effectiveModel,
+            model: effectiveModel,
             inputTokens: estimateInputTokens(request.input),
             temperature: request.generation.temperature,
             maxTokens: request.generation.maxOutputTokens,
@@ -1067,7 +826,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             secretToolWasExposed: request.tools?.contains {
                 SecretArgumentScrubber.isSecretSetToolName($0.function.name)
             } ?? false,
-            warmupPrefill: request.context.warmupPrefill,
             attribution: attribution)
     }
 
@@ -1150,20 +908,10 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
         switch route {
         case .service(let service, let effectiveModel):
-            try checkRouterSpendAuthorization(service: service)
-            emitMessageSentIfPrimaryTurn(
-                request: request,
-                service: service,
-                effectiveModel: effectiveModel,
-                stream: true
-            )
 
             let source = self.loggedSource
-            let warmupPrefill = request.warmupPrefill
             let shouldLogToInsights = Self.shouldLogInferenceToInsights(
-                source: source,
-                warmupPrefill: warmupPrefill
-            )
+                source: source)
             // Who is driving this request (agent / session), read on the
             // caller's task — task-locals are invisible inside the detached
             // producer that eventually writes the row.
@@ -1175,7 +923,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             let remoteConn =
                 shouldLogToInsights
                 ? Self.remoteConnectionInfo(
-                    for: service, runAsRemoteAgent: params.runAsRemoteAgent, model: effectiveModel)
+                    for: service, model: effectiveModel)
                 : nil
             // Wire-verification probe: capture the real post-scrub request +
             // raw response bytes for the Insights "Server" toggle. Set the
@@ -1206,11 +954,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
             // Wrap stream to count tokens and log when complete
             let inputTokens = estimateInputTokens(messages)
-            let model = Self.loggedModel(
-                for: request,
-                remoteConn: remoteConn,
-                fallback: effectiveModel
-            )
+            let model = effectiveModel
             let temp = temperature
             let maxTok = maxTokens
             // Capture the request body up-front so the producer task does not
@@ -1244,14 +988,10 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 logPath: remoteConn?.path,
                 wireProbe: wireProbe,
                 secretToolWasExposed: secretToolWasExposed,
-                warmupPrefill: warmupPrefill,
                 attribution: attribution
             )
 
         case .none:
-            if request.runAsRemoteAgent, request.remoteAgentProviderId != nil {
-                throw EngineError(kind: .remoteAgentUnavailable)
-            }
             throw EngineError(kind: .modelNotFound(requested: request.model))
         }
     }
@@ -1303,18 +1043,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         }
     }
 
-    /// Mode 2 routing primitive: pick the paired agent's `RemoteProviderService`
-    /// by its `provider.id`, never by the model string — a stale `selectedModel`
-    /// (e.g. a leftover local provider prefix) must not redirect a remote-agent
-    /// run to a different provider. `static` and pure over the immutable
-    /// `provider` `let`, so it's unit-testable without standing up an engine.
-    static func remoteAgentService(
-        providerId: UUID,
-        in remoteServices: [ModelService]
-    ) -> ModelService? {
-        remoteServices.first { ($0 as? RemoteProviderService)?.provider.id == providerId }
-    }
-
     /// Build Insights connection + attribution metadata for a remote send so a
     /// remote run shows the real relay/host, endpoint, transport, and mode
     /// instead of a bare, local-looking model badge. Returns nil for local
@@ -1322,50 +1050,18 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
     /// `RemoteProvider`, so it's safe to call synchronously off the actor.
     static func remoteConnectionInfo(
         for service: ModelService,
-        runAsRemoteAgent: Bool,
         model: String? = nil
     ) -> (info: RequestConnectionInfo, path: String)? {
         guard let remote = service as? RemoteProviderService else { return nil }
         let provider = remote.provider
-        let isOsaurus = provider.providerType == .osaurus
-        // Mode 2 is the native server-side agent run; everything else routed to
-        // a remote provider is plain inference (Mode 1).
-        let mode: RequestMode = (isOsaurus && runAsRemoteAgent) ? .remoteAgentRun : .remoteInference
-        // Native Osaurus peers always ride the Secure Channel; third-party
-        // providers go direct (TLS) — see `_streamRemote`'s `secureProvider`.
-        let transport: RequestTransport = isOsaurus ? .secureChannel : .direct
-        let endpointURL: URL?
-        if isOsaurus {
-            endpointURL = remote.osaurusEndpointURL(runAsRemoteAgent: runAsRemoteAgent)
-        } else if provider.providerType == .osaurusRouter {
-            endpointURL = provider.url(for: provider.providerType.chatEndpoint)
-        } else {
-            endpointURL = provider.url(for: "/chat/completions")
-        }
+        let endpointURL = provider.url(for: "/chat/completions")
         let info = RequestConnectionInfo(
             providerId: provider.id,
             remoteEndpoint: endpointURL?.absoluteString ?? provider.displayEndpoint,
-            transport: transport,
-            mode: mode
+            transport: .direct,
+            mode: .remoteInference
         )
         return (info, endpointURL?.path ?? "/chat/completions")
-    }
-
-    /// Mode 2 honesty: prefer the remote agent's live effective model (carried
-    /// on the request) over the local prefixed fallback the picker pinned, so
-    /// the Insights row doesn't imply the local Apple model ran. Falls back for
-    /// every other route.
-    private static func loggedModel(
-        for request: ChatCompletionRequest,
-        remoteConn: (info: RequestConnectionInfo, path: String)?,
-        fallback: String
-    ) -> String {
-        guard remoteConn?.info.mode == .remoteAgentRun,
-            let m = request.remoteAgentLogModel?
-                .trimmingCharacters(in: .whitespacesAndNewlines),
-            !m.isEmpty
-        else { return fallback }
-        return m
     }
 
     private struct StreamLogStats: Sendable {
@@ -1392,7 +1088,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         case stats(StreamLogStats)
         case reasoning(String)
         case text(String)
-        case billing, prefill, artifact, control
+        case control
         case drainFailure(String)
     }
 
@@ -1403,9 +1099,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 inputTokenCount: stats.inputTokenCount, stopReason: stats.stopReason))
         }
         if let text = StreamingReasoningHint.decode(delta) { return .reasoning(text) }
-        if StreamingBillingHint.decode(delta) != nil { return .billing }
-        if StreamingPrefillProgressHint.decode(delta) != nil { return .prefill }
-        if StreamingArtifactHint.decode(delta) != nil { return .artifact }
         if StreamingToolHint.isSentinel(delta) { return .control }
         return .text(delta)
     }
@@ -1415,9 +1108,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         case .inputTokenCount(let count): return .inputTokens(count)
         case .outputTextDelta(let text): return .text(text)
         case .reasoningDelta(let text): return .reasoning(text)
-        case .prefillProgress: return .prefill
-        case .billing: return .billing
-        case .artifacts: return .artifact
         case .responseCompleted(let completion):
             return .stats(StreamLogStats(tokenCount: completion.tokenCount,
                 inputTokenCount: completion.inputTokenCount,
@@ -1476,24 +1166,15 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         logPath: String? = nil,
         wireProbe: WireTransportProbe? = nil,
         secretToolWasExposed: Bool = false,
-        warmupPrefill: Bool = false,
         attribution: InsightsService.ActivityAttribution = .none
     ) -> AsyncThrowingStream<Element, Error> {
         let (stream, continuation) = AsyncThrowingStream<Element, Error>.makeStream()
         let shouldLogToInsights = Self.shouldLogInferenceToInsights(
-            source: source,
-            warmupPrefill: warmupPrefill
-        )
+            source: source)
 
-        // vMLX emits the authoritative stats event before it performs its
-        // synchronous GPU drain and cache persistence.  The HTTP writer is
-        // allowed to finish the client-visible response as soon as it sees
-        // those stats, which can drop this wrapping stream while the producer
-        // is still unwinding the final upstream iteration.  Treating that
-        // narrow window as a client cancellation aborts the engine-owned
-        // drain and leaves the following request contending with unfinished
-        // Metal/cache work.  This lock-backed latch distinguishes that normal
-        // terminal race from a real pre-terminal disconnect.
+        // The HTTP writer may finish the client-visible response as soon as it
+        // sees the terminal stats, dropping this stream while the producer is
+        // still unwinding. This latch tells that race from a real disconnect.
         let lifecycle = StreamLoggingLifecycle()
 
         // Capture the background-task id at construction time (still on
@@ -1525,7 +1206,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             // (notably `MemoryService.distillSession` via
             // `DistillationCoordinator`) can defer until the user's
             // chat completes — see InferenceLoadCoordinator's header
-            // for the OOM/jetsam rationale on heavy MLX core models.
+            // for the memory rationale on heavy local core models.
             // The begin/end calls form a refcount so multiple
             // concurrent chat windows are tracked correctly.
             await InferenceLoadCoordinator.shared.beginChatGeneration()
@@ -1536,11 +1217,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 // care about microsecond accuracy.
                 Task { await InferenceLoadCoordinator.shared.endChatGeneration() }
             }
-
-            // Capture the MLX error sequence before generation so we can tell
-            // whether a (swallowed) MLX C++ forward-pass error fired during
-            // this stream and surface it instead of finishing blank.
-            let mlxErrorEpoch = MLXErrorRecovery.errorSequence()
 
             let startTime = Date()
             // Estimates remain useful for conservative live budget charging;
@@ -1573,8 +1249,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             var statsHintCount = 0
             var reasoningHintCount = 0
             var toolHintCount = 0
-            var billingHintCount = 0
-            var prefillHintCount = 0
             var finishReason: InferenceLog.FinishReason = .stop
             var errorMsg: String? = nil
             var toolInvocation: (name: String, args: String)? = nil
@@ -1661,24 +1335,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                         continue
                     }
 
-                    if case .billing = event {
-                        billingHintCount += 1
-                        continuation.yield(element)
-                        continue
-                    }
-
-                    if case .prefill = event {
-                        prefillHintCount += 1
-                        continuation.yield(element)
-                        continue
-                    }
-
                     // Artifacts returned by a teammate's host (Mode 2): pass
                     // through for `ChatSession` to import; not tokens.
-                    if case .artifact = event {
-                        continuation.yield(element)
-                        continue
-                    }
 
                     // Pass through tool-hint sentinels without counting as tokens
                     if case .control = event {
@@ -1736,27 +1394,18 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
                 let totalTime = Date().timeIntervalSince(startTime)
                 let sentinelCount =
-                    statsHintCount + toolHintCount + billingHintCount + prefillHintCount
+                    statsHintCount + toolHintCount
                 let zeroDeltaClassification =
                     deltaCount == 0
                     ? (sentinelCount > 0 ? "sentinel-only" : "empty")
                     : "non-empty"
                 print(
-                    "[Osaurus][Stream] Stream completed: \(deltaCount) content/reasoning deltas in \(String(format: "%.2f", totalTime))s classification=\(zeroDeltaClassification) reasoning=\(reasoningHintCount) stats=\(statsHintCount) toolHints=\(toolHintCount) billingHints=\(billingHintCount) prefillHints=\(prefillHintCount)"
+                    "[Osaurus][Stream] Stream completed: \(deltaCount) content/reasoning deltas in \(String(format: "%.2f", totalTime))s classification=\(zeroDeltaClassification) reasoning=\(reasoningHintCount) stats=\(statsHintCount) toolHints=\(toolHintCount)"
                 )
 
-                // A blank stream that coincides with a fresh MLX C++ error is
-                // almost certainly that error (the global handler swallowed the
-                // would-be fatalError, so generation just produced nothing).
-                // Surface it as a failed stream rather than an empty success.
                 if Task.isCancelled, !lifecycle.snapshot().terminalStatsObserved {
                     finishReason = .cancelled
                     continuation.finish(throwing: CancellationError())
-                } else if deltaCount == 0, let mlxErr = MLXErrorRecovery.errorSince(mlxErrorEpoch) {
-                    print("[Osaurus][Stream] Empty stream after MLX error: \(mlxErr)")
-                    finishReason = .error
-                    errorMsg = mlxErr
-                    continuation.finish(throwing: MLXForwardPassError(message: mlxErr))
                 } else {
                     continuation.finish()
                 }
@@ -1887,9 +1536,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             case .cancelled:
                 if !lifecycle.consumerDidCancel() {
                     // Logical generation is complete.  Keep the producer
-                    // alive long enough to drain the runtime-owned terminal
-                    // work; the vMLX solo lease and Metal gate are released
-                    // only after that drain finishes.
+                    // alive long enough to drain the terminal work.
                     print("[Osaurus][Stream] Consumer closed after terminal stats - draining producer")
                 } else {
                     print("[Osaurus][Stream] Consumer cancelled before terminal stats - stopping producer task")
@@ -1923,9 +1570,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
         let temperature = request.temperature
         let maxTokens = request.resolvedMaxTokens
         let shouldLogToInsights = Self.shouldLogInferenceToInsights(
-            source: loggedSource,
-            warmupPrefill: request.warmupPrefill
-        )
+            source: loggedSource)
         // Capture the request body once so all four downstream log paths
         // (text-only, text-with-tools, tool-calls batch, tool-calls single)
         // surface the same prompt + tools in the Insights detail pane.
@@ -1946,13 +1591,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
         switch route {
         case .service(let service, let effectiveModel):
-            try checkRouterSpendAuthorization(service: service)
-            emitMessageSentIfPrimaryTurn(
-                request: request,
-                service: service,
-                effectiveModel: effectiveModel,
-                stream: false
-            )
 
             // Remote connection metadata + Mode 2 model honesty, mirroring the
             // streaming path so non-streamed chatUI rows are equally honest
@@ -1961,13 +1599,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             let remoteConn =
                 shouldLogToInsights
                 ? Self.remoteConnectionInfo(
-                    for: service, runAsRemoteAgent: params.runAsRemoteAgent, model: effectiveModel)
+                    for: service, model: effectiveModel)
                 : nil
-            let loggedModel = Self.loggedModel(
-                for: request,
-                remoteConn: remoteConn,
-                fallback: effectiveModel
-            )
             let loggedPath = remoteConn?.path ?? "/chat/completions"
 
             // Match the streaming path — register the chat generation
@@ -1978,10 +1611,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
             defer {
                 Task { await InferenceLoadCoordinator.shared.endChatGeneration() }
             }
-            // Capture the MLX error sequence so a blank, error-coincident
-            // response is surfaced as a thrown error (→ HTTP 500 / failed
-            // chunk) instead of an empty 200.
-            let mlxErrorEpoch = MLXErrorRecovery.errorSequence()
             var resolvedInputTokens = inputTokens
             var resolvedInputTokenSource: RequestLog.TokenCountSource = .estimated
             // If tools were provided and the service supports them, use the message-based API
@@ -2042,11 +1671,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                         if StreamingToolHint.isSentinel(delta) { continue }
                         text += delta
                     }
-                    if text.isEmpty, reasoning.isEmpty,
-                        let mlxErr = MLXErrorRecovery.errorSince(mlxErrorEpoch)
-                    {
-                        throw MLXForwardPassError(message: mlxErr)
-                    }
                     if Self.requiresLocalToolCall(dispatchToolChoice) {
                         let preview = text.trimmingCharacters(in: .whitespacesAndNewlines)
                         throw NSError(
@@ -2099,7 +1723,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                             turnId: Self.loggedTurnId(request),
                             parentTurnId: Self.loggedParentTurnId(request),
                             requestId: requestId,
-                            model: loggedModel,
+                            model: effectiveModel,
                             inputTokens: resolvedInputTokens,
                             outputTokens: outputTokens,
                             inputTokenSource: resolvedInputTokenSource,
@@ -2146,7 +1770,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                         tools: tools,
                         connection: remoteConn?.info,
                         logPath: loggedPath,
-                        warmupPrefill: request.warmupPrefill,
                         attribution: attribution
                     )
                 } catch let inv as ServiceToolInvocation {
@@ -2173,7 +1796,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                         tools: tools,
                         connection: remoteConn?.info,
                         logPath: loggedPath,
-                        warmupPrefill: request.warmupPrefill,
                         attribution: attribution
                     )
                 }
@@ -2224,11 +1846,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                 if StreamingToolHint.isSentinel(delta) { continue }
                 text += delta
             }
-            if text.isEmpty, reasoning.isEmpty,
-                let mlxErr = MLXErrorRecovery.errorSince(mlxErrorEpoch)
-            {
-                throw MLXForwardPassError(message: mlxErr)
-            }
             let outputTokens = authoritativeOutputTokens ?? TokenEstimator.estimate(text + reasoning)
             let choice = ChatChoice(
                 index: 0,
@@ -2267,7 +1884,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
                     turnId: Self.loggedTurnId(request),
                     parentTurnId: Self.loggedParentTurnId(request),
                     requestId: requestId,
-                    model: loggedModel,
+                    model: effectiveModel,
                     inputTokens: resolvedInputTokens,
                     outputTokens: outputTokens,
                     inputTokenSource: resolvedInputTokenSource,
@@ -2291,9 +1908,6 @@ actor ChatEngine: Sendable, ChatEngineProtocol, ResponsesEngineProtocol {
 
             return response
         case .none:
-            if request.runAsRemoteAgent, request.remoteAgentProviderId != nil {
-                throw EngineError(kind: .remoteAgentUnavailable)
-            }
             throw EngineError(kind: .modelNotFound(requested: request.model))
         }
     }

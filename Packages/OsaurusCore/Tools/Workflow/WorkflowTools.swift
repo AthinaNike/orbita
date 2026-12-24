@@ -23,121 +23,16 @@ enum WorkflowToolCall {
             background: ChatExecutionContext.currentBackgroundId != nil || (isHeadless && !inOpenHarnessChat),
             toolCallID: ChatExecutionContext.currentToolCallId,
             isExternalSurface: ChatExecutionContext.isExternalSurface,
-            hasRemoteReviewer: ChatExecutionContext.hasRemoteReviewer,
             isUnattendedDispatch: ChatExecutionContext.isUnattendedDispatch,
             folderPath: ChatExecutionContext.currentFolderRoot?.path)
         caller.deniesUnapprovedPrompts = ChatExecutionContext.denyUnapprovedToolPrompts
-        if let participant = sharedRunCaller {
-            caller.onBehalfOf = participant
-            caller.workspaceId = sharedRunWorkspaceId
-        }
         return caller
     }
 
-    /// The person or agent driving this call through one of this Mac's
-    /// shared agents (`/agents/{id}/run` with a teammate, guest or remote
-    /// agent as caller). nil for the owner, their own devices, channel
-    /// senders and every in-app surface.
-    static var sharedRunCaller: Participant? {
-        guard ChatExecutionContext.isExternalSurface, let participant = ChatExecutionContext.currentParticipant
-        else { return nil }
-        switch participant.kind {
-        case .teammate, .invitePeer, .remoteAgent: return participant
-        default: return nil
-        }
-    }
-
-    /// The workspace a shared run came through; nil for guests.
-    static var sharedRunWorkspaceId: String? {
-        let id =
-            ChatExecutionContext.ownerApprovalRoute?.workspaceId
-            ?? ChatExecutionContext.workspaceBillingContext?.workspaceId
-        guard let id, !id.isEmpty else { return nil }
-        return id
-    }
-
-    /// `.ask` for a shared run of a workflow the owner opened to teammates,
-    /// so the call reaches the owner through the agent's teammate approval
-    /// (`OwnerApprovalService`) and is denied when that is off. A workflow
-    /// that is not open to teammates resolves `.auto` here and is refused
-    /// with a clear message by `run` before anything starts.
-    static func sharedRunPolicy(workflowID: UUID?) async -> ToolPermissionPolicy {
-        guard sharedRunCaller != nil, let workflowID else { return .auto }
-        let open = await MainActor.run { InstalledWorkflowStore.shared.workflow(id: workflowID)?.teammatesCanRun }
-        return open == true ? .ask : .auto
-    }
-
-    static func teammateRefusal(workflow: String, tool: String) -> String {
-        ToolEnvelope.failure(
-            kind: .rejected,
-            message: "\(workflow) is not open to people this agent is shared with, so it did not run. "
-                + "Tell them its owner has not allowed it; do not try another workflow in its place.",
-            tool: tool, retryable: false)
-    }
-
-    /// Every start, finish, and refusal of a run someone else started (a
-    /// teammate or an invite-link guest) lands in Insights → Interactions
-    /// with who it was; a teammate's also goes to the workspace audit log.
-    static func auditTeammateRun(
-        _ event: WorkspaceAuditEventKind, caller: WorkflowCaller, workflow: String, runID: UUID?,
-        details: [String: String] = [:]
-    ) {
-        if let interaction = interaction(event, caller: caller, workflow: workflow, runID: runID, details: details) {
-            InsightsService.logEgress(
-                category: .interaction, source: WorkflowActivityLogger.source(for: caller),
-                method: interaction.method, path: interaction.path, statusCode: interaction.statusCode,
-                durationMs: 0, egress: EgressInfo(details: interaction.details), locality: .local,
-                attribution: InsightsService.ActivityAttribution(
-                    agentId: caller.agentID, sessionId: caller.sessionID.flatMap(UUID.init(uuidString:)),
-                    workflowRunId: runID, participant: caller.onBehalfOf))
-        }
-        guard let participant = caller.onBehalfOf, let workspaceId = caller.workspaceId else { return }
-        let agentID = caller.agentID
-        Task {
-            let agent = await MainActor.run { agentID.flatMap { AgentManager.shared.agent(for: $0) } }
-            await WorkspaceAuditLog.shared.recordWorkflowRun(
-                event, workspaceId: workspaceId, caller: participant, agentAddress: agent?.agentAddress,
-                agentName: agent?.name ?? caller.agentName, workflowName: workflow, runId: runID, details: details)
-        }
-    }
-
-    struct Interaction: Equatable {
-        var method: String
-        var path: String
-        var statusCode: Int
-        var details: [String: String]
-    }
-
-    /// The Interactions row for a run someone else started; nil for the
-    /// owner's own runs.
-    static func interaction(
-        _ event: WorkspaceAuditEventKind, caller: WorkflowCaller, workflow: String, runID: UUID?,
-        details: [String: String] = [:]
-    ) -> Interaction? {
-        guard let participant = caller.onBehalfOf else { return nil }
-        var row = details
-        row["kind"] = "workflow_run"
-        row["workflow"] = workflow
-        row["requester"] = ParticipantFormatter.short(participant)
-        row["requester_kind"] = participant.kind.rawValue
-        if let workspaceId = caller.workspaceId { row["workspace_id"] = workspaceId }
-        if let runID { row["run_id"] = runID.uuidString }
-        switch event {
-        case .workflowRunStarted:
-            return Interaction(method: "START", path: "/workflows/run", statusCode: 202, details: row)
-        case .workflowRunRefused:
-            return Interaction(method: "REFUSE", path: "/workflows/run", statusCode: 403, details: row)
-        default:
-            let ok = details["success"] == "true"
-            return Interaction(method: "FINISH", path: "/workflows/run", statusCode: ok ? 200 : 500, details: row)
-        }
-    }
-
     /// An external caller (HTTP agent run, MCP bridge) has no window to
-    /// show a form in, so its runs park like Work Mode's. The owner's
-    /// paired phone answers forms over the relay, so its calls still wait.
+    /// show a form in, so its runs park like Work Mode's.
     static var isHeadless: Bool {
-        ChatExecutionContext.isExternalSurface && !ChatExecutionContext.hasRemoteReviewer
+        ChatExecutionContext.isExternalSurface
     }
 
     /// A harness bridge call from a chat open in a window: its forms ask
@@ -162,23 +57,13 @@ enum WorkflowToolCall {
         return await follow(runID, workflow: workflow, caller: caller, tool: tool, routed: routed)
     }
 
-    /// Runs an agent's wrapper (`AgentWrapperCatalog`) for its launcher. A
-    /// teammate driving one of this Mac's shared agents can't reach the
-    /// Orchestrator's agents through it; a custom agent's own hand-off
-    /// waits for the owner's approval in the step instead.
+    /// Runs an agent's wrapper (`AgentWrapperCatalog`) for its launcher.
     static func runWrapper(_ wrapper: AgentWrapper, input: JSONValue, caller: WorkflowCaller, tool: String) async
         -> String
     {
-        guard caller.onBehalfOf == nil || caller.kind == .agent else {
-            await recordRefusal(
-                caller: caller, target: "wrapper", reason: "not_open_to_teammates", agentTarget: wrapperAgentTarget(wrapper))
-            return teammateRefusal(workflow: wrapper.name, tool: tool)
-        }
         let installed = wrapper.installed
         let issues = JSONSchemaValidator.validate(input, against: installed.definition.inputSchema)
         if let first = issues.first {
-            await recordRefusal(
-                caller: caller, target: "wrapper", reason: "invalid_input", agentTarget: wrapperAgentTarget(wrapper))
             let shape =
                 wrapper.worker == nil
                 ? "`\(AgentWrapperCatalog.taskInput)` (the request in the user's words) and, for a follow-up, "
@@ -193,14 +78,7 @@ enum WorkflowToolCall {
         let refusal: (reason: String, envelope: String)? = await MainActor.run {
             wrapperPreflight(wrapper, caller: caller, parentModel: parentModel, tool: tool)
         }
-        if let refusal {
-            await MainActor.run {
-                FeatureTelemetry.workflowRunRefused(
-                    caller: caller.kind.rawValue, target: "wrapper", reason: refusal.reason,
-                    agentTarget: wrapperAgentTarget(wrapper), setupBlocker: setupBlocker(inRefusal: refusal.envelope))
-            }
-            return refusal.envelope
-        }
+        if let refusal { return refusal.envelope }
         let runID = await MainActor.run { WorkflowRunService.shared.startWrapper(wrapper, input: input, caller: caller) }
         return await follow(runID, workflow: installed, caller: caller, tool: tool, routed: true)
     }
@@ -210,8 +88,7 @@ enum WorkflowToolCall {
     /// agent is gone or no longer allowed, a custom agent still needs
     /// first-run setup or runs on a harness, or nothing names a model for
     /// it to run on. A model that is named but not reachable yet is left to
-    /// the step, which waits for a provider still connecting. A teammate's
-    /// shared agent runs on their Mac's model.
+    /// the step, which waits for a provider still connecting.
     @MainActor
     static func wrapperPreflight(
         _ wrapper: AgentWrapper, caller: WorkflowCaller, parentModel: String?, tool: String,
@@ -222,9 +99,9 @@ enum WorkflowToolCall {
         if wrapper.worker != nil {
             model = parentModel ?? agentModel(Agent.defaultId)
         } else {
-            let spec = AgentNodeSpec(agent: wrapper.name, workspace: wrapper.workspace, task: "")
+            let spec = AgentNodeSpec(agent: wrapper.name, task: "")
             switch AgentNodeExecutor.resolve(
-                spec.requirement, binding: wrapper.workspace?.key ?? wrapper.agentID.uuidString, in: .live())
+                spec.requirement, binding: wrapper.agentID.uuidString, in: .live())
             {
             case .unavailable(let message):
                 return (
@@ -245,21 +122,18 @@ enum WorkflowToolCall {
                             tool: tool, retryable: false)
                     )
                 }
-                if case .local(let id, _) = target {
-                    if let refusal = agentSetupRefusal(agentID: id, tool: tool, check: setupCheck) {
-                        return ("needs_setup", refusal)
-                    }
-                    if let harness = AgentManager.shared.harnessUnsupportedError(for: id) {
-                        return (
-                            "harness_unsupported",
-                            ToolEnvelope.failure(
-                                kind: .unavailable, message: harness.localizedDescription, field: "agent",
-                                tool: tool, retryable: false)
-                        )
-                    }
+                if let refusal = agentSetupRefusal(agentID: target.id, tool: tool, check: setupCheck) {
+                    return ("needs_setup", refusal)
+                }
+                if let harness = AgentManager.shared.harnessUnsupportedError(for: target.id) {
+                    return (
+                        "harness_unsupported",
+                        ToolEnvelope.failure(
+                            kind: .unavailable, message: harness.localizedDescription, field: "agent",
+                            tool: tool, retryable: false)
+                    )
                 }
             }
-            if wrapper.workspace != nil { return nil }
             model = agentModel(wrapper.agentID) ?? parentModel
         }
         guard (model?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty else { return nil }
@@ -301,7 +175,7 @@ enum WorkflowToolCall {
             kind: .unavailable,
             message: "Agent `\(agent.name)` cannot run yet: "
                 + blockers.map { "\($0.title.lowercased()): \($0.detail)" }.joined(separator: " ")
-                + " Only the user can fix this, in Osaurus (Agents → \(agent.name)). Tell them what is "
+                + " Only the user can fix this, in ORBITA (Agents → \(agent.name)). Tell them what is "
                 + "needed and stop; do not retry until they confirm it is done.",
             tool: tool,
             retryable: false,
@@ -313,72 +187,19 @@ enum WorkflowToolCall {
         )
     }
 
-    /// The `agent_target` token of a wrapper's agent.
-    static func wrapperAgentTarget(_ wrapper: AgentWrapper) -> String {
-        if let worker = wrapper.worker { return "helper_" + worker.rawValue }
-        return wrapper.workspace != nil ? "workspace" : "custom"
-    }
-
-    /// The first blocker's kind in an `agentSetupRefusal` envelope.
-    static func setupBlocker(inRefusal envelope: String) -> String? {
-        guard let object = JSONValue.parse(envelope)?.objectValue,
-            case .array(let blockers)? = object["blockers"]
-        else { return nil }
-        return blockers.first?.objectValue?["kind"]?.stringValue
-    }
-
-    /// `workflow_run_refused` for a request turned away before a run
-    /// started. `target` is `installed`, `wrapper`, or `prepared`.
-    static func recordRefusal(
-        caller: WorkflowCaller, target: String, reason: String, agentTarget: String? = nil
-    ) async {
-        await recordRefusal(callerKind: caller.kind, target: target, reason: reason, agentTarget: agentTarget)
-    }
-
-    static func recordRefusal(
-        callerKind: WorkflowCaller.Kind, target: String, reason: String, agentTarget: String? = nil
-    ) async {
-        await MainActor.run {
-            FeatureTelemetry.workflowRunRefused(
-                caller: callerKind.rawValue, target: target, reason: reason, agentTarget: agentTarget)
-        }
-    }
-
-    @MainActor
-    static func recordRefusalNow(
-        caller: WorkflowCaller, target: String, reason: String, report: SetupReport? = nil
-    ) {
-        FeatureTelemetry.workflowRunRefused(
-            caller: caller.kind.rawValue, target: target, reason: reason,
-            setupBlocker: report?.blocking.first?.kind.rawValue)
-    }
-
-    /// The `workflow_run_refused` reason for a blocking setup report.
-    static func refusalReason(_ report: SetupReport) -> String {
-        if SetupChecker.onlyKeysMissing(report) { return "missing_keys" }
-        if report.blocking.contains(where: \.hasNoModel) { return "no_model" }
-        return "needs_setup"
-    }
-
-    /// Runs a first-run ask (`PreparedAskCatalog`) by id. Owner only, with
+    /// Runs a first-run ask (`PreparedAskCatalog`) by id, with
     /// the same setup and input checks an installed workflow gets.
     static func runPrepared(_ workflow: InstalledWorkflow, input: JSONValue, caller: WorkflowCaller, tool: String)
         async -> String
     {
-        guard caller.onBehalfOf == nil else {
-            await recordRefusal(caller: caller, target: "prepared", reason: "not_open_to_teammates")
-            return teammateRefusal(workflow: workflow.name, tool: tool)
-        }
         let failure: String? = await MainActor.run { () -> String? in
             let report = SetupChecker.check(
                 workflow, secrets: .caller(caller.credentialAgentID), attended: caller.isAttended)
             if !report.blocking.isEmpty {
-                recordRefusalNow(caller: caller, target: "prepared", reason: refusalReason(report), report: report)
                 return envelope(setupResult(report), workflow: workflow.name, tool: tool)
             }
             let issues = JSONSchemaValidator.validate(input, against: workflow.definition.inputSchema)
             if let first = issues.first {
-                recordRefusalNow(caller: caller, target: "prepared", reason: "invalid_input")
                 return ToolEnvelope.failure(
                     kind: .invalidArgs, message: issues.map(\.description).joined(separator: "; "),
                     field: first.path, tool: tool)
@@ -426,11 +247,9 @@ enum WorkflowToolCall {
                 kind: .executionError, message: "The workflow run was lost.", tool: tool,
                 metadata: ["run_id": runID.uuidString])
         }
-        auditFinished(run, caller: caller, workflow: name)
         return envelope(
             WorkflowCallResult(run: run), workflow: name, tool: tool,
-            resumes: ChatExecutionContext.currentBackgroundId != nil || parksChatTurn,
-            waitingOn: caller.onBehalfOf != nil ? .owner : .user)
+            resumes: ChatExecutionContext.currentBackgroundId != nil || parksChatTurn)
     }
 
     /// The checks every call makes before a run starts (installed, open
@@ -442,17 +261,9 @@ enum WorkflowToolCall {
         if let refusal = access.refusal { return .failure(refusal) }
         return await MainActor.run {
             guard let workflow = InstalledWorkflowStore.shared.workflow(id: workflowID) else {
-                recordRefusalNow(caller: caller, target: "installed", reason: "not_installed")
                 return .failure(.init(ToolEnvelope.failure(
                     kind: .unavailable, message: "This workflow is no longer installed.", tool: tool,
                     retryable: false)))
-            }
-            if caller.onBehalfOf != nil, !workflow.teammatesCanRun {
-                auditTeammateRun(
-                    .workflowRunRefused, caller: caller, workflow: workflow.name, runID: nil,
-                    details: ["reason": "not_open_to_teammates"])
-                recordRefusalNow(caller: caller, target: "installed", reason: "not_open_to_teammates")
-                return .failure(.init(teammateRefusal(workflow: workflow.name, tool: tool)))
             }
             var report = SetupChecker.check(
                 workflow, secrets: .caller(caller.credentialAgentID), attended: caller.isAttended)
@@ -467,20 +278,17 @@ enum WorkflowToolCall {
                 // another agent, or the shared Keys, may have it.
                 let keysOnly = SetupChecker.onlyKeysMissing(report)
                 if !keysOnly { InstalledWorkflowStore.shared.setNeedsSetup(true, id: workflow.id) }
-                recordRefusalNow(caller: caller, target: "installed", reason: refusalReason(report), report: report)
                 return .failure(
                     .init(envelope(setupResult(report), workflow: workflow.name, tool: tool, keysOnly: keysOnly)))
             }
             if workflow.needsSetup { InstalledWorkflowStore.shared.setNeedsSetup(false, id: workflow.id) }
             let issues = JSONSchemaValidator.validate(input, against: workflow.definition.inputSchema)
             if let first = issues.first {
-                recordRefusalNow(caller: caller, target: "installed", reason: "invalid_input")
                 return .failure(.init(ToolEnvelope.failure(
                     kind: .invalidArgs, message: issues.map(\.description).joined(separator: "; "),
                     field: first.path, tool: tool)))
             }
             let runID = WorkflowRunService.shared.start(workflow, input: input, caller: caller)
-            auditTeammateRun(.workflowRunStarted, caller: caller, workflow: workflow.name, runID: runID)
             return .success(runID)
         }
     }
@@ -493,7 +301,7 @@ enum WorkflowToolCall {
     static func askForAccess(
         workflowID: UUID, caller: WorkflowCaller, tool: String
     ) async -> (asked: Bool, refusal: WorkflowCallFailure?) {
-        guard caller.isAttended, caller.onBehalfOf == nil, WorkflowAccessPrompt.canPresent,
+        guard caller.isAttended, WorkflowAccessPrompt.canPresent,
             let workflow = InstalledWorkflowStore.shared.workflow(id: workflowID)
         else { return (false, nil) }
         let needs = WorkflowRunAccess.missing(workflow)
@@ -501,7 +309,6 @@ enum WorkflowToolCall {
         if await WorkflowAccessPrompt.ask(workflow) { return (true, nil) }
         let required = needs.filter { !$0.optional }
         let named = required.isEmpty ? needs : required
-        recordRefusalNow(caller: caller, target: "installed", reason: "permission_denied")
         return (
             true,
             .init(
@@ -524,26 +331,11 @@ enum WorkflowToolCall {
             noModel: report.blocking.contains(where: \.hasNoModel) ? true : nil)
     }
 
-    static func auditFinished(_ run: WorkflowRun, caller: WorkflowCaller, workflow: String) {
-        guard caller.onBehalfOf != nil else { return }
-        auditTeammateRun(
-            .workflowRunFinished, caller: caller, workflow: workflow, runID: run.id,
-            details: [
-                "status": run.status.rawValue,
-                "success": run.status == .completed ? "true" : "false",
-            ])
-    }
-
-    /// Who a parked run's form is waiting for: the person in this chat, or
-    /// (on a teammate's shared run) the agent's owner on their Mac.
-    enum FormAnswerer { case user, owner }
-
     /// Completed and parked runs are successes; everything else is a typed
     /// failure that still carries the run id and status. `resumes` is false
     /// for headless callers, which nothing continues when a parked run ends.
     static func envelope(
-        _ result: WorkflowCallResult, workflow: String, tool: String, resumes: Bool = true, keysOnly: Bool = false,
-        waitingOn: FormAnswerer = .user
+        _ result: WorkflowCallResult, workflow: String, tool: String, resumes: Bool = true, keysOnly: Bool = false
     ) -> String {
         let payload = (try? JSONSerialization.jsonObject(with: Data(result.jsonString.utf8))) as? [String: Any] ?? [:]
         switch result.status {
@@ -559,14 +351,10 @@ enum WorkflowToolCall {
         case .awaitingUser:
             var parked = payload
             parked["message"] =
-                waitingOn == .owner
-                ? "\(workflow) is waiting for this agent's owner to answer it on their Mac (a form, an approval, "
-                    + "or a permission request), and this call cannot wait for it. Tell the person you are talking "
-                    + "to that the owner has to answer it; the run finishes on its own once they do."
-                : resumes
-                ? "\(workflow) is waiting for the user to answer it in Osaurus (a form, an approval, or a permission "
+                resumes
+                ? "\(workflow) is waiting for the user to answer it in ORBITA (a form, an approval, or a permission "
                     + "request). This task resumes with the result when the run ends."
-                : "\(workflow) is waiting for the user to answer it in Osaurus (a form, an approval, or a permission "
+                : "\(workflow) is waiting for the user to answer it in ORBITA (a form, an approval, or a permission "
                     + "request), and this call cannot wait for it. The run finishes on its own once they answer; "
                     + "tell the user it is waiting for them. "
                     + "GET /workflows/runs/\(result.runID?.uuidString ?? "{run_id}") returns the result when it ends."
@@ -610,51 +398,6 @@ enum WorkflowToolCall {
             || toolName == ArchitectHandoffTool.toolName
     }
 
-    /// Runs a teammate's hosted workflow on their Mac and waits for it.
-    /// Only for this Mac's owner: a teammate driving one of this Mac's
-    /// shared agents can't pass a run on to someone else's Mac.
-    static func runHosted(link: HostedWorkflowLink, input: JSONValue, tool: String, trackID: UUID = UUID()) async -> String {
-        guard sharedRunCaller == nil else {
-            return ToolEnvelope.failure(
-                kind: .rejected,
-                message: "\(link.name) runs on \(link.hostLabel) for this agent's owner only, so it did not run.",
-                tool: tool, retryable: false)
-        }
-        let issues = JSONSchemaValidator.validate(input, against: link.inputs)
-        if let first = issues.first {
-            return ToolEnvelope.failure(
-                kind: .invalidArgs, message: issues.map(\.description).joined(separator: "; "), field: first.path,
-                tool: tool)
-        }
-        let target = HostedWorkflowClient.Target(
-            ref: link.ref, remoteWorkflowID: link.remoteWorkflowID, name: link.name, agentName: link.agentName,
-            hostLabel: link.hostLabel)
-        await MainActor.run { _ = HostedWorkflowRunCenter.shared.begin(link, id: trackID) }
-        let outcome = await HostedWorkflowClient.run(target, input: input) { status in
-            await MainActor.run { HostedWorkflowRunCenter.shared.update(trackID, phase: status.phase) }
-        }
-        await MainActor.run { HostedWorkflowRunCenter.shared.end(trackID) }
-        switch outcome {
-        case .success(let status):
-            guard let result = status.result else {
-                return ToolEnvelope.failure(
-                    kind: .executionError, message: "\(link.name) ended without a result.", tool: tool,
-                    retryable: false)
-            }
-            return envelope(result, workflow: link.name, tool: tool, resumes: false, waitingOn: .owner)
-        case .failure(let failure):
-            let kind: ToolEnvelope.Kind
-            switch failure {
-            case .refused: kind = .rejected
-            case .cancelled: kind = .executionError
-            case .unreachable, .tooOld: kind = .unavailable
-            }
-            return ToolEnvelope.failure(
-                kind: kind, message: "\(link.name) runs on \(link.hostLabel): \(failure.message)", tool: tool,
-                retryable: { if case .unreachable = failure { return true } else { return false } }())
-        }
-    }
-
     struct WorkflowCallFailure: Error {
         let envelope: String
         init(_ envelope: String) { self.envelope = envelope }
@@ -663,7 +406,7 @@ enum WorkflowToolCall {
 
 // MARK: - workflow_<slug>
 
-final class WorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked Sendable {
+final class WorkflowTool: OsaurusTool, @unchecked Sendable {
     static let namePrefix = "workflow_"
 
     let workflowID: UUID
@@ -673,10 +416,6 @@ final class WorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked Se
     var bypassRegistryTimeout: Bool { true }
     let requirements: [String] = []
     let defaultPermissionPolicy: ToolPermissionPolicy = .auto
-
-    func resolveContextualPermissionPolicy(argumentsJSON: String) async -> ToolPermissionPolicy {
-        await WorkflowToolCall.sharedRunPolicy(workflowID: workflowID)
-    }
 
     init(_ workflow: InstalledWorkflow) {
         workflowID = workflow.id
@@ -701,7 +440,7 @@ final class WorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked Se
     @MainActor
     static func toolNames(enabled ids: [UUID]) -> [String] {
         ids.compactMap {
-            InstalledWorkflowStore.shared.workflow(id: $0)?.toolName ?? HostedWorkflowLinkStore.shared.link(id: $0)?.toolName
+            InstalledWorkflowStore.shared.workflow(id: $0)?.toolName
         }
     }
 
@@ -712,7 +451,6 @@ final class WorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked Se
                 ?? false
         }
         guard enabled else {
-            await WorkflowToolCall.recordRefusal(callerKind: .agent, target: "installed", reason: "not_enabled")
             return ToolEnvelope.failure(
                 kind: .unavailable, message: "\(name) is not enabled for this agent.", tool: name, retryable: false)
         }
@@ -727,19 +465,12 @@ final class WorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked Se
 
 // MARK: - run_workflow
 
-final class RunWorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked Sendable {
+final class RunWorkflowTool: OsaurusTool, @unchecked Sendable {
     static let toolName = "run_workflow"
     let name = RunWorkflowTool.toolName
     let requirements: [String] = []
     let defaultPermissionPolicy: ToolPermissionPolicy = .auto
 
-    func resolveContextualPermissionPolicy(argumentsJSON: String) async -> ToolPermissionPolicy {
-        guard WorkflowToolCall.sharedRunCaller != nil,
-            let key = JSONValue.parse(argumentsJSON)?.objectValue?["workflow"]?.stringValue
-        else { return .auto }
-        let id = await MainActor.run { InstalledWorkflowStore.shared.workflow(named: key)?.id }
-        return await WorkflowToolCall.sharedRunPolicy(workflowID: id)
-    }
     let description =
         "Run a workflow by name and return its output. `status` lists the workflows you can run, with "
         + "their inputs."
@@ -842,19 +573,13 @@ final class RunWorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked
             }
         }
         let resolved:
-            (id: UUID?, link: HostedWorkflowLink?, wrapper: AgentWrapper?, hidden: Bool, visible: [String]) =
+            (id: UUID?, wrapper: AgentWrapper?, hidden: Bool, visible: [String]) =
                 await MainActor.run {
                     let store = InstalledWorkflowStore.shared
-                    let links = HostedWorkflowLinkStore.shared
                     let named = store.workflow(named: key)
                     let match = named.flatMap { $0.orchestratorVisible ? $0.id : nil }
-                    let link = named == nil ? links.link(named: key) : nil
-                    let wrapper = named == nil && link == nil ? AgentWrapperCatalog.wrapper(named: key) : nil
-                    return (
-                        match, link.flatMap { $0.orchestratorVisible ? $0 : nil }, wrapper,
-                        (named != nil && match == nil) || (link != nil && link?.orchestratorVisible == false),
-                        RoutableWorkflowCatalog.names()
-                    )
+                    let wrapper = named == nil ? AgentWrapperCatalog.wrapper(named: key) : nil
+                    return (match, wrapper, named != nil && match == nil, RoutableWorkflowCatalog.names())
                 }
         if let wrapper = resolved.wrapper {
             let input = args["input"] ?? .object([:])
@@ -871,45 +596,19 @@ final class RunWorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked
                 await WorkflowToolCall.runWrapper(wrapper, input: $0, caller: caller, tool: self.name)
             }
         }
-        if let link = resolved.link {
-            let input = args["input"] ?? .object([:])
-            guard input.objectValue != nil else {
-                return ToolEnvelope.failure(
-                    kind: .invalidArgs, message: "`input` must be a JSON object.", field: "input", tool: name)
-            }
-            return await WorkflowToolCall.runHosted(link: link, input: input, tool: name)
-        }
         guard let workflowID = resolved.id else {
-            let hiddenLink = await MainActor.run { HostedWorkflowLinkStore.shared.link(named: key) }
-            if let hiddenLink, !hiddenLink.orchestratorVisible {
-                await WorkflowToolCall.recordRefusal(callerKind: .orchestrator, target: "hosted", reason: "not_visible")
-                return ToolEnvelope.failure(
-                    kind: .rejected,
-                    message: "\"\(key)\" runs on \(hiddenLink.hostLabel) but is not marked \"Osaurus can run this for "
-                        + "you\". The user turns that on in Main window → Workflows → All → On teammates' Macs "
-                        + "(right-click \(hiddenLink.name)).",
-                    tool: name, retryable: false)
-            }
             if resolved.hidden {
-                await WorkflowToolCall.recordRefusal(callerKind: .orchestrator, target: "installed", reason: "not_visible")
                 return ToolEnvelope.failure(
                     kind: .rejected,
-                    message: "\"\(key)\" is installed but not marked \"Osaurus can run this for you\". The user turns "
+                    message: "\"\(key)\" is installed but not marked \"ORBITA can run this for you\". The user turns "
                         + "that on in Main window → Workflows → \(key) → Who Can Start It. An automation can still "
                         + "run it (`automations:` entry with `workflow`).",
                     tool: name, retryable: false)
             }
             let list = resolved.visible.isEmpty ? "none" : resolved.visible.joined(separator: ", ")
-            let offered = await MainActor.run { WorkspaceWorkflowCatalog.shared.offeredNames(matching: key) }
-            let hint =
-                offered.isEmpty
-                ? ""
-                : " \(offered.joined(separator: "; ")) is shared in a workspace but not added here. The user "
-                    + "installs it or adds it in Main window → Workflows → Workspaces."
-            await WorkflowToolCall.recordRefusal(callerKind: .orchestrator, target: "unknown", reason: "unknown_workflow")
             return ToolEnvelope.failure(
                 kind: .invalidArgs,
-                message: "No workflow named \"\(key)\" is visible to the Orchestrator. Visible workflows: \(list).\(hint)",
+                message: "No workflow named \"\(key)\" is visible to the Orchestrator. Visible workflows: \(list).",
                 field: "workflow", tool: name)
         }
         let input = args["input"] ?? .object([:])
@@ -937,7 +636,6 @@ final class RunWorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked
     /// asks for the agent's own hand-off permission instead.
     private func delegate(argumentsJSON: String, launcher: UUID) async -> String {
         guard ChatExecutionContext.currentSessionSource != .delegation else {
-            await WorkflowToolCall.recordRefusal(callerKind: .agent, target: "wrapper", reason: "inside_delegation")
             return ToolEnvelope.failure(
                 kind: .unavailable,
                 message: "A delegated task cannot hand work on to another agent; finish it with your own tools.",
@@ -952,7 +650,6 @@ final class RunWorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked
             )
         }
         guard let wrapper = resolved.wrapper else {
-            await WorkflowToolCall.recordRefusal(callerKind: .agent, target: "wrapper", reason: "unknown_agent")
             let list =
                 resolved.names.isEmpty
                 ? "none: delegation is off for this agent, or its Subagents tab lists no agents"
@@ -997,47 +694,5 @@ final class RunWorkflowTool: OsaurusTool, ContextualPermissionedTool, @unchecked
             let result = await WorkflowToolCall.runWrapper(target, input: final.input, caller: caller, tool: name)
             return DelegationReview.annotate(result, note: note)
         }
-    }
-}
-
-// MARK: - workflow_<slug> for a hosted workflow
-
-/// A teammate's workflow this Mac added from a workspace. Runs on their
-/// Mac; enabled per agent like an install.
-final class HostedWorkflowTool: OsaurusTool, @unchecked Sendable {
-    let linkID: UUID
-    let name: String
-    let description: String
-    let parameters: JSONValue?
-    var bypassRegistryTimeout: Bool { true }
-    let requirements: [String] = []
-    let defaultPermissionPolicy: ToolPermissionPolicy = .auto
-
-    init(_ link: HostedWorkflowLink) {
-        linkID = link.id
-        name = link.toolName
-        let summary = link.summary.map { " \($0)" } ?? ""
-        description =
-            "Run the workflow \"\(link.name)\" on \(link.hostLabel) (shared in a workspace).\(summary) Arguments are "
-            + "the workflow's input; returns its output as JSON. Its owner approves each run first."
-        parameters = WorkflowTool.parameters(for: link.inputs)
-    }
-
-    func execute(argumentsJSON: String) async throws -> String {
-        let agentID = ChatExecutionContext.currentAgentId
-        let link: HostedWorkflowLink? = await MainActor.run {
-            guard let agentID, AgentManager.shared.agent(for: agentID)?.settings.enabledWorkflowIDs.contains(linkID) == true
-            else { return nil }
-            return HostedWorkflowLinkStore.shared.link(id: linkID)
-        }
-        guard let link else {
-            return ToolEnvelope.failure(
-                kind: .unavailable, message: "\(name) is not enabled for this agent.", tool: name, retryable: false)
-        }
-        let trimmed = argumentsJSON.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let input = JSONValue.parse(trimmed.isEmpty ? "{}" : trimmed), input.objectValue != nil else {
-            return ToolEnvelope.failure(kind: .invalidArgs, message: "Arguments must be a JSON object.", tool: name)
-        }
-        return await WorkflowToolCall.runHosted(link: link, input: input, tool: name)
     }
 }

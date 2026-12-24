@@ -128,7 +128,7 @@ struct PrivacyLocalizationTests {
     /// Covers H5: the master toggle copy must explicitly say the
     /// filter is for cloud-bound requests. Users who don't read
     /// the description otherwise expect ALL inference (including
-    /// local MLX / Apple Foundation) to be scrubbed.
+    /// Apple Foundation) to be scrubbed.
     ///
     /// The toggle source-of-truth lives in
     /// `PrivacyOverviewTab`'s `SettingsToggle`, which reads the
@@ -139,8 +139,9 @@ struct PrivacyLocalizationTests {
     @Test func masterToggleCopy_mentionsCloud() throws {
         let title = "Scrub Personal Data Before Sending to Cloud Providers"
         let description =
-            "Replaces names, emails, links, and other personal data with placeholders before a request "
-            + "reaches a cloud provider. Local models (MLX, Foundation) and on-device tools bypass the filter."
+            "Replaces emails, phone numbers, links, and the other data your rules match with placeholders "
+            + "before a request reaches a connected provider. People's names and street addresses are not "
+            + "recognized: add a custom rule for those. Apple's on-device model and tools bypass the filter."
 
         guard let url = Self.catalogURL() else {
             Issue.record("Localizable.xcstrings not found via #filePath walk")
@@ -172,13 +173,12 @@ struct PrivacyLocalizationTests {
             "Master toggle title must mention 'cloud' — got: \(title)"
         )
 
-        // Description should also flag the local bypass so power
-        // users running with on-device MLX never wonder why their
-        // local chat skips the review sheet.
+        // Description should also flag what skips the filter, so nobody
+        // wonders why a chat never shows the review sheet.
         #expect(
-            description.lowercased().contains("local")
+            description.lowercased().contains("on-device")
                 && description.lowercased().contains("bypass"),
-            "Master toggle description must mention local bypass — got: \(description)"
+            "Master toggle description must mention what bypasses the filter — got: \(description)"
         )
     }
 }

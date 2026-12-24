@@ -22,7 +22,6 @@ public struct AppKeyRow: Identifiable, Equatable, Sendable {
         case remoteProvider(UUID)
         case search(definitionId: String, field: String)
         case tts
-        case huggingFace
         case gitHub
     }
 
@@ -49,7 +48,6 @@ public struct AppKeyRow: Identifiable, Equatable, Sendable {
         case .remoteProvider(let id): return "remote:\(id.uuidString)"
         case .search(let definitionId, let field): return "search:\(definitionId):\(field)"
         case .tts: return "tts"
-        case .huggingFace: return "huggingface"
         case .gitHub: return "github"
         }
     }
@@ -107,10 +105,6 @@ extension CredentialRegistry {
         out.append(ttsAppKeyInput(TTSConfigurationStore.load()))
         out.append(
             AppKeyInput(
-                store: .huggingFace, group: .downloads, title: "Hugging Face", detail: L("Access token"),
-                purpose: L("Raises model download limits and opens gated models you have access to.")))
-        out.append(
-            AppKeyInput(
                 store: .gitHub, group: .downloads, title: "GitHub", detail: L("API token"),
                 purpose: L("Raises GitHub rate limits when importing skills and plugins.")))
         return out
@@ -125,7 +119,6 @@ enum AppKeys {
         case .search(let definitionId, let field):
             return SearchProviderKeychain.getSecret(field: field, for: definitionId)?.isEmpty == false
         case .tts: return TTSRemoteAPIKeyStore.loadSync() != nil
-        case .huggingFace: return HuggingFaceAuth.hasToken
         case .gitHub: return GitHubAuth.hasToken
         }
     }
@@ -136,7 +129,6 @@ enum AppKeys {
         case .remoteProvider(let id): return RemoteProviderKeychain.getAPIKey(for: id)
         case .search(let definitionId, let field): return SearchProviderKeychain.getSecret(field: field, for: definitionId)
         case .tts: return TTSRemoteAPIKeyStore.loadSync()
-        case .huggingFace: return HuggingFaceAuth.token
         case .gitHub: return GitHubAuth.token
         }
     }
@@ -162,9 +154,6 @@ enum AppKeys {
             SearchProviderManager.shared.refreshConfiguredProviderIds()
         case .tts:
             TTSRemoteAPIKeyStore.save(trimmed)
-            saved = true
-        case .huggingFace:
-            HuggingFaceAuth.setToken(trimmed.isEmpty ? nil : trimmed)
             saved = true
         case .gitHub:
             GitHubAuth.setToken(trimmed.isEmpty ? nil : trimmed)

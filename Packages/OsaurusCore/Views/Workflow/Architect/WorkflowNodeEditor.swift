@@ -178,15 +178,12 @@ struct WorkflowNodeEditor: View {
                             Set($0.definition.inputSchema.objectValue?["properties"]?.objectValue?.keys ?? [:].keys)
                         })
                 case .agent:
-                    field("Agent") { WorkflowAgentMenu(name: $edits.agentName, workspace: $edits.agentRef) }
+                    field("Agent") { WorkflowAgentMenu(name: $edits.agentName) }
                     if let notAllowed = agentNotAllowedNote { note(notAllowed) }
                     field("Task") {
                         longText($edits.agentTask, placeholder: L("What to ask the agent"), lines: 8)
                     }
-                    note(
-                        edits.agentRef == nil
-                            ? L("The agent works on its own model, tools, and permissions, and the step takes its answer as {{nodes.<id>.output.text}}. Only the task is sent.")
-                            : L("A teammate's shared agent runs the task on their Mac, which pays for it. Only the task text leaves this Mac; the step takes the answer as {{nodes.<id>.output.text}}."))
+                    note(L("The agent works on its own model, tools, and permissions, and the step takes its answer as {{nodes.<id>.output.text}}. Only the task is sent."))
                 case nil:
                     EmptyView()
                 }
@@ -279,7 +276,7 @@ struct WorkflowNodeEditor: View {
     private var agentNotAllowedNote: String? {
         guard !edits.agentName.isEmpty,
             case .target(let target) = AgentNodeExecutor.resolve(
-                AgentNodeSpec(agent: edits.agentName, workspace: edits.agentRef, task: "").requirement, binding: nil, in: .live()),
+                AgentNodeSpec(agent: edits.agentName).requirement, binding: nil, in: .live()),
             !AgentNodeExecutor.isAllowed(target)
         else { return nil }
         return L("\(AgentNodeExecutor.notAllowedMessage(target.name, isDefault: true)) Until it is, runs stop at this step.")
@@ -450,49 +447,25 @@ struct WorkflowToolMenu: View {
     }
 }
 
-/// The agent an agent step asks: one of this Mac's, or one shared in a
-/// workspace (your own shared agents included, so teammates who install the
-/// workflow reach the same agent; on this Mac it still runs here).
+/// The agent an agent step asks.
 struct WorkflowAgentMenu: View {
     @Binding var name: String
-    @Binding var workspace: WorkspaceAgentRef?
 
     @ObservedObject private var agents = AgentManager.shared
-    @ObservedObject private var rosters = WorkspaceRosterStore.shared
 
     var body: some View {
         SettingsActionMenu(accessibilityLabel: L("Choose an agent")) {
-            Section(L("On This Mac")) {
-                ForEach(agents.agents.filter { $0.id != Agent.defaultId }) { agent in
-                    item(agent.name, selected: workspace == nil && agent.name == name) {
-                        name = agent.name
-                        workspace = nil
-                    }
-                }
-            }
-            ForEach(rosters.rosters) { roster in
-                if !roster.agents.isEmpty {
-                    Section(L("Shared in \(roster.workspace.name)")) {
-                        ForEach(roster.agents, id: \.agentAddress) { shared in
-                            let ref = WorkspaceAgentRef(workspaceId: roster.id, agentAddress: shared.agentAddress)
-                            let label = shared.displayName ?? AgentTargetResolver.displayName(for: ref)
-                            item(label, selected: workspace == ref) {
-                                name = label
-                                workspace = ref
-                            }
-                        }
-                    }
-                }
+            ForEach(agents.agents.filter { $0.id != Agent.defaultId }) { agent in
+                item(agent.name, selected: agent.name == name) { name = agent.name }
             }
         } label: {
             WorkflowEditorMenuLabel(
-                text: name.isEmpty ? L("Choose an agent") : name, icon: workspace == nil ? nil : "person.2")
+                text: name.isEmpty ? L("Choose an agent") : name)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .task { if rosters.lastRefreshedAt == nil { await rosters.refresh(reason: .manual) } }
     }
 
     private func item(_ label: String, selected: Bool, _ action: @escaping () -> Void) -> some View {

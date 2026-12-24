@@ -72,81 +72,6 @@ struct CoreModelServiceFallbackTests {
         }
     }
 
-    @Test("session state extraction uses the settled turn's speculation preference", arguments: [nil, false, true] as [Bool?])
-    func sessionStateExtractionPreservesSpeculation(explicitOverride: Bool?) async throws {
-        let probe = ResidencyProbe(response: #"{"goal":"keep the same model"}"#)
-        let service = CoreModelService(localServices: [probe])
-        let state = await SessionStateExtraction.extract(
-            previous: .empty,
-            turn: [.init(speaker: "User", text: "Keep the same model.")],
-            model: probe.id,
-            speculativeDecoding: explicitOverride,
-            using: service
-        )
-        #expect(state?.goal == "keep the same model")
-        let parameters = try #require(await probe.parameters)
-        #expect(parameters.speculativeDecoding == explicitOverride)
-        #expect(parameters.loadIntent == .background)
-        #expect(parameters.auxiliaryCacheIntent)
-        #expect(parameters.preserveExistingResidencyOwner)
-    }
-
-    @Test("utility calls preserve model defaults or an explicit override", arguments: [false, true])
-    func utilityNativeDefaultsReachService(explicitOverride: Bool) async throws {
-        let probe = ResidencyProbe()
-        let service = CoreModelService(localServices: [probe])
-        if explicitOverride {
-            _ = try await service.generate(
-                prompt: "Describe an agent", temperature: 0.2, timeout: 5, modelOverride: probe.id)
-        } else {
-            _ = try await service.generate(
-                prompt: "Describe an agent", timeout: 5, modelOverride: probe.id)
-        }
-        let parameters = try #require(await probe.parameters)
-        #expect(parameters.temperature == (explicitOverride ? Float(0.2) : nil))
-        #expect(parameters.auxiliaryCacheIntent)
-        #expect(parameters.preserveExistingResidencyOwner)
-    }
-
-    @Test("core utility routing preserves the resident owner for window-close cleanup")
-    func utilityGenerationPreservesResidencyOwner() async throws {
-        for intent in [CoreModelIntent.background, .interactive] {
-            let probe = ResidencyProbe()
-            let service = CoreModelService(localServices: [probe])
-            let result = try await service.generate(
-                prompt: "Utility request",
-                timeout: 5,
-                intent: intent,
-                modelOverride: probe.id
-            )
-            #expect(result == "UTILITY-OK")
-            let parameters = try #require(await probe.parameters)
-            // Exercise the parameters delivered through the real router, then
-            // the runtime ownership decision used by close-window teardown.
-            for owner in RequestSource.allCases {
-                let retained = ModelRuntime.resolvedResidencySource(
-                    existing: owner,
-                    incoming: parameters.requestSource,
-                    preserveExisting: parameters.preserveExistingResidencyOwner
-                )
-                #expect(retained == owner)
-                #expect(
-                    ModelRuntime.isChatOwnedResidencySource(retained)
-                        == ModelRuntime.isChatOwnedResidencySource(owner)
-                )
-            }
-            // A real subsequent API request still claims API ownership.
-            let api = GenerationParameters(temperature: nil, maxTokens: 32)
-            #expect(
-                ModelRuntime.resolvedResidencySource(
-                    existing: .chatUI,
-                    incoming: api.requestSource,
-                    preserveExisting: api.preserveExistingResidencyOwner
-                ) == .httpAPI
-            )
-        }
-    }
-
     // MARK: - Test scaffolding
 
     /// One-shot scaffold that:
@@ -381,36 +306,12 @@ struct CoreModelServiceFallbackTests {
         }
     }
 
-    // MARK: - Path 3: residency-refusal fallback (follow-ups)
-
-    // `.backgroundWouldEvictUserModel` is thrown when a `.background` primary
-    // would evict a resident model. Follow-up generation opts into falling back
-    // to the chat model on that refusal (so it works for users chatting on a
-    // remote provider while a local model is resident); strict background
-    // callers (titles, memory) do not, keeping their "never touch the resident"
-    // guarantee. The decision is a pure function so it's pinned here without a
-    // live runtime to actually evict.
+    // MARK: - Path 3: which errors hand over to the chat model
 
     @Test
-    func residencyRefusal_fallsBackOnlyWhenOptedIn() {
-        let refusal = CoreModelError.backgroundWouldEvictUserModel("some/local-model")
-        #expect(
-            CoreModelService.shouldFallBackToChatModel(for: refusal, allowResidencyRefusal: true)
-        )
-        #expect(
-            !CoreModelService.shouldFallBackToChatModel(for: refusal, allowResidencyRefusal: false)
-        )
-    }
-
-    @Test
-    func modelUnavailable_alwaysFallsBackRegardlessOfResidencyFlag() {
+    func modelUnavailable_fallsBack() {
         let unavailable = CoreModelError.modelUnavailable("some/model")
-        #expect(
-            CoreModelService.shouldFallBackToChatModel(for: unavailable, allowResidencyRefusal: false)
-        )
-        #expect(
-            CoreModelService.shouldFallBackToChatModel(for: unavailable, allowResidencyRefusal: true)
-        )
+        #expect(CoreModelService.shouldFallBackToChatModel(for: unavailable))
     }
 
     @Test
@@ -419,16 +320,16 @@ struct CoreModelServiceFallbackTests {
         // counted against the primary's breaker); an open breaker is handled
         // structurally in `generate` and never reaches this decision.
         #expect(
-            CoreModelService.shouldFallBackToChatModel(for: .timedOut, allowResidencyRefusal: false)
+            CoreModelService.shouldFallBackToChatModel(for: .timedOut)
         )
         #expect(
             CoreModelService.shouldFallBackToChatModel(
-                for: .unresponsive("foundation"), allowResidencyRefusal: false
+                for: .unresponsive("foundation")
             )
         )
         #expect(
             !CoreModelService.shouldFallBackToChatModel(
-                for: .circuitBreakerOpen, allowResidencyRefusal: true
+                for: .circuitBreakerOpen
             )
         )
     }

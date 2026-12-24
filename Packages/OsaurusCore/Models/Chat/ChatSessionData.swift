@@ -58,22 +58,11 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
     /// The project this session belongs to. nil = not in any project.
     /// Orthogonal to `agentId`: a project can group chats across agents.
     public var projectId: UUID?
-    /// Workspace (team) identity when this chat is with — or was served for —
-    /// a shared agent. nil for ordinary local chats. See
-    /// `WorkspaceSessionContext` for the client/host split.
-    public var workspace: WorkspaceSessionContext?
-    /// Workflow calls a Work Mode task was waiting on when it was saved.
     /// Their runs resume on relaunch; a reopened chat picks them up again.
     public var parkedWorkflowRuns: [ParkedWorkflowCall]
     /// The Orchestrator's session state (goal, decisions, facts, open items,
     /// in-flight runs). Nil for chats that never wrote one.
     public var sessionState: SessionState?
-    /// Sync device id of the Mac that runs this chat's agent when it isn't
-    /// this one; `agentId` then names that Mac's agent. Nil = this device.
-    public var hostDevice: String?
-    /// Sync device id of the Mac that served this `.workspace` chat, from the
-    /// conversation's `servedBy` tag. Never encoded: only that Mac writes it.
-    public var servedBy: String?
     /// The explicit workspace mode a delegated run started with (`.delegation`
     /// rows only). A `continue:` reattach keeps it, including after a
     /// relaunch, so the follow-up turn gets the same tool surface.
@@ -99,10 +88,8 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
         folderPath: String? = nil,
         conversationSummary: ConversationSummary? = nil,
         projectId: UUID? = nil,
-        workspace: WorkspaceSessionContext? = nil,
         parkedWorkflowRuns: [ParkedWorkflowCall] = [],
         sessionState: SessionState? = nil,
-        hostDevice: String? = nil,
         modelControls: [String: ChatModelControls]? = nil
     ) {
         self.id = id
@@ -125,10 +112,8 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
         self.folderPath = folderPath
         self.conversationSummary = conversationSummary
         self.projectId = projectId
-        self.workspace = workspace
         self.parkedWorkflowRuns = parkedWorkflowRuns
         self.sessionState = sessionState
-        self.hostDevice = hostDevice
     }
 
     // Custom decoder for backward compatibility with old sessions
@@ -159,11 +144,9 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
         conversationSummary = try container.decodeIfPresent(
             ConversationSummary.self, forKey: .conversationSummary)
         projectId = try container.decodeIfPresent(UUID.self, forKey: .projectId)
-        workspace = try container.decodeIfPresent(WorkspaceSessionContext.self, forKey: .workspace)
         parkedWorkflowRuns =
             try container.decodeIfPresent([ParkedWorkflowCall].self, forKey: .parkedWorkflowRuns) ?? []
         sessionState = try? container.decodeIfPresent(SessionState.self, forKey: .sessionState)
-        hostDevice = try container.decodeIfPresent(String.self, forKey: .hostDevice)
         delegationWorkspaceMode = try? container.decodeIfPresent(
             DelegationWorkspaceMode.self, forKey: .delegationWorkspaceMode)
     }
@@ -190,10 +173,8 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
         try container.encodeIfPresent(folderPath, forKey: .folderPath)
         try container.encodeIfPresent(conversationSummary, forKey: .conversationSummary)
         try container.encodeIfPresent(projectId, forKey: .projectId)
-        try container.encodeIfPresent(workspace, forKey: .workspace)
         if !parkedWorkflowRuns.isEmpty { try container.encode(parkedWorkflowRuns, forKey: .parkedWorkflowRuns) }
         try container.encodeIfPresent(sessionState, forKey: .sessionState)
-        try container.encodeIfPresent(hostDevice, forKey: .hostDevice)
         try container.encodeIfPresent(delegationWorkspaceMode, forKey: .delegationWorkspaceMode)
     }
 
@@ -208,16 +189,10 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
         case folderBookmark, folderPath
         case conversationSummary
         case projectId
-        case workspace
         case parkedWorkflowRuns
         case sessionState
-        case hostDevice
         case delegationWorkspaceMode
     }
-
-    /// Lowercased team-agent address when this is a chat with (or served for)
-    /// a shared agent; nil for local chats.
-    public var remoteAgentAddress: String? { workspace?.agentAddress }
 
     /// See `SessionSource.runtimeSource(automationKind:)`.
     public var runtimeSource: SessionSource { source.runtimeSource(automationKind: automationKind) }
@@ -234,9 +209,9 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
             && pinned == other.pinned && capabilities == other.capabilities
             && folderBookmark == other.folderBookmark && folderPath == other.folderPath
             && conversationSummary == other.conversationSummary && projectId == other.projectId
-            && workspace == other.workspace && parkedWorkflowRuns == other.parkedWorkflowRuns
-            && sessionState == other.sessionState && hostDevice == other.hostDevice
-            && servedBy == other.servedBy && delegationWorkspaceMode == other.delegationWorkspaceMode
+            && parkedWorkflowRuns == other.parkedWorkflowRuns
+            && sessionState == other.sessionState
+            && delegationWorkspaceMode == other.delegationWorkspaceMode
     }
 
     static func sameListRows(_ lhs: [ChatSessionData], _ rhs: [ChatSessionData]) -> Bool {
@@ -245,14 +220,6 @@ public struct ChatSessionData: Codable, Identifiable, Sendable {
 }
 
 extension ChatSessionData {
-    /// Sessions the teammate had with a shared agent (client side). Host-side
-    /// rows served for a teammate are excluded — those belong to the local
-    /// shared agent's history, tagged with the caller.
-    public var isWorkspaceAgentChat: Bool {
-        guard let workspace else { return false }
-        return !workspace.isServedForTeammate
-    }
-
     /// A row an earlier version wrote for a raw inference call (HTTP
     /// `/v1/chat/completions`, plugin `complete` / `complete_stream`).
     /// Those calls belong in Insights, so the rows stay out of every chat
@@ -260,12 +227,6 @@ extension ChatSessionData {
     /// remain ordinary chats.
     public var isRawInferenceRecord: Bool {
         (source == .http || source == .plugin) && dispatchTaskId == nil
-    }
-
-    /// The Mac that served this chat when it isn't `me`.
-    func servedElsewhere(me: String?) -> String? {
-        guard let servedBy, !servedBy.isEmpty, servedBy != me else { return nil }
-        return servedBy
     }
 
     /// Generate a title from the first user message. Dispatch envelopes

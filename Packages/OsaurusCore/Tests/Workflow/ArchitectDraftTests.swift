@@ -610,7 +610,7 @@ struct WorkflowDraftStoreTests {
 
         var env = SetupChecker.Environment(
             registeredToolNames: [],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: ["foundation"], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
         env.defaultModel = "foundation"
         let completed = WorkflowDraftStore.completedForTest(try #require(store.draft(id: draft.id)), environment: env)
@@ -1044,34 +1044,6 @@ struct ArchitectToolGateTests {
     }
 
     @Test
-    func node_refusalsSayWhereAValueBelongs() throws {
-        let laid = try WorkflowDraftPatcher.apply(
-            [.planPlaceholder(id: "sum", name: "Summarize", intent: "Summarize")], to: WorkflowDefinition())
-        func refusal(_ text: String) throws -> WorkflowDraftTool.NodeRefusal {
-            guard case .failure(let refusal) = WorkflowDraftTool.nodeOps(try nodeArgs(text), definition: laid.definition)
-            else {
-                Issue.record("expected a refusal for \(text)")
-                return .init(message: "", field: "")
-            }
-            return refusal
-        }
-        #expect(try refusal(#"{"kind": "code"}"#).field == "id")
-        let noSettings = try refusal(#"{"id": "sum", "kind": "tool", "input": {"goal": "Read the tabs."}}"#)
-        #expect(noSettings.field == "spec")
-        #expect(noSettings.message.contains(#"needs `spec` too: the settings of a `tool` step, such as `{"name": "#))
-        #expect(try refusal(#"{"id": "sum", "spec": {"mode": "generate"}}"#).message.contains("no kind yet"))
-        #expect(
-            try refusal(#"{"id": "sum", "kind": "inference", "spec": {"inference": {"mode": "generate"}}}"#)
-                .message.contains("directly in `spec`"))
-        #expect(
-            try refusal(#"{"id": "sum", "kind": "inference", "spec": {"mode": "generate", "input": "{{input.a}}"}}"#)
-                .message.contains("`input` belong beside `spec`"))
-        #expect(try refusal(#"{"id": "nope", "name": "Later"}"#).message.contains("no step `nope` yet (steps: sum)"))
-        #expect(try refusal(#"{"id": "sum", "kind": "magic"}"#).field == "kind")
-        #expect(try refusal(#"{"id": "sum"}"#).message.contains("needs something to write"))
-    }
-
-    @Test
     func nodeThroughTheTool_reportsWhatAPatchReports() async throws {
         let session = "architect-\(UUID().uuidString)"
         func call(_ arguments: String) async throws -> String {
@@ -1203,40 +1175,6 @@ struct ArchitectToolExposureTests {
         let prompt = ArchitectSystemPromptBuilder.render()
         for tool in ToolRegistry.architectToolNames { #expect(prompt.contains(tool)) }
         #expect(prompt.contains("x-order"))
-    }
-
-    /// The persona names every topic it leaves to the manual, and each one
-    /// reads back through `workflow_draft`.
-    @Test
-    func theManualsTopics_areListedInThePersonaAndReadThroughTheDraftTool() async throws {
-        let prompt = ArchitectSystemPromptBuilder.render()
-        #expect(Set(ArchitectReference.topicIDs).count == ArchitectReference.topics.count)
-        for topic in ArchitectReference.topics {
-            #expect(prompt.contains("- `\(topic.id)`: \(topic.summary)"), "\(topic.id) is not in the persona")
-            #expect(topic.text.count > 200, "\(topic.id) is empty")
-            #expect(!prompt.contains(String(topic.text.prefix(120))), "\(topic.id) is still in the persona too")
-        }
-        // Every step kind is either described in the persona or has a topic.
-        for kind in WorkflowNode.kindNames {
-            #expect(prompt.contains("- `\(kind)`:") || ArchitectReference.topic(kind) != nil, "\(kind)")
-        }
-        func read(_ arguments: String) async throws -> String {
-            try await ChatExecutionContext.$currentAgentId.withValue(Agent.architectId) {
-                try await ChatExecutionContext.$currentSessionId.withValue("architect-\(UUID().uuidString)") {
-                    try await WorkflowDraftTool().execute(argumentsJSON: arguments)
-                }
-            }
-        }
-        let widgets = try await read(#"{"action": "reference", "topic": "widgets"}"#)
-        #expect(ToolEnvelope.isSuccess(widgets))
-        #expect(widgets.contains("grouped_list"))
-        let listed = try await read(#"{"action": "reference"}"#)
-        for id in ArchitectReference.topicIDs { #expect(listed.contains("\"\(id)\"")) }
-        let unknown = try await read(#"{"action": "reference", "topic": "magic"}"#)
-        #expect(unknown.contains("There is no topic `magic`"), "\(unknown)")
-        let schema = try #require(WorkflowDraftTool().parameters)
-        #expect(
-            SchemaValidator.validate(arguments: ["action": "reference", "topic": "state"], against: schema).isValid)
     }
 
     /// On Claude Code or Pi the Architect gets its persona, not the stock

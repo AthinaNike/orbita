@@ -193,32 +193,6 @@ enum CredentialMigration {
         toolAccounts: Set<String>, inputs: Inputs, store: CredentialStore, report: inout Report
     ) {
         let defaultPrefix = "\(Agent.defaultId.uuidString)."
-        for pluginId in [SlackCredentialStore.pluginId, DiscordCredentialStore.pluginId, TelegramCredentialStore.pluginId]
-        {
-            let prefix = "\(defaultPrefix)\(pluginId)."
-            var keys = Set(toolAccounts.filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) })
-            // Pre-agent-scoping accounts (`<plugin>.<key>`) for the fixed keys.
-            for key in ["bot_token", "signing_secret", "app_token"] where toolAccounts.contains("\(pluginId).\(key)") {
-                keys.insert(key)
-            }
-            for key in keys.sorted() {
-                let slot: CredentialSlot
-                switch pluginId {
-                case SlackCredentialStore.pluginId: slot = SlackCredentialStore.slot(for: key)
-                case DiscordCredentialStore.pluginId:
-                    guard key == DiscordCredentialStore.botTokenKey else { continue }
-                    slot = ChannelCredentialSlots.discordBotToken
-                default:
-                    guard key == TelegramCredentialStore.botTokenKey else { continue }
-                    slot = ChannelCredentialSlots.telegramBotToken
-                }
-                importGlobal(
-                    legacyId: ChannelCredentials.legacyId(pluginId: pluginId, key: key),
-                    slot: slot, owner: slot.consumer, origin: .channel, store: store, report: &report
-                ) { ToolSecretsKeychain.readOnlySecret(id: key, for: pluginId, agentId: Agent.defaultId) }
-            }
-        }
-
         let names = Dictionary(inputs.agentChannels.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         let channelPrefix = "\(defaultPrefix)\(ChannelCredentials.agentChannelPluginIdPrefix)."
         for account in toolAccounts.sorted() where account.hasPrefix(channelPrefix) {
@@ -365,8 +339,7 @@ enum CredentialMigration {
             report.merged += 1
         } else {
             let outcome = store.save(
-                target, scope: .global, value: value, kind: .secret, exposeToSandbox: false, origin: origin,
-                countsInTelemetry: false)
+                target, scope: .global, value: value, kind: .secret, exposeToSandbox: false, origin: origin)
             guard outcome.isSuccess else {
                 report.failed += 1
                 return
@@ -398,7 +371,7 @@ enum CredentialMigration {
         }
         let outcome = store.save(
             key, scope: .agent(agentId), value: value, kind: .secret, exposeToSandbox: exposeToSandbox,
-            origin: origin, countsInTelemetry: false)
+            origin: origin)
         guard outcome.isSuccess else {
             report.failed += 1
             return

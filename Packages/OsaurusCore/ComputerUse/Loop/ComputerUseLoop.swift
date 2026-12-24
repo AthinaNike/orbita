@@ -51,12 +51,6 @@ public struct RunLimits: Sendable {
     /// and confirm; a second unverified `done` ends the run as `gaveUp`.
     /// Scripted evals that only exercise gate/parse contracts may turn it off.
     public var requireVerifiedChangeForDone: Bool
-    /// History-window ceiling, in positions, that every model step is trimmed
-    /// to and checked against after tokenization. RAM admission prices this
-    /// exact number, so it can only tighten the model's resolved window.
-    /// `nil` runs on the resolved window with no position check.
-    public var contextPositions: Int?
-
     /// Wall-clock allowance per step when the caller doesn't set one. A local
     /// vision model spends 7–15 s per step (prompt with a screenshot, then the
     /// action), so the run's clock grows with its step cap rather than ending
@@ -79,8 +73,7 @@ public struct RunLimits: Sendable {
         modelStepTimeoutSeconds: TimeInterval = 90,
         maxInferenceRetries: Int = 2,
         maxRepeatedActions: Int = 4,
-        requireVerifiedChangeForDone: Bool = true,
-        contextPositions: Int? = nil
+        requireVerifiedChangeForDone: Bool = true
     ) {
         self.maxSteps = max(1, maxSteps)
         self.maxConsecutiveInvalid = max(1, maxConsecutiveInvalid)
@@ -91,7 +84,6 @@ public struct RunLimits: Sendable {
         self.maxInferenceRetries = max(0, maxInferenceRetries)
         self.maxRepeatedActions = maxRepeatedActions
         self.requireVerifiedChangeForDone = requireVerifiedChangeForDone
-        self.contextPositions = contextPositions.map { max(1, $0) }
     }
 }
 
@@ -348,8 +340,7 @@ public enum ComputerUseLoop {
             try await FrameScrubber.scrub(
                 image,
                 mode: mode,
-                honorUserRules: true,
-                useModelDetection: mode == .pii
+                honorUserRules: true
             )
         },
         nextAction: AgentStepProvider? = nil,
@@ -529,10 +520,8 @@ public enum ComputerUseLoop {
         let agentCap = await MainActor.run {
             AgentLoopBudget.storedAgentContextLengthCap(for: ChatExecutionContext.currentAgentId)
         }
-        let resolvedWindow = await AgentLoopBudget.resolveContextWindow(
+        let contextWindow = await AgentLoopBudget.resolveContextWindow(
             modelId: modelId, agentContextLengthCap: agentCap)
-        let positionLimit = limits.contextPositions.map { min(resolvedWindow, $0) }
-        let contextWindow = positionLimit ?? resolvedWindow
         let systemChars = messages.first?.content?.count ?? 0
         // Bumped per-iteration by the in-context image's estimated tokens (the
         // text budget doesn't count image parts).
@@ -699,8 +688,7 @@ public enum ComputerUseLoop {
                         enableThinking: enableThinking,
                         reasoningEffort: reasoningEffort,
                         attempt: responseAttempt,
-                        pointing: pointing,
-                        positionLimit: positionLimit
+                        pointing: pointing
                     )
                 }
             }
@@ -2710,8 +2698,7 @@ public enum ComputerUseLoop {
                             messages: messages,
                             enableThinking: enableThinking,
                             reasoningEffort: reasoningEffort,
-                            tool: GroundingCalibration.toolSpec,
-                            positionLimit: limits.contextPositions
+                            tool: GroundingCalibration.toolSpec
                         )
                     },
                     timeout: limits.modelStepTimeoutSeconds,
@@ -2759,25 +2746,6 @@ public enum ComputerUseLoop {
     /// Tokens the context budget holds back for the `agent_action` schema.
     static let toolSchemaReserveTokens = 500
 
-    /// The smallest history window one step can run in: the system prompt
-    /// and goal, the action schema, one screenshot when the model takes
-    /// images (at most one is ever in context), one view listing at the
-    /// delegated per-turn tool-result allowance, and one response. Token math
-    /// matches `DelegatedRunContract` (chars × 3 / 8, rounded up).
-    static func minimumStepPositions(
-        goal: String,
-        policySummary: String,
-        vision: VisionContext
-    ) -> Int {
-        let pointing = PointingSurface(vision.grounding)
-        let characters = systemPrompt(policySummary: policySummary, pointing: pointing).count + goal.count
-        let textTokens = (characters * 3 + 7) / 8
-        let imageTokens = vision.modelAcceptsImages ? Attachment.imageTokenCeiling : 0
-        return textTokens + toolSchemaReserveTokens + imageTokens
-            + DelegatedRunContract.toolResultAllowancePerTurn
-            + AgentLoopBudget.defaultResponseReservation
-    }
-
     /// Sparse model usage and the exact assistant snapshot. Scripted providers
     /// explicitly report zero tokens because they make no model call.
     struct ModelStepResult: Sendable {
@@ -2798,15 +2766,12 @@ public enum ComputerUseLoop {
         reasoningEffort: String?,
         attempt: DesktopResponsesAttempt? = nil,
         pointing: PointingSurface = .frame(.pixels),
-        tool: Tool? = nil,
-        positionLimit: Int? = nil
+        tool: Tool? = nil
     ) async throws -> ModelStepResult {
         var request = ResponsesInferenceRequest(model: modelId, input: messages)
         request.tools = [tool ?? AgentAction.toolSpec(pointing: pointing)]
         request.toolChoice = AgentAction.forcedToolChoice
         request.sessionID = sessionId
-        request.context.admissionPositionLimit = positionLimit
-        request.context.samplingParametersAreImplicit = true
         request.context.isAgentRequest = true
         request.generation.enableThinking = enableThinking
         request.generation.reasoningEffort = reasoningEffort

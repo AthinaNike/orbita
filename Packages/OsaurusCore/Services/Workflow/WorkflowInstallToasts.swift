@@ -85,8 +85,7 @@ final class WorkflowInstallToasts {
 
     private func showProgress(_ job: WorkflowInstallCoordinator.Job) {
         let percent = Int((job.progress * 100).rounded(.down))
-        let message = [job.activity, job.remaining.map(WorkflowInstallCoordinator.remainingText)]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let message = job.activity
         let said = "\(percent)|\(message)"
         if let existing = progressToasts[job.id] {
             guard existing.said != said else { return }

@@ -173,7 +173,7 @@ struct WorkflowFolderTests {
     func setup_blocksOnUnboundOrMissingFolders() {
         var env = SetupChecker.Environment(
             registeredToolNames: ["file_copy"],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true },
             knowledgeCollectionExists: { _ in true })
         env.folderExists = { $0 == "/tmp/invoices" }

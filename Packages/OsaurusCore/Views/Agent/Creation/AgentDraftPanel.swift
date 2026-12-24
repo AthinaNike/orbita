@@ -482,6 +482,7 @@ struct AgentDraftPanel: View {
 
     private func avatarChip(_ mascotId: String?, draft: AgentDraft) -> some View {
         let isSelected = draft.agent.avatar == mascotId
+        let label = mascotId.flatMap(AgentMascot.init(storedID:))?.displayName ?? L("Initial")
         return Button {
             store.applyUserEdit(draft.id, .avatar) { $0.avatar = mascotId }
         } label: {
@@ -498,7 +499,8 @@ struct AgentDraftPanel: View {
                 )
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: mascotId ?? L("Initial")))
+        .help(Text(verbatim: label))
+        .accessibilityLabel(Text(verbatim: label))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -615,7 +617,7 @@ struct AgentDraftPanel: View {
                     noneTitle: L("Your default model"),
                     actions: [
                         .init(id: "add-model", title: L("Add Model"), icon: "plus") {
-                            AppDelegate.shared?.showManagementWindow(initialTab: .models)
+                            AppDelegate.shared?.showManagementWindow(initialTab: .providers)
                         }
                     ]
                 )
@@ -642,8 +644,7 @@ struct AgentDraftPanel: View {
             onClose: { editingGeneration = false },
             content: {
                 AgentGenerationSettingsEditor(
-                    modelID: modelID, modelIsLocal: model?.source == .local,
-                    catalogCapabilities: model?.reasoningCapabilities,
+                    modelID: modelID, catalogCapabilities: model?.reasoningCapabilities,
                     savedTemperature: draft.agent.temperature, savedMaxTokens: draft.agent.maxTokens,
                     savedSettings: draft.agent.generationSettings,
                     onSave: { values in
@@ -915,9 +916,6 @@ struct AgentDraftPanel: View {
     private func finishCreate(_ draft: AgentDraft, agent: Agent) {
         store.markCreated(draft.id, agentId: agent.id)
         AgentCreatorLauncher.noteCreated(agent, sessionId: sessionId)
-        FeatureTelemetry.agentCreationFinished(
-            userMessages: userMessageCount, editedFields: draft.userEdited.count,
-            neededSetup: SetupChecker.check(agent).hasBlockers)
         onCreated?(agent.id)
     }
 

@@ -29,21 +29,15 @@ public struct AgentSpawnConfigSnapshot: Sendable, Equatable {
     let agentIDs: [UUID]
     let budgets: SubagentBudgets
     let launcherModelOverride: String?
-    /// Allow-listed shared workspace agents (durable refs; presence is
-    /// deliberately NOT part of this snapshot so the composed prompt never
-    /// changes when a teammate's host goes offline).
-    let workspaceAgents: [WorkspaceAgentRef]
 
     init(
         agentIDs: [UUID],
         budgets: SubagentBudgets,
-        launcherModelOverride: String?,
-        workspaceAgents: [WorkspaceAgentRef] = []
+        launcherModelOverride: String?
     ) {
         self.agentIDs = agentIDs
         self.budgets = budgets
         self.launcherModelOverride = launcherModelOverride
-        self.workspaceAgents = workspaceAgents
     }
 }
 
@@ -165,9 +159,6 @@ public struct AgentConfigSnapshot: Sendable, Equatable {
     /// Transitional legacy payload. It must be resolved uniquely against the
     /// live descriptor catalog before use and is never itself an auth key.
     let legacySpawnableAgentNames: [String]
-    /// Shared workspace agents this agent may delegate to
-    /// (per-agent allow-list; the Default agent uses the global pool).
-    public let spawnableWorkspaceAgents: [WorkspaceAgentRef]
     /// Effective Default-vs-custom spawn settings captured with this turn. Nil
     /// exists only for source-compatible hand-built test snapshots;
     /// production `capture(...)` always supplies it.
@@ -250,7 +241,6 @@ public struct AgentConfigSnapshot: Sendable, Equatable {
         videoEnabled: Bool = false,
         spawnableAgentIDs: [UUID] = [],
         spawnableAgentNames: [String] = [],
-        spawnableWorkspaceAgents: [WorkspaceAgentRef] = [],
         spawnConfiguration: AgentSpawnConfigSnapshot? = nil,
         knowledgeEnabled: Bool = false,
         knowledgeCuratorEnabled: Bool = false,
@@ -294,7 +284,6 @@ public struct AgentConfigSnapshot: Sendable, Equatable {
         self.videoEnabled = videoEnabled
         self.spawnableAgentIDs = SpawnableAgentIdentity.normalizedIDs(spawnableAgentIDs)
         self.legacySpawnableAgentNames = spawnableAgentNames
-        self.spawnableWorkspaceAgents = spawnableWorkspaceAgents
         self.spawnConfiguration = spawnConfiguration
         self.knowledgeEnabled = knowledgeEnabled
         self.knowledgeCuratorEnabled = knowledgeCuratorEnabled
@@ -347,10 +336,6 @@ public struct AgentConfigSnapshot: Sendable, Equatable {
         let isDefault = agentId == Agent.defaultId
         let settings = mgr.agent(for: agentId)?.settings
         let orchestratorTeam = isDefault ? RoutableWorkflowCatalog.team() : OrchestratorTeam()
-        let sharedParallelLimit =
-            SpawnBatchConcurrencyContract.configuredLimit(
-                for: ServerRuntimeSettingsStore.snapshot()
-            )
         let spawnConfiguration = AgentSpawnConfigSnapshot(
             agentIDs: SubagentToolVisibility.effectiveSpawnableAgents(
                 isDefault: isDefault,
@@ -361,20 +346,13 @@ public struct AgentConfigSnapshot: Sendable, Equatable {
             budgets: SubagentToolVisibility.effectiveBudgets(
                 isDefault: isDefault,
                 config: subagentConfig,
-                settings: settings,
-                sharedParallelLimit: sharedParallelLimit
+                settings: settings
             ),
             launcherModelOverride: SubagentToolVisibility.effectiveSubagentModel(
                 capabilityId: SubagentCapabilityRegistry.spawn.id,
                 isDefault: isDefault,
                 config: subagentConfig,
                 settings: settings
-            ),
-            workspaceAgents: SubagentToolVisibility.effectiveSpawnableWorkspaceAgents(
-                isDefault: isDefault,
-                config: subagentConfig,
-                perAgentEnabled: caps.spawnDelegationEnabled,
-                perAgentTargets: caps.spawnableWorkspaceAgents
             )
         )
         return AgentConfigSnapshot(
@@ -401,7 +379,6 @@ public struct AgentConfigSnapshot: Sendable, Equatable {
             videoEnabled: caps.videoEnabled,
             spawnableAgentIDs: caps.spawnableAgentIDs,
             spawnableAgentNames: caps.legacySpawnableAgentNames,
-            spawnableWorkspaceAgents: caps.spawnableWorkspaceAgents,
             spawnConfiguration: spawnConfiguration,
             // Pre-fold the "anything to search?" half of the gate, like the
             // spawn tools: enabled with zero grants keeps the tools hidden.
@@ -425,8 +402,7 @@ public struct AgentConfigSnapshot: Sendable, Equatable {
             // matching Where It Can Post section can be rendered; otherwise
             // the model has no valid binding_id and may mistake a capability id
             // (for example plugin/osaurus.calendar) for a channel binding.
-            hasChannelPublishDestinations: !AgentChannelAutoDestinationResolver
-                .effectiveConfiguration()
+            hasChannelPublishDestinations: !AgentChannelConfigurationStore.load()
                 .usableBindings(
                     agentId: agentId,
                     source: ChatExecutionContext.currentSessionSource

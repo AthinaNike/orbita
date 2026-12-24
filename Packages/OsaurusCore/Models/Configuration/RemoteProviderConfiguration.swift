@@ -109,8 +109,6 @@ public enum RemoteProviderType: String, Codable, Sendable, CaseIterable {
     case openResponses = "openResponses"  // Open Responses API — used for official OpenAI and any compatible provider
     case openAICodex = "openAICodex"  // ChatGPT/Codex OAuth backend
     case gemini = "gemini"  // Google Gemini API
-    case osaurus = "osaurus"  // Native Osaurus agent — full server-side execution via /agents/{id}/run
-    case osaurusRouter = "osaurusRouter"  // Hosted Osaurus Router — identity-signed billed inference
 
     public var displayName: String {
         switch self {
@@ -120,8 +118,6 @@ public enum RemoteProviderType: String, Codable, Sendable, CaseIterable {
         case .openResponses: return L("Open Responses")
         case .openAICodex: return L("OpenAI Codex")
         case .gemini: return L("Google Gemini")
-        case .osaurus: return L("Osaurus Agent")
-        case .osaurusRouter: return L("Osaurus")
         }
     }
 
@@ -132,8 +128,6 @@ public enum RemoteProviderType: String, Codable, Sendable, CaseIterable {
         case .openResponses: return "/responses"
         case .openAICodex: return "/codex/responses"
         case .gemini: return "/models"  // Actual URL is built dynamically: /models/{model}:generateContent
-        case .osaurus: return "/run"  // Unused — full URL built by RemoteProviderService.buildURLRequest
-        case .osaurusRouter: return "/v1/chat/completions"
         }
     }
 
@@ -179,18 +173,12 @@ public struct RemoteProvider: Codable, Identifiable, Sendable, Equatable {
     // Keys for headers that should be stored in Keychain (not persisted in config)
     public var secretHeaderKeys: [String]
 
-    /// The UUID of the agent on the remote Osaurus server. Only used when providerType == .osaurus.
-    public var remoteAgentId: UUID?
-
-    /// The crypto address (e.g. "0x...") of the remote agent, used to build relay tunnel URLs.
-    /// Only used when providerType == .osaurus.
-    public var remoteAgentAddress: String?
 
     private enum CodingKeys: String, CodingKey {
         case id, name, host, providerProtocol, port, basePath
         case customHeaders, authType, providerType, enabled, autoConnect, timeout, disableTimeout
         case manualModelIds
-        case secretHeaderKeys, remoteAgentId, remoteAgentAddress
+        case secretHeaderKeys
     }
 
     public init(
@@ -208,9 +196,7 @@ public struct RemoteProvider: Codable, Identifiable, Sendable, Equatable {
         timeout: TimeInterval = 60,
         disableTimeout: Bool = false,
         manualModelIds: [String] = [],
-        secretHeaderKeys: [String] = [],
-        remoteAgentId: UUID? = nil,
-        remoteAgentAddress: String? = nil
+        secretHeaderKeys: [String] = []
     ) {
         self.id = id
         self.name = name
@@ -227,8 +213,6 @@ public struct RemoteProvider: Codable, Identifiable, Sendable, Equatable {
         self.disableTimeout = disableTimeout
         self.manualModelIds = manualModelIds
         self.secretHeaderKeys = secretHeaderKeys
-        self.remoteAgentId = remoteAgentId
-        self.remoteAgentAddress = remoteAgentAddress
     }
 
     /// Custom decoder – uses `decodeIfPresent` for backward compatibility with older config files.
@@ -251,8 +235,6 @@ public struct RemoteProvider: Codable, Identifiable, Sendable, Equatable {
         disableTimeout = try container.decodeIfPresent(Bool.self, forKey: .disableTimeout) ?? false
         manualModelIds = try container.decodeIfPresent([String].self, forKey: .manualModelIds) ?? []
         secretHeaderKeys = try container.decodeIfPresent([String].self, forKey: .secretHeaderKeys) ?? []
-        remoteAgentId = try container.decodeIfPresent(UUID.self, forKey: .remoteAgentId)
-        remoteAgentAddress = try container.decodeIfPresent(String.self, forKey: .remoteAgentAddress)
     }
 
     /// Get the effective port (uses protocol default if not specified)
@@ -362,7 +344,7 @@ public struct RemoteProvider: Codable, Identifiable, Sendable, Equatable {
                 if headers["api-key"] == nil {
                     headers["api-key"] = apiKey
                 }
-            case .openaiLegacy, .openResponses, .openAICodex, .osaurus, .osaurusRouter:
+            case .openaiLegacy, .openResponses, .openAICodex:
                 if headers["Authorization"] == nil {
                     headers["Authorization"] = "Bearer \(apiKey)"
                 }
@@ -502,6 +484,35 @@ public struct RemoteProviderConfiguration: Codable, Sendable {
         self.providers = providers
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case providers
+    }
+
+    /// Entries saved by older versions whose type no longer exists (the
+    /// Osaurus Router, agents paired from another Mac) are skipped; the
+    /// other providers still load.
+    public init(from decoder: Decoder) throws {
+        struct Entry: Decodable {
+            private enum CodingKeys: String, CodingKey {
+                case providerType
+            }
+
+            let provider: RemoteProvider?
+
+            init(from decoder: Decoder) throws {
+                let type = try decoder.container(keyedBy: CodingKeys.self)
+                    .decodeIfPresent(String.self, forKey: .providerType)
+                if type == "osaurus" || type == "osaurusRouter" {
+                    provider = nil
+                } else {
+                    provider = try RemoteProvider(from: decoder)
+                }
+            }
+        }
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        providers = try container.decode([Entry].self, forKey: .providers).compactMap(\.provider)
+    }
+
     /// Get provider by ID
     public func provider(id: UUID) -> RemoteProvider? {
         providers.first { $0.id == id }
@@ -623,4 +634,9 @@ public enum RemoteProviderConfigurationStore {
             legacy: "RemoteProviderConfiguration.json"
         )
     }
+}
+
+extension RemoteProvider {
+    /// Served from this Mac (Ollama, LM Studio): nothing leaves the machine.
+    public var isOnThisMac: Bool { IMAPConnectionConfig.isLoopback(host) }
 }

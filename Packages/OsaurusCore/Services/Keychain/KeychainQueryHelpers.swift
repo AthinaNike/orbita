@@ -22,12 +22,7 @@ enum KeychainQueryHelpers {
     static let designProviderService = "studio.topiary.osaurus-design-integration.remote"
 
     static var usesConnectedDesignProviders: Bool {
-        #if OSAURUS_DESIGN_INSPECTOR
-        return Bundle.main.bundleIdentifier == "studio.topiary.osaurus-design-integration"
-            && ProcessInfo.processInfo.environment["OSAURUS_DESIGN_INSPECTOR_CONNECTED_MODELS"] == "1"
-        #else
         return false
-        #endif
     }
 
     /// Connected design builds may use only their own provider-token service.

@@ -109,8 +109,6 @@ enum AttentionProducers {
             center.resolve(id: item.id, with: abandoned)
         }
         center.retractAll(sessionId: sessionId)
-        OwnerApprovalService.shared.clearLeases(sessionId: sessionId)
-        ConversationMailbox.shared.forget(taskId: sessionId)
         ConversationEventLog.shared.forget(sessionId: sessionId)
     }
 

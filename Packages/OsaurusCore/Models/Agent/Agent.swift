@@ -126,11 +126,6 @@ public struct AgentQuickAction: Codable, Identifiable, Sendable, Equatable {
                 prompt: L("What's currently configured in Osaurus?")
             ),
             AgentQuickAction(
-                icon: "arrow.down.circle",
-                text: L("Download a model"),
-                prompt: L("Help me download a local model.")
-            ),
-            AgentQuickAction(
                 icon: "cloud",
                 text: L("Add a provider"),
                 prompt: L("Help me add a cloud AI provider.")
@@ -331,12 +326,6 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
     public var claudeCode: ClaudeCodeAgentConfig?
     /// Which loop runs this agent's chats. Nil = Osaurus's built-in loop.
     public var runtime: AgentRuntime?
-    /// What happens when a teammate, invite-link peer or another person's
-    /// agent driving this shared agent reaches an `.ask` tool. Nil = deny
-    /// (the caller cannot answer the card); Ask Me parks the run for the
-    /// owner (`OwnerApprovalService`).
-    public var sharedToolApproval: SharedToolApprovalPolicy?
-    /// Per-agent plugin instruction overrides keyed by plugin ID
     public var pluginInstructions: [String: String]?
     /// Controls whether tools are selected automatically (RAG preflight) or manually by the user
     public var toolSelectionMode: ToolSelectionMode?
@@ -430,7 +419,6 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         autonomousExec: AutonomousExecConfig? = nil,
         claudeCode: ClaudeCodeAgentConfig? = nil,
         runtime: AgentRuntime? = nil,
-        sharedToolApproval: SharedToolApprovalPolicy? = nil,
         pluginInstructions: [String: String]? = nil,
         toolSelectionMode: ToolSelectionMode? = nil,
         manualToolNames: [String]? = nil,
@@ -472,7 +460,6 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         self.autonomousExec = autonomousExec
         self.claudeCode = claudeCode
         self.runtime = runtime
-        self.sharedToolApproval = sharedToolApproval
         self.pluginInstructions = pluginInstructions
         self.toolSelectionMode = toolSelectionMode
         self.manualToolNames = manualToolNames
@@ -736,7 +723,6 @@ extension Agent {
         // Added after initial release; absent in older agent JSON.
         claudeCode = try c.decodeIfPresent(ClaudeCodeAgentConfig.self, forKey: .claudeCode)
         runtime = try? c.decodeIfPresent(AgentRuntime.self, forKey: .runtime)
-        sharedToolApproval = try? c.decodeIfPresent(SharedToolApprovalPolicy.self, forKey: .sharedToolApproval)
         pluginInstructions = try c.decodeIfPresent([String: String].self, forKey: .pluginInstructions)
         toolSelectionMode = try c.decodeIfPresent(ToolSelectionMode.self, forKey: .toolSelectionMode)
         manualToolNames = try c.decodeIfPresent([String].self, forKey: .manualToolNames)
@@ -1029,10 +1015,6 @@ public struct AgentCapabilities: Sendable, Equatable {
     /// Transitional in-memory payload for callers constructing a capability
     /// snapshot from legacy settings. It is never an authorization key.
     var legacySpawnableAgentNames: [String]
-    /// Shared workspace agents this agent may delegate to.
-    /// Empty → no workspace targets. The Default agent ignores this and uses
-    /// the global `SubagentConfiguration.spawnableWorkspaceAgents` pool.
-    public var spawnableWorkspaceAgents: [WorkspaceAgentRef]
     /// Knowledge tools (`search_knowledge` / `read_knowledge` /
     /// `list_knowledge`) exposed to the model — per-agent opt-in.
     public var knowledgeEnabled: Bool
@@ -1079,7 +1061,6 @@ public struct AgentCapabilities: Sendable, Equatable {
         videoEnabled: Bool = false,
         spawnableAgentIDs: [UUID] = [],
         spawnableAgentNames: [String] = [],
-        spawnableWorkspaceAgents: [WorkspaceAgentRef] = [],
         knowledgeEnabled: Bool = false,
         knowledgeCollectionIds: [UUID] = [],
         knowledgeCuratorEnabled: Bool = false,
@@ -1106,7 +1087,6 @@ public struct AgentCapabilities: Sendable, Equatable {
         self.videoEnabled = videoEnabled
         self.spawnableAgentIDs = SpawnableAgentIdentity.normalizedIDs(spawnableAgentIDs)
         self.legacySpawnableAgentNames = spawnableAgentNames
-        self.spawnableWorkspaceAgents = spawnableWorkspaceAgents
         self.knowledgeEnabled = knowledgeEnabled
         self.knowledgeCollectionIds = knowledgeCollectionIds
         self.knowledgeCuratorEnabled = knowledgeCuratorEnabled
@@ -1400,8 +1380,7 @@ public struct AgentSettings: Codable, Sendable, Equatable {
     /// Per-agent opt-in for the `spawn` tool. Default off; gated
     /// authoritatively in `resolveTools` (stripped unless enabled AND the agent
     /// has at least one spawnable agent or model). Custom agents resolve their
-    /// own pool, notes, permissions, worker-tool access, and budgets; global
-    /// engine and RAM-safety ceilings still apply to every local launch.
+    /// own pool, notes, permissions, worker-tool access, and budgets.
     public var spawnDelegationEnabled: Bool
     /// Per-agent opt-in for the `image` tool (generate + edit). Default off;
     /// split from `spawnDelegationEnabled` so an agent can spawn without image.
@@ -1418,26 +1397,9 @@ public struct AgentSettings: Codable, Sendable, Equatable {
     /// Decode-only compatibility payload for pre-UUID agent JSON. Runtime
     /// authorization never matches this list directly.
     var legacySpawnableAgentNames: [String]
-    /// Teammates' shared workspace agents this agent may delegate to over the
-    /// relay (per-agent allow-list, by durable
-    /// `(workspaceId, agentAddress)`). Opt-in, empty by default. The Default
-    /// agent ignores this and uses `SubagentConfiguration
-    /// .spawnableWorkspaceAgents`. Durable configuration only — live presence
-    /// is probed at spawn time and never edits this list.
-    public var spawnableWorkspaceAgents: [WorkspaceAgentRef]
-    /// Per-agent backend-qualified image-generation model. Bare legacy ids
-    /// migrate to local targets during decode.
+    /// Per-agent backend-qualified image-generation model.
     public var imageGenerationTarget: MediaModelTarget?
-    public var imageGenerationModelId: String? {
-        get { imageGenerationTarget?.modelID }
-        set {
-            let trimmed = newValue?.trimmingCharacters(in: .whitespacesAndNewlines)
-            imageGenerationTarget = trimmed.flatMap { $0.isEmpty ? nil : $0 }.map {
-                MediaModelTarget(backend: .local, modelID: $0)
-            }
-        }
-    }
-    /// Per-agent image-edit model bundle id (`nil` → resolve to the first ready
+    /// Per-agent image-edit model id (`nil` → resolve to the first ready
     /// image-edit model at run time). The Default agent uses the global
     /// `SubagentConfiguration.defaultImageEditModelId` instead.
     public var imageEditModelId: String?
@@ -1533,7 +1495,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         videoEnabled: Bool = false,
         spawnableAgentIDs: [UUID] = [],
         spawnableAgentNames: [String] = [],
-        imageGenerationModelId: String? = nil,
         imageGenerationTarget: MediaModelTarget? = nil,
         imageEditModelId: String? = nil,
         textToVideoTarget: MediaModelTarget? = nil,
@@ -1544,7 +1505,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         knowledgeEnabled: Bool = false,
         knowledgeCollectionIds: [UUID] = [],
         knowledgeCuratorEnabled: Bool = false,
-        spawnableWorkspaceAgents: [WorkspaceAgentRef] = [],
         enabledAppleApps: Set<AppleApp> = [],
         calculatorEnabled: Bool = false,
         redactionToolsEnabled: Bool = false,
@@ -1579,9 +1539,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         self.legacySpawnableAgentNames = spawnableAgentNames
         self.imageGenerationTarget =
             imageGenerationTarget.flatMap { $0.isValid ? $0 : nil }
-            ?? imageGenerationModelId.map {
-                MediaModelTarget(backend: .local, modelID: $0)
-            }
         self.imageEditModelId = imageEditModelId
         self.textToVideoTarget = textToVideoTarget.flatMap { $0.isValid ? $0 : nil }
         self.imageToVideoTarget = imageToVideoTarget.flatMap { $0.isValid ? $0 : nil }
@@ -1591,7 +1548,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         self.knowledgeEnabled = knowledgeEnabled
         self.knowledgeCollectionIds = knowledgeCollectionIds
         self.knowledgeCuratorEnabled = knowledgeCuratorEnabled
-        self.spawnableWorkspaceAgents = SubagentConfiguration.normalizedWorkspaceAgents(spawnableWorkspaceAgents)
         self.enabledAppleApps = enabledAppleApps
         self.calculatorEnabled = calculatorEnabled
         self.redactionToolsEnabled = redactionToolsEnabled
@@ -1649,13 +1605,8 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         // defaults; a malformed value must never discard the whole agent decode,
         // so the struct-typed fields use `try?` (the same lenient approach as
         // `SubagentConfiguration`).
-        let decodedImageTarget =
+        imageGenerationTarget =
             try? c.decodeIfPresent(MediaModelTarget.self, forKey: .imageGenerationTarget)
-        let legacyImageModelID =
-            try c.decodeIfPresent(String.self, forKey: .imageGenerationModelId)
-        imageGenerationTarget = decodedImageTarget ?? legacyImageModelID.map {
-            MediaModelTarget(backend: .local, modelID: $0)
-        }
         imageEditModelId = try c.decodeIfPresent(String.self, forKey: .imageEditModelId)
         textToVideoTarget =
             try? c.decodeIfPresent(MediaModelTarget.self, forKey: .textToVideoTarget)
@@ -1685,11 +1636,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
             (try? c.decodeIfPresent([UUID].self, forKey: .knowledgeCollectionIds)) ?? []
         knowledgeCuratorEnabled =
             try c.decodeIfPresent(Bool.self, forKey: .knowledgeCuratorEnabled) ?? false
-        // Absent for every agent written before workspace spawn targets
-        // existed; lenient so a malformed ref never discards the settings.
-        spawnableWorkspaceAgents = SubagentConfiguration.normalizedWorkspaceAgents(
-            (try? c.decodeIfPresent([WorkspaceAgentRef].self, forKey: .spawnableWorkspaceAgents)) ?? []
-        )
         // Built-in Apple apps: absent for every agent written before they
         // shipped → empty (off). Unknown names (a removed app) are dropped
         // rather than failing the decode.
@@ -1762,7 +1708,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         case spawnableAgentNames
         case imageGenerationTarget
         /// Legacy decode-only key.
-        case imageGenerationModelId
         case imageEditModelId
         case textToVideoTarget
         case imageToVideoTarget
@@ -1772,7 +1717,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         case knowledgeEnabled
         case knowledgeCollectionIds
         case knowledgeCuratorEnabled
-        case spawnableWorkspaceAgents
         case enabledAppleApps
         case enabledWorkflowIDs
         case codeModeEnabled
@@ -1819,9 +1763,6 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         try c.encode(knowledgeEnabled, forKey: .knowledgeEnabled)
         try c.encode(knowledgeCollectionIds, forKey: .knowledgeCollectionIds)
         try c.encode(knowledgeCuratorEnabled, forKey: .knowledgeCuratorEnabled)
-        if !spawnableWorkspaceAgents.isEmpty {
-            try c.encode(spawnableWorkspaceAgents, forKey: .spawnableWorkspaceAgents)
-        }
         // Sorted for a stable on-disk shape.
         try c.encode(AppleApp.sorted(enabledAppleApps).map(\.rawValue), forKey: .enabledAppleApps)
         if !enabledWorkflowIDs.isEmpty {

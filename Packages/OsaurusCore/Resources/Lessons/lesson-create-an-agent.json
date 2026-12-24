@@ -25,13 +25,13 @@
           "when": { "model": "none" },
           "tone": "warning",
           "text": "ORBITA needs a model to build your agent, and none is picked yet.",
-          "offer": "osaurusCloud"
+          "offer": "largestLocal"
         },
         {
           "when": { "model": "noTools" },
           "tone": "warning",
           "text": "This model can't use tools, and drafting an agent needs them. Try a different model, or click **Fill it in yourself instead** and type it in.",
-          "offer": "osaurusCloud"
+          "offer": "largestLocal"
         },
         {
           "when": {
@@ -42,7 +42,7 @@
           },
           "tone": "warning",
           "text": "This model is small for drafting agents and may leave parts out. A bigger model works better, or click **Fill it in yourself instead** and type it in.",
-          "offer": "osaurusCloud"
+          "offer": "largestLocal"
         },
         {
           "when": { "all": [{ "model": "local" }, { "not": { "model": "smallLocal" } }] },

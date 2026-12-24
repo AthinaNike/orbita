@@ -102,7 +102,6 @@ struct InferenceTextOutputTests {
         #expect(text == "Today: one event.\nTomorrow: dentist.")
         let params = try #require(await backend.lastParameters)
         #expect(params.responseSchema == nil)
-        #expect(params.jsonSchema == nil)
         #expect(params.requireCompleteOutput)
         #expect(await backend.streamed, "text streams even where a schema would not")
         #expect(streamed.joined == text, "stats are not forwarded as text")
@@ -117,25 +116,6 @@ struct InferenceTextOutputTests {
         #expect(text == "Done.")
         #expect(!(await backend.streamed))
         #expect(await backend.lastParameters?.requireCompleteOutput == true)
-    }
-
-    @Test
-    func collect_failsATruncatedStreamOnlyWhenCompleteOutputIsRequired() async throws {
-        func stream(_ stop: String) -> AsyncThrowingStream<String, Error> {
-            AsyncThrowingStream { continuation in
-                continuation.yield("Today")
-                continuation.yield(StreamingStatsHint.encode(tokenCount: 1, tokensPerSecond: 10, stopReason: stop))
-                continuation.finish()
-            }
-        }
-        await #expect(throws: MLXService.OneShotError.outputTruncated) {
-            _ = try await CoreModelService.collect(stream("length"), requireCompleteOutput: true, onDelta: { _ in })
-        }
-        await #expect(throws: CancellationError.self) {
-            _ = try await CoreModelService.collect(stream("cancelled"), requireCompleteOutput: true, onDelta: { _ in })
-        }
-        #expect(try await CoreModelService.collect(stream("stop"), requireCompleteOutput: true, onDelta: { _ in }) == "Today")
-        #expect(try await CoreModelService.collect(stream("length"), onDelta: { _ in }) == "Today")
     }
 
     // MARK: The contract structured steps show the model

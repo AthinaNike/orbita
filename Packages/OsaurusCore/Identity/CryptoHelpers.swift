@@ -165,20 +165,6 @@ func signAccessPayload(_ payload: Data, privateKey: Data) throws -> Data {
     try signWithPrefix(payload, privateKey: privateKey, prefix: "Osaurus Signed Access")
 }
 
-/// Sign an `AgentInvite` payload. Distinct domain prefix from access /
-/// pairing so an attacker can't substitute an invite signature for any
-/// other class of token.
-func signInvitePayload(_ payload: Data, privateKey: Data) throws -> Data {
-    try signWithPrefix(payload, privateKey: privateKey, prefix: "Osaurus Signed Invite")
-}
-
-/// Sign a Secure Channel handshake transcript with the agent key. Distinct
-/// domain prefix so a channel signature can never be replayed as a pairing /
-/// access / invite signature (or vice versa).
-func signSecureChannelPayload(_ payload: Data, privateKey: Data) throws -> Data {
-    try signWithPrefix(payload, privateKey: privateKey, prefix: "Osaurus Secure Channel")
-}
-
 /// Sign a template's content hash with an agent key. Distinct domain
 /// prefix so a template signature is never valid as any other token.
 let templateSignatureDomain = "Osaurus Signed Template"

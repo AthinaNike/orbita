@@ -160,14 +160,6 @@ private struct LessonsHeader: View {
                 }
             }
         }
-        if openLessonId != nil || hasProgress {
-            Divider()
-        }
-        Button {
-            runner.reportIssue()
-        } label: {
-            Label { Text("Report an Issue…", bundle: .module) } icon: { Image(systemName: "exclamationmark.bubble") }
-        }
     }
 }
 

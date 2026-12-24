@@ -22,11 +22,6 @@ public enum CoreModelError: Error, LocalizedError, Equatable {
     /// (the whole-call budget) so logs and the breaker can tell "wedged
     /// before the first token" from "slow generation".
     case unresponsive(String)
-    /// A background call wanted a local MLX model that isn't the one
-    /// currently resident (or loading). Serving it would evict the
-    /// user's model, so the call was declined instead. Best-effort
-    /// callers should degrade quietly; this is not a failure.
-    case backgroundWouldEvictUserModel(String)
 
     public var errorDescription: String? {
         switch self {
@@ -38,28 +33,22 @@ public enum CoreModelError: Error, LocalizedError, Equatable {
             return "Core model call timed out"
         case .unresponsive(let model):
             return "Core model '\(model)' produced no output within its first-token deadline"
-        case .backgroundWouldEvictUserModel(let model):
-            return "Skipped background call to '\(model)': loading it would evict the model in use"
         }
     }
 }
 
 /// Who is waiting on a `CoreModelService` call.
-///
-/// Single-model policy may evict another resident model or cancel its pending
-/// load; flexible policy may evict to satisfy its memory budget. Housekeeping
-/// calls decline before either action. They may still load a model when
-/// admission permits it without displacing another resident or pending load.
 public enum CoreModelIntent: Sendable {
-    /// The user is waiting on this call. May load/evict as needed.
+    /// The user is waiting on this call, so a provider that is still
+    /// connecting is waited for.
     case interactive
-    /// Housekeeping. Declines rather than disturb a resident or loading model.
+    /// Housekeeping. Nobody waits on it.
     case background
 }
 
 /// Resolution snapshot for the configured core model. Surfaced in the
 /// Memory diagnostics panel so the user can tell whether their
-/// Foundation / MLX / remote core model is actually wired up before
+/// Foundation or provider core model is actually wired up before
 /// distillation tries to use it.
 public enum CoreModelStatus: Sendable, Equatable {
     /// No core model configured (`coreModelIdentifier == nil`).
@@ -129,7 +118,7 @@ public actor CoreModelService {
     private static let circuitBreakerMaxCooldownSeconds: TimeInterval = 30 * 60
 
     private init() {
-        localServices = [FoundationModelService(), MLXService.shared]
+        localServices = [FoundationModelService()]
     }
 
     init(localServices: [ModelService]) {
@@ -163,7 +152,6 @@ public actor CoreModelService {
         fallbackModel: String? = nil,
         intent: CoreModelIntent = .interactive,
         modelOverride: String? = nil,
-        fallBackOnResidencyRefusal: Bool = false,
         purpose: String? = nil
     ) async throws -> String {
         try await generate(
@@ -175,7 +163,6 @@ public actor CoreModelService {
             fallbackModel: fallbackModel,
             intent: intent,
             modelOverride: modelOverride,
-            fallBackOnResidencyRefusal: fallBackOnResidencyRefusal,
             modelOptions: [:],
             purpose: purpose
         )
@@ -186,15 +173,6 @@ public actor CoreModelService {
     ///   chat-model fallback still applies). Lets a caller route a specific
     ///   auxiliary call — e.g. a per-agent follow-up model — without changing
     ///   the shared Core Model setting.
-    /// - Parameter fallBackOnResidencyRefusal: When true, a `.background`
-    ///   primary that is refused because loading it would evict a resident
-    ///   model (`.backgroundWouldEvictUserModel`) also falls back to the chat
-    ///   model, instead of failing. The chat model is the one the user is
-    ///   actively on, so it is already resident (local) or remote — running
-    ///   there evicts nothing. Off by default so strict background callers
-    ///   (titles, memory) keep their "never touch the resident" guarantee;
-    ///   follow-ups opt in so they generate for users chatting on a remote
-    ///   provider while a local model happens to be resident.
     /// - Parameter purpose: Short machine label for the activity log
     ///   (`chat_title`, `follow_up_suggestions`, `memory_distillation`, …).
     ///   Every one-shot is recorded in Insights — these calls carry
@@ -208,9 +186,7 @@ public actor CoreModelService {
         fallbackModel: String? = nil,
         intent: CoreModelIntent = .interactive,
         modelOverride: String? = nil,
-        fallBackOnResidencyRefusal: Bool = false,
         modelOptions: [String: ModelOptionValue],
-        speculativeDecoding: Bool? = nil,
         purpose: String? = nil
     ) async throws -> String {
         // A per-call override wins over the shared Core Model setting; empty
@@ -236,22 +212,7 @@ public actor CoreModelService {
         let params = GenerationParameters(
             temperature: temperature.map { Float($0) },
             maxTokens: maxTokens,
-            modelOptions: modelOptions,
-            speculativeDecoding: speculativeDecoding,
-            // Carried all the way into `ModelRuntime.loadContainer`, which refuses
-            // a background load *at the moment it would evict* — atomically, inside
-            // the actor. Probing residency from out here and then loading on a
-            // later actor hop is a check-then-act race: whatever the probe saw can
-            // change before the load runs.
-            loadIntent: intent == .background ? .background : .interactive,
-            // Utilities borrow a resident model; they must not overwrite the
-            // chat/API/agent owner used by window-close cleanup and handoff.
-            preserveExistingResidencyOwner: true,
-            // Every CoreModelService one-shot is an internal utility (title,
-            // follow-ups, memory distillation, transcript cleanup) whose prompt
-            // is never resumed — the engine must not persist its boundaries.
-            auxiliaryCacheIntent: true
-        )
+            modelOptions: modelOptions)
 
         let distinctFallback: String? = {
             guard let fb = fallback, fb != configured else { return nil }
@@ -281,7 +242,6 @@ public actor CoreModelService {
             params: params,
             timeout: timeout,
             intent: intent,
-            fallBackOnResidencyRefusal: fallBackOnResidencyRefusal,
             activity: activity
         )
     }
@@ -336,13 +296,9 @@ public actor CoreModelService {
             maxTokens: maxTokens,
             modelOptions: [:],
             requestSource: requestSource,
-            privacyReviewMode: privacyReviewMode,
-            loadIntent: .interactive,
-            preserveExistingResidencyOwner: true,
-            auxiliaryCacheIntent: true
-        )
+            privacyReviewMode: privacyReviewMode)
         // Scalar and array roots are wrapped here, once, so every backend
-        // (cloud `strictWire`, local `localWire`, and Foundation Models'
+        // (a provider's `strictWire` and Foundation Models'
         // `GenerationSchema`, which takes the schema as is) returns the
         // `{value: …}` shape `StructuredOutputSchema.decode` unwraps.
         params.responseSchema = StructuredOutputSchema.objectRoot(schema)
@@ -359,8 +315,8 @@ public actor CoreModelService {
     /// contract as `generateStructured` (exactly the bound model, one
     /// attempt, no fallback, no breaker) without a response schema, so the
     /// model writes its answer as text rather than inside a JSON string.
-    /// A local model runs its native non-reasoning mode, as a schema-bound
-    /// step does. A reply cut off by the output budget throws.
+    /// A model on this Mac answers without its reasoning, which would only
+    /// spend the step's output limit. A reply cut off by the output budget throws.
     func generateNodeText(
         model: String,
         prompt: String,
@@ -378,16 +334,13 @@ public actor CoreModelService {
             purpose: purpose,
             attribution: InsightsService.ActivityAttribution.current()
         )
-        let local = ModelManager.findInstalledModel(named: model) != nil
+        let local = RemoteProviderManager.runsOnThisMac(pickerModelId: model)
         let params = GenerationParameters(
             temperature: temperature.map { Float($0) },
             maxTokens: maxTokens,
             modelOptions: local ? ["disableThinking": .bool(true)] : [:],
             requestSource: requestSource,
             privacyReviewMode: privacyReviewMode,
-            loadIntent: .interactive,
-            preserveExistingResidencyOwner: true,
-            auxiliaryCacheIntent: true,
             requireCompleteOutput: true
         )
         return try await withTimeout(seconds: timeout) {
@@ -423,7 +376,6 @@ public actor CoreModelService {
         params: GenerationParameters,
         timeout: TimeInterval,
         intent: CoreModelIntent,
-        fallBackOnResidencyRefusal: Bool,
         activity: ActivityContext
     ) async throws -> String {
         guard let primary else {
@@ -472,16 +424,12 @@ public actor CoreModelService {
         //    disconnected remote provider).
         //  - `.timedOut` / `.unresponsive`: the primary is wedged; the chat
         //    model is resident or remote and can answer now.
-        //  - `.backgroundWouldEvictUserModel`: only when the caller opted in
-        //    (follow-ups). The primary was refused because loading it would
-        //    evict a resident; the chat model is already resident/remote, so
-        //    running there generates without eviction.
-        //  - Any non-`CoreModelError` (typed Foundation failure, remote 5xx,
-        //    MLX runtime error): the backend is wedged below the routing
+        //  - Any non-`CoreModelError` (typed Foundation failure, remote 5xx):
+        //    the backend is wedged below the routing
         //    layer; try the chat model once so best-effort callers still get
         //    useful output.
         if let coreErr = primaryError as? CoreModelError,
-            !Self.shouldFallBackToChatModel(for: coreErr, allowResidencyRefusal: fallBackOnResidencyRefusal)
+            !Self.shouldFallBackToChatModel(for: coreErr)
         {
             throw coreErr
         }
@@ -502,21 +450,13 @@ public actor CoreModelService {
     ///   - `.timedOut` / `.unresponsive`: the primary is hung. The chat model
     ///     is the one actually in use (resident or remote), so it can answer
     ///     now; the hang is still counted against the primary's breaker.
-    ///   - `.backgroundWouldEvictUserModel`: only when the caller opted in
-    ///     (follow-ups). The primary was refused to protect a resident; the
-    ///     chat model is the one actually in use, so retrying there
-    ///     generates without evicting anything.
     ///   - `.circuitBreakerOpen`: never reaches this decision — an open
     ///     breaker is handled structurally in `generate` before routing.
     static func shouldFallBackToChatModel(
-        for error: CoreModelError,
-        allowResidencyRefusal: Bool
-    ) -> Bool {
+        for error: CoreModelError) -> Bool {
         switch error {
         case .modelUnavailable, .timedOut, .unresponsive:
             return true
-        case .backgroundWouldEvictUserModel:
-            return allowResidencyRefusal
         case .circuitBreakerOpen:
             return false
         }
@@ -655,7 +595,7 @@ public actor CoreModelService {
         if error is CancellationError || error is RemoteProviderUnavailable { return false }
         guard let coreErr = error as? CoreModelError else { return true }
         switch coreErr {
-        case .modelUnavailable, .backgroundWouldEvictUserModel, .circuitBreakerOpen:
+        case .modelUnavailable, .circuitBreakerOpen:
             return false
         case .timedOut, .unresponsive:
             return true
@@ -829,7 +769,7 @@ public actor CoreModelService {
             // conversation text. Remote calls get a wire probe so the row
             // shows the exact payload and privacy-filter outcome.
             let connection = ChatEngine.remoteConnectionInfo(
-                for: service, runAsRemoteAgent: false, model: effectiveModel)?.info
+                for: service, model: effectiveModel)?.info
             let probe: WireTransportProbe? = connection != nil ? WireTransportProbe() : nil
             let startedAt = Date()
             do {
@@ -869,13 +809,6 @@ public actor CoreModelService {
                     startedAt: startedAt, error: nil, connection: connection, probe: probe,
                     activity: activity)
                 return text
-            } catch let refusal as ModelRuntime.ResidencyRefusedError {
-                // `params.loadIntent == .background` and the load would have
-                // disturbed the user's model. Not a backend fault — surface it as
-                // the existing skip error so the breaker stays out of it. Nothing
-                // ran, so nothing is logged.
-                logger.info("\(refusal.errorDescription ?? "background load refused")")
-                throw CoreModelError.backgroundWouldEvictUserModel(effectiveModel)
             } catch {
                 if !(error is CancellationError) {
                     Self.logToInsights(
@@ -985,7 +918,7 @@ public actor CoreModelService {
             onDelta(delta)
         }
         if requireCompleteOutput {
-            if stopReason == "length" { throw MLXService.OneShotError.outputTruncated }
+            if stopReason == "length" { throw RemoteProviderServiceError.outputTruncated(finishReason: "length") }
             if stopReason == "cancelled" { throw CancellationError() }
         }
         return text

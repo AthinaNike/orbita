@@ -55,7 +55,7 @@ public final class TemplateStore: ObservableObject {
             case .signatureMismatch:
                 return L("The template's signature does not match its content. The file was changed after it was signed, so it was not imported.")
             case .signerMismatch(let address):
-                return L("Your copy of this template is signed by \(SharedAgentIdentity.shortAddress(address)) and this file is not. Import it as a copy under a new name instead.")
+                return L("Your copy of this template is signed by \(ParticipantFormatter.shortAddress(address)) and this file is not. Import it as a copy under a new name instead.")
             case .conflictNeedsResolution:
                 return L("This version is already here with different content. Choose Keep both or Replace.")
             }

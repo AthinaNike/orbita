@@ -108,7 +108,6 @@ enum WorkflowRunWorker: TaskWorker {
             case "invalid_input": reason = "invalid_input"
             default: reason = "needs_setup"
             }
-            FeatureTelemetry.workflowRunRefused(caller: WorkflowCaller.Kind.event.rawValue, target: "installed", reason: reason)
             return outcome
         case .success(let value): (workflow, workflowInput) = value
         }

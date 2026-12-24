@@ -197,7 +197,7 @@ struct WorkflowAppRequirementTests {
     func setup_blocksOnAMissingApp_unlessOptional() {
         var env = SetupChecker.Environment(
             registeredToolNames: ["computer_use"],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true },
             bookmarkResolves: { _ in true },
             knowledgeCollectionExists: { _ in true }
@@ -254,22 +254,6 @@ struct WorkflowAppRequirementTests {
                 newRequirements: nil
             ).contains(.apps)
         )
-    }
-
-    @Test
-    func shareSummary_listsDeclaredAndAppleApps() {
-        var def = Self.definition()
-        def.nodes.append(
-            WorkflowNode(
-                id: "note",
-                name: "Note",
-                kind: .tool(ToolNodeSpec(tool: ToolRef(name: "notes_create"))),
-                outputSchema: .object([:])
-            )
-        )
-        let names = WorkflowShareSummary.accessNames(WF.template(def))
-        #expect(names.contains("Final Cut Pro"))
-        #expect(names.contains(AppleApp.notes.displayName))
     }
 
     // MARK: - workflow_discover apps

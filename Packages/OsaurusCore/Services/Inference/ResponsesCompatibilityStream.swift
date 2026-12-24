@@ -10,7 +10,6 @@ extension ResponsesGenerationStream {
         var prefillTokensPerSecond: Double?
         var inputTokenCount: Int?
         var cachedInputTokenCount: Int?
-        var mtp: MTPStatsSummary?
     }
 
     /// Boundary for an explicitly selected legacy service/provider. This does
@@ -40,27 +39,14 @@ extension ResponsesGenerationStream {
                         usage.prefillTokensPerSecond = stats.prefillTokensPerSecond
                         usage.inputTokenCount = stats.inputTokenCount ?? usage.inputTokenCount
                         usage.cachedInputTokenCount = stats.cachedInputTokenCount
-                        usage.mtp = stats.mtp
                     } else if let text = StreamingReasoningHint.decode(delta) {
                         continuation.yield(.reasoningDelta(text))
-                    } else if let progress = StreamingPrefillProgressHint.decode(delta) {
-                        continuation.yield(.prefillProgress(progress))
                     } else if let progress = StreamingToolCallProgressHint.decode(delta) {
                         continuation.yield(.toolEnvelopeDelta(progress))
                     } else if let item = StreamingResponsesOutputItemHint.decode(delta) {
                         continuation.yield(.providerOutputItem(item))
                     } else if let item = StreamingReasoningItemHint.decode(delta) {
                         continuation.yield(.reasoningItem(item))
-                    } else if let billing = StreamingBillingHint.decode(delta) {
-                        continuation.yield(.billing(billing))
-                    } else if let artifacts = StreamingArtifactHint.decode(delta) {
-                        continuation.yield(.artifacts(artifacts))
-                    } else if let tool = StreamingAgentToolHint.decode(delta) {
-                        continuation.yield(.agentTool(tool))
-                    } else if let approval = StreamingOwnerApprovalHint.decode(delta) {
-                        continuation.yield(.ownerApproval(approval))
-                    } else if let spoken = StreamingParticipantMessageHint.decode(delta) {
-                        continuation.yield(.participantMessage(spoken))
                     } else if let tool = StreamingToolHint.decodeDone(delta) {
                         continuation.yield(.remoteToolCompleted(tool))
                     } else if let name = StreamingToolHint.decode(delta) {
@@ -117,7 +103,6 @@ extension ResponsesGenerationStream {
                         unclosedReasoning: usage.unclosedReasoning,
                         stopReason: exhausted ? "length" : usage.stopReason,
                         promptTokensPerSecond: usage.prefillTokensPerSecond,
-                        mtp: usage.mtp,
                         inputTokenCount: usage.inputTokenCount,
                         cachedInputTokenCount: usage.cachedInputTokenCount
                     )

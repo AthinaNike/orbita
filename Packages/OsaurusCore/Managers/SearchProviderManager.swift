@@ -355,7 +355,6 @@ public final class SearchProviderManager: ObservableObject {
         return HostedFirstSearchResult(
             outcome: outcome,
             source: classifySource(providerId: outcome.provider),
-            billing: nil,
             hostedTextByURL: [:],
             hostedFallbackReason: nil
         )
@@ -524,8 +523,6 @@ public enum WebSearchSource: String, Sendable, Equatable {
 public struct HostedFirstSearchResult: Sendable {
     public var outcome: SearchEngineOutcome
     public var source: WebSearchSource
-    public var billing: RouterWebBillingSummary?
-    /// Lowercased URL -> hosted-extracted text (query-mode search_and_extract).
     public var hostedTextByURL: [String: String]
     /// Diagnostic token when a hosted attempt was made but the cascade served
     /// the results ("insufficient_funds", "empty", "unavailable", …).

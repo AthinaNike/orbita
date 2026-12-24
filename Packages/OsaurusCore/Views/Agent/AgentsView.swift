@@ -13,25 +13,16 @@ private func formatModelName(_ model: String) -> String {
     return model
 }
 
-/// Tooltip for the Shared chip on an agent card and the agent page.
-private func sharedChipHelp(_ workspaceNames: [String]) -> String {
-    String(
-        format: L("Shared with %@. Click to open Sharing."),
-        ListFormatter.localizedString(byJoining: workspaceNames)
-    )
-}
-
 // MARK: - Agents View
 
 struct AgentsView: View {
     /// Shared animation for grid ↔ detail navigation. A quick cross-fade (no
     /// horizontal slide) so opening an agent reads like the rest of the app's
     /// tab/content swaps rather than a push. Centralized so it feels identical
-    /// whether the user opens a local agent, a remote agent, or a duplicate.
+    /// whether the user opens an agent or a duplicate.
     @MainActor fileprivate static var navTransition: Animation { ThemeManager.shared.currentTheme.motion.quick }
 
-    /// Two-column grid layout reused by the main agent grid and the
-    /// "Paired Remote Agents" section in the empty state.
+    /// Two-column grid layout of the main agent grid.
     @MainActor fileprivate static var gridColumns: [GridItem] {
         let gap = ThemeManager.shared.currentTheme.libraryGridGap
         return [GridItem(.flexible(minimum: 300), spacing: gap), GridItem(.flexible(minimum: 300), spacing: gap)]
@@ -39,7 +30,6 @@ struct AgentsView: View {
 
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var remoteAgentManager = RemoteAgentManager.shared
     @ObservedObject private var managementState = ManagementStateManager.shared
     /// Drives the landing glow when a settings-search result targets this
     /// screen (`agents.*` anchors). Also observed so an open detail view pops
@@ -49,7 +39,6 @@ struct AgentsView: View {
     private var theme: any ThemeProtocol { themeManager.currentTheme }
 
     @State private var selectedAgent: Agent?
-    @State private var selectedRemoteAgentId: UUID?
     @State private var isReordering = false
     @State private var hasAppeared = false
     @State private var successMessage: String?
@@ -58,10 +47,6 @@ struct AgentsView: View {
     /// Template library sheets. `templateImportText` is non-nil while the
     /// import sheet is up (empty string = open on the paste field).
     @State private var templateImportText: String?
-    /// Where an install link downloaded the import sheet's text from, and
-    /// the registry listing it names; nil for files and pastes.
-    @State private var templateImportSourceHost: String?
-    @State private var templateImportRegistry: RegistryImportSource?
     @State private var templateSourceAgent: Agent?
     @State private var templateToRename: AgentTemplate?
     @State private var templateHistory: AgentTemplate?
@@ -96,21 +81,15 @@ struct AgentsView: View {
         selectedAgent.flatMap { $0.isBuiltIn ? nil : $0 }
     }
 
-    private var remoteAgents: [RemoteAgent] {
-        remoteAgentManager.remoteAgents
-    }
-
     /// Token fingerprinting the visible cell set. Drives `gridDiffAnimation`
     /// so SwiftUI snapshot-diffs the grid when agents are added/removed.
     private var gridChangeToken: String {
-        let local = customAgents.map { $0.id.uuidString }.joined(separator: ",")
-        let remote = remoteAgents.map { $0.id.uuidString }.joined(separator: ",")
-        return "\(local)|\(remote)"
+        customAgents.map { $0.id.uuidString }.joined(separator: ",")
     }
 
     var body: some View {
         ZStack {
-            if detailAgent == nil && selectedRemoteAgentId == nil {
+            if detailAgent == nil {
                 gridContent
                     .transition(.opacity)
             }
@@ -133,44 +112,9 @@ struct AgentsView: View {
                         }
                     },
                     onSwitchAgent: { newAgent in selectedAgent = newAgent },
-                    onSwitchRemoteAgent: { remoteId in
-                        withAnimation(Self.navTransition) {
-                            selectedAgent = nil
-                            selectedRemoteAgentId = remoteId
-                        }
-                    },
                     showSuccess: showSuccess
                 )
                 .id(agent.id)
-                .transition(.opacity)
-            }
-
-            if let remoteId = selectedRemoteAgentId {
-                RemoteAgentDetailView(
-                    remoteId: remoteId,
-                    onBack: {
-                        withAnimation(Self.navTransition) { selectedRemoteAgentId = nil }
-                    },
-                    onRemoved: {
-                        withAnimation(Self.navTransition) { selectedRemoteAgentId = nil }
-                        showSuccess("Removed remote agent")
-                    },
-                    onChat: { remote in
-                        ChatWindowManager.shared.openChat(
-                            withRemoteAgentProviderId: remote.providerId
-                        )
-                    },
-                    onSwitchAgent: { newAgent in
-                        withAnimation(Self.navTransition) {
-                            selectedRemoteAgentId = nil
-                            selectedAgent = newAgent
-                        }
-                    },
-                    onSwitchRemoteAgent: { newRemoteId in
-                        selectedRemoteAgentId = newRemoteId
-                    }
-                )
-                .id(remoteId)
                 .transition(.opacity)
             }
 
@@ -195,13 +139,10 @@ struct AgentsView: View {
         ) {
             TemplateImportSheet(
                 initialText: templateImportText ?? "",
-                sourceHost: templateImportSourceHost,
                 expectedKind: .agent,
-                onImported: { template, bundled in
-                    let registry = templateImportRegistry
+                onImported: { template, _ in
                     closeTemplateImport()
                     showSuccess("Imported \"\(template.name)\"")
-                    Self.countInstall(registry, bundled: bundled)
                 },
                 onCancel: { closeTemplateImport() }
             )
@@ -214,10 +155,6 @@ struct AgentsView: View {
                     templateSourceAgent = nil
                     showSuccess("Saved template \"\(template.name)\"")
                     withAnimation(Self.navTransition) { section = .templates }
-                },
-                onShare: { template in
-                    templateSourceAgent = nil
-                    managementState.pendingTemplateShare = template.id
                 },
                 onCancel: { templateSourceAgent = nil }
             )
@@ -265,7 +202,6 @@ struct AgentsView: View {
             withAnimation(theme.motion.standard.delay(0.05)) {
                 hasAppeared = true
             }
-            applyPendingRemoteAgentDetail()
             applyPendingAgentDetail()
             // The wizard parks itself here when it sends the user to another
             // tab. Coming back rebuilds this view, so the publisher has
@@ -275,26 +211,9 @@ struct AgentsView: View {
             routeSettingsLanding(highlightCoordinator.pending)
         }
         .onPendingRequest(managementState.$pendingTemplateImport) { consumePendingTemplateImport() }
-        .onReceive(managementState.$pendingTemplateShare) { pending in
-            // Templates mounts and opens Share for it.
-            guard pending != nil else { return }
-            withAnimation(Self.navTransition) {
-                selectedAgent = nil
-                selectedRemoteAgentId = nil
-                section = .templates
-            }
-        }
         .onChange(of: agentManager.agents) { _, _ in
             // Agent list may load asynchronously after the view appears.
             applyPendingAgentDetail()
-        }
-        .onChange(of: remoteAgentManager.remoteAgents) { _, _ in
-            // Paired remote agents can load after the view appears; retry the
-            // pending deep-link once the target record is known.
-            applyPendingRemoteAgentDetail()
-        }
-        .onPendingRequest(managementState.$pendingRemoteAgentDetailId) {
-            applyPendingRemoteAgentDetail()
         }
         .onPendingRequest(managementState.$pendingAgentDetailId) {
             applyPendingAgentDetail()
@@ -323,7 +242,6 @@ struct AgentsView: View {
                 deeplinkTab = (agentId, tabRaw)
             }
             withAnimation(Self.navTransition) {
-                selectedRemoteAgentId = nil
                 selectedAgent = target
             }
         }
@@ -339,7 +257,6 @@ struct AgentsView: View {
             let target = detailAgent ?? customAgents.first
         {
             let tabRaw = AgentAdvancedSettingsLanding.matches(pending) ? "advanced" : "configure"
-            selectedRemoteAgentId = nil
             deeplinkTab = (target.id, tabRaw)
             selectedAgent = target
             NotificationCenter.default.post(
@@ -358,7 +275,6 @@ struct AgentsView: View {
             guard let target = Self.appleAppsLandingAgent(open: detailAgent, all: agentManager.agents) else {
                 withAnimation(Self.navTransition) {
                     selectedAgent = nil
-                    selectedRemoteAgentId = nil
                 }
                 return
             }
@@ -372,7 +288,6 @@ struct AgentsView: View {
                 )
             } else {
                 withAnimation(Self.navTransition) {
-                    selectedRemoteAgentId = nil
                     selectedAgent = target
                 }
             }
@@ -383,7 +298,6 @@ struct AgentsView: View {
         if pending.hasPrefix("agents.templates.") {
             withAnimation(Self.navTransition) {
                 selectedAgent = nil
-                selectedRemoteAgentId = nil
                 section = .templates
             }
             return
@@ -393,7 +307,6 @@ struct AgentsView: View {
         // actually on screen to glow.
         withAnimation(Self.navTransition) {
             selectedAgent = nil
-            selectedRemoteAgentId = nil
         }
     }
 
@@ -451,7 +364,7 @@ struct AgentsView: View {
                     .transition(.opacity)
             } else if customAgents.isEmpty {
                 // First-agent onboarding stays reachable as long as the user has no
-                // *local* agents — even if they've already paired a remote agent.
+                // *local* agents.
                 // That way the "Create Your First Agent" CTA never silently
                 // disappears just because someone else's agent is sitting in the
                 // grid. When both lists exist, we fall through to the normal grid.
@@ -475,10 +388,6 @@ struct AgentsView: View {
                             ),
                             hasAppeared: hasAppeared
                         )
-
-                        if !remoteAgents.isEmpty {
-                            remoteAgentsSection
-                        }
                     }
                 }
                 .opacity(hasAppeared ? 1 : 0)
@@ -502,21 +411,10 @@ struct AgentsView: View {
                                     needsSetup: setupState.needsSetup(agent.id),
                                     onRunSetup: { setupSubject = .saved(agent.id) },
                                     onDelete: { deleteAgent(agent) },
-                                    onOpenDatabase: { openDatabase(for: agent) },
-                                    onOpenSharing: { openSharing(for: agent) }
+                                    onOpenDatabase: { openDatabase(for: agent) }
                                 )
                                 .lessonAnchor(Self.lessonAnchor(for: agent, in: customAgents), radius: theme.radius.large)
                                 .gridDiffCell()
-                            }
-
-                            // Remote (paired) agents follow local ones with their own
-                            // "Remote" treatment. Tap → RemoteAgentDetailView; the
-                            // underlying chat plumbing lives in RemoteProviderManager
-                            // (created at pair time) so the chat window already lists
-                            // this agent in its picker.
-                            ForEach(Array(remoteAgents.enumerated()), id: \.element.id) { index, remote in
-                                remoteCardCell(remote: remote, indexInGrid: customAgents.count + index)
-                                    .gridDiffCell()
                             }
                         }
                         .gridDiffAnimation(token: gridChangeToken)
@@ -572,77 +470,20 @@ struct AgentsView: View {
     private func openDatabase(for agent: Agent) {
         deeplinkTab = (agent.id, "database")
         withAnimation(Self.navTransition) {
-            selectedRemoteAgentId = nil
             selectedAgent = agent
         }
-    }
-
-    /// Opens `agent`'s detail view on its Sharing tab, from the card's Shared chip.
-    private func openSharing(for agent: Agent) {
-        deeplinkTab = (agent.id, "network")
-        withAnimation(Self.navTransition) {
-            selectedRemoteAgentId = nil
-            selectedAgent = agent
-        }
-    }
-
-    /// Standalone "Paired Remote Agents" group rendered below the empty-state
-    /// CTA when the user has zero local agents but does have remotes paired.
-    /// Keeps remotes discoverable without obscuring the create-first-agent
-    /// onboarding above.
-    private var remoteAgentsSection: some View {
-        VStack(alignment: .leading, spacing: theme.space.s12) {
-            HStack(spacing: theme.space.s6) {
-                Image(systemName: "antenna.radiowaves.left.and.right")
-                    .glyphSize(.footnote, weight: .semibold)
-                    .foregroundColor(theme.text.tertiary)
-                SettingsFieldLabel("Paired Remote Agents")
-                Spacer()
-            }
-
-            LazyVGrid(columns: Self.gridColumns, spacing: theme.libraryGridGap) {
-                ForEach(Array(remoteAgents.enumerated()), id: \.element.id) { index, remote in
-                    remoteCardCell(remote: remote, indexInGrid: index)
-                        .gridDiffCell()
-                }
-            }
-            .gridDiffAnimation(token: gridChangeToken)
-        }
-    }
-
-    /// Single source of truth for how a `RemoteAgentCard` is wired in either
-    /// the main grid or the standalone remote section.
-    private func remoteCardCell(remote: RemoteAgent, indexInGrid: Int) -> some View {
-        RemoteAgentCard(
-            remote: remote,
-            animationDelay: Double(indexInGrid) * 0.05,
-            hasAppeared: hasAppeared,
-            onSelect: {
-                withAnimation(Self.navTransition) { selectedRemoteAgentId = remote.id }
-            },
-            onChat: {
-                ChatWindowManager.shared.openChat(
-                    withRemoteAgentProviderId: remote.providerId
-                )
-            },
-            onRemove: {
-                _ = remoteAgentManager.remove(id: remote.id)
-                showSuccess("Removed remote agent")
-            }
-        )
     }
 
     // MARK: - Header
 
     @ViewBuilder
     private var headerView: some View {
-        let totalCount = customAgents.count + remoteAgents.count
         switch section {
         case .agents:
             SettingsPageHeader(
                 title: "Agents",
                 subtitle: "Create custom assistant personalities with unique behaviors",
-                count: totalCount,
+                count: customAgents.count,
                 onRefresh: { agentManager.refresh() },
                 refreshHelp: "Refresh agents",
                 utilities: {
@@ -673,7 +514,7 @@ struct AgentsView: View {
                 refreshHelp: "Refresh templates",
                 primary: {
                     SettingsButton(.primary, "Add Template", icon: "plus", help: "Import Template") {
-                        openTemplateImport("")
+                        templateImportText = ""
                     }
                 }
             )
@@ -703,8 +544,8 @@ struct AgentsView: View {
             columns: Self.gridColumns,
             hasAppeared: hasAppeared,
             onUse: { template in useTemplate(template) },
-            onImport: { openTemplateImport("") },
-            onImportText: { text in openTemplateImport(text) },
+            onImport: { templateImportText = "" },
+            onImportText: { text in templateImportText = text },
             onRename: { template in templateToRename = template },
             onVersionHistory: { template in templateHistory = template },
             showSuccess: showSuccess,
@@ -751,11 +592,6 @@ struct AgentsView: View {
 
     // MARK: - Deeplink
 
-    /// Open a paired remote agent's detail view in response to a deep-link
-    /// (`ManagementStateManager.pendingRemoteAgentDetailId`, e.g. from the chat
-    /// empty-state gear). Mirrors `PluginsView.applyPendingPluginDetailRequest`:
-    /// waits until the matching `RemoteAgent` record is known (the list can load
-    /// after this view appears), then navigates and clears the request.
     /// Reopen a wizard that stepped aside for another tab, with whatever
     /// the user had already filled in.
     private func resumeParkedSetupIfNeeded() {
@@ -776,43 +612,18 @@ struct AgentsView: View {
             section = .templates
         }
         guard templateImportText != nil || setupSubject != nil else {
-            openTemplateImport(pending.text, sourceHost: pending.sourceHost, registry: pending.registry)
+            templateImportText = pending.text
             return
         }
         // One sheet at a time: close what is up, then open the import.
         closeTemplateImport()
         setupSubject = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            openTemplateImport(pending.text, sourceHost: pending.sourceHost, registry: pending.registry)
+            templateImportText = pending.text
         }
     }
 
-    private func openTemplateImport(
-        _ text: String, sourceHost: String? = nil, registry: RegistryImportSource? = nil
-    ) {
-        templateImportSourceHost = sourceHost
-        templateImportRegistry = registry
-        templateImportText = text
-    }
-
-    private func closeTemplateImport() {
-        templateImportText = nil
-        templateImportSourceHost = nil
-        templateImportRegistry = nil
-    }
-
-    /// Tells the registry an agent template from one of its links was
-    /// added, the same signed receipt a workflow install sends, and credits
-    /// the pages of the workflows it brought into the library.
-    private static func countInstall(_ registry: RegistryImportSource?, bundled: [Template]) {
-        guard let registry else { return }
-        Task { @MainActor in
-            let counted = await WorkflowShareService.shared.recordAgentInstall(registry, bundled: bundled)
-            for (id, value) in counted {
-                print("[WorkflowsRegistry] install receipt \(id.uuidString.lowercased()) counted=\(String(describing: value))")
-            }
-        }
-    }
+    private func closeTemplateImport() { templateImportText = nil }
 
     private func applyPendingAgentDetail() {
         guard let pendingId = managementState.pendingAgentDetailId,
@@ -820,35 +631,13 @@ struct AgentsView: View {
         else { return }
         managementState.pendingAgentDetailId = nil
         withAnimation(Self.navTransition) {
-            selectedRemoteAgentId = nil
             selectedAgent = target
-        }
-    }
-
-    private func applyPendingRemoteAgentDetail() {
-        guard let pendingId = managementState.pendingRemoteAgentDetailId else { return }
-        guard remoteAgentManager.remoteAgent(for: pendingId) != nil else { return }
-        managementState.pendingRemoteAgentDetailId = nil
-        withAnimation(Self.navTransition) {
-            selectedAgent = nil
-            selectedRemoteAgentId = pendingId
         }
     }
 
     // MARK: - Actions
 
     private func deleteAgent(_ agent: Agent) {
-        // Belt and braces behind the card/detail gates: a shared agent must
-        // be unshared in its workspace before it can go, or teammates are
-        // left with a roster row nobody can reach.
-        if let address = agent.agentAddress,
-            !WorkspaceRosterStore.shared.workspacesSharing(agentAddress: address).isEmpty
-        {
-            ToastManager.shared.errorLocalized(
-                "Agent is shared", message: "Unshare it from its workspace before deleting."
-            )
-            return
-        }
         Task { @MainActor in
             let result = await agentManager.delete(id: agent.id)
             guard result.deleted else {
@@ -907,7 +696,6 @@ private struct AgentCard: View {
     @Environment(\.isEnabled) private var inspectionEnabled
     private var theme: any ThemeProtocol { inheritedTheme }
     @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var rosterStore = WorkspaceRosterStore.shared
     private var eventManager = EventManager.shared
 
     let agent: Agent
@@ -927,8 +715,6 @@ private struct AgentCard: View {
     /// (Knowledge › Database) — surfaced in the card menu so users can jump
     /// straight to their agent's data without hunting through tabs.
     let onOpenDatabase: () -> Void
-    /// Opens the agent's detail view on its Sharing tab (the Shared chip).
-    let onOpenSharing: () -> Void
 
     init(
         agent: Agent,
@@ -941,10 +727,8 @@ private struct AgentCard: View {
         needsSetup: Bool = false,
         onRunSetup: @escaping () -> Void = {},
         onDelete: @escaping () -> Void,
-        onOpenDatabase: @escaping () -> Void,
-        onOpenSharing: @escaping () -> Void
+        onOpenDatabase: @escaping () -> Void
     ) {
-        self.onOpenSharing = onOpenSharing
         self.needsSetup = needsSetup
         self.onRunSetup = onRunSetup
         self.agent = agent
@@ -959,7 +743,6 @@ private struct AgentCard: View {
     }
 
     @State private var showDeleteConfirm = false
-    @State private var showDeleteBlockedByShare = false
 
     private var agentColor: Color { theme.dataInk(seed: agent.name) }
 
@@ -982,13 +765,15 @@ private struct AgentCard: View {
             hasAppeared: hasAppeared,
             action: onSelect
         ) {
-            AgentAvatarView(
-                mascotId: agent.avatar,
-                name: agent.name,
-                tint: agentColor,
-                diameter: 36,
-                customImageURL: agent.customAvatarURL
-            )
+            PlanciaContextRing(agent: agent, delay: animationDelay) {
+                AgentAvatarView(
+                    mascotId: agent.avatar,
+                    name: agent.name,
+                    tint: agentColor,
+                    diameter: 36,
+                    customImageURL: agent.customAvatarURL
+                )
+            }
         } badges: {
             if isActive {
                 StatusChip(L("Active"), tone: .success)
@@ -998,14 +783,6 @@ private struct AgentCard: View {
                     L("Needs setup"),
                     tone: .warning,
                     help: L("Run Setup from the card menu to finish configuring this agent")
-                )
-            }
-            if !sharedWorkspaces.isEmpty {
-                StatusChipButton(
-                    L("Shared"),
-                    icon: "person.2",
-                    help: sharedChipHelp(sharedWorkspaces.map(\.name)),
-                    action: onOpenSharing
                 )
             }
         } content: {
@@ -1062,13 +839,7 @@ private struct AgentCard: View {
                 }
             }
             Divider()
-            Button(role: .destructive) {
-                if sharedWorkspaces.isEmpty {
-                    showDeleteConfirm = true
-                } else {
-                    showDeleteBlockedByShare = true
-                }
-            } label: {
+            Button(role: .destructive) { showDeleteConfirm = true } label: {
                 Label {
                     Text("Delete", bundle: .module)
                 } icon: {
@@ -1086,30 +857,6 @@ private struct AgentCard: View {
             primaryButton: .destructive(L("Delete"), action: onDelete),
             secondaryButton: .cancel(L("Cancel"))
         )
-        .themedAlert(
-            L("Agent is shared"),
-            isPresented: $showDeleteBlockedByShare,
-            message: String(
-                format: L(
-                    "\"%@\" is shared with %@. Unshare it from the workspace first, then delete it. Teammates lose access when it's unshared."
-                ),
-                agent.name,
-                ListFormatter.localizedString(byJoining: sharedWorkspaces.map(\.name))
-            ),
-            primaryButton: sharedWorkspaces.count == 1
-                ? .primary(L("Open workspace"), action: {
-                    if let workspace = sharedWorkspaces.first {
-                        RemoteAgentWorkspaceAttribution.openWorkspace(id: workspace.id)
-                    }
-                })
-                : .primary(L("OK"), action: {}),
-            secondaryButton: sharedWorkspaces.count == 1 ? .cancel(L("OK")) : nil
-        )
-    }
-
-    /// Workspaces this agent is shared into; delete is refused while any.
-    private var sharedWorkspaces: [OsaurusRouterWorkspaceSummary] {
-        AgentSharedWithSection.sharedWorkspaces(for: agent, rosterStore: rosterStore)
     }
 
     // MARK: - Compact Stats
@@ -1178,12 +925,6 @@ private enum DetailTab: String, CaseIterable {
     case voice
     /// Response metrics, generation overrides and the Danger Zone.
     case advanced
-    case network
-    /// Host-side "who can reach this agent" surface. Lists the access keys /
-    /// invites granted to remote peers, their inbound usage, and a Revoke
-    /// action. Visible for every agent; the content gates itself to agents
-    /// that actually have a shareable identity (`agentAddress`).
-    case connections
     /// This agent's channel messaging surface: a read-only summary of
     /// where it replies to incoming messages (reply routing is configured
     /// per channel, in Settings → Channels) plus the destinations where it
@@ -1228,8 +969,6 @@ private enum DetailTab: String, CaseIterable {
         case .subagents: return L("Subagents")
         case .voice: return L("Voice")
         case .advanced: return L("Advanced")
-        case .network: return L("Sharing")
-        case .connections: return L("Guests")
         case .channels: return L("Channels")
         case .sandbox: return L("Sandbox")
         case .automation: return L("Automations")
@@ -1240,16 +979,16 @@ private enum DetailTab: String, CaseIterable {
 }
 
 /// The agent page's header tabs. Abilities holds Tools, Subagents, Sandbox,
-/// Voice and plugins as sub-tabs; Sharing holds Guests and Channels.
+/// Voice and plugins as sub-tabs.
 private enum AgentPageTab: String, CaseIterable, AnimatedTabItem {
-    case general, abilities, sharing, automations, memory, database, advanced
+    case general, abilities, channels, automations, memory, database, advanced
 
     var title: String {
         switch self {
         case .general: return L("General")
         case .abilities: return L("Abilities")
         case .advanced: return L("Advanced")
-        case .sharing: return L("Sharing")
+        case .channels: return L("Channels")
         case .automations: return L("Automations")
         case .memory: return L("Memory")
         case .database: return L("Database")
@@ -1263,7 +1002,7 @@ private enum AgentPageTab: String, CaseIterable, AnimatedTabItem {
             .builtIn(.sandbox), .builtIn(.voice), .plugin, .failedPlugin:
             self = .abilities
         case .builtIn(.advanced): self = .advanced
-        case .builtIn(.network), .builtIn(.connections), .builtIn(.channels): self = .sharing
+        case .builtIn(.channels): self = .channels
         case .builtIn(.automation): self = .automations
         case .builtIn(.memory): self = .memory
         case .builtIn(.database): self = .database
@@ -1276,7 +1015,7 @@ private enum AgentPageTab: String, CaseIterable, AnimatedTabItem {
         case .general: return .builtIn(.configure)
         case .abilities: return .builtIn(.abilities)
         case .advanced: return .builtIn(.advanced)
-        case .sharing: return .builtIn(.network)
+        case .channels: return .builtIn(.channels)
         case .automations: return .builtIn(.automation)
         case .memory: return .builtIn(.memory)
         case .database: return .builtIn(.database)
@@ -1330,9 +1069,6 @@ struct AgentDetailView: View {
     let onBack: () -> Void
     let onDelete: (Agent) -> Void
     let onSwitchAgent: (Agent) -> Void
-    /// Switch the detail pane to a paired remote agent (selected from the
-    /// shared agent switcher). The parent flips its `selectedRemoteAgentId`.
-    let onSwitchRemoteAgent: (UUID) -> Void
     let showSuccess: (String) -> Void
 
     init(
@@ -1345,14 +1081,12 @@ struct AgentDetailView: View {
         onBack: @escaping () -> Void,
         onDelete: @escaping (Agent) -> Void,
         onSwitchAgent: @escaping (Agent) -> Void,
-        onSwitchRemoteAgent: @escaping (UUID) -> Void,
         showSuccess: @escaping (String) -> Void
     ) {
         self.agent = agent
         self.onBack = onBack
         self.onDelete = onDelete
         self.onSwitchAgent = onSwitchAgent
-        self.onSwitchRemoteAgent = onSwitchRemoteAgent
         self.showSuccess = showSuccess
         // Seed the inner tab at construction so a deep-link (e.g. to the
         // Subagents tab) lands on the right tab even on a cold
@@ -1447,9 +1181,6 @@ struct AgentDetailView: View {
     /// Per-agent delegation allow-list (which agents this agent may hand work
     /// to). Mirrored from / into `AgentSettings.spawnableAgentIDs`.
     @State private var spawnableAgentIDs: [UUID] = []
-    /// Per-agent shared workspace agents this agent may delegate to. Mirrored
-    /// from / into `AgentSettings.spawnableWorkspaceAgents`.
-    @State private var spawnableWorkspaceAgents: [WorkspaceAgentRef] = []
     /// Per-agent autonomy ceiling for Computer Use (PR2). `nil` means no
     /// ceiling. Mirrored from / into `AgentSettings.computerUseCeiling`.
     @State private var computerUseCeiling: AutonomyCeiling? = nil
@@ -1481,50 +1212,6 @@ struct AgentDetailView: View {
     /// spawn). Empty/absent = inherit the kind's default model.
     /// Mirrored from / into `AgentSettings.subagentModelOverrides`.
     @State private var subagentModelOverrides: [String: String] = [:]
-    /// Read-only snapshot of the global `SubagentConfiguration`, loaded in
-    /// `loadAgentData`. The shared Spawn editor uses it to surface the Local
-    /// Orchestrator Handoff state while configuring an agent's spawn pool; the
-    /// handoff toggle itself lives in Settings → Subagents.
-    @State private var globalSubagentConfig: SubagentConfiguration = .default
-
-    /// Custom agents keep their own token / turn / tool / elapsed budgets, but
-    /// parallel fan-out is one shared Server + Spawn setting. The binding makes
-    /// the shared value visible immediately and routes an explicit agent-editor
-    /// change through the live Server controller before the debounced agent save.
-    private var sharedSpawnBudgetsBinding: Binding<SubagentBudgets> {
-        Binding(
-            get: {
-                SpawnBatchConcurrencyContract.applyingSharedLimit(
-                    from: globalSubagentConfig,
-                    to: subagentBudgets
-                )
-            },
-            set: { newValue in
-                let normalized = newValue.normalized
-                let requested = normalized.maxParallelSpawns
-                subagentBudgets = normalized
-
-                let live = SubagentConfigurationStore.snapshot()
-                guard
-                    SpawnBatchConcurrencyContract.configuredLimit(for: live)
-                        != requested
-                else {
-                    if globalSubagentConfig != live {
-                        globalSubagentConfig = live
-                    }
-                    return
-                }
-
-                let saved = SubagentConfigurationStore.mutate { configuration in
-                    configuration.budgets.maxParallelSpawns = requested
-                }
-                globalSubagentConfig = saved
-                Task { @MainActor in
-                    await ServerController.applyAgentSpawnBatchLimit(requested)
-                }
-            }
-        )
-    }
     /// Display mirror of `Agent.workingFolderPath`. Drives the Working Folder
     /// row so the selected folder updates immediately after the user
     /// picks/clears it (the persisted bookmark on
@@ -1593,8 +1280,6 @@ struct AgentDetailView: View {
     /// between them without bouncing back to the Agents grid every time.
     @State private var showingAgentSwitcher: Bool = false
 
-    /// Drives the share-agent sheet (cross-device deeplink invite flow).
-    @State private var showingShareSheet: Bool = false
     /// Drives the Save as Template sheet from the share menu.
     @State private var showingSaveTemplateSheet: Bool = false
     // MARK: - UI State
@@ -1621,10 +1306,6 @@ struct AgentDetailView: View {
     @State private var showDeleteConfirm = false
     /// Delete was requested while the agent is shared with a workspace:
     /// explains that it has to be unshared first instead of confirming.
-    @State private var showDeleteBlockedByShare = false
-    /// Observed so the delete gate follows roster changes (share / unshare
-    /// from anywhere).
-    @ObservedObject private var rosterStore = WorkspaceRosterStore.shared
     @State private var copiedRouteURL: String?
     @State private var pickerItems: [ModelPickerItem] = []
     @State private var selectedModel: String?
@@ -1894,24 +1575,6 @@ struct AgentDetailView: View {
         .onReceive(ChatSessionsManager.shared.$sessions.dropFirst()) { _ in
             Task { @MainActor in chatSessions = ChatSessionsManager.shared.sessions(for: agent.id) }
         }
-        // The subagent editor reads "Swap local models for subagents" from the shared
-        // global store. Keep an already-open custom agent in sync when the
-        // setting changes elsewhere, matching ConfigurationView's
-        // notification-driven refresh instead of requiring the user to close
-        // and reopen this detail view.
-        .onReceive(
-            NotificationCenter.default.publisher(for: .subagentConfigurationChanged)
-        ) { _ in
-            let latest = SubagentConfigurationStore.snapshot()
-            if latest != globalSubagentConfig { globalSubagentConfig = latest }
-            let synchronized = SpawnBatchConcurrencyContract.applyingSharedLimit(
-                from: latest,
-                to: subagentBudgets
-            )
-            if synchronized != subagentBudgets {
-                subagentBudgets = synchronized
-            }
-        }
         .onChange(of: selfSchedulingEnabled) { _, newValue in
             // The master Self-scheduling switch owns the on/off state, so the
             // mode picker only offers the "how often" presets (Ambient /
@@ -2018,10 +1681,8 @@ struct AgentDetailView: View {
                 Button(localized: "Cancel", role: .cancel) {}
             } message: {
                 Text(
-                    "This permanently erases the encrypted SQLite database, all "
-                        + "schema artifacts, all scheduled / pause state, and the run "
-                        + "history for this agent. The agent itself stays. This can't "
-                        + "be undone."
+                    "This permanently erases the encrypted SQLite database, all schema artifacts, all scheduled / pause state, and the run history for this agent. The agent itself stays. This can't be undone.",
+                    bundle: .module
                 )
             }
             .sheet(
@@ -2158,26 +1819,15 @@ struct AgentDetailView: View {
                 }
             },
             utilities: {
-                SettingsOverflowMenu(icon: "square.and.arrow.up", help: "Share Agent") {
-                    Button {
-                        showingShareSheet = true
-                    } label: {
-                        Label(L("Share…"), systemImage: "square.and.arrow.up")
-                    }
-                    .disabled(currentAgent.isBuiltIn)
-                    Divider()
-                    Button {
-                        showingSaveTemplateSheet = true
-                    } label: {
-                        Label(L("Save as Template"), systemImage: "square.on.square.dashed")
-                    }
+                SettingsIconButton("square.on.square.dashed", help: "Save as Template") {
+                    showingSaveTemplateSheet = true
                 }
             },
             overflow: {
                 Button(role: .destructive, action: { presentDeleteAllData() }) {
                     Label(L("Delete All Data…"), systemImage: "eraser")
                 }
-                Button(role: .destructive, action: { requestDelete() }) {
+                Button(role: .destructive, action: { showDeleteConfirm = true }) {
                     Label(L("Delete Agent…"), systemImage: "trash")
                 }
             },
@@ -2197,23 +1847,6 @@ struct AgentDetailView: View {
             }
         )
         .settingsBackDestination(L("Agents"), verbatim: true) { onBack() }
-        .themedAlert(
-            L("Agent is shared"),
-            isPresented: $showDeleteBlockedByShare,
-            message: deleteBlockedMessage,
-            primaryButton: sharedWorkspaces.count == 1
-                ? .primary(L("Open workspace"), action: {
-                    if let workspace = sharedWorkspaces.first {
-                        RemoteAgentWorkspaceAttribution.openWorkspace(id: workspace.id)
-                    }
-                })
-                : .primary(L("OK"), action: {}),
-            secondaryButton: sharedWorkspaces.count == 1 ? .cancel(L("OK")) : nil
-        )
-        .sheet(isPresented: $showingShareSheet) {
-            ShareAgentSheet(agent: currentAgent)
-                .environment(\.theme, themeManager.currentTheme)
-        }
         .sheet(isPresented: $showingSaveTemplateSheet) {
             SaveAgentTemplateSheet(
                 agent: currentAgent,
@@ -2221,34 +1854,22 @@ struct AgentDetailView: View {
                     showingSaveTemplateSheet = false
                     showSuccess("Saved template \"\(template.name)\"")
                 },
-                onShare: { template in
-                    showingSaveTemplateSheet = false
-                    ManagementStateManager.shared.pendingTemplateShare = template.id
-                },
                 onCancel: { showingSaveTemplateSheet = false }
             )
             .environment(\.theme, themeManager.currentTheme)
         }
     }
 
-    /// Quick-navigation popover listing every custom local agent AND every
-    /// paired remote agent. Tapping a local row swaps the detail view to that
-    /// agent (the parent uses `.id(agent.id)` to force a clean reload); tapping
-    /// a remote row hands off to `onSwitchRemoteAgent`. Built-in / Default agent
-    /// is excluded — it has its own settings surface and isn't in the grid.
+    /// Quick-navigation popover listing every custom agent. Tapping a row
+    /// swaps the detail view to that agent (the parent uses `.id(agent.id)`
+    /// to force a clean reload).
     private var agentSwitcherPopover: some View {
         AgentSwitcherPopover(
             localAgents: agentManager.agents.filter { !$0.isBuiltIn },
-            remoteAgents: RemoteAgentManager.shared.remoteAgents,
             currentLocalAgentId: agent.id,
-            currentRemoteAgentId: nil,
             onSelectLocal: { other in
                 showingAgentSwitcher = false
                 onSwitchAgent(other)
-            },
-            onSelectRemote: { remote in
-                showingAgentSwitcher = false
-                onSwitchRemoteAgent(remote.id)
             },
             onDismiss: { showingAgentSwitcher = false }
         )
@@ -2417,9 +2038,7 @@ struct AgentDetailView: View {
             voiceSection
         case .builtIn(.advanced):
             advancedTabContent
-        case .builtIn(.network), .builtIn(.connections), .builtIn(.channels):
-            networkTabContent
-            connectionsTabContent
+        case .builtIn(.channels):
             channelsTabContent
         case .builtIn(.sandbox):
             sandboxTabContent
@@ -2460,20 +2079,8 @@ struct AgentDetailView: View {
     /// choices as the header avatar.
     private var identitySection: some View {
         SettingsSection(title: "editor.section.identity") {
-            HStack(spacing: theme.space.s6) {
-                if !sharedWorkspaces.isEmpty {
-                    StatusChipButton(
-                        L("Shared"),
-                        icon: "person.2",
-                        help: sharedChipHelp(sharedWorkspaceNames)
-                    ) {
-                        selectedTab = .builtIn(.network)
-                    }
-                    .accessibilityIdentifier("agent.sharedChip")
-                }
-                if let source = currentAgent.sourceTemplateName, !source.isEmpty {
-                    StatusChip(L("From the \(source) template"), help: L("Created from the \(source) template"))
-                }
+            if let source = currentAgent.sourceTemplateName, !source.isEmpty {
+                StatusChip(L("From the \(source) template"), help: L("Created from the \(source) template"))
             }
         } content: {
             HStack(alignment: .top, spacing: theme.space.s20) {
@@ -2571,58 +2178,10 @@ struct AgentDetailView: View {
         saveAgent()
     }
 
-    @ViewBuilder
-    private var networkTabContent: some View {
-        if currentAgent.agentAddress != nil, currentAgent.agentIndex != nil {
-            RemoteAccessSection(agentId: agent.id)
-        }
-        if agent.id != Agent.defaultId {
-            AgentSharedWithSection(agent: currentAgent)
-        }
-    }
-
-    /// Workspaces this agent is shared into right now (roster-derived).
-    /// Workspaces this agent is currently shared into.
-    private var sharedWorkspaces: [OsaurusRouterWorkspaceSummary] {
-        AgentSharedWithSection.sharedWorkspaces(for: currentAgent, rosterStore: rosterStore)
-    }
-
-    private var sharedWorkspaceNames: [String] { sharedWorkspaces.map(\.name) }
-
     private var deleteAgentMessage: String {
         L(
             "Are you sure you want to delete \"\(currentAgent.name)\"? This action cannot be undone. Any sandbox resources provisioned for this agent will also be removed."
         )
-    }
-
-    /// Why delete is refused while shared: teammates would be cut off and
-    /// the roster would keep a row nobody can reach. Unsharing is a
-    /// deliberate step in the workspace, never a side effect of delete.
-    private var deleteBlockedMessage: String {
-        String(
-            format: L(
-                "\"%@\" is shared with %@. Unshare it from the workspace first, then delete it. Teammates lose access when it's unshared."
-            ),
-            currentAgent.name,
-            ListFormatter.localizedString(byJoining: sharedWorkspaceNames)
-        )
-    }
-
-    /// Trash button: a shared agent gets the explanation, anything else
-    /// the usual confirmation.
-    private func requestDelete() {
-        if sharedWorkspaces.isEmpty {
-            showDeleteConfirm = true
-        } else {
-            showDeleteBlockedByShare = true
-        }
-    }
-
-    @ViewBuilder
-    private var connectionsTabContent: some View {
-        if currentAgent.agentAddress != nil {
-            GuestAccessLedger(agents: [currentAgent])
-        }
     }
 
     @ViewBuilder
@@ -3010,7 +2569,6 @@ struct AgentDetailView: View {
                 }
                 AgentGenerationSettingsEditor(
                     modelID: generationModelID,
-                    modelIsLocal: matchedPickerItem?.source == .local,
                     catalogCapabilities: matchedPickerItem?.reasoningCapabilities,
                     savedTemperature: Float(temperature), savedMaxTokens: Int(maxTokens),
                     savedSettings: generationSettings
@@ -3084,13 +2642,9 @@ struct AgentDetailView: View {
             .map(\.grantDescriptor)
         let spawnConfiguration = AgentSpawnConfigSnapshot(
             agentIDs: spawnableAgentIDs.filter { $0 != agent.id },
-            budgets: SpawnBatchConcurrencyContract.applyingSharedLimit(
-                from: globalSubagentConfig,
-                to: subagentBudgets
-            ),
+            budgets: subagentBudgets,
             launcherModelOverride:
-                subagentModelOverrides[SubagentCapabilityRegistry.spawn.id],
-            workspaceAgents: spawnableWorkspaceAgents
+                subagentModelOverrides[SubagentCapabilityRegistry.spawn.id]
         )
 
         return AgentAbilityContextPreview.Draft(
@@ -3771,24 +3325,24 @@ struct AgentDetailView: View {
     }
 
     /// What activating will do to the bundled agent's address. Moving an
-    /// agent between your own devices keeps its address (pairings and
-    /// shares survive); a clash with a local agent re-mints it.
+    /// agent between your own devices keeps its address (access keys
+    /// survive); a clash with a local agent re-mints it.
     @ViewBuilder
     private func bundleIdentityNote(_ note: AgentBundleService.IdentityNote) -> some View {
         let (symbol, text): (String, String) = {
             switch note {
             case .mintedOnAnotherDevice:
                 return (
-                    "laptopcomputer.and.iphone",
+                    "laptopcomputer",
                     L(
-                        "This agent's address was created on another device. It keeps that address, so existing pairings and workspace shares keep working — but if the other device is still serving it, the relay will route to whichever device connected last."
+                        "This agent's address was created on another device. It keeps that address."
                     )
                 )
             case .collidesWithLocalAgent(let name):
                 return (
                     "exclamationmark.triangle",
                     L(
-                        "Its address is already used by your agent “\(name)”. The imported copy gets a new address on activation; clients paired to the old one must pair again."
+                        "Its address is already used by your agent “\(name)”. The imported copy gets a new address on activation; access keys for the old one don't work with it."
                     )
                 )
             case .legacyV1:
@@ -4051,22 +3605,17 @@ struct AgentDetailView: View {
 
         var configuredSpawnTargetCount = 0
         var runnableSpawnTargetCount = 0
-        var checkingSpawnTargets = false
         if flag == .spawn {
             let configuredAgentIDs = spawnableAgentIDs.filter { $0 != agent.id }
             configuredSpawnTargetCount =
-                configuredAgentIDs.count + spawnableWorkspaceAgents.count
-            let availability = SpawnDescriptors.resolveForPreview(
+                configuredAgentIDs.count
+            let availability = SpawnDescriptors.resolveLive(
                 agentIDs: configuredAgentIDs,
                 launcherModelOverride:
-                    subagentModelOverrides[SubagentCapabilityRegistry.spawn.id],
-                workspaceAgents: spawnableWorkspaceAgents
+                    subagentModelOverrides[SubagentCapabilityRegistry.spawn.id]
             )
             runnableSpawnTargetCount =
                 availability.runnableAgentIDs.count
-                + availability.runnableWorkspaceAgents.count
-            checkingSpawnTargets =
-                availability.agentTargets.contains { $0.state == .checking }
         }
 
         let permissionKindId: String = {
@@ -4088,7 +3637,6 @@ struct AgentDetailView: View {
             hasResolvedModel: hasResolvedModel,
             configuredSpawnTargetCount: configuredSpawnTargetCount,
             runnableSpawnTargetCount: runnableSpawnTargetCount,
-            isCheckingSpawnTargets: checkingSpawnTargets,
             hasReadyImageModel: ModelPickerItemCache.shared.hasReadyImageModel,
             hasReadyVideoModel: ModelPickerItemCache.shared.hasReadyVideoGenerationModel,
             permission: permission,
@@ -4234,16 +3782,11 @@ struct AgentDetailView: View {
             // drifting away from custom-agent behavior.
             SpawnConfigurationEditor(
                 excludedAgentID: agent.id,
-                localHandoffEnabled: globalSubagentConfig.localTextDelegationEnabled,
                 modelOverride: spawnModelOverrideBinding,
                 spawnableAgentIDs: $spawnableAgentIDs,
-                spawnableWorkspaceAgents: $spawnableWorkspaceAgents,
                 permissionDefaults: $subagentPermissions,
-                budgets: sharedSpawnBudgetsBinding,
+                budgets: $subagentBudgets,
                 onChange: debouncedSave
-            )
-            subagentFootnote(
-                "Local model swapping and memory checks for subagents are system settings in Settings → Orchestrator."
             )
         case .image:
             imageModelPickerRows
@@ -4459,8 +4002,7 @@ struct AgentDetailView: View {
     private func mediaPickerID(for target: MediaModelTarget?) -> String? {
         guard let target else { return nil }
         let item = pickerItems.first {
-            ($0.mediaModel?.target ?? MediaModelTarget(backend: .local, modelID: $0.id))
-                == target
+            $0.mediaModel?.target == target
         }
         return item?.id ?? target.modelID
     }
@@ -4471,7 +4013,7 @@ struct AgentDetailView: View {
     ) -> MediaModelTarget? {
         guard let pickerID else { return nil }
         guard let item = candidates.first(where: { $0.id == pickerID }) else { return nil }
-        return item.mediaModel?.target ?? MediaModelTarget(backend: .local, modelID: item.id)
+        return item.mediaModel?.target
     }
 
     private func subagentPermissionBinding(for kindId: String) -> Binding<SubagentPermissionPolicy> {
@@ -4900,48 +4442,21 @@ struct AgentDetailView: View {
         }
     }
 
-    /// Per-plugin route list. `AgentRelayBaseURLProvider` localizes
-    /// the `RelayTunnelManager.shared` observation needed to resolve
-    /// the public `<base>/plugins/<id>` URL when the tunnel is live.
-    @ViewBuilder
+    /// Per-plugin route list, served by the local server.
     private func pluginRoutesCard(for loaded: PluginManager.LoadedPlugin) -> some View {
-        AgentRelayBaseURLProvider(agentId: agent.id, pluginId: loaded.plugin.id) { tunnelBaseURL in
-            self.pluginRoutesCardContent(for: loaded, tunnelBaseURL: tunnelBaseURL)
-        }
-    }
-
-    @ViewBuilder
-    private func pluginRoutesCardContent(
-        for loaded: PluginManager.LoadedPlugin,
-        tunnelBaseURL: String?
-    ) -> some View {
         let pid = loaded.plugin.id
+        let baseURL = "http://127.0.0.1:\(ServerConfigurationStore.load()?.port ?? ServerConfiguration.default.port)/plugins/\(pid)"
 
-        SettingsSection(title: "Route Endpoints") {
+        return SettingsSection(title: "Route Endpoints") {
             VStack(alignment: .leading, spacing: theme.space.s16) {
-                if let baseURL = tunnelBaseURL {
-                    routeBaseURLRow(
-                        label: "Public URL",
-                        url: baseURL,
-                        dotColor: theme.status.success.foreground
-                    )
-                } else {
-                    HStack(spacing: theme.space.s6) {
-                        Image(systemName: "info.circle")
-                            .glyphSize(.micro)
-                            .foregroundColor(theme.text.tertiary)
-                        Text("Turn on remote access in Sharing → Access to get a public URL.", bundle: .module)
-                            .font(SettingsFont.rowDescription)
-                            .foregroundColor(theme.text.tertiary)
-                    }
-                }
+                routeBaseURLRow(label: "Local URL", url: baseURL, dotColor: theme.status.success.foreground)
 
                 VStack(alignment: .leading, spacing: theme.space.s0) {
                     ForEach(Array(loaded.routes.enumerated()), id: \.element.id) { idx, route in
                         if idx > 0 {
                             ThemeHairlineDivider()
                         }
-                        routeRow(route: route, pluginId: pid, baseURL: tunnelBaseURL)
+                        routeRow(route: route, pluginId: pid, baseURL: baseURL)
                     }
                 }
                 .settingsChrome(.subtle)
@@ -4975,9 +4490,8 @@ struct AgentDetailView: View {
         .settingsChrome(.tinted(dotColor))
     }
 
-    private func routeRow(route: PluginManifest.RouteSpec, pluginId: String, baseURL: String?) -> some View {
+    private func routeRow(route: PluginManifest.RouteSpec, pluginId: String, baseURL: String) -> some View {
         let fullPath = "/plugins/\(pluginId)\(route.path)"
-        let fullURL = baseURL.map { "\($0)\(route.path)" }
 
         return VStack(alignment: .leading, spacing: theme.space.s6) {
             HStack(spacing: theme.space.s8) {
@@ -5000,9 +4514,7 @@ struct AgentDetailView: View {
 
                 StatusChip(route.auth.rawValue, tint: routeAuthColor(route.auth))
 
-                if let url = fullURL {
-                    routeCopyButton(url: url)
-                }
+                routeCopyButton(url: "\(baseURL)\(route.path)")
             }
 
             if let desc = route.description, !desc.isEmpty {
@@ -5724,7 +5236,7 @@ struct AgentDetailView: View {
                 actionTitle: "Delete Agent…",
                 anchorId: "agents.delete"
             ) {
-                requestDelete()
+                showDeleteConfirm = true
             }
         }
     }
@@ -5827,7 +5339,6 @@ struct AgentDetailView: View {
     private func loadAgentData() {
         // The navigation selection can predate a change made in chat.
         let agent = currentAgent
-        let globalSpawnConfiguration = SubagentConfigurationStore.snapshot()
         name = agent.name
         description = agent.description
         systemPrompt = agent.systemPrompt
@@ -5868,20 +5379,14 @@ struct AgentDetailView: View {
         computerUseCeiling = agent.settings.computerUseCeiling
         screenContextEnabled = agent.settings.screenContextEnabled
         spawnableAgentIDs = agent.settings.spawnableAgentIDs
-        spawnableWorkspaceAgents = agent.settings.spawnableWorkspaceAgents
         imageGenerationTarget = agent.settings.imageGenerationTarget
         imageEditModelId = agent.settings.imageEditModelId
         textToVideoTarget = agent.settings.textToVideoTarget
         imageToVideoTarget = agent.settings.imageToVideoTarget
         subagentPermissions = agent.settings.subagentPermissions
         loadedSubagentPermissions = agent.settings.subagentPermissions
-        subagentBudgets = SpawnBatchConcurrencyContract.applyingSharedLimit(
-            from: globalSpawnConfiguration,
-            to: agent.settings.subagentBudgets
-        )
+        subagentBudgets = agent.settings.subagentBudgets
         subagentModelOverrides = agent.settings.subagentModelOverrides
-        // Snapshot the global subagent config for the spawn-handoff warning.
-        globalSubagentConfig = globalSpawnConfiguration
         workingFolderPath = agent.workingFolderPath
         abilityPreviewToolMode = agentManager.effectiveToolSelectionMode(for: agent.id)
         abilityPreviewToolNames = Set(agentManager.effectiveEnabledToolNames(for: agent.id) ?? [])
@@ -6079,7 +5584,6 @@ struct AgentDetailView: View {
                 knowledgeEnabled: knowledgeEnabled,
                 knowledgeCollectionIds: knowledgeCollectionIds,
                 knowledgeCuratorEnabled: knowledgeCuratorEnabled,
-                spawnableWorkspaceAgents: spawnableWorkspaceAgents,
                 // Apple app families are written by the Tools picker through
                 // `AgentManager.updateEnabledAppleApps` (instant save, like
                 // `manualToolNames`), so pass the persisted value through.
@@ -6331,28 +5835,6 @@ private struct AgentDetailVoiceSection: View {
         guard !current.isEmpty, ttsConfig.provider != .openAICompatible, !engineVoices.contains(current)
         else { return nil }
         return L("This voice isn't available on the current engine, so the global voice is used.")
-    }
-}
-
-// MARK: - Agent Relay Base URL Provider
-
-/// Resolves the agent's live `<base>/plugins/<pid>` tunnel URL
-/// (or `nil` when disconnected) and hands it to `content`. Used by
-/// `pluginRoutesCard` to keep the relay observation off the parent.
-private struct AgentRelayBaseURLProvider<Content: View>: View {
-    @ObservedObject private var relayManager = RelayTunnelManager.shared
-    let agentId: UUID
-    let pluginId: String
-    @ViewBuilder let content: (String?) -> Content
-
-    var body: some View {
-        let tunnelBaseURL: String? = {
-            if case .connected(let baseURL) = relayManager.agentStatuses[agentId] {
-                return "\(baseURL)/plugins/\(pluginId)"
-            }
-            return nil
-        }()
-        content(tunnelBaseURL)
     }
 }
 

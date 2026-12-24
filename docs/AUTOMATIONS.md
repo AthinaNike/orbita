@@ -378,7 +378,7 @@ pipeline code: a descriptor, an adapter (or profile) and a config struct.
 | Time | Schedule, Cron, Interval | Schedule kind | Shipped |
 | Local | Local File Trigger | Folder kind (FSEvents + fingerprints, persisted anchor) | Shipped |
 | Generic inbound HTTP | Webhook, Form | Webhook kind, `generic` profile (a form is a workflow's in-app form or any form tool posting to the webhook) | Shipped |
-| Chat | Telegram, Slack, Discord, WhatsApp messages | Channel message kind (Agent Channels) | Shipped |
+| Chat | Email, n8n and custom HTTP messages | Channel message kind (Agent Channels) | Shipped |
 | Provider webhooks | GitHub, Stripe, Shopify, Slack Events, Twilio, Jira, Linear, Typeform, Calendly… (~60% of the catalog) | Webhook kind + `WebhookProviderProfile` (verifier, handshake, ids) + `registration` over a connection | Shipped for GitHub, Stripe, Slack, Shopify, Twilio, Microsoft Graph, Meta, SNS (App Webhooks; URL pasted by hand). Others: a profile each; auto-registration to come |
 | Push-then-fetch | Gmail (Pub/Sub), Microsoft Outlook / OneDrive (Graph), Google Drive | Webhook profile with `fetcher` + `oauth2` connection + `maintenance` renewals | Substrate; needs OAuth client ids |
 | Polling | Email (IMAP), RSS, Google Sheets, Calendar, Airtable, Notion | `poll` scope + cursor + `durable` dedupe | RSS Feed kind shipped; Email shipped as a channel (IMAP and Mail app, over the same supervisor); others substrate |
@@ -482,9 +482,9 @@ The mail-reading pieces below are shared with the channel transport
 ## Webhook HTTP contract
 
 Bearer-exempt like `/channels/`: the URL token selects the event and the
-event's own check authenticates the caller. Reachable through the agent relay
-(`https://<agent-address>.agent.osaurus.ai/events/<token>`), which proxies to
-the loopback server.
+event's own check authenticates the caller. A service on the internet can
+call it only if you give it your own public URL (a reverse proxy or a tunnel);
+ORBITA has no relay.
 
 `POST /events/{token}`
 
@@ -577,8 +577,8 @@ raw ids `events`, `schedules`, `watchers` resolve to it).
 - `EventEditorSheet` (source templates, When / Only When / Do / Queue /
   Reply; each kind's section is in `EventSourceEditors.swift`; a stored
   email automation shows `EmailSourceRetiredNotice`), `EventDetailView`
-  (overview with the source status, Run Now, Stop Runs, Webhook URL with
-  relay URL and secret rotation, Runs ledger).
+  (overview with the source status, Run Now, Stop Runs, Webhook URL
+  and secret rotation, Runs ledger).
 - Settings search rows: `automations.*` in `SettingsSearchIndex`
   (`automations.history` lands on the History tab via
   `ManagementStateManager.automationsSubTabRequest`).

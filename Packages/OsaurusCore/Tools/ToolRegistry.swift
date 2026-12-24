@@ -444,10 +444,6 @@ public final class ToolRegistry: ObservableObject {
             ScheduleNextRunTool(),
             CancelNextRunTool(),
             NotifyTool(),
-            // Shared-agent runs only: the HTTP agent-run path adds it to the
-            // schema when the agent asks its owner; the composer strips it
-            // everywhere else.
-            AskOwnerTool(),
             // Default-agent generic reads (Phase C). Always loaded; the
             // composer further restricts visibility to the default
             // agent only. The matching consolidated writes live under
@@ -556,16 +552,6 @@ public final class ToolRegistry: ObservableObject {
         AgentChannelAddReactionTool(),
         AgentChannelRemoveReactionTool(),
         AgentChannelSendTypingTool(),
-        // iMessage-only advanced (private-API) actions. Gated inside the
-        // service on per-action operator enablement AND a live bridge
-        // capability probe, in addition to the family-wide external-surface
-        // deny list below.
-        AgentChannelIMessageSendAttachmentTool(),
-        AgentChannelIMessageSendEffectTool(),
-        AgentChannelIMessageCreatePollTool(),
-        AgentChannelIMessageManageGroupTool(),
-        // WhatsApp-only media send; same family-wide external deny list.
-        AgentChannelWhatsAppSendAttachmentTool(),
         // Proactive, binding-scoped publish. Joins the family deny list
         // below automatically, so it can never run from external surfaces.
         AgentChannelPublishTool(),
@@ -587,11 +573,6 @@ public final class ToolRegistry: ObservableObject {
         "agent_channel_add_reaction",
         "agent_channel_remove_reaction",
         "agent_channel_send_typing",
-        "agent_channel_imessage_send_attachment",
-        "agent_channel_imessage_send_effect",
-        "agent_channel_imessage_create_poll",
-        "agent_channel_imessage_manage_group",
-        "agent_channel_whatsapp_send_attachment",
         "agent_channel_publish",
     ]
 
@@ -750,9 +731,7 @@ public final class ToolRegistry: ObservableObject {
     /// registration state and are hidden from `/mcp/tools` listings.
     /// Built-in Apple app tools are denied as a family too: they read and
     /// write the user's personal data and are gated per agent, so the
-    /// unauthenticated loopback bridge must never reach them. The one
-    /// carve-out is a channel run from a trusted allowlisted sender
-    /// (`ChatExecutionContext.isTrustedChannelSender`).
+    /// unauthenticated loopback bridge must never reach them.
     nonisolated public static let externallyDeniedToolNames: Set<String> =
         externallyDeniedHostToolNames.union(agentChannelToolNames).union(AppleApp.allToolNames)
         // Opens an AppKit folder picker on a chat window and re-roots the
@@ -760,18 +739,6 @@ public final class ToolRegistry: ObservableObject {
         // external surface, and a remote caller must not be able to pop a
         // picker on the user's Mac. Hidden from `/mcp/tools` too.
         .union([PromptWorkingFolderTool.toolName])
-
-    /// Subset of `externallyDeniedToolNames` that an AUTHENTICATED,
-    /// folder-bounded remote agent run may use (gated on
-    /// `ChatExecutionContext.authenticatedHostFolderRoot`). Host *file*
-    /// mutation is permitted — confined to the granted folder by the folder
-    /// tools' own captured root — so a paired peer can have the agent create
-    /// or edit files in the folder its owner chose. `shell_run` /
-    /// `git_commit` / `file_undo` are deliberately NOT here: they stay denied
-    /// on every external surface regardless of authentication.
-    nonisolated static let hostFolderAllowedWhenAuthenticated: Set<String> = [
-        "file_write", "file_edit",
-    ]
 
     /// `.ask` tools that may run without an approval card on an UNATTENDED,
     /// app-authored background dispatch (`ChatExecutionContext.isUnattendedDispatch`
@@ -788,48 +755,14 @@ public final class ToolRegistry: ObservableObject {
 
     /// Whether `name` is blocked for the current execution because an
     /// external surface (`ChatExecutionContext.isExternalSurface`) is
-    /// driving the call. An authenticated, folder-bounded remote agent run
-    /// (`authenticatedHostFolderRoot` set) is allowed the host file tools in
-    /// `hostFolderAllowedWhenAuthenticated`; the `/mcp/call` bridge, loopback,
-    /// plaintext, and cross-agent callers never set that task-local, so they
-    /// remain fully denied. A channel run from a trusted allowlisted sender
-    /// (`isTrustedChannelSender`) is allowed the Apple app tools, which then
-    /// face the agent's Apple Apps switch and the per-tool policy.
+    /// driving the call.
     nonisolated static func isDeniedForCurrentSurface(_ name: String) -> Bool {
-        guard ChatExecutionContext.isExternalSurface,
-            externallyDeniedToolNames.contains(name)
-        else { return false }
-        if ChatExecutionContext.authenticatedHostFolderRoot != nil,
-            hostFolderAllowedWhenAuthenticated.contains(name)
-        {
-            return false
-        }
-        if ChatExecutionContext.isTrustedChannelSender, AppleApp.allToolNames.contains(name) {
-            return false
-        }
-        return true
+        ChatExecutionContext.isExternalSurface && externallyDeniedToolNames.contains(name)
     }
 
     /// The structured refusal handed to external callers for denied
     /// tool classes.
     nonisolated static func externalSurfaceDenialEnvelope(tool: String) -> String {
-        if ChatExecutionContext.hasRemoteReviewer {
-            // The owner's own phone: say why in terms they can act on, so the
-            // model's reply tells them to pick this up on the Mac instead of
-            // just reporting a failure. `requires_mac` lets the phone label
-            // the tool row "Needs your Mac" rather than "Failed"
-            // (MOBILE_PROTOCOL §16).
-            return ToolEnvelope.failure(
-                kind: .rejected,
-                message:
-                    "'\(tool)' can't run from the Osaurus phone app: it writes files, runs commands "
-                    + "or uses the user's personal apps on their Mac, which only the Mac itself may do. "
-                    + "Tell the user this step needs their Mac and they can continue this chat there.",
-                tool: tool,
-                retryable: false,
-                metadata: ["requires_mac": true]
-            )
-        }
         return ToolEnvelope.failure(
             kind: .rejected,
             message: externalSurfaceDenialMessage(tool: tool),
@@ -838,22 +771,14 @@ public final class ToolRegistry: ObservableObject {
         )
     }
 
-    /// Why `tool` is refused on an external surface. An Apple app tool
-    /// names the channel setting that would allow it, so the model can tell
-    /// the person what to change instead of reporting a bare failure.
+    /// Why `tool` is refused on an external surface.
     nonisolated static func externalSurfaceDenialMessage(tool: String) -> String {
-        if AppleApp.allToolNames.contains(tool) {
-            return "'\(tool)' uses the user's personal apps and is not available to external callers. "
-                + "For a run that came from a Telegram, Slack, Discord, iMessage or WhatsApp channel, "
-                + "the user can turn on Trust Allowlisted Senders in that channel's settings. "
-                + "Otherwise this tool can only run from the Osaurus app."
-        }
-        return "'\(tool)' is not available to external callers. This tool can only run from the Osaurus app."
+        return "'\(tool)' is not available to external callers. This tool can only run from the ORBITA app."
     }
 
     nonisolated static func logExternalSurfaceDenial(_ tool: String) {
         ToolRegistryLogger.registry.error(
-            "refusing '\(tool, privacy: .public)': denied on an external surface (source: \(ChatExecutionContext.currentSessionSource?.rawValue ?? "none", privacy: .public), trusted channel sender: \(ChatExecutionContext.isTrustedChannelSender, privacy: .public))"
+            "refusing '\(tool, privacy: .public)': denied on an external surface (source: \(ChatExecutionContext.currentSessionSource?.rawValue ?? "none", privacy: .public))"
         )
     }
 
@@ -1150,7 +1075,6 @@ public final class ToolRegistry: ObservableObject {
             // attributed by `ComputerUseTool`; the Accessibility refusal below
             // is the only one that happens before the tool body exists.
             let isComputerUse = name == ComputerUseTool.toolName
-            if isComputerUse { FeatureTelemetry.computerUseAttempt() }
 
             // Ask for each missing system permission: macOS's own dialog
             // when it can still show one, otherwise the Osaurus panel.
@@ -1168,9 +1092,6 @@ public final class ToolRegistry: ObservableObject {
                 if outcome == .notAnswered { unanswered = true }
             }
             if !stillMissing.isEmpty {
-                if isComputerUse {
-                    FeatureTelemetry.computerUseRefused(stage: .permissionAccessibility)
-                }
                 let missingNames = stillMissing.map { $0.displayName }.joined(separator: ", ")
                 let addOnly = stillMissing.contains(.calendar) ? await SystemPermissionGate.calendarIsAddOnly() : false
                 let message: String
@@ -1263,40 +1184,12 @@ public final class ToolRegistry: ObservableObject {
                     // Headless eval / external MCP with no UI: deny instead of
                     // hanging on an approval card nobody can click.
                     approved = false
-                } else if ChatExecutionContext.isExternalSurface, !ChatExecutionContext.hasInteractiveToolReviewer,
-                    let route = ChatExecutionContext.ownerApprovalRoute
-                {
-                    // A teammate / remote caller on a shared agent set to Ask
-                    // Me: the run parks until the agent's owner answers on
-                    // the hosted card, a notification, or their phone.
-                    let decision = await OwnerApprovalService.shared.request(
-                        route: route,
-                        toolName: name,
-                        callId: ChatExecutionContext.currentToolCallId,
-                        perCallApproval: blanketExempt
-                            || OwnerApprovalService.perCallOnSharedRuns.contains(name),
-                        arguments: argumentsJSON
-                    )
-                    approved = decision.isGranted
-                    if !approved {
-                        throw NSError(
-                            domain: "ToolRegistry",
-                            code: 4,
-                            userInfo: [
-                                NSLocalizedDescriptionKey: decision.refusalMessage(
-                                    toolName: name,
-                                    ownerLabel: OwnerApprovalService.shared.ownerLabel
-                                )
-                            ]
-                        )
-                    }
                 } else if ChatExecutionContext.isExternalSurface, !ChatExecutionContext.hasInteractiveToolReviewer {
                     // External MCP/HTTP callers cannot interact with GUI prompts.
-                    // The owner's paired phone can, and so can the terminal of
-                    // an approved `osaurus agent run`: their runs fall through
-                    // to the card below, which `GET /approvals` relays
-                    // (MOBILE_PROTOCOL §16). The external deny list still
-                    // applies to them, checked before this switch.
+                    // The terminal of an approved `osaurus agent run` can: its
+                    // run falls through to the card below, which
+                    // `GET /approvals` relays. The external deny list still
+                    // applies to it, checked before this switch.
                     approved = false
                 } else if ChatExecutionContext.isUnattendedDispatch
                     && Self.unattendedAutoApprovableToolNames.contains(name)
@@ -2586,26 +2479,6 @@ public final class ToolRegistry: ObservableObject {
         workflowToolNames = installed
     }
 
-    /// One `workflow_<slug>` per hosted workflow this Mac added. An
-    /// install of the same name keeps it.
-    func syncHostedWorkflowTools(_ links: [HostedWorkflowLink]) {
-        let tools = links.map(HostedWorkflowTool.init).filter { !Self.architectToolNames.contains($0.name) }
-        let wanted = Set(tools.map(\.name))
-        for stale in hostedWorkflowToolNames.subtracting(wanted) where toolsByName[stale] is HostedWorkflowTool {
-            toolsByName[stale] = nil
-        }
-        var installed: Set<String> = []
-        for tool in tools {
-            if toolsByName[tool.name] == nil || toolsByName[tool.name] is HostedWorkflowTool {
-                toolsByName[tool.name] = tool
-                installed.insert(tool.name)
-            } else {
-                print("[ToolRegistry] hosted workflow tool \(tool.name) collides with a registered tool; not exposed")
-            }
-        }
-        hostedWorkflowToolNames = installed
-    }
-
     /// Whether `name` is free for a workflow tool: unregistered, or held by
     /// a workflow tool (which the next sync replaces).
     func isWorkflowToolNameAvailable(_ name: String) -> Bool {
@@ -2635,7 +2508,7 @@ public final class ToolRegistry: ObservableObject {
         let caps = AgentManager.shared.effectiveCapabilities(for: agentId)
         var native: Set<String> = []
         if caps.webSearchEnabled { native.insert("search_and_extract") }
-        if !AgentChannelAutoDestinationResolver.effectiveConfiguration()
+        if !AgentChannelConfigurationStore.load()
             .usableBindings(agentId: agentId, source: ChatExecutionContext.currentSessionSource).isEmpty
         {
             native.insert(AgentChannelPublishTool.toolName)

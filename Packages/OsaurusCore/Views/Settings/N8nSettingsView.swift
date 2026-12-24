@@ -9,7 +9,7 @@
 //
 //  Five steps in the order a first-time operator thinks: Name it → Where is
 //  your n8n? → Who answers? → Pair → Prove it. The location step owns its
-//  consequences (Relay, encryption, which URLs the pairing code carries),
+//  consequences (network exposure, which URL the pairing code carries),
 //  the pairing code is only issued once it can actually work, and the
 //  allowlists fill by approving the first workflow that calls in.
 //
@@ -22,9 +22,6 @@ import SwiftUI
 
 struct N8nSettingsView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
-    @ObservedObject private var agentManager = AgentManager.shared
-    /// Relay status feeds the pairing code's public URL candidate.
-    @ObservedObject private var relayManager = RelayTunnelManager.shared
     @Environment(\.dismiss) private var dismiss
 
     /// Existing connection to edit, or nil to create a new one.
@@ -51,8 +48,6 @@ struct N8nSettingsView: View {
     @State private var isDiagnosing = false
     @State private var diagnosticsText: String?
     @State private var showDeleteConfirmation = false
-    @State private var showShareSheet = false
-    @State private var showRelayConfirmation = false
     @State private var healthRefreshToken = 0
     @State private var activityRefreshToken = 0
     @State private var selectedSectionId: String = N8nSetupSection.basics.rawValue
@@ -189,22 +184,6 @@ struct N8nSettingsView: View {
             secondaryButton: .cancel(L("Cancel")),
             presentationStyle: .contained
         )
-        .themedAlert(
-            L("Expose \(shareableAgent?.name ?? L("this agent")) to the Internet?"),
-            isPresented: $showRelayConfirmation,
-            message: L(
-                "Relay gives this agent a public URL via agent.osaurus.ai so your hosted n8n can reach it. The pairing code pins the agent, so n8n traffic through the relay is end-to-end encrypted; the relay only sees ciphertext."
-            ),
-            primaryButton: .destructive(L("Enable Relay")) { enableRelayOnBoundAgent() },
-            secondaryButton: .cancel(L("Cancel")),
-            presentationStyle: .contained
-        )
-        .sheet(isPresented: $showShareSheet) {
-            if let agent = shareableAgent {
-                ShareAgentSheet(agent: agent)
-                    .environment(\.theme, themeManager.currentTheme)
-            }
-        }
     }
 
     // MARK: - Derived state
@@ -245,15 +224,6 @@ struct N8nSettingsView: View {
         channelEvents.contains { $0.reply.replies(for: $0.action.kind) }
     }
 
-    /// Local agent the Secure Channel invite is scoped to: the first local
-    /// agent an event for this connection runs.
-    private var shareableAgent: Agent? {
-        guard let localId = channelEvents.lazy.compactMap({ $0.action.agent?.target?.localId }).first else {
-            return nil
-        }
-        return agentManager.agents.first { $0.id == localId }
-    }
-
     private var channelDisplayName: String {
         let trimmed = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty { return trimmed }
@@ -268,8 +238,7 @@ struct N8nSettingsView: View {
         N8nSetupRecipe.inboundURL(
             connectionId: displayId,
             port: serverPort,
-            location: effectiveLocation,
-            relayURL: relayURLForPairing
+            location: effectiveLocation
         )
     }
 
@@ -277,8 +246,7 @@ struct N8nSettingsView: View {
         N8nSetupRecipe.pollURL(
             connectionId: displayId,
             port: serverPort,
-            location: effectiveLocation,
-            relayURL: relayURLForPairing
+            location: effectiveLocation
         )
     }
 
@@ -313,20 +281,6 @@ struct N8nSettingsView: View {
         draft.verification.effectiveHeaderName
     }
 
-    // MARK: - Relay
-
-    private var boundAgentRelayStatus: AgentRelayStatus? {
-        guard let agent = shareableAgent else { return nil }
-        return relayManager.agentStatuses[agent.id] ?? .disconnected
-    }
-
-    /// Public relay URL for the agent bound in Who answers?, once the relay
-    /// reports the route is live.
-    private var relayURLForPairing: String? {
-        guard case .connected(let url)? = boundAgentRelayStatus else { return nil }
-        return url
-    }
-
     // MARK: - Pairing code
 
     /// The secret the pairing code carries: the value being typed, else the
@@ -343,8 +297,6 @@ struct N8nSettingsView: View {
             callerLocation: effectiveLocation,
             exposedToNetwork: serverExposedToNetwork,
             lanAddress: lanAddress,
-            relayURL: relayURLForPairing,
-            agentAddress: shareableAgent?.agentAddress,
             plaintextAllowed: draft.plaintextAllowed
         )
     }
@@ -373,9 +325,7 @@ struct N8nSettingsView: View {
         case .location:
             return draft.callerLocation != nil
         case .howOsaurusReplies:
-            guard inboundDispatchEnabled else { return false }
-            if draft.callerLocation == .remote { return shareableAgent != nil }
-            return true
+            return inboundDispatchEnabled
         case .connect:
             return hasSecret && pairingReadiness == .ready
         case .liveCheck:
@@ -460,7 +410,7 @@ struct N8nSettingsView: View {
                 AgentChannelSectionHeading(
                     L("Where is your n8n?"),
                     detail: L(
-                        "This decides which URL the pairing code carries, whether n8n needs Relay to reach this Mac, and whether the connection is end-to-end encrypted."
+                        "This decides which URL the pairing code carries and whether the server must be open to your network."
                     )
                 )
 
@@ -527,7 +477,7 @@ struct N8nSettingsView: View {
                 consequenceRow(
                     icon: "checkmark.shield",
                     tone: .success,
-                    text: L("Loopback traffic never leaves this Mac. Encryption is optional; binding a local agent in Who answers? adds it.")
+                    text: L("Loopback traffic never leaves this Mac.")
                 )
             case .dockerDesktop:
                 consequenceRow(
@@ -549,29 +499,11 @@ struct N8nSettingsView: View {
                         : L("The server is not exposed to the network yet. Turn on Expose to Network in Server settings, then come back.")
                 )
                 consequenceRow(
-                    icon: shareableAgent != nil ? "lock.shield" : "lock.open",
-                    tone: shareableAgent != nil ? .success : .neutral,
-                    text: shareableAgent != nil
-                        ? L("A local agent is bound, so n8n speaks Secure Channel and plaintext is never needed.")
-                        : L("Without a bound agent, another machine can only reach this channel over plaintext HTTP. Bind a local agent in Who answers?, or allow plaintext below.")
+                    icon: "lock.open",
+                    tone: .neutral,
+                    text: L("Requests from another machine travel over plaintext HTTP, authenticated by the channel secret. Allow them below.")
                 )
                 transportPolicySection
-            case .remote:
-                consequenceRow(
-                    icon: "globe",
-                    tone: .neutral,
-                    text: L("n8n reaches this Mac through the ORBITA relay. No ports to open, no plaintext from the internet.")
-                )
-                consequenceRow(
-                    icon: "lock.shield",
-                    tone: .success,
-                    text: L("Requires a local agent in Who answers? with Relay enabled. The pairing code carries only the relay URL and is end-to-end encrypted.")
-                )
-                if shareableAgent == nil {
-                    jumpButton(L("Add an automation in Who answers?"), to: .howOsaurusReplies)
-                } else if relayURLForPairing == nil {
-                    jumpButton(L("Enable Relay on \(shareableAgent?.name ?? "") in Who answers?"), to: .howOsaurusReplies)
-                }
             }
         }
     }
@@ -613,14 +545,14 @@ struct N8nSettingsView: View {
         .buttonStyle(PlainButtonStyle())
     }
 
-    /// Only meaningful for LAN callers. Remote uses Secure Channel; This Mac
-    /// and Docker Desktop are loopback.
+    /// Only meaningful for LAN callers. This Mac and Docker Desktop are
+    /// loopback.
     private var transportPolicySection: some View {
         VStack(alignment: .leading, spacing: theme.space.s10) {
             SettingsToggle(
                 title: "Allow plaintext HTTP from other machines",
                 description: L(
-                    "Off: callers not on this Mac must use Secure Channel or get 426. On: the secret alone is enough — trusted LAN only."
+                    "Off: callers not on this Mac get 426. On: the secret alone is enough — trusted LAN only."
                 ),
                 isOn: $draft.plaintextAllowed
             )
@@ -652,9 +584,6 @@ struct N8nSettingsView: View {
     private var replySectionContent: some View {
         VStack(alignment: .leading, spacing: theme.space.s20) {
             dispatchSection
-            if draft.callerLocation == .remote || (draft.callerLocation == .lan && shareableAgent != nil) {
-                relaySection
-            }
             outboundSection
         }
     }
@@ -664,7 +593,7 @@ struct N8nSettingsView: View {
             AgentChannelSectionHeading(
                 L("Who answers?"),
                 detail: L(
-                    "The agents on this channel decide what a verified envelope runs. A local agent here also makes the pairing code end-to-end encrypted, and with Relay it is what a remote n8n reaches."
+                    "The agents on this channel decide what a verified envelope runs."
                 )
             )
 
@@ -672,77 +601,11 @@ struct N8nSettingsView: View {
                 kind: .n8n, connectionId: trimmedDraftId,
                 connectionName: draft.name.isEmpty ? trimmedDraftId : draft.name)
 
-            if draft.callerLocation == .remote, shareableAgent == nil {
-                consequenceRow(
-                    icon: "exclamationmark.triangle.fill",
-                    tone: .warning,
-                    text: L("Remote n8n needs an automation that runs a local agent: it is the endpoint the relay serves and the key n8n encrypts to.")
-                )
-            } else {
-                Text(
-                    shareableAgent != nil
-                        ? L("n8n reads the reply by polling. An automation runs a local agent, so the pairing code is end-to-end encrypted.")
-                        : L("n8n reads the reply by polling. Add an automation that runs a local agent to make the pairing code end-to-end encrypted.")
-                )
+            Text("n8n reads the reply by polling.", bundle: .module)
                 .textStyle(.footnote)
                 .foregroundColor(theme.text.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
-            }
         }
-    }
-
-    /// Relay control for the bound agent, right where the choice is made, so
-    /// a remote setup never requires a detour through another settings pane.
-    private var relaySection: some View {
-        VStack(alignment: .leading, spacing: theme.space.s12) {
-            AgentChannelSectionHeading(
-                L("Relay for \(shareableAgent?.name ?? L("the bound agent"))"),
-                detail: draft.callerLocation == .remote
-                    ? L("Gives the agent a public URL via agent.osaurus.ai. The pairing code is issued once the relay is connected.")
-                    : L("Optional for LAN: with Relay on, the same pairing code also works when n8n moves off your network.")
-            )
-            .settingsLandingAnchor("agentChannels.n8n.relay")
-
-            switch boundAgentRelayStatus {
-            case .connected(let url)?:
-                consequenceRow(icon: "checkmark.circle.fill", tone: .success, text: L("Relay connected — \(url)"))
-            case .connecting?:
-                HStack(spacing: theme.space.s8) {
-                    SettingsSpinner()
-                    Text("Connecting Relay… the pairing code appears in Pair when it is live.", bundle: .module)
-                        .font(SettingsFont.rowDescription)
-                        .foregroundColor(theme.text.secondary)
-                }
-            case .error(let message)?:
-                consequenceRow(icon: "xmark.octagon.fill", tone: .warning, text: L("Relay error: \(message)"))
-                relayEnableButton(title: L("Retry Relay"))
-            case .servedElsewhere?:
-                consequenceRow(
-                    icon: "exclamationmark.triangle.fill",
-                    tone: .warning,
-                    text: L("Another device is serving this agent's address on the relay. Re-enable here to take it back.")
-                )
-                relayEnableButton(title: L("Take over Relay on \(shareableAgent?.name ?? "")"))
-            case .disconnected?, nil:
-                relayEnableButton(title: L("Enable Relay on \(shareableAgent?.name ?? "")"))
-            }
-        }
-    }
-
-    private func relayEnableButton(title: String) -> some View {
-        Button {
-            showRelayConfirmation = true
-        } label: {
-            HStack(spacing: theme.space.s4) {
-                Image(systemName: "antenna.radiowaves.left.and.right")
-                    .glyphSize(.micro)
-                Text(title)
-                    .font(SettingsFont.smallLabel)
-            }
-            .foregroundColor(theme.text.link)
-        }
-        .buttonStyle(PlainButtonStyle())
-        .disabled(shareableAgent == nil)
     }
 
     private var outboundSection: some View {
@@ -830,8 +693,7 @@ struct N8nSettingsView: View {
                 let encoded = pairingCode.encoded()
                 AgentChannelCopyableCommand(
                     command: encoded,
-                    caption: pairingCode.isEndToEndEncrypted
-                        ? L("End-to-end encrypted via Secure Channel") : L("Plaintext HTTP"),
+                    caption: L("Plaintext HTTP"),
                     onCopied: { showStatus(L("Pairing code copied"), isError: false) }
                 )
 
@@ -879,24 +741,14 @@ struct N8nSettingsView: View {
         let message: String
         let action: (title: String, section: N8nSetupSection)
         switch blocker {
-        case .needsBoundAgent:
-            message = L(
-                "No pairing code yet: a remote n8n needs a local agent. The code would carry no URL that can reach this Mac from the internet."
-            )
-            action = (L("Add an automation in Who answers?"), .howOsaurusReplies)
-        case .needsRelay:
-            message = L(
-                "No pairing code yet: Relay on \(shareableAgent?.name ?? L("the bound agent")) is not connected, so there is no public URL to put in it. Enable Relay, wait for it to connect, then come back."
-            )
-            action = (L("Enable Relay in Who answers?"), .howOsaurusReplies)
         case .needsExposeToNetwork:
             message = L(
                 "No pairing code yet: the server is not exposed to the network, so another machine has no address to reach. Turn on Expose to Network in Server settings, then reopen this sheet."
             )
             action = (L("Review Where is your n8n?"), .location)
-        case .needsPlaintextOrAgent:
+        case .needsPlaintext:
             message = L(
-                "No pairing code yet: another machine would be refused with 426. Bind a local agent in Who answers? for Secure Channel, or allow plaintext HTTP in Where is your n8n?."
+                "No pairing code yet: another machine would be refused with 426. Allow plaintext HTTP in Where is your n8n?."
             )
             action = (L("Review Where is your n8n?"), .location)
         }
@@ -1066,8 +918,6 @@ struct N8nSettingsView: View {
                 .foregroundColor(theme.text.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
             }
-
-            secureChannelSection
         }
     }
 
@@ -1079,12 +929,8 @@ struct N8nSettingsView: View {
             return L("Docker Desktop reaches this Mac as host.docker.internal; it counts as a same-Mac caller.")
         case .lan:
             return serverExposedToNetwork
-                ? L("Plain HTTP from the LAN needs Allow plaintext HTTP in Where is your n8n?, unless the node speaks Secure Channel.")
+                ? L("Plain HTTP from the LAN needs Allow plaintext HTTP in Where is your n8n?.")
                 : L("Expose the server to the network in Server settings first.")
-        case .remote:
-            return L(
-                "Plain HTTP Request nodes cannot speak Secure Channel, so from the internet they are refused with 426. Use the ORBITA node with the pairing code."
-            )
         }
     }
 
@@ -1098,41 +944,6 @@ struct N8nSettingsView: View {
             return L(
                 "n8n sends the secret verbatim in \(effectiveHeaderName). Simpler, but the secret travels with every request."
             )
-        }
-    }
-
-    private var secureChannelSection: some View {
-        VStack(alignment: .leading, spacing: theme.space.s10) {
-            AgentChannelSectionHeading(
-                L("Access key for the Agent resource"),
-                detail: L(
-                    "An osk-v1 key lets the node's Agent resource call /agents/…/run or dispatch over Secure Channel. It is not the channel secret above."
-                )
-            )
-
-            if shareableAgent != nil {
-                Button {
-                    showShareSheet = true
-                } label: {
-                    HStack(spacing: theme.space.s4) {
-                        Image(systemName: "key.horizontal")
-                            .glyphSize(.micro)
-                        Text("Generate an access key", bundle: .module)
-                            .font(SettingsFont.smallLabel)
-                    }
-                    .foregroundColor(theme.text.link)
-                }
-                .buttonStyle(PlainButtonStyle())
-                .help(L("Issue an agent-scoped osk-v1 key so remote n8n can call this agent end-to-end encrypted."))
-            } else {
-                Text(
-                    "Bind a local agent in Who answers? to issue an access key from here.",
-                    bundle: .module
-                )
-                .font(SettingsFont.rowDescription)
-                .foregroundColor(theme.text.tertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 
@@ -1459,12 +1270,6 @@ struct N8nSettingsView: View {
             L("Channel secret removed — inbound requests will be refused until a new one is saved"),
             isError: false
         )
-    }
-
-    private func enableRelayOnBoundAgent() {
-        guard let agent = shareableAgent else { return }
-        relayManager.setTunnelEnabled(true, for: agent.id)
-        showStatus(L("Enabling Relay on \(agent.name)… the pairing code appears in Pair once it connects."), isError: false)
     }
 
     // MARK: Approvals
@@ -1884,7 +1689,7 @@ struct N8nConnectionDraft: Equatable {
     func connection() -> AgentChannelConnection {
         let location = callerLocation ?? .inferred(plaintextAllowed: plaintextAllowed)
         // Only a LAN caller can meaningfully allow plaintext; every other
-        // location is loopback or Secure Channel.
+        // location is loopback.
         let allowsPlaintext = location == .lan && plaintextAllowed
         let n8n = AgentChannelN8nConfiguration(
             inboundVerification: verification,

@@ -17,7 +17,7 @@ import Testing
 
 struct AgentDelegationDispatcherTests {
 
-    @Test func localWrapperForwardsModelAndWorkspaceKeepsHostOwnership() throws {
+    @Test func dispatcherForwardsTheAdmittedModel() throws {
         let source = try String(
             contentsOf: URL(fileURLWithPath: #filePath)
                 .deletingLastPathComponent()
@@ -26,11 +26,9 @@ struct AgentDelegationDispatcherTests {
                 .appendingPathComponent("Services/AgentDelegation/AgentDelegationDispatcher.swift"),
             encoding: .utf8
         )
-        // Integration tripwire: the workspace dispatcher overload was added
-        // concurrently with the local admitted-model propagation change.
         #expect(source.contains("maxContextPositions: maxContextPositions,\n            model: model,"))
         #expect(source.contains("model: String? = nil,"))
-        #expect(source.contains("delegationModel: target.isWorkspace ? nil : model"))
+        #expect(source.contains("delegationModel: model"))
     }
 
     // MARK: - Dispatcher: title + harvest
@@ -84,7 +82,6 @@ struct AgentDelegationDispatcherTests {
             encoding: .utf8
         )
         #expect(source?.contains("prompt: delegatedPrompt(") == true)
-        #expect(source?.contains("remote: target.isWorkspace,") == true)
         #expect(source?.contains("title: sessionTitle(for: input)") == true)
     }
 
@@ -265,70 +262,6 @@ struct AgentDelegationDispatcherTests {
         #expect(!plain.isDelegatedRun)
         let scheduled = DispatchRequest(prompt: "task", agentId: UUID(), source: .schedule)
         #expect(!scheduled.isDelegatedRun)
-    }
-
-    /// The cross-window "one local generation at a time" send refusal must
-    /// not apply to delegated child sessions: their orchestrating parent is
-    /// itself a chat run whose `isStreaming` stays true through the spawn
-    /// tool call that awaits this child, so the guard would silently no-op
-    /// every delegated send (the child task then idles until its wall-clock
-    /// deadline cancels it). Every other source keeps the refusal.
-    @Test func delegatedSessionsBypassTheLocalBusySendRefusal() async {
-        await MainActor.run {
-            #expect(
-                ChatSession.refusesLocalBusySend(
-                    source: .delegation,
-                    localModelBusyInOtherWindow: true
-                ) == false
-            )
-            for source in SessionSource.allCases where source != .delegation {
-                #expect(
-                    ChatSession.refusesLocalBusySend(
-                        source: source,
-                        localModelBusyInOtherWindow: true
-                    ),
-                    "\(source) must keep the busy refusal"
-                )
-                #expect(
-                    ChatSession.refusesLocalBusySend(
-                        source: source,
-                        localModelBusyInOtherWindow: false
-                    ) == false
-                )
-            }
-        }
-    }
-
-    /// Sending in a second chat targeting the EXACT SAME resident local model
-    /// must not conflict (BatchEngine shares the loaded model cleanly); only a
-    /// different local model is an eviction conflict.
-    @Test func sameLocalModelDoesNotConflictAcrossWindows() async {
-        await MainActor.run {
-            #expect(
-                ChatWindowManager.localModelConflicts(
-                    streamingModel: "OsaurusAI/ERNIE-5.5-Flash-Preview-JANGHT2.4",
-                    requestedModel: "OsaurusAI/ERNIE-5.5-Flash-Preview-JANGHT2.4"
-                ) == false
-            )
-            #expect(
-                ChatWindowManager.localModelConflicts(
-                    streamingModel: "OsaurusAI/ERNIE-5.5-Flash-Preview-JANGHT2.4",
-                    requestedModel: "osaurusai/ernie-5.5-flash-preview-janght2.4"
-                ) == false
-            )
-            #expect(
-                ChatWindowManager.localModelConflicts(
-                    streamingModel: "OsaurusAI/ERNIE-5.5-Flash-Preview-JANGHT2.4",
-                    requestedModel: "OsaurusAI/Inkling-2-Mini-JANGHT4.2"
-                ) == true
-            )
-            #expect(
-                ChatWindowManager.localModelConflicts(
-                    streamingModel: "OsaurusAI/ERNIE-5.5-Flash-Preview-JANGHT2.4",
-                    requestedModel: nil
-                ) == true
-            )
-        }
     }
 
     // MARK: - Delegation gating on TextSubagentKind

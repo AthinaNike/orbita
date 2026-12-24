@@ -137,60 +137,6 @@ struct HTTPHandlerChatStreamingTests {
         }
     }
 
-    @Test(arguments: [1, 2])
-    func localToolCompletionSSEKeepsCallsChannelsAndRuntimeUsage(_ callCount: Int) async throws {
-        let capture = LocalToolCompletionContractTests.Capture()
-        let engine = ChatEngine(
-            services: [LocalToolCompletionContractTests.Service(capture: capture, callCount: callCount)],
-            installedModelsProvider: { [] }
-        )
-        let server = try await startChatStreamingTestServer(with: engine)
-        defer { Task { await server.shutdown() } }
-        var request = URLRequest(url: URL(string: "http://\(server.host):\(server.port)/chat/completions")!)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        request.authenticate()
-        request.disablePersistenceForTests()
-        request.httpBody = Data(#"""
-            {"model":"tool-contract-fixture","stream":true,"stream_options":{"include_usage":true},
-             "messages":[{"role":"user","content":"Read both zones."}],
-             "tools":[{"type":"function","function":{"name":"lookup_zone","parameters":{
-               "type":"object","properties":{"zone":{"type":"string"}},"required":["zone"]}}}]}
-            """#.utf8)
-        let (data, response) = try await URLSession.shared.data(for: request)
-        #expect((response as? HTTPURLResponse)?.statusCode == 200)
-        let body = String(decoding: data, as: UTF8.self)
-        let payloads = body.components(separatedBy: .newlines).filter { $0.hasPrefix("data: ") }
-            .map { String($0.dropFirst(6)) }
-        #expect(payloads.filter { $0 == "[DONE]" }.count == 1)
-        let frames = try payloads.filter { $0 != "[DONE]" }.map {
-            try #require(JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any])
-        }
-        let usages = frames.compactMap { $0["usage"] as? [String: Any] }
-        #expect(usages.count == 1)
-        #expect(usages.first?["prompt_tokens"] as? Int == 257)
-        #expect(usages.first?["completion_tokens"] as? Int == 59)
-        #expect(usages.first?["tokens_per_second"] as? Double == 17.5)
-        let choices = frames.flatMap { $0["choices"] as? [[String: Any]] ?? [] }
-        #expect(choices.filter { $0["finish_reason"] as? String == "tool_calls" }.count == 1)
-        let deltas = choices.compactMap { $0["delta"] as? [String: Any] }
-        #expect(deltas.compactMap { $0["content"] as? String }.joined() == "Checking both zones.")
-        #expect(deltas.compactMap { $0["reasoning_content"] as? String }.joined() == "Need both readings.")
-        let calls = deltas.flatMap { $0["tool_calls"] as? [[String: Any]] ?? [] }
-        #expect(Set(calls.compactMap { $0["index"] as? Int }) == Set(0 ..< callCount))
-        for index in 0 ..< callCount {
-            let fragments = calls.filter { $0["index"] as? Int == index }
-                .compactMap { $0["function"] as? [String: Any] }
-            #expect(fragments.compactMap { $0["name"] as? String }.joined() == "lookup_zone")
-            let arguments = fragments.compactMap { $0["arguments"] as? String }.joined()
-            let object = try #require(JSONSerialization.jsonObject(with: Data(arguments.utf8)) as? [String: String])
-            #expect(object == ["zone": index == 0 ? "east" : "west"])
-        }
-        #expect(!body.contains("\u{FFFE}"))
-        #expect(!body.contains("<tool_call>"))
-    }
-
     @Test func requestTaskRegistryCancelsTaskInsertedAfterChannelCancellation() async throws {
         actor Probe {
             private(set) var cancelled = false
@@ -878,58 +824,6 @@ struct HTTPHandlerChatStreamingTests {
         #expect(!body.contains("\u{FFFE}"))
     }
 
-    @Test func sse_path_emits_prefill_progress_diagnostic_chunks() async throws {
-        struct PrefillEngine: ChatEngineProtocol {
-            func streamChat(request: ChatCompletionRequest) async throws -> AsyncThrowingStream<
-                String, Error
-            > {
-                AsyncThrowingStream { continuation in
-                    continuation.yield(
-                        StreamingPrefillProgressHint.encode(
-                            PrefillProgressState(
-                                stage: .prefill,
-                                completedUnitCount: 128,
-                                totalUnitCount: 512,
-                                detail: "model.prepare"
-                            )
-                        )
-                    )
-                    continuation.yield("answer")
-                    continuation.finish()
-                }
-            }
-            func completeChat(request: ChatCompletionRequest) async throws -> ChatCompletionResponse {
-                fatalError("not used")
-            }
-        }
-
-        let server = try await startChatStreamingTestServer(with: PrefillEngine())
-        defer { Task { await server.shutdown() } }
-
-        var request = URLRequest(
-            url: URL(string: "http://\(server.host):\(server.port)/chat/completions")!
-        )
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        request.authenticate()
-        request.disablePersistenceForTests()
-        request.httpBody = #"""
-            {"model":"fake","stream":true,"messages":[{"role":"user","content":"hi"}]}
-            """#.data(using: .utf8)
-
-        let (data, resp) = try await URLSession.shared.data(for: request)
-        let status = (resp as? HTTPURLResponse)?.statusCode ?? -1
-        let body = String(decoding: data, as: UTF8.self)
-        #expect(status == 200)
-        #expect(body.contains("\"osaurus_prefill\""))
-        #expect(body.contains("\"stage\":\"prefill\""))
-        #expect(body.contains("\"completedUnitCount\":128"))
-        #expect(body.contains("\"totalUnitCount\":512"))
-        #expect(body.contains("\"content\":\"answer\""))
-        #expect(!body.contains("\u{FFFE}"))
-    }
-
     @Test func sse_path_emits_multi_tool_batch_deltas() async throws {
         // Engine that throws ServiceToolInvocations carrying two
         // invocations. The HTTP SSE handler must emit one `tool_calls`
@@ -1512,46 +1406,17 @@ struct HTTPHandlerChatStreamingTests {
         #expect(!body.contains("built_in_agent_not_exposable"))
     }
 
-    /// Non-loopback (remote) callers remain blocked from the built-in agent
-    /// even with a valid API key. With the Secure Channel hard-require in
-    /// place, remote plaintext is stopped even earlier: at the 426 gate,
-    /// before the built-in guard runs. (The guard itself is exercised for
-    /// encrypted remote callers in `SecureChannelE2ETests`.)
-    @Test func builtInAgentRun_remote_isRejected() async throws {
-        struct UnusedEngine: ChatEngineProtocol {
-            func streamChat(request: ChatCompletionRequest) async throws -> AsyncThrowingStream<
-                String, Error
-            > { fatalError("not used") }
-            func completeChat(request: ChatCompletionRequest) async throws -> ChatCompletionResponse {
-                fatalError("not used")
-            }
+    /// Off this Mac the agent routes answer 403 `local_only` before the
+    /// built-in guard runs. The refusal reads the peer's address, which a
+    /// test client on 127.0.0.1 can't fake, so this pins the route table.
+    @Test func agentRunRoutesAnswerOnlyOnThisMac() {
+        for path in [
+            "/agents", "/agents/\(Agent.defaultId.uuidString)/run", "/agents/\(UUID().uuidString)/dispatch",
+        ] {
+            #expect(HTTPHandler.isLocalOnlyRoute(path), Comment(rawValue: path))
         }
-
-        // trustLoopback: false makes `isLoopbackConnection` return false, so the
-        // 127.0.0.1 test client is treated as a remote caller.
-        let server = try await startChatStreamingTestServer(with: UnusedEngine(), trustLoopback: false)
-        defer { Task { await server.shutdown() } }
-
-        var request = URLRequest(
-            url: URL(
-                string:
-                    "http://\(server.host):\(server.port)/agents/\(Agent.defaultId.uuidString)/run"
-            )!
-        )
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        request.authenticate()
-        request.disablePersistenceForTests()
-        request.httpBody = #"""
-            {"model":"fake","stream":true,"messages":[{"role":"user","content":"hi"}]}
-            """#.data(using: .utf8)
-
-        let (data, resp) = try await URLSession.shared.data(for: request)
-        let status = (resp as? HTTPURLResponse)?.statusCode ?? -1
-        let body = String(decoding: data, as: UTF8.self)
-        #expect(status == 426)
-        #expect(body.contains("secure_channel_required"))
+        #expect(!HTTPHandler.isLocalOnlyRoute("/chat/completions"))
+        #expect(!HTTPHandler.isLocalOnlyRoute("/agentsish"))
     }
 
     // MARK: - Anthropic streaming (`/messages?stream=true`)
@@ -2068,7 +1933,7 @@ private func httpFixtureResponseEvents(_ response: ChatCompletionResponse) -> As
         continuation.yield(.responseCompleted(.init(responseID: response.id, status: .completed,
             functionCalls: calls, tokenCount: response.usage.completion_tokens,
             tokensPerSecond: response.usage.tokens_per_second, unclosedReasoning: false,
-            stopReason: response.choices.first?.finish_reason, promptTokensPerSecond: nil, mtp: nil,
+            stopReason: response.choices.first?.finish_reason, promptTokensPerSecond: nil,
             inputTokenCount: response.usage.prompt_tokens)))
         continuation.finish()
     }

@@ -31,7 +31,7 @@ struct ChatShellLayoutTests {
     func breakpoints() {
         #expect(layout(560).breakpoint == .compact)
         #expect(layout(640).breakpoint == .compact)
-        #expect(layout(760).breakpoint == .compact, "760 window leaves 716 beside the rail")
+        #expect(layout(760).breakpoint == .compact, "760 window leaves 654 beside the rail")
         #expect(layout(760 + Self.rail).breakpoint == .regular)
         #expect(layout(1024).breakpoint == .regular)
         #expect(layout(1199 + Self.rail).breakpoint == .regular)
@@ -197,7 +197,7 @@ struct ChatShellLayoutTests {
         #expect(wide.contextMode == .docked)
         #expect(wide.contextWidth == 384)
         #expect(wide.sidebarStepsAside == false)
-        #expect(wide.contentWidth == CGFloat(1500 - 44 - 260 - 384))
+        #expect(wide.contentWidth == 1500 - Self.rail - 260 - 384)
     }
 
     private func workflows(_ width: CGFloat, shows: Bool = true, drawer: Bool = false) -> ChatShellLayout {

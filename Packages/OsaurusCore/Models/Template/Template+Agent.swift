@@ -135,7 +135,6 @@ extension Template {
         if let v = over.taskChecklistEnabled { out.taskChecklistEnabled = v }
         if let v = over.clarifyEnabled { out.clarifyEnabled = v }
         if let v = over.artifactsEnabled { out.artifactsEnabled = v }
-        if let v = over.relayEnabled { out.relayEnabled = v }
         return out
     }
 
@@ -256,8 +255,6 @@ extension Template {
             }
         }
         entry.capabilities?.knowledgeCollectionIds = nil
-        // Relay exposure is a per-Mac decision, never part of a template.
-        entry.capabilities?.relayEnabled = nil
         // Installed names are per-Mac; workflows travel as references below.
         entry.workflows = nil
         strippingApprovals(&entry)
@@ -312,7 +309,6 @@ extension Template {
     static func strippingApprovals(_ entry: inout AgentEntry) {
         entry.toolApprovals = nil
         entry.tools?.policies = nil
-        entry.sharedToolApproval = nil
     }
 
     static func abbreviateHome(_ path: String) -> String {

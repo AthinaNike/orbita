@@ -5,7 +5,7 @@
 //  Where a workflow being made stands, in the living preview's words. One
 //  phase at a time, each with one thing to do next: the Architect is
 //  imagining or building it, it needs one thing first, it is ready to try,
-//  it is being tried, it didn't work, it worked, it was added, it is live.
+//  it is being tried, it didn't work, it worked, it was added.
 //  Derived from `DraftStatus` so the preview and the details never disagree.
 //
 
@@ -27,14 +27,12 @@ enum ArchitectPreviewPhase: Equatable {
     case worked
     /// Saved, and unchanged since.
     case added
-    /// Saved, unchanged, and published.
-    case live
 
     /// The pure rule, on plain inputs so tests need no stores.
     /// `isGenerating` wins: while the Architect works, nothing in the
     /// preview asks the person for anything.
     static func derive(
-        hasContent: Bool, status: DraftStatus.Kind, isGenerating: Bool, isSaved: Bool, isPublished: Bool
+        hasContent: Bool, status: DraftStatus.Kind, isGenerating: Bool, isSaved: Bool
     ) -> Self {
         guard hasContent else { return .imagining }
         if isGenerating { return .building }
@@ -43,7 +41,7 @@ enum ArchitectPreviewPhase: Equatable {
         case .testFailed: return .didntWork
         default: break
         }
-        if isSaved { return isPublished ? .live : .added }
+        if isSaved { return .added }
         switch status {
         case .drafting: return .almostThere
         case .needsSetup: return .needsSomething
@@ -57,7 +55,7 @@ enum ArchitectPreviewPhase: Equatable {
         let saved = DraftRevisionCache.savedState(draft)
         return derive(
             hasContent: !ArchitectSidebarPanel.hasNothingDrafted(draft.definition), status: status.kind,
-            isGenerating: isGenerating, isSaved: saved.isSaved, isPublished: saved.isPublished)
+            isGenerating: isGenerating, isSaved: saved.isSaved)
     }
 
     /// Build → Run → Share.
@@ -65,7 +63,7 @@ enum ArchitectPreviewPhase: Equatable {
         switch self {
         case .imagining, .building, .needsSomething, .almostThere: return .make
         case .readyToTry, .trying, .didntWork, .worked: return .tryIt
-        case .added, .live: return .share
+        case .added: return .share
         }
     }
 
@@ -74,13 +72,11 @@ enum ArchitectPreviewPhase: Equatable {
     var isActive: Bool { self == .imagining || self == .building || self == .trying }
 }
 
-/// Whether a draft is the saved workflow as it is now, and whether that
-/// workflow is published.
+/// Whether a draft is the saved workflow as it is now.
 struct DraftSavedState: Equatable {
     var isSaved: Bool
-    var isPublished: Bool
 
-    static let unsaved = DraftSavedState(isSaved: false, isPublished: false)
+    static let unsaved = DraftSavedState(isSaved: false)
 
     /// Saved means the draft continues the latest saved version, and its
     /// steps and name are still that version's.
@@ -93,18 +89,11 @@ struct DraftSavedState: Equatable {
             && WorkflowDiff.plainLines(from: saved, to: draft.definition).isEmpty
     }
 
-    /// A live listing: published from this Mac and neither taken down nor
-    /// removed.
-    static func isPublished(_ record: WorkflowRegistryRecord?) -> Bool {
-        record?.isLive ?? false
-    }
-
     @MainActor
     static func live(_ draft: WorkflowDraft) -> DraftSavedState {
         guard let templateID = draft.templateID else { return .unsaved }
         let saved = isSaved(draft, latest: TemplateStore.shared.latest(id: templateID))
         return DraftSavedState(
-            isSaved: saved,
-            isPublished: saved && isPublished(WorkflowRegistryRecordStore.shared.record(for: templateID)))
+            isSaved: saved)
     }
 }

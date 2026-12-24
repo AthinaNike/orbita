@@ -198,7 +198,7 @@ final class RSSEventSource: EventSourceAdapter {
         return manager.submit(
             EventOccurrence(
                 eventId: event.id, firedAt: now, payload: payload, trigger: .manual, isExternal: true,
-                loadIntent: .interactive, summary: Self.summary(payload)))
+                summary: Self.summary(payload)))
     }
 
     private func apply(_ report: SourceRuntimeReport, eventId: UUID) {
@@ -238,7 +238,7 @@ struct RSSScopeDriver: SourceRuntimeDriver {
             let payload = EventPayload.feed(event: event, firedAt: now, url: config.url, feedTitle: feed.title, item: item)
             return EventOccurrence(
                 eventId: event.id, firedAt: now, payload: payload, dedupeKey: "rss:" + item.id, isExternal: true,
-                loadIntent: .background, summary: RSSEventSource.summary(payload))
+                summary: RSSEventSource.summary(payload))
         }
         if let newest = RSSFeedState.oldestFirst(feed.items).last {
             await onCursor(L("Newest: \(newest.title.isEmpty ? newest.id : newest.title)"))

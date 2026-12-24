@@ -259,11 +259,6 @@ extension ChatSession {
     /// Reasons the prompt cannot run on THIS session, checked before any
     /// picker is shown. `nil` means proceed.
     func workingFolderPromptPrecondition() -> WorkingFolderPromptOutcome? {
-        if isRemoteAgentTarget {
-            return .failed(
-                "this chat talks to a remote agent, whose working folder lives on its own host"
-            )
-        }
         if folderState.hasActiveFolder, let path = folderState.persistedPath {
             return .failed(
                 "this chat already has a working folder (\(path)); the file tools are already "

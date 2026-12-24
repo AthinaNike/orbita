@@ -19,7 +19,7 @@ enum ConfigDeclarativeDomain {
             "Configure Osaurus with one declarative YAML document: memory, agents, "
             + "model defaults (core and compaction model), chat switches, app basics (hotkey, "
             + "start at login, notifications), "
-            + "models, plugins, MCP, providers, search, automations (schedules, folder watchers, "
+            + "plugins, MCP, providers, search, automations (schedules, folder watchers, "
             + "webhooks that run an agent or workflow), tools, delegation, commands, knowledge, "
             + "channels (who answers messages per room, who may post).",
         menuHint:
@@ -33,7 +33,7 @@ enum ConfigDeclarativeDomain {
             "template",
             "custom agent", "persona", "create agent", "delete agent",
             "switch agent", "activate agent",
-            "model", "download model", "delete model", "huggingface", "mlx",
+            "model",
             "plugin", "install plugin", "uninstall plugin",
             "mcp", "mcp server", "model context protocol", "tool server",
             "provider", "api key", "anthropic", "openai", "claude", "gpt",
@@ -42,8 +42,8 @@ enum ConfigDeclarativeDomain {
             "schedule", "cron", "daily", "every morning",
             "watcher", "watch folder", "when files change",
             "event", "trigger", "webhook", "when a message arrives", "run workflow when",
-            "imessage rule", "slack trigger", "discord trigger", "routing rule", "who answers",
-            "route channel to agent", "agent posts to slack", "workflow inputs",
+            "email rule", "routing rule", "who answers",
+            "route channel to agent", "workflow inputs",
             "enable tool", "disable tool", "tool permission", "tool policy",
             "import", "install skill", "skill.md", "set up from link", "install from github",
         ] + ConfigManifest.derivedSearchKeywords(),

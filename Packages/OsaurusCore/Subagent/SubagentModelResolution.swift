@@ -4,51 +4,23 @@
 //
 //  The one model-resolution path the chat-driven subagent kinds (spawn,
 //  computer_use) share. Each kind previously repeated the same
-//  three steps inline: look up the per-agent model override, fall back to the
-//  kind's default model source, then run the live `SubagentResidency` decision
-//  and stash the plan for `makeHandoff()`. This folds that into one precedence
-//  (`pickModel`) + one availability gate (`availableOverride`) + one live
-//  `resolve`, so a new chat-driven kind gets the whole behaviour for free and
-//  the three kinds can never drift on precedence, fail-closed override
-//  availability, or
-//  the eval-bypasses-residency invariant.
+//  two steps inline: look up the per-agent model override, then fall back to
+//  the kind's default model source. This folds that into one precedence
+//  (`pickModel`) + one availability gate (`availableOverride`) + one
+//  `resolve`, so the kinds can never drift on precedence or fail-closed
+//  override availability.
 //
 //  Image is deliberately NOT a client: it owns its own model system
 //  (`imageGenerationModelId` / `imageEditModelId`, `effectiveImageModel`, the
-//  gen/edit split + readiness, coordinator-owned residency) and sets
+//  gen/edit split + readiness) and sets
 //  `SubagentCapability.supportsModelOverride = false`. Every kind that DOES set
 //  `supportsModelOverride = true` resolves through here.
 //
 
 import Foundation
 
-/// The shared model-resolution layer for chat-driven subagent kinds. Stateless
-/// and split into a pure precedence step (`pickModel`), a `@MainActor`
-/// availability gate (`availableOverride`), and a live `resolve` wrapper that
-/// folds in `SubagentResidency`. The pure pieces unit-test with no GPU / no
-/// MainActor.
+/// The shared model-resolution layer for chat-driven subagent kinds.
 enum SubagentModelResolution {
-    /// The resolved run model plus the residency decision its `makeHandoff()`
-    /// will run. Bundled so a kind stores one value and returns one model.
-    struct Resolved: Sendable {
-        let model: String
-        /// Canonical full installed id for a local bundle. The user-facing
-        /// `model` string may be a short alias, but admission and batching must
-        /// never collapse two organizations that publish the same basename.
-        let installedModelID: String?
-        let decision: SubagentResidencyDecision
-
-        init(
-            model: String,
-            installedModelID: String? = nil,
-            decision: SubagentResidencyDecision
-        ) {
-            self.model = model
-            self.installedModelID = installedModelID
-            self.decision = decision
-        }
-    }
-
     /// Pure model precedence: the eval seam (forced run model) wins, then an
     /// AVAILABLE per-agent override, then the kind's default model source.
     /// Empty / whitespace-only entries are treated as absent so a blank stored
@@ -76,15 +48,13 @@ enum SubagentModelResolution {
     /// The stored override id IF it is still usable, else `nil`. A caller with
     /// a non-empty configured override must treat nil as unavailable rather
     /// than silently running the kind default: that would execute an
-    /// unconfigured model. Local installs are
-    /// authoritative (the picker cache may not list every bundle); a remote id
-    /// is checked against `ModelPickerItemCache`, which mirrors connected
+    /// unconfigured model. The id is
+    /// checked against `ModelPickerItemCache`, which mirrors connected
     /// providers. A cold cache can't disprove availability, so the id is
     /// trusted rather than silently dropped.
     @MainActor
     static func availableOverride(_ id: String?) -> String? {
         guard let trimmed = trimmedNonEmpty(id) else { return nil }
-        if ModelManager.findInstalledModel(named: trimmed) != nil { return trimmed }
         if let remote = RemoteProviderManager.shared.connectedSpawnModelTarget(
             forStoredId: trimmed
         ) {
@@ -122,20 +92,14 @@ enum SubagentModelResolution {
         capabilityId: String,
         agentId: UUID?,
         evalModel: String?,
-        invokingParentModelName: String?,
-        idleWaitSeconds: Int,
-        deniedMessage: String,
         unavailableMessage: String,
         assignedUnavailableMessage: (@Sendable (String) -> String)? = nil,
         honorConfiguredOverride: Bool = true,
         defaultModel: @escaping @Sendable @MainActor () -> String?
-    ) async throws -> Resolved {
-        // Eval seam: force the model, keep residency passthrough.
+    ) async throws -> String {
+        // Eval seam: force the model.
         if let forced = trimmedNonEmpty(evalModel) {
-            return Resolved(
-                model: forced,
-                decision: SubagentResidencyDecision(isLocal: false, plan: .none)
-            )
+            return forced
         }
 
         let config = SubagentConfigurationStore.snapshot()
@@ -168,20 +132,7 @@ enum SubagentModelResolution {
             throw SubagentError.unavailable(unavailableMessage)
         }
 
-        let decision = try await SubagentResidency.resolve(
-            modelName: model,
-            config: config,
-            idleWaitSeconds: idleWaitSeconds,
-            deniedMessage: deniedMessage,
-            invokingParentModelName: invokingParentModelName
-        )
-        let installedModelID =
-            decision.isLocal ? ModelManager.findInstalledModel(named: model)?.id : nil
-        return Resolved(
-            model: model,
-            installedModelID: installedModelID,
-            decision: decision
-        )
+        return model
     }
 
 }

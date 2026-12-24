@@ -177,11 +177,11 @@ enum AgentChannelInboundActivityPresentation {
         case "bot_message_denied":
             return L("Messages from bot accounts are ignored (see Advanced settings).")
         case "inbound_sender_missing":
-            return L("Telegram did not include a sender for this message, so it cannot be authorized.")
+            return L("This message has no sender, so it cannot be authorized.")
         case "undecodable_envelope":
-            return L("The provider sent an envelope Osaurus could not decode.")
+            return L("The provider sent an envelope ORBITA could not decode.")
         case "mention_required":
-            return L("Mentions are required to start a conversation. Mention the bot user (not the Osaurus agent name) in your message.")
+            return L("Mentions are required to start a conversation. Mention the bot user (not the ORBITA agent name) in your message.")
         case "no_event_configured", "inbound_dispatch_disabled", "inbound_dispatch_not_configured":
             return L("Nobody answers this channel yet. Open Routing in this channel and press Add Rule to choose who answers.")
         case "no_event_for_room":
@@ -236,13 +236,6 @@ enum AgentChannelInboundActivityPresentation {
         switch target {
         case .local(let id):
             agentName = AgentManager.shared.agent(for: id)?.displayName ?? L("Unknown agent")
-        case .workspace(let ref):
-            let name = AgentTargetResolver.displayName(for: ref)
-            if let workspace = AgentTargetResolver.workspaceName(for: ref) {
-                agentName = L("\(name) (workspace agent · \(workspace))")
-            } else {
-                agentName = L("\(name) (workspace agent)")
-            }
         }
         switch rule {
         case "default":

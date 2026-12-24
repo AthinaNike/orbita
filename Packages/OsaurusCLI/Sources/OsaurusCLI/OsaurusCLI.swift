@@ -11,7 +11,7 @@ import OsaurusCLICore
 @main
 struct OsaurusCLI {
     private enum CommandType {
-        case status, doctor, serve, stop, list, show, run, pull, bench, mcp, ui
+        case status, doctor, serve, stop, list, show, run, bench, mcp, ui
         case bundle, coord, config, importCmd, version, workflow, agent
         case removed(String)
         case help
@@ -26,7 +26,6 @@ struct OsaurusCLI {
         case "list": return .list
         case "show": return .show
         case "run": return .run
-        case "pull": return .pull
         case "bench": return .bench
         case "mcp": return .mcp
         case "ui": return .ui
@@ -60,7 +59,6 @@ struct OsaurusCLI {
         case .list: await ListCommand.execute(args: args)
         case .show: await ShowCommand.execute(args: args)
         case .run: await RunCommand.execute(args: args)
-        case .pull: await PullCommand.execute(args: args)
         case .bench: await BenchCommand.execute(args: args)
         case .mcp: await MCPCommand.execute(args: args)
         case .ui: await UICommand.execute(args: args)
@@ -96,13 +94,12 @@ struct OsaurusCLI {
               osaurus ui              Show the Osaurus menu popover in the menu bar
               osaurus doctor [--port N] [--json] [--redact] [--verify-signatures]
                                       Diagnose CLI/app version skew, duplicate app bundles
-                                      and running copies, server startup and model storage
+                                      and running copies, and server startup
               osaurus version         Show version (also: --version or -v)
 
             Models:
               osaurus list            List available model IDs
               osaurus show <model_id> Show metadata for a model
-              osaurus pull <model_id> Download a model from Hugging Face (HF_TOKEN for gated models)
               osaurus run <model_id>  Chat with a model (interactive)
               osaurus bench [--model <id>] [--prompt-tokens 1024,8192] [--runs 3] [--json <path>]
                                       Benchmark TTFT / prefill / decode against the server

@@ -150,26 +150,14 @@ public typealias ParticipantRef = Participant
 // MARK: - Builders
 
 extension Participant {
-    /// The owner at this Mac. `handle` / `wallet` default to the claimed
-    /// Osaurus ID and the last signed router wallet.
-    @MainActor
+    /// The owner at this Mac.
     static func owner(handle: String? = nil, wallet: String? = nil) -> Participant {
-        Participant(
-            kind: .owner,
-            handle: handle ?? OsaurusIDService.shared.claimedHandle,
-            wallet: wallet ?? OsaurusRouterWalletCache.lastSignedAddress
-        )
+        Participant(kind: .owner, handle: handle, wallet: wallet)
     }
 
     /// The owner on another of their devices.
-    @MainActor
     static func ownerDevice(_ label: String?) -> Participant {
-        Participant(
-            kind: .ownerDevice,
-            handle: OsaurusIDService.shared.claimedHandle,
-            wallet: OsaurusRouterWalletCache.lastSignedAddress,
-            deviceLabel: label
-        )
+        Participant(kind: .ownerDevice, deviceLabel: label)
     }
 
     func markingUnverified(_ unverified: Bool) -> Participant {
@@ -193,28 +181,6 @@ extension Participant {
             channelSenderId: sender.senderId
         )
     }
-
-    /// The caller of a hosted shared-agent run, from the session context the
-    /// HTTP handler stamped. Paired-phone runs are the owner's device.
-    static func caller(from context: WorkspaceSessionContext) -> Participant {
-        if let kind = context.callerKind {
-            return Participant(
-                kind: kind,
-                handle: context.callerHandle,
-                wallet: context.callerVerifiedWallet,
-                displayName: context.callerName,
-                agentName: context.callerAgentName,
-                agentAddress: context.callerAgentAddress,
-                ownerHandle: context.callerAgentOwnerHandle
-            ).markingUnverified(context.callerAgentIdentityUnverified == true)
-        }
-        return Participant(
-            kind: context.isDirectShare ? .invitePeer : .teammate,
-            handle: context.callerHandle,
-            wallet: context.callerVerifiedWallet,
-            displayName: context.callerName
-        )
-    }
 }
 
 // MARK: - Formatter
@@ -232,14 +198,10 @@ public enum ParticipantFormatter {
     static func channelLabel(_ raw: String?) -> String {
         guard let raw, let kind = ChannelKind(rawValue: raw) else { return raw?.capitalized ?? "Channel" }
         switch kind {
-        case .discord: return "Discord"
-        case .slack: return "Slack"
-        case .telegram: return "Telegram"
-        case .imessage: return "iMessage"
-        case .whatsapp: return "WhatsApp"
         case .email: return "Email"
         case .n8n: return "n8n"
         case .jsonAgent: return "Webhook"
+        default: return raw.capitalized
         }
     }
 

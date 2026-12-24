@@ -187,10 +187,9 @@ enum ConfigManifestEventKeys {
         ConfigKeySpec(
             "platform",
             .scalar(
-                .string, example: "slack",
-                allowed: ["discord", "slack", "telegram", "imessage", "whatsapp", "email", "n8n", "custom_http"]),
-            comment: "legacy channel_message (write channels.<platform>.routing):",
-            moreComments: ["discord | slack | telegram | imessage | whatsapp | email | n8n | custom_http"]),
+                .string, example: "n8n", allowed: ["email", "n8n", "custom_http"]),
+            comment: "legacy channel_message (write channels.email.routing or connections):",
+            moreComments: ["email | n8n | custom_http"]),
         ConfigKeySpec(
             "connection", .scalar(.string, example: "Ops bridge"),
             comment: "channel_message: n8n / custom_http connection name"),
@@ -202,7 +201,7 @@ enum ConfigManifestEventKeys {
             comment: "channel_message: leading tokens that select this event"),
         ConfigKeySpec(
             "require_mention", .scalar(.boolean, example: "true"),
-            comment: "channel_message: only when the bot is @mentioned"),
+            comment: "kept for older documents; no effect today"),
         ConfigKeySpec(
             "continue_threads", .scalar(.boolean, example: "true"),
             comment: "channel_message: follow-ups in a replied thread"),
@@ -282,7 +281,7 @@ enum ConfigManifestChannelExtras {
             comment: "messages starting with one of these (\"ops:\")"),
         ConfigKeySpec(
             "require_mention", .scalar(.boolean, example: "true"),
-            comment: "slack / discord: only when the bot is @mentioned"),
+            comment: "kept for older documents; no effect today"),
         ConfigKeySpec(
             "continue_threads", .scalar(.boolean, example: "true"),
             comment: "follow-ups in a thread it replied in"),
@@ -302,87 +301,10 @@ enum ConfigManifestChannelExtras {
         ConfigKeySpec("delivery", .mapping(ConfigManifestEventKeys.deliveryKeys), comment: "optional queueing"),
     ]
 
-    /// One `posting` row: may this agent post here on its own?
-    static let postingKeys: [ConfigKeySpec] = [
-        ConfigKeySpec(
-            "agent", .scalar(.string, example: "Triage"),
-            comment: "custom agent name, or default"),
-        ConfigKeySpec(
-            "mode", .scalar(.string, example: "ask_first", allowed: ["off", "ask_first", "without_asking"]),
-            comment: "off | ask_first | without_asking (HIGH RISK)"),
-        ConfigKeySpec(
-            "rooms", .scalarList(.string, example: []),
-            comment: "writable room ids; omitted = every write_allowlist room"),
-    ]
-
     static let routingKey = ConfigKeySpec(
         "routing", .entityList(routingRuleKeys, requiredKey: "name"),
         comment: "who answers messages (the Routing table); alias rules",
         moreComments: ["win, then room rules, then any-room rules"])
-    static let postingKey = ConfigKeySpec(
-        "posting", .entityList(postingKeys, requiredKey: "agent"),
-        comment: "agents that post on their own (needs write_enabled",
-        moreComments: ["and the rooms in write_allowlist)"])
-
-    /// `spaceComment` names the guild/team allowlist for platforms that have
-    /// one (discord, slack); nil omits the key entirely. `includeBotTokenRef`
-    /// adds the write-only bot-token secret reference (discord, slack,
-    /// telegram); `includeAppTokenRef` adds Slack's app-level token ref.
-    static func platformKeys(
-        spaceComment: String?,
-        includeBotTokenRef: Bool = false,
-        includeAppTokenRef: Bool = false,
-        accountIdExample: String? = nil
-    ) -> [ConfigKeySpec] {
-        var keys: [ConfigKeySpec] = [
-            ConfigKeySpec(
-                "write_enabled", .scalar(.boolean, example: "false"),
-                comment: "agents may SEND here (enabling is HIGH RISK)"),
-            ConfigKeySpec(
-                "default_read_limit", .scalar(.integer, example: "50"),
-                comment: "1..100 messages per read"),
-        ]
-        if let spaceComment {
-            keys.append(
-                ConfigKeySpec(
-                    "space_allowlist", .scalarList(.string, example: []),
-                    comment: spaceComment,
-                    moreComments: ["replaces the list"]))
-        }
-        keys.append(contentsOf: [
-            ConfigKeySpec(
-                "read_allowlist", .scalarList(.string, example: []),
-                comment: "readable room/chat ids; replaces the list"),
-            ConfigKeySpec(
-                "write_allowlist", .scalarList(.string, example: []),
-                comment: "writable room/chat ids; replaces the list"),
-            ConfigKeySpec(
-                "sender_allowlist", .scalarList(.string, example: []),
-                comment: "authorized sender ids; replaces the list"),
-        ])
-        if includeBotTokenRef {
-            keys.append(
-                ConfigKeySpec(
-                    "bot_token_ref", .scalar(.string, example: "env:BOT_TOKEN"),
-                    comment: "write-only: env:VAR or keychain:service/account;",
-                    moreComments: [
-                        "the token is read from there at apply and stored",
-                        "in the Keychain — never exported",
-                    ]))
-        }
-        if includeAppTokenRef {
-            keys.append(
-                ConfigKeySpec(
-                    "app_token_ref", .scalar(.string, example: "env:SLACK_APP_TOKEN"),
-                    comment: "write-only: Slack app-level (Socket Mode) token"))
-        }
-        keys.append(routingKey)
-        keys.append(postingKey)
-        if let accountIdExample {
-            keys.append(accountsKey(keys.filter { $0.key != "bot_token_ref" && $0.key != "app_token_ref" }, idExample: accountIdExample))
-        }
-        return keys
-    }
 
     /// `accounts`: the platform's other accounts, each edited by its
     /// connection id with the same keys as the platform section.
@@ -398,7 +320,7 @@ enum ConfigManifestChannelExtras {
                 ] + keys,
                 requiredKey: "id"),
             comment: "other accounts, same keys as above;",
-            moreComments: ["bots and workspaces are added in Settings"])
+            moreComments: ["mail accounts are added in Settings"])
     }
 
     /// Email: mailboxes are rooms, replies go to any watched mailbox once

@@ -61,7 +61,6 @@ struct ResponsesSubagentRunnerTests {
                             unclosedReasoning: false,
                             stopReason: incomplete ? "length" : "tool_calls",
                             promptTokensPerSecond: 512,
-                            mtp: nil,
                             inputTokenCount: 100
                         )
                     )
@@ -87,7 +86,6 @@ struct ResponsesSubagentRunnerTests {
                             unclosedReasoning: false,
                             stopReason: "stop",
                             promptTokensPerSecond: 1024,
-                            mtp: nil,
                             inputTokenCount: 180
                         )
                     )
@@ -105,57 +103,6 @@ struct ResponsesSubagentRunnerTests {
             firstTail = nil
             return #"{"value":42}"#
         }
-    }
-
-    @Test func toolRunsBeforeDrainAndFollowupRetainsNativeItemsReasoningAndIDs() async throws {
-        let script = Script()
-        let toolset = AgentSubagentToolset(
-            specs: [
-                Tool(
-                    type: "function",
-                    function: ToolFunction(name: "lookup", description: nil, parameters: nil)
-                )
-            ],
-            execute: { call in await script.execute(call) }
-        )
-        let result = try await AgentSubagentRunner.run(
-            modelName: "responses-spawn-fixture",
-            seedMessages: [ChatMessage(role: "user", content: "Look up the answer.")],
-            maxTokens: 64,
-            admissionPositionLimit: 8192,
-            maxIterations: 3,
-            deadline: Date().addingTimeInterval(5),
-            sessionId: "responses-spawn-continuity",
-            enableThinking: true,
-            toolset: toolset,
-            responsesStreamProvider: { request in await script.stream(request) }
-        )
-        #expect(result.exit == .finalResponse)
-        #expect(result.digest == "42")
-        #expect(result.usage.promptTokens == 180)
-        #expect(result.usage.completionTokens == 14)
-        #expect(await script.executions == ["call_fixture"])
-        let requests = await script.requests
-        #expect(requests.count == 2)
-        for request in requests {
-            #expect(request.context.admissionPositionLimit == 8192)
-            #expect(request.context.backgroundModelLoad)
-            #expect(request.context.preserveExistingResidencyOwner)
-            #expect(request.context.samplingParametersAreImplicit)
-            #expect(request.generation.temperature == nil)
-            #expect(request.generation.enableThinking == true)
-        }
-        let followup = try #require(requests.last)
-        let assistant = try #require(followup.input.first { $0.role == "assistant" })
-        #expect(assistant.content == "Checking.")
-        #expect(assistant.reasoning_content == "Plan.")
-        #expect(assistant.reasoning_item_id == "rs_fixture")
-        #expect(assistant.reasoning_encrypted == "opaque")
-        #expect(assistant.responses_output_items == Script.items)
-        #expect(assistant.tool_calls?.first?.id == "call_fixture")
-        let tool = try #require(followup.input.first { $0.role == "tool" })
-        #expect(tool.tool_call_id == "call_fixture")
-        #expect(tool.content == #"{"value":42}"#)
     }
 
     @Test func lengthBoundaryCannotExecutePreviewedCallOrBecomeFinalDigest() async throws {
@@ -185,79 +132,6 @@ struct ResponsesSubagentRunnerTests {
         #expect(await script.requests.count == 1)
     }
 
-    @Test func targetGenerationDefaultsAndTighterOutputCapSurviveEveryToolIteration() async throws {
-        let settings = AgentGenerationSettings(
-            topP: 0, topK: 0, minP: 0.05, repetitionPenalty: 1.1,
-            frequencyPenalty: 0, presencePenalty: -0.25, seed: -7,
-            stop: ["END"], enableThinking: false, reasoningEffort: "low",
-            templateKwargs: ["custom": .object(["enabled": .bool(false), "value": .null])],
-            speculativeDecoding: false
-        )
-        // A smaller target cap tightens the launcher; a larger or absent
-        // target cap cannot raise it. Inspect the real rebuilt requests.
-        let targetCaps: [Int?] = [32, 128, nil]
-        for targetCap in targetCaps {
-            let script = Script()
-            let toolset = AgentSubagentToolset(
-                specs: [
-                    Tool(type: "function", function: ToolFunction(name: "lookup", description: nil, parameters: nil))
-                ],
-                execute: { call in await script.execute(call) }
-            )
-            let result = try await AgentSubagentRunner.run(
-                modelName: "responses-spawn-fixture",
-                seedMessages: [ChatMessage(role: "user", content: "Look up the answer.")],
-                maxTokens: 64,
-                admissionPositionLimit: 8192,
-                maxIterations: 3,
-                deadline: Date().addingTimeInterval(5),
-                sessionId: "responses-spawn-agent-defaults",
-                temperature: 0,
-                agentMaxTokens: targetCap,
-                generationSettings: settings,
-                enableThinking: true,
-                reasoningEffort: "high",
-                toolset: toolset,
-                responsesStreamProvider: { request in await script.stream(request) }
-            )
-            #expect(result.exit == .finalResponse)
-            #expect(result.digest == "42")
-            #expect(await script.executions == ["call_fixture"])
-            let requests = await script.requests
-            #expect(requests.count == 2)
-            for request in requests {
-                #expect(request.generation.maxOutputTokens == min(targetCap ?? 64, 64))
-                #expect(request.generation.temperature == 0)
-                #expect(request.generation.topP == settings.topP)
-                #expect(request.generation.topK == 0)
-                #expect(request.generation.minP == settings.minP)
-                #expect(request.generation.repetitionPenalty == settings.repetitionPenalty)
-                #expect(request.generation.frequencyPenalty == 0)
-                #expect(request.generation.presencePenalty == settings.presencePenalty)
-                #expect(request.generation.seed == -7)
-                #expect(request.generation.stop == ["END"])
-                #expect(request.generation.enableThinking == false)
-                #expect(request.generation.reasoningEffort == "low")
-                #expect(request.context.speculativeDecoding == false)
-                #expect(request.generation.templateKwargs == settings.templateKwargs)
-                #expect(request.context.agentReasoningDefaults?.settings == AgentGenerationSettings(enableThinking: false, reasoningEffort: "low"))
-                let legacy = request.chatCompletionsCompatibilityRequest()
-                #expect(legacy.max_tokens == request.generation.maxOutputTokens)
-                #expect(legacy.top_p == 0)
-                #expect(legacy.top_k == 0)
-                #expect(legacy.min_p == settings.minP)
-                #expect(legacy.repetition_penalty == settings.repetitionPenalty)
-                #expect(legacy.frequency_penalty == 0)
-                #expect(legacy.presence_penalty == settings.presencePenalty)
-                #expect(legacy.seed == -7)
-                #expect(legacy.stop == settings.stop)
-                #expect(legacy.enable_thinking == false)
-                #expect(legacy.reasoning_effort == "low")
-                #expect(legacy.chat_template_kwargs == settings.templateKwargs)
-            }
-        }
-    }
-
     @Test func reasoningOnlyLengthStopRemainsIncompleteWithTargetDefaults() async throws {
         let result = try await AgentSubagentRunner.run(
             modelName: "responses-spawn-fixture",
@@ -278,7 +152,7 @@ struct ResponsesSubagentRunnerTests {
                         responseID: "resp_reasoning_length", status: .incomplete,
                         functionCalls: [], tokenCount: 16, tokensPerSecond: 40,
                         unclosedReasoning: true, stopReason: "length",
-                        promptTokensPerSecond: nil, mtp: nil
+                        promptTokensPerSecond: nil
                     )))
                     producer.yield(.drained)
                     producer.finish()
@@ -311,8 +185,7 @@ struct ResponsesSubagentRunnerTests {
                                 tokensPerSecond: nil,
                                 unclosedReasoning: false,
                                 stopReason: "cancelled",
-                                promptTokensPerSecond: nil,
-                                mtp: nil
+                                promptTokensPerSecond: nil
                             )
                         )
                     )

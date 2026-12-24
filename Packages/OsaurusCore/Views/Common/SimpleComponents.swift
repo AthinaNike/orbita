@@ -84,8 +84,6 @@ struct SystemResourceMonitor: View {
     @ObservedObject private var monitor = SystemMonitorService.shared
     @State private var isHoveringCPU = false
     @State private var isHoveringRAM = false
-    @State private var showResourcePopover = false
-    @State private var cachedModelCount: Int = 0
 
     var body: some View {
         HStack(spacing: theme.space.s12) {
@@ -144,22 +142,6 @@ struct SystemResourceMonitor: View {
                     Text("RAM", bundle: .module)
                         .font(SettingsFont.smallLabel)
                         .foregroundColor(theme.text.secondary)
-
-                    // Models indicator button
-                    Button(action: { showResourcePopover.toggle() }) {
-                        HStack(spacing: theme.space.s2) {
-                            Image(systemName: "cube.box")
-                                .glyphSize(.tiny, weight: .medium)
-
-                            if cachedModelCount > 0 {
-                                Text("\(cachedModelCount)", bundle: .module)
-                                    .font(SettingsFont.monoSmall)
-                                    .contentTransition(.numericText())
-                            }
-                        }
-                    }
-                    .assignedSettingsButtonStyle(.tertiary, size: .extraExtraSmall)
-                    .help(Text(localized: "Loaded Models\(cachedModelCount > 0 ? " (\(cachedModelCount))" : "")"))
 
                     Spacer()
 
@@ -220,32 +202,6 @@ struct SystemResourceMonitor: View {
                     lineWidth: theme.stroke.default
                 )
         )
-        .onAppear {
-            Task { await refreshModelCount() }
-        }
-        .onChange(of: showResourcePopover) { _, isShowing in
-            if !isShowing {
-                // Refresh count when popover closes
-                Task { await refreshModelCount() }
-            }
-        }
-        .popover(
-            isPresented: $showResourcePopover,
-            attachmentAnchor: .point(.bottom),
-            arrowEdge: .top
-        ) {
-            ModelCacheInspectorView(onRefresh: {
-                Task { await refreshModelCount() }
-            })
-            .frame(minWidth: 300)
-            .padding(theme.space.s12)
-        }
-    }
-
-    private func refreshModelCount() async {
-        let llmCount = await MLXService.shared.cachedRuntimeSummaries().count
-        let imageLoaded = await ImageGenerationService.shared.loadedModelSummary() != nil
-        cachedModelCount = llmCount + (imageLoaded ? 1 : 0)
     }
 
     private func colorForUsage(_ usage: Double) -> Color {

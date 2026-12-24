@@ -55,10 +55,10 @@ struct ConfigAppBehaviorEnumTests {
         // The per-agent capability toggles stay declarative.
         #expect(schema.contains("computer_use_enabled"))
         #expect(schema.contains("browser_use_enabled"))
-        // The 20-section roster: scope reduction 2, `schedules` and
+        // The 19-section roster: scope reduction 2, `schedules` and
         // `watchers` folded into `events`, then the small `model_defaults`,
         // `chat`, and `app` sections, plus `harness_runtimes` and `configurator`.
-        #expect(ConfigSectionID.allNames.count == 20, "\(ConfigSectionID.allNames)")
+        #expect(ConfigSectionID.allNames.count == 19, "\(ConfigSectionID.allNames)")
         #expect(!sectionNames.contains("schedules") && !sectionNames.contains("watchers"))
     }
 }
@@ -156,13 +156,13 @@ struct ConfigAppCoveragePlannerTests {
         let saved = try #require(TemplateStore.shared.allTemplates.first { $0.kind == .agent })
         var entry = AgentEntry(name: "Template Probe")
         entry.template = saved.name
-        let message = ConfigApplier.normalizeAgentEntry(&entry, existingModel: nil, pendingModelIds: [])
+        let message = ConfigApplier.normalizeAgentEntry(&entry, existingModel: nil)
         #expect(message?.contains("is not a starter template") == true)
         #expect(message?.contains("`\(saved.name)` is an agent template") == true)
 
         var unknown = AgentEntry(name: "Template Probe")
         unknown.template = "No Such Template \(UUID().uuidString.prefix(6))"
-        let other = ConfigApplier.normalizeAgentEntry(&unknown, existingModel: nil, pendingModelIds: [])
+        let other = ConfigApplier.normalizeAgentEntry(&unknown, existingModel: nil)
         #expect(other?.contains("is not a starter template") == true)
         #expect(other?.contains("agent template") == false)
     }
@@ -182,27 +182,6 @@ struct ConfigAppCoveragePlannerTests {
     }
 
     // MARK: Risk flags
-
-    @Test
-    func delegationLoosening_isFlaggedHighRisk() throws {
-        let current = ConfigExporter.export().delegation
-        guard let kind = ConfigAppBehaviorEnums.permissionKindIds.first else {
-            Issue.record("no subagent capability kinds registered")
-            return
-        }
-        let plan = try plan { document in
-            var section = DelegationSection()
-            section.permissionDefaults = [kind: "always_allow"]
-            section.ramSafetyPreflight = false
-            document.delegation = section
-        }
-        if current?.permissionDefaults?[kind] != "always_allow" {
-            #expect(plan.risks.contains(ConfigRisk.alwaysAllowSubagent(kind)))
-        }
-        if current?.ramSafetyPreflight != false {
-            #expect(plan.risks.contains(ConfigRisk.ramPreflightDisabled))
-        }
-    }
 
     /// `spawnable_agents` is a replace-list: `[]` wipes the pool. With a
     /// member in the pool the plan must carry a named high-risk line so the
@@ -254,18 +233,6 @@ struct ConfigAppCoveragePlannerTests {
         #expect(shape.contains("[] empties it"))
     }
 
-    @Test
-    func newAgentWithRelay_isFlaggedHighRisk() throws {
-        let name = "Relay Probe Agent \(UUID().uuidString.prefix(6))"
-        var caps = AgentCapabilitiesEntry()
-        caps.relayEnabled = true
-        var agent = AgentEntry(name: name)
-        agent.description = "Answers relay requests for the configuration risk probe."
-        agent.capabilities = caps
-        let plan = try plan { $0.agents = [agent] }
-        #expect(plan.risks.contains(ConfigRisk.relayEnabled(name)))
-        #expect(plan.hasHighRiskChanges)
-    }
 }
 
 // MARK: - Apply -> export round trips
@@ -294,38 +261,6 @@ struct ConfigAppCoverageApplyTests {
         let scoped = ConfigExporter.export().filtered(to: sections)
         let plan = try ConfigPlanner.plan(document: scoped, prune: false)
         #expect(plan.isEmpty, "expected no-op plan, got:\n\(plan.summaryText())")
-    }
-
-    @Test
-    func delegation_applyThenExportRoundTrip() async throws {
-        // Cross-suite lock: delegation suites sandbox the same store via
-        // `SubagentConfigurationStore.setOverrideDirectory`; mutating the
-        // live store while a sandbox lease is active races both sides.
-        await SubagentStoreTestLock.shared.acquire()
-        defer { SubagentStoreTestLock.shared.release() }
-
-        let before = ConfigExporter.export().delegation
-
-        var desired = DelegationSection()
-        desired.budgetMaxTokens = before?.budgetMaxTokens == 4096 ? 2048 : 4096
-        desired.budgetMaxTurns = before?.budgetMaxTurns == 4 ? 2 : 4
-        desired.ramSafetyPreflight = !(before?.ramSafetyPreflight ?? true)
-        desired.coexistenceEnabled = !(before?.coexistenceEnabled ?? false)
-        Self.expectNoFailures(await Self.apply { $0.delegation = desired })
-
-        let after = ConfigExporter.export().delegation
-        #expect(after?.budgetMaxTokens == desired.budgetMaxTokens)
-        #expect(after?.budgetMaxTurns == desired.budgetMaxTurns)
-        #expect(after?.ramSafetyPreflight == desired.ramSafetyPreflight)
-        #expect(after?.coexistenceEnabled == desired.coexistenceEnabled)
-        try Self.expectIdempotentExport(sections: [.delegation])
-
-        var restore = DelegationSection()
-        restore.budgetMaxTokens = before?.budgetMaxTokens
-        restore.budgetMaxTurns = before?.budgetMaxTurns
-        restore.ramSafetyPreflight = before?.ramSafetyPreflight
-        restore.coexistenceEnabled = before?.coexistenceEnabled
-        _ = await Self.apply { $0.delegation = restore }
     }
 
     /// `new_chat_agent` is its own persisted pointer: applying it moves what

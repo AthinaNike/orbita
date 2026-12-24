@@ -222,25 +222,6 @@ extension CredentialSlot {
 // MARK: - Channel slots
 
 public enum ChannelCredentialSlots {
-    public static let slackBotToken = CredentialSlot.channel(
-        "slack", field: "bot_token", defaultKey: "SLACK_BOT_TOKEN", consumer: "Slack")
-    public static let slackSigningSecret = CredentialSlot.channel(
-        "slack", field: "signing_secret", defaultKey: "SLACK_SIGNING_SECRET", consumer: "Slack")
-    public static let slackAppToken = CredentialSlot.channel(
-        "slack", field: "app_token", defaultKey: "SLACK_APP_TOKEN", consumer: "Slack")
-    public static let discordBotToken = CredentialSlot.channel(
-        "discord", field: "bot_token", defaultKey: "DISCORD_BOT_TOKEN", consumer: "Discord")
-    public static let telegramBotToken = CredentialSlot.channel(
-        "telegram", field: "bot_token", defaultKey: "TELEGRAM_BOT_TOKEN", consumer: "Telegram")
-
-    /// Per-workspace Slack copies (`bot_token.workspace.<team>`).
-    public static func slackWorkspace(_ field: String, teamId: String) -> CredentialSlot {
-        let base = field == "app_token" ? "SLACK_APP_TOKEN" : "SLACK_BOT_TOKEN"
-        return CredentialSlot.channel(
-            "slack", field: "\(field).workspace.\(teamId)",
-            defaultKey: "\(base)_\(CredentialKeys.normalize(teamId))", consumer: "Slack (\(teamId))")
-    }
-
     /// A secret of a custom JSON / n8n agent channel connection.
     public static func agentChannel(connectionId: String, connectionName: String, secretName: String)
         -> CredentialSlot

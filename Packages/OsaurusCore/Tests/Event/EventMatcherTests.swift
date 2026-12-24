@@ -3,7 +3,7 @@
 //  OsaurusCoreTests
 //
 //  Which channel events a message fires (alias, room-scoped and any-room
-//  tiers, fan-out, mention gating), why nothing fired, and the Only When
+//  tiers, fan-out), why nothing fired, and the Only When
 //  filter clauses.
 //
 
@@ -21,7 +21,7 @@ struct EventMatcherTests {
     private func event(
         _ agent: UUID,
         name: String = "Event",
-        kind: AgentChannelKind = .slack,
+        kind: AgentChannelKind = .customHTTP,
         connectionId: String? = nil,
         rooms: [String] = [],
         aliases: [String] = [],
@@ -37,8 +37,8 @@ struct EventMatcherTests {
     private func facts(
         room: String,
         _ content: String,
-        kind: AgentChannelKind = .slack,
-        connectionId: String = "slack",
+        kind: AgentChannelKind = .customHTTP,
+        connectionId: String = AgentChannelKind.customHTTP.rawValue,
         mentionsBot: Bool? = true,
         hasPriorOutbound: Bool = false
     ) -> EventMatcher.ChannelFacts {
@@ -138,7 +138,7 @@ struct EventMatcherTests {
     func disabledEventsAndOtherConnectionsNeverMatch() {
         let events = [
             event(salesAgent, enabled: false),
-            event(supportAgent, kind: .discord),
+            event(supportAgent, kind: .email),
             event(defaultAgent, kind: .n8n, connectionId: "n8n-other"),
         ]
         #expect(EventMatcher.rankChannelEvents(events, facts: facts(room: "C-A", "hi")).isEmpty)
@@ -156,29 +156,14 @@ struct EventMatcherTests {
     // MARK: - Mentions
 
     @Test
-    func mentionGateAppliesPerEvent() {
-        let gated = event(salesAgent, name: "Gated", requireMention: true)
-        let open = event(supportAgent, name: "Open")
-        let unmentioned = facts(room: "C-1", "hi", mentionsBot: false)
-        #expect(EventMatcher.rankChannelEvents([gated, open], facts: unmentioned).map(\.event.name) == ["Open"])
-        #expect(EventMatcher.rankChannelEvents([gated], facts: unmentioned).isEmpty)
-
-        // A follow-up in a thread the bot already answered keeps going.
-        let followUp = facts(room: "C-1", "and then?", mentionsBot: false, hasPriorOutbound: true)
-        #expect(agents(EventMatcher.rankChannelEvents([gated], facts: followUp)) == [salesAgent])
-        let noContinue = event(salesAgent, requireMention: true, continueThreads: false)
-        #expect(EventMatcher.rankChannelEvents([noContinue], facts: followUp).isEmpty)
-
-        // Unknown mention state (no bot identity) never blocks.
-        #expect(!EventMatcher.rankChannelEvents([gated], facts: facts(room: "C-1", "hi", mentionsBot: nil)).isEmpty)
-    }
-
-    @Test
-    func platformsWithoutMentionsIgnoreRequireMention() {
-        let telegram = event(salesAgent, kind: .telegram, requireMention: true)
-        let matches = EventMatcher.rankChannelEvents(
-            [telegram], facts: facts(room: "chat", "hi", kind: .telegram, connectionId: "telegram", mentionsBot: false))
-        #expect(agents(matches) == [salesAgent])
+    func channelsWithoutMentionsIgnoreRequireMention() {
+        for kind in AgentChannelKind.allCases {
+            let gated = event(salesAgent, kind: kind, connectionId: kind.rawValue, requireMention: true)
+            let matches = EventMatcher.rankChannelEvents(
+                [gated],
+                facts: facts(room: "chat", "hi", kind: kind, connectionId: kind.rawValue, mentionsBot: false))
+            #expect(agents(matches) == [salesAgent])
+        }
     }
 
     // MARK: - Why nothing fired
@@ -189,9 +174,6 @@ struct EventMatcherTests {
         #expect(EventManager.noMatchReason([], facts: f) == "no_event_configured")
         #expect(EventManager.noMatchReason([event(salesAgent, enabled: false)], facts: f) == "no_event_configured")
         #expect(EventManager.noMatchReason([event(salesAgent, rooms: ["C-2"])], facts: f) == "no_event_for_room")
-        #expect(
-            EventManager.noMatchReason([event(salesAgent, requireMention: true, continueThreads: false)], facts: f)
-                == "mention_required")
         #expect(
             EventManager.noMatchReason([event(salesAgent, aliases: ["sales"])], facts: f) == "no_event_matched")
     }

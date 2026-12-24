@@ -104,9 +104,9 @@ It is honored only on connections from this Mac's loopback interface, even when 
 | `GET /health`, `GET /mcp/health` | Liveness |
 | `GET /mcp/tools`, `POST /mcp/call` | Osaurus tools, as the agent |
 | `GET /v1/models`, `/v1/tags`, `/v1/show` | Model discovery |
-| `POST /v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` | Inference on Osaurus's local and cloud models, e.g. as a Pi provider with base URL `$OSAURUS_API_BASE/v1` |
+| `POST /v1/chat/completions`, `/v1/messages`, `/v1/responses` | Inference on Osaurus's local and cloud models, e.g. as a Pi provider with base URL `$OSAURUS_API_BASE/v1` |
 
-Any other route (`/admin/*`, `/agents/*`, pairing, credits, and the rest) returns `403` with error code `harness_token_scope`.
+Any other route (`/admin/*`, `/agents/*`, and the rest) returns `403` with error code `harness_token_scope`.
 
 On the MCP routes the token binds the agent's identity, so tools behave as they would for that agent, but it never widens what the agent may do:
 

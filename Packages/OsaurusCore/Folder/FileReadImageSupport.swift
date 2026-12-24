@@ -123,6 +123,8 @@ enum FileReadImageSupport {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
             request.usesLanguageCorrection = true
+            let languages = recognitionLanguages(for: request)
+            if !languages.isEmpty { request.recognitionLanguages = languages }
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
             DispatchQueue.global(qos: .userInitiated).async {
                 var lines: [String] = []
@@ -132,6 +134,16 @@ enum FileReadImageSupport {
                 continuation.resume(returning: lines)
             }
         }
+    }
+
+    /// Italian first, then English. Vision's own default is English only,
+    /// which loses accents and "corrects" Italian words.
+    static let preferredRecognitionLanguages = ["it-IT", "en-US"]
+
+    /// The preferred languages this Mac's Vision can read.
+    static func recognitionLanguages(for request: VNRecognizeTextRequest) -> [String] {
+        let supported = (try? request.supportedRecognitionLanguages()) ?? []
+        return preferredRecognitionLanguages.filter { supported.contains($0) }
     }
 
     /// Vision returns observations in detection order, not reading order.
@@ -184,28 +196,34 @@ enum FileReadImageSupport {
         let totalPages: Int
     }
 
-    /// Render the first `maxOCRPDFPages` pages of an image-only PDF and OCR
-    /// each one. Pages are separated by a `--- page N ---` marker so the
-    /// `N|` gutter still lets the model cite a location.
-    static func ocrImageOnlyPDF(url: URL) async -> PDFOCRResult? {
-        guard let document = PDFDocument(url: url), document.pageCount > 0 else { return nil }
-        let total = document.pageCount
-        let limit = min(total, maxOCRPDFPages)
-        var chunks: [String] = []
-        var recognizedLines = 0
-        for index in 0 ..< limit {
-            if Task.isCancelled { break }
-            guard let page = document.page(at: index), let image = render(page: page) else { continue }
-            let lines = await recognizeTextLines(in: image)
-                .filter { $0.contains(where: { !$0.isWhitespace }) }
-            chunks.append("--- page \(index + 1) ---")
-            chunks.append(contentsOf: lines)
-            recognizedLines += lines.count
-        }
+    /// Text of an image-only PDF for `file_read`, from the store when the
+    /// scan was read before. Pages are separated by a `--- page N ---` marker
+    /// so the `N|` gutter still lets the model cite a location.
+    static func ocrImageOnlyPDF(url: URL, store: ScannedPDFTextStore = .shared) async -> PDFOCRResult? {
         // Page markers alone are not a read: with nothing recognised the
         // caller raises the honest image-only-PDF error instead.
-        guard recognizedLines > 0 else { return nil }
-        return PDFOCRResult(text: chunks.joined(separator: "\n"), pagesScanned: limit, totalPages: total)
+        guard let scan = await store.text(for: url), !scan.isEmpty else { return nil }
+        let chunks = scan.pages.enumerated().flatMap { index, lines in ["--- page \(index + 1) ---"] + lines }
+        return PDFOCRResult(
+            text: chunks.joined(separator: "\n"), pagesScanned: scan.pages.count, totalPages: scan.totalPages)
+    }
+
+    /// Render the first `maxOCRPDFPages` pages of a scanned PDF and OCR each
+    /// one. nil when it cannot be opened or the task is cancelled.
+    static func recognizeScannedPDF(url: URL) async -> ScannedPDFText? {
+        guard let document = PDFDocument(url: url), document.pageCount > 0 else { return nil }
+        let total = document.pageCount
+        var pages: [[String]] = []
+        for index in 0 ..< min(total, maxOCRPDFPages) {
+            if Task.isCancelled { return nil }
+            guard let page = document.page(at: index), let image = render(page: page) else {
+                pages.append([])
+                continue
+            }
+            let lines = await recognizeTextLines(in: image)
+            pages.append(lines.filter { $0.contains(where: { !$0.isWhitespace }) })
+        }
+        return ScannedPDFText(pages: pages, totalPages: total)
     }
 
     private static func render(page: PDFPage) -> CGImage? {

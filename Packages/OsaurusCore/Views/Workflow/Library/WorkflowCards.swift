@@ -4,165 +4,12 @@
 //
 //  Cards for the Workflows screen: a workflow on this Mac and a template
 //  that is not set up yet. Each reads at a glance (what it asks for, what
-//  it gives back, where it runs, who uses it) and shares in one click;
-//  a published one says so, with who can see it and how many installed
-//  it, and opens its dashboard.
+//  it gives back, where it runs, who uses it) and saves as a file in one
+//  click.
 //
 
 import SwiftUI
 import AppKit
-
-enum WorkflowShareCopy {
-    static func takeDownTitle(_ kind: TemplateKind) -> String {
-        kind == .agent ? L("Take Down Template") : L("Take Down Workflow")
-    }
-
-    static func unpublishMessage(_ name: String) -> String {
-        L("Take \"\(name)\" down? Its page stops working for everyone. People who installed it keep their copy, and publishing it again brings it back at the same link.")
-    }
-
-    /// "Live · Public · 14 installs", "Live · Unlisted until approved ·
-    /// In review", or the taken-down state.
-    /// `includesReview: false` leaves the review state to a chip beside it.
-    static func status(_ record: WorkflowRegistryRecord, includesReview: Bool = true) -> String {
-        if record.removedByAdmin { return L("Removed") }
-        if record.takenDown { return L("Taken down") }
-        let review = PublishReviewState(record: record)
-        var parts = [L("Live"), review.isUnlistedUntilApproved ? L("Unlisted until approved") : record.visibility.title]
-        if includesReview, let chip = review.chipText {
-            parts.append(chip)
-        } else if let installs = record.installCount {
-            parts.append(installs == 1 ? L("1 install") : L("\(installs) installs"))
-        }
-        return parts.joined(separator: " · ")
-    }
-
-    /// The glyph beside `status`.
-    static func statusIcon(_ record: WorkflowRegistryRecord) -> String {
-        guard record.isLive else { return "eye.slash" }
-        let review = PublishReviewState(record: record)
-        return review.chipText == nil ? record.visibility.symbol : review.chipIcon
-    }
-
-    /// What publishing `version` does: a Public listing goes to review
-    /// ("Submit Version 3 for Review", or "Resubmit Version 3" after changes
-    /// were requested); Unlisted and Password publish right away.
-    static func publishLabel(
-        version: Int?, record: WorkflowRegistryRecord?, visibility: WorkflowVisibility? = nil, short: Bool = false
-    ) -> String {
-        let shown = visibility ?? record?.visibility ?? .public
-        guard shown == .public else {
-            guard let version else { return L("Publish") }
-            return short ? L("Publish v\(version)") : L("Publish Version \(version)")
-        }
-        guard let version else { return L("Submit for Review") }
-        if record?.isLive == true, record?.review?.status == .rejected {
-            return short ? L("Resubmit v\(version)") : L("Resubmit Version \(version)")
-        }
-        return short ? L("Submit v\(version) for Review") : L("Submit Version \(version) for Review")
-    }
-}
-
-/// The "Live" badge for a workflow or agent template published to the
-/// registry; opens its dashboard.
-struct LiveBadge: View {
-    @Environment(\.theme) private var theme
-    let record: WorkflowRegistryRecord
-    let action: () -> Void
-    var body: some View {
-        let review = PublishReviewState(record: record)
-        Button(action: action) {
-            if record.isLive, review.chipText != nil || review.unseen {
-                PublishReviewChip(record: record)
-            } else {
-                StatusChip(
-                    record.isLive ? L("Live") : L("Taken down"),
-                    tint: record.isLive ? theme.statusInk(.success) : theme.text.tertiary
-                )
-            }
-        }
-        .buttonStyle(.plain)
-        .help(help(review))
-    }
-
-    private func help(_ review: PublishReviewState) -> String {
-        guard record.isLive else { return L("Taken down. Click to publish again.") }
-        if review.chipText != nil || review.unseen { return L("\(review.detail()) Click to manage.") }
-        return L("Published on \(record.url.host ?? "store.osaurus.ai"). Click to manage.")
-    }
-}
-
-/// Publish actions in a card's menu.
-struct PublishMenuItems: View {
-    let record: WorkflowRegistryRecord?
-    let version: Int
-    let onPublish: () -> Void
-    let onManage: () -> Void
-    let onTakeDown: () -> Void
-
-    var body: some View {
-        if let record, record.isLive {
-            Button(action: onManage) { Label(L("Manage Published…"), systemImage: "globe") }
-            if (record.registryLatestVersion ?? record.version) < version {
-                Button(action: onPublish) {
-                    Label(
-                        WorkflowShareCopy.publishLabel(version: version, record: record) + "…",
-                        systemImage: "arrow.up.circle")
-                }
-            }
-            Button {
-                ShareLinkPasteboard.copy(record.url.absoluteString)
-                _ = ToastManager.shared.success(L("Copied the link"))
-            } label: {
-                Label(L("Copy Link"), systemImage: "link")
-            }
-            Button {
-                NSWorkspace.shared.open(record.url)
-            } label: {
-                Label(L("Open Page"), systemImage: "safari")
-            }
-            Button(action: onTakeDown) { Label(L("Take Down…"), systemImage: "eye.slash") }
-        } else if let record, record.removedByAdmin {
-            Button(action: onManage) { Label(L("Removed from Registry…"), systemImage: "exclamationmark.triangle") }
-        } else if record != nil {
-            Button(action: onManage) { Label(L("Publish Again…"), systemImage: "globe") }
-        } else {
-            Button(action: onPublish) { Label(L("Publish…"), systemImage: "globe") }
-        }
-    }
-}
-
-/// The card's footer button: Share before publishing; the live status
-/// (opening the dashboard) after. Workflow and agent template cards share it.
-struct ShareFooterButton: View {
-    @Environment(\.theme) private var theme
-    let record: WorkflowRegistryRecord?
-    let onShare: () -> Void
-    let onManage: () -> Void
-
-    var body: some View {
-        if let record {
-            SettingsButton(
-                .secondary, WorkflowShareCopy.status(record), icon: WorkflowShareCopy.statusIcon(record),
-                size: .compact, verbatim: true, action: onManage
-            )
-            .help(help(record))
-        } else {
-            SettingsButton(.secondary, "Share", icon: "square.and.arrow.up", size: .compact, action: onShare)
-                .help(L("Save a file or publish a page"))
-        }
-    }
-
-    private func help(_ record: WorkflowRegistryRecord) -> String {
-        guard record.isLive else { return L("Taken down. Click to publish again.") }
-        let review = PublishReviewState(record: record)
-        if review.chipText != nil { return L("\(review.detail()) Click to manage.") }
-        if let agent = record.publishedWith.flatMap({ TemplateStore.shared.latest(id: $0)?.name }) {
-            return L("Published with the \(agent) agent. Click to manage.")
-        }
-        return L("Published. Click to manage.")
-    }
-}
 
 /// "Asks for" and "Gives back", one line each.
 struct WorkflowDigestLines: View {
@@ -311,7 +158,6 @@ struct InstalledWorkflowCard: View {
 
     let workflow: InstalledWorkflow
     let update: Template?
-    let published: WorkflowRegistryRecord?
     let agentCount: Int
     let hasHistory: Bool
     let animationDelay: Double
@@ -333,10 +179,6 @@ struct InstalledWorkflowCard: View {
     let onOpen: () -> Void
     let onRun: () -> Void
     let onSaveAsFile: () -> Void
-    let onShare: () -> Void
-    let onPublish: () -> Void
-    let onManage: () -> Void
-    let onTakeDown: () -> Void
     let onSetUp: () -> Void
     let onUpdate: () -> Void
     let onEdit: () -> Void
@@ -348,7 +190,6 @@ struct InstalledWorkflowCard: View {
     let onUninstall: () -> Void
 
     @State private var confirmUninstall = false
-    @State private var confirmTakeDown = false
 
     private var detailedCard: some View {
         LibraryCard(
@@ -375,7 +216,6 @@ struct InstalledWorkflowCard: View {
                     .help(
                         L("Version \(workflow.templateVersion) is named “\(pinned)”; agents still call this “\(workflow.name)”. Open it to choose."))
             }
-            if let published { LiveBadge(record: published, action: onManage) }
             if workflow.orchestratorVisible {
                 Image(systemName: "sparkles")
                     .font(SettingsFont.glyphSmall)
@@ -397,7 +237,7 @@ struct InstalledWorkflowCard: View {
             WorkflowDigestLines(definition: workflow.definition)
         } footer: {
             LibraryCardFooter(facts: WorkflowCardFacts.installed(workflow, agentCount: agentCount)) {
-                ShareFooterButton(record: published, onShare: onShare, onManage: onManage)
+                SettingsButton(.secondary, "Save as File…", icon: "square.and.arrow.up", size: .compact, action: onSaveAsFile)
                 if workflow.needsSetup {
                     SettingsButton(.primary, "Set Up…", size: .compact, action: onSetUp)
                 } else {
@@ -440,13 +280,6 @@ struct InstalledWorkflowCard: View {
             primaryButton: .destructive(L("Uninstall"), action: onUninstall),
             secondaryButton: .cancel(L("Cancel"))
         )
-        .themedAlert(
-            L("Take Down Workflow"),
-            isPresented: $confirmTakeDown,
-            message: WorkflowShareCopy.unpublishMessage(workflow.name),
-            primaryButton: .destructive(L("Take Down"), action: onTakeDown),
-            secondaryButton: .cancel(L("Cancel"))
-        )
     }
 
     /// Most used first: run and edit, then setup and naming, then sharing.
@@ -481,9 +314,6 @@ struct InstalledWorkflowCard: View {
             }
             Divider()
             Button(action: onSaveAsFile) { Label(L("Save as File…"), systemImage: "doc.badge.arrow.up") }
-            PublishMenuItems(
-                record: published, version: workflow.templateVersion, onPublish: onPublish, onManage: onManage,
-                onTakeDown: { confirmTakeDown = true })
             Divider()
             Button(role: .destructive) { confirmUninstall = true } label: {
                 Label(L("Uninstall"), systemImage: "trash")
@@ -499,17 +329,12 @@ struct WorkflowTemplateCard: View {
 
     let template: Template
     let isBuiltIn: Bool
-    let published: WorkflowRegistryRecord?
     let animationDelay: Double
     let hasAppeared: Bool
     let onOpen: () -> Void
     let onAdd: () -> Void
     let onEdit: () -> Void
     let onSaveAsFile: () -> Void
-    let onShare: () -> Void
-    let onPublish: () -> Void
-    let onManage: () -> Void
-    let onTakeDown: () -> Void
     let onVersionHistory: () -> Void
     let onRename: () -> Void
     let onDelete: () -> Void
@@ -519,7 +344,6 @@ struct WorkflowTemplateCard: View {
     var isSelected = false
 
     @State private var confirmDelete = false
-    @State private var confirmTakeDown = false
 
     private var detailedCard: some View {
         LibraryCard(
@@ -534,7 +358,6 @@ struct WorkflowTemplateCard: View {
         } badges: {
             StatusChip("v\(template.version)", tint: theme.text.tertiary)
             if isBuiltIn { StatusChip(L("Built-in"), tint: theme.statusInk(.info)) }
-            if let published { LiveBadge(record: published, action: onManage) }
             // The seal reflects a verified signature, never the
             // author block alone (anyone can write one).
             switch TemplateSigner.status(of: template) {
@@ -543,7 +366,7 @@ struct WorkflowTemplateCard: View {
                     Image(systemName: "checkmark.seal.fill")
                         .font(SettingsFont.glyphSmall)
                         .foregroundColor(known == nil ? theme.statusInk(.info) : theme.statusInk(.success))
-                    Text(SharedAgentIdentity.shortAddress(address))
+                    Text(ParticipantFormatter.shortAddress(address))
                         .font(SettingsFont.monoSmall)
                         .foregroundColor(theme.text.tertiary)
                 }
@@ -561,7 +384,7 @@ struct WorkflowTemplateCard: View {
             if let def = template.workflow { WorkflowDigestLines(definition: def) }
         } footer: {
             LibraryCardFooter(facts: WorkflowCardFacts.template(template)) {
-                ShareFooterButton(record: published, onShare: onShare, onManage: onManage)
+                SettingsButton(.secondary, "Save as File…", icon: "square.and.arrow.up", size: .compact, action: onSaveAsFile)
                 SettingsButton(.primary, "Add", icon: "plus", size: .compact, help: "Set it up on this Mac", action: onAdd)
             }
         } menu: {
@@ -584,13 +407,6 @@ struct WorkflowTemplateCard: View {
             primaryButton: .destructive(L("Delete"), action: onDelete),
             secondaryButton: .cancel(L("Cancel"))
         )
-        .themedAlert(
-            L("Take Down Workflow"),
-            isPresented: $confirmTakeDown,
-            message: WorkflowShareCopy.unpublishMessage(template.name),
-            primaryButton: .destructive(L("Take Down"), action: onTakeDown),
-            secondaryButton: .cancel(L("Cancel"))
-        )
     }
 
     @ViewBuilder
@@ -605,9 +421,6 @@ struct WorkflowTemplateCard: View {
             Button(action: onVersionHistory) { Label(L("Version History"), systemImage: "clock.arrow.circlepath") }
             Divider()
             Button(action: onSaveAsFile) { Label(L("Save as File…"), systemImage: "doc.badge.arrow.up") }
-            PublishMenuItems(
-                record: published, version: template.version, onPublish: onPublish, onManage: onManage,
-                onTakeDown: { confirmTakeDown = true })
             if !isBuiltIn {
                 Divider()
                 Button(role: .destructive) { confirmDelete = true } label: {

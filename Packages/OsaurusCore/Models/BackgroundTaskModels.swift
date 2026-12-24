@@ -157,29 +157,15 @@ public final class BackgroundTaskState: ObservableObject, Identifiable {
     /// Display title for the task
     public var taskTitle: String
 
-    /// Agent ID associated with this task. For a workspace target this is
-    /// the hosting Default agent; read `target` to tell the two apart.
+    /// Agent ID associated with this task.
     public let agentId: UUID
 
-    /// Who this task runs: the local agent, or a teammate's shared
-    /// workspace agent over the relay.
+    /// Who this task runs.
     public let target: AgentDispatchTarget
 
-    /// Display name of the shared agent for workspace targets (Activity row
-    /// title/subtitle, audit rows). nil for local targets.
-    public var workspaceAgentName: String?
-
-    /// True when this task runs a teammate's shared agent (Mode 2).
-    public var isWorkspaceRun: Bool { target.isWorkspace }
-
-    /// Origin clause for the Activity row / toast: "via workspace · Alice's
-    /// Researcher" for a workspace run, else the source's plain label.
+    /// Origin clause for the Activity row / toast.
     public func originLabel(pluginDisplayName: String? = nil) -> String? {
-        let base = runtimeSource.originLabel(pluginDisplayName: pluginDisplayName)
-        guard isWorkspaceRun else { return base }
-        let agent = workspaceAgentName ?? target.workspaceRef.map { OsaurusRouterWorkspacePerson.shortWallet($0.agentAddress) }
-        let onAgent = "on \(agent ?? "workspace agent")"
-        return base.map { "\($0) · \(onAgent)" } ?? onAgent
+        runtimeSource.originLabel(pluginDisplayName: pluginDisplayName)
     }
 
     /// The chat session driving this task. Retained so the session keeps
@@ -280,18 +266,6 @@ public final class BackgroundTaskState: ObservableObject, Identifiable {
     /// `agent_runs.error` rather than the generic "cancelled" text.
     public var budgetExhaustedReason: String?
 
-    /// True when this task hosts a remote caller's run of one of this
-    /// instance's shared agents (`/agents/{id}/run` from a workspace teammate
-    /// or an invite-link peer). The run's inference is admitted by the HTTP
-    /// surface, so the task never consumes a dispatch execution slot; the
-    /// `ChatSession` is a read-only live transcript written by
-    /// `InboundSharedRunBridge`, and Stop routes through that bridge so the
-    /// host actually ends the SSE run. Unlike mirrors these are real
-    /// session-backed tasks: they surface as tabs, persist as retained tabs
-    /// across relaunch, and are dismissed by closing the tab. Settable so a
-    /// retained tab revived by a follow-up remote turn regains the marker.
-    public internal(set) var isInboundRun: Bool = false
-
     /// Returns the first budget dimension that's been exceeded, or
     /// nil when usage is still under all configured caps.
     public func budgetExceededReason() -> String? {
@@ -336,33 +310,6 @@ public final class BackgroundTaskState: ObservableObject, Identifiable {
         self.sourcePluginId = sourcePluginId
         self.externalSessionKey = externalSessionKey
         self.showToast = showToast
-    }
-
-    /// A remote caller's run of a shared agent, hosted here as a real
-    /// session-backed task (see `isInboundRun`). `id` doubles as the persisted
-    /// session id so retained-tab hydration and history deep links resolve.
-    init(
-        inboundRunId id: UUID,
-        taskTitle: String,
-        agentId: UUID,
-        chatSession: ChatSession,
-        executionContext: ExecutionContext,
-        externalSessionKey: String?
-    ) {
-        self.id = id
-        self.taskTitle = taskTitle
-        self.agentId = agentId
-        self.target = .local(agentId)
-        self.chatSession = chatSession
-        self.executionContext = executionContext
-        self.status = .running
-        self.currentStep = "Starting…"
-        self.createdAt = Date()
-        self.source = .workspace
-        self.sourcePluginId = nil
-        self.externalSessionKey = externalSessionKey
-        self.showToast = true
-        self.isInboundRun = true
     }
 
     /// Restore a lightweight terminal tab from durable metadata. No live

@@ -10,7 +10,6 @@
 
 import Foundation
 import Testing
-import struct MLXLMCommon.GenerationFailure
 
 @testable import OsaurusCore
 
@@ -224,34 +223,16 @@ struct StructuredOutputCapabilityTests {
 
     @Test
     func cloudProvidersAreSupported_agentsAndCLIsAreNot() {
-        for type in [RemoteProviderType.openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex, .gemini, .osaurusRouter] {
+        for type in [RemoteProviderType.openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex, .gemini] {
             #expect(
                 StructuredOutputCapability.support(
-                    for: "p/model", providerType: type, isLocalMLX: false, foundationAvailable: false) == .supported)
+                    for: "p/model", providerType: type, foundationAvailable: false) == .supported)
         }
         if case .supported = StructuredOutputCapability.support(
-            for: "coco/agent", providerType: .osaurus, isLocalMLX: false, foundationAvailable: false)
-        {
-            Issue.record("a remote Osaurus agent cannot enforce a schema")
-        }
-        if case .supported = StructuredOutputCapability.support(
-            for: "claude-code/sonnet", providerType: nil, isLocalMLX: false, foundationAvailable: false)
+            for: "claude-code/sonnet", providerType: nil, foundationAvailable: false)
         {
             Issue.record("Claude Code cannot enforce a schema")
         }
-    }
-
-    @Test
-    func localMLX_dependsOnTheTokenizer() {
-        #expect(
-            StructuredOutputCapability.support(
-                for: "mlx-community/Qwen3-8B-4bit", providerType: nil, isLocalMLX: true,
-                localTokenizerSupported: true, foundationAvailable: true) == .supported)
-        #expect(
-            StructuredOutputCapability.support(
-                for: "mlx-community/gemma-4-E2B", providerType: nil, isLocalMLX: true,
-                localTokenizerSupported: false, foundationAvailable: true)
-                == .unsupported(StructuredOutputCapability.localMLXReason))
     }
 
     @Test
@@ -261,30 +242,26 @@ struct StructuredOutputCapabilityTests {
             "properties": .object(["counts": .object(["type": .string("object"), "additionalProperties": .object(["type": .string("number")])])]),
             "required": .array([.string("counts")]),
         ])
-        for type in [RemoteProviderType.openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex, .osaurusRouter] {
+        for type in [RemoteProviderType.openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex] {
             if case .supported = StructuredOutputCapability.support(
-                for: "p/model", providerType: type, isLocalMLX: false, foundationAvailable: false, schemas: [map])
+                for: "p/model", providerType: type, foundationAvailable: false, schemas: [map])
             {
                 Issue.record("\(type) strict mode cannot express an open map")
             }
         }
         if case .supported = StructuredOutputCapability.support(
-            for: "foundation", providerType: nil, isLocalMLX: false, foundationAvailable: true, schemas: [map])
+            for: "foundation", providerType: nil, foundationAvailable: true, schemas: [map])
         {
             Issue.record("GenerationSchema has no map")
         }
         #expect(
             StructuredOutputCapability.support(
-                for: "p/model", providerType: .gemini, isLocalMLX: false, foundationAvailable: false, schemas: [map])
+                for: "p/model", providerType: .gemini, foundationAvailable: false, schemas: [map])
                 == .supported)
-        #expect(
-            StructuredOutputCapability.support(
-                for: "mlx-community/Qwen3-8B-4bit", providerType: nil, isLocalMLX: true, localTokenizerSupported: true,
-                foundationAvailable: false, schemas: [map]) == .supported)
         // Closed schemas are unaffected.
         #expect(
             StructuredOutputCapability.support(
-                for: "p/model", providerType: .openaiLegacy, isLocalMLX: false, foundationAvailable: false,
+                for: "p/model", providerType: .openaiLegacy, foundationAvailable: false,
                 schemas: [StructuredOutputSchemaTests.node]) == .supported)
     }
 
@@ -306,7 +283,8 @@ struct StructuredOutputCapabilityTests {
 
         var env = SetupChecker.Environment(
             registeredToolNames: [],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: ["local/model"], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(
+                providers: [.init(prefix: "local", name: "Local", models: ["model"])]),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true }, knowledgeCollectionExists: { _ in true })
         env.codeRuntimeAvailable = true
         var seen: [JSONValue] = []
@@ -327,10 +305,10 @@ struct StructuredOutputCapabilityTests {
     func foundation_dependsOnAvailability() {
         #expect(
             StructuredOutputCapability.support(
-                for: "foundation", providerType: nil, isLocalMLX: false, foundationAvailable: true) == .supported)
+                for: "foundation", providerType: nil, foundationAvailable: true) == .supported)
         #expect(
             StructuredOutputCapability.support(
-                for: "foundation", providerType: nil, isLocalMLX: false, foundationAvailable: false) != .supported)
+                for: "foundation", providerType: nil, foundationAvailable: false) != .supported)
     }
 }
 
@@ -345,8 +323,8 @@ struct StructuredOutputWireTests {
             models: ["m"], resolvedHeaders: [:])
     }
 
-    static func params(schema: JSONValue? = Self.schema, agentRun: Bool = false) -> GenerationParameters {
-        var p = GenerationParameters(temperature: nil, maxTokens: 256, runAsRemoteAgent: agentRun)
+    static func params(schema: JSONValue? = Self.schema) -> GenerationParameters {
+        var p = GenerationParameters(temperature: nil, maxTokens: 256)
         p.responseSchema = schema
         return p
     }
@@ -408,70 +386,4 @@ struct StructuredOutputWireTests {
         #expect(format["schema"] is [String: Any])
     }
 
-    @Test
-    func remoteAgentRuns_neverCarryASchema() async throws {
-        let body = try Self.dict(await Self.request(.osaurus, params: Self.params(agentRun: true)))
-        #expect(body["response_format"] == nil)
-    }
-
-    @Test
-    func osaurusAgentProvider_refusesBeforeAnyRequest() async {
-        await #expect(throws: StructuredOutputError.self) {
-            _ = try await Self.service(.osaurus).generateOneShot(
-                messages: [ChatMessage(role: "user", content: "hi")], parameters: Self.params(), requestedModel: "p/m")
-        }
-    }
-
-    @Test
-    func localMLX_forwardsTheStrictWireSchemaAndSelectsNonReasoning() throws {
-        let out = try MLXService.structuredParameters(Self.params(), model: "raptor")
-        let wire = try #require(out.jsonSchema)
-        #expect(try StructuredOutputSchema.localWire(Self.schema) == wire)
-        let parsed = try #require(JSONValue.parse(wire))
-        #expect(parsed == StructuredOutputSchema.strictWire(Self.schema))
-        // Sorted keys: the same node schema always compiles the same grammar.
-        #expect(wire.hasPrefix(#"{"additionalProperties":false,"properties":{"#))
-        #expect(out.modelOptions["disableThinking"] == .bool(true))
-        #expect(out.responseSchema == Self.schema)
-    }
-
-    @Test
-    func localMLX_leavesAnExplicitReasoningChoiceAlone() throws {
-        var explicit = Self.params()
-        explicit.modelOptions["reasoningEffort"] = .string("high")
-        let out = try MLXService.structuredParameters(explicit, model: "raptor")
-        #expect(out.modelOptions["disableThinking"] == nil)
-        #expect(out.modelOptions["reasoningEffort"] == .string("high"))
-
-        var off = Self.params()
-        off.modelOptions["disableThinking"] = .bool(false)
-        #expect(try MLXService.structuredParameters(off, model: "raptor").modelOptions["disableThinking"] == .bool(false))
-    }
-
-    @Test
-    func localMLX_withoutASchemaIsUntouched() throws {
-        let plain = GenerationParameters(temperature: nil, maxTokens: 16)
-        let out = try MLXService.structuredParameters(plain, model: "raptor")
-        #expect(out.jsonSchema == nil)
-        #expect(out.modelOptions.isEmpty)
-    }
-
-    @Test
-    func localMLX_preparationFailuresBecomeTheTypedRefusal() {
-        let engine = ChatEngine.EngineError(kind: .invalidStructuredOutput("tokenizer unsupported"))
-        #expect(
-            MLXService.mapStructuredFailure(engine, model: "raptor") as? StructuredOutputError
-                == .unsupportedModel(model: "raptor", reason: "tokenizer unsupported"))
-        let preparation = GenerationFailure(stage: .preparation, cause: "active reasoning envelope")
-        #expect(
-            MLXService.mapStructuredFailure(preparation, model: "raptor") as? StructuredOutputError
-                == .unsupportedModel(model: "raptor", reason: "active reasoning envelope"))
-        // Decoding failures stay what they are so the node's retry policy applies.
-        let decoding = GenerationFailure(stage: .decoding, cause: "ended before the matcher accepted a stop token")
-        #expect(MLXService.mapStructuredFailure(decoding, model: "raptor") as? GenerationFailure == decoding)
-        #expect(WorkflowNodeError.isRetryable(decoding))
-        #expect(!WorkflowNodeError.isRetryable(MLXService.mapStructuredFailure(preparation, model: "raptor")))
-        struct Other: Error {}
-        #expect(MLXService.mapStructuredFailure(Other(), model: "raptor") is Other)
-    }
 }

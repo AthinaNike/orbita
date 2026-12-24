@@ -77,8 +77,7 @@ enum ChatImportSummary {
     static func text(
         results: [ChatImportItemResult],
         connections: [ChatImportConnectionTest.Result] = [],
-        refusals: [ChatImportRefusal] = [],
-        openedTemplates: Int = 0
+        refusals: [ChatImportRefusal] = []
     ) -> String {
         var sentences: [String] = []
         let landed = results.filter { $0.status == .installed || $0.status == .updated || $0.status == .needsSetup }
@@ -107,7 +106,6 @@ enum ChatImportSummary {
             }
         }
         for refusal in refusals { sentences.append(refusal.message) }
-        if openedTemplates > 0 { sentences.append(L("Opened the template review for the store link.")) }
         if sentences.isEmpty { sentences.append(L("Nothing was installed.")) }
         return sentences.joined(separator: " ")
     }

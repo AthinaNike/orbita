@@ -127,7 +127,7 @@ struct VoiceView: View {
         managementState.voiceSubTabRequest = nil
         switch VoiceTab.resolved(from: requested) {
         case .speechToText: selection = nil
-        case .models: managementState.openLocalModels(kind: .speech)
+        case .models: managementState.selectedTab = .modelDefaults
         case let tab?: selection = tab
         case nil: break
         }
@@ -169,16 +169,9 @@ struct VoiceView: View {
                     SettingsNavigationRow(
                         icon: VoiceTab.models.icon,
                         title: VoiceTab.models.title,
-                        subtitle: VoiceTab.models.subtitle,
+                        subtitle: modelManager.selectedModel?.name ?? L("Not chosen yet"),
                         badge: modelManager.downloadedModelsCount,
                         anchorId: "voice.models"
-                    ) {
-                        managementState.openLocalModels(kind: .speech)
-                    }
-                    SettingsNavigationRow(
-                        icon: ManagementTab.modelDefaults.icon,
-                        title: "Default Speech Model",
-                        subtitle: modelManager.selectedModel?.name ?? L("Not chosen yet")
                     ) {
                         managementState.selectedTab = .modelDefaults
                     }

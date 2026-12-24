@@ -290,35 +290,18 @@ struct LessonRunnerTests {
         coordinator.hold("spaces.new")
         #expect(coordinator.held == "spaces.new")
         #expect(coordinator.pending == "spaces.new")
-        coordinator.release("models.kind")
+        coordinator.release("modelDefaults.imageGeneration")
         #expect(coordinator.held == "spaces.new", "only its own id lets it go")
         coordinator.release("spaces.new")
         #expect(coordinator.held == nil)
         #expect(coordinator.pending == nil)
 
         coordinator.hold("spaces.new")
-        coordinator.request("models.kind")
+        coordinator.request("modelDefaults.imageGeneration")
         coordinator.release("spaces.new")
         #expect(coordinator.held == nil)
-        #expect(coordinator.pending == "models.kind")
+        #expect(coordinator.pending == "modelDefaults.imageGeneration")
         coordinator.pending = nil
-    }
-
-    @Test func aModelNoteShowsOnlyWhileItHolds_andItsOfferSwitchesOnlyWhenPressed() throws {
-        let host = FakeLessonHost()
-        host.models = [.osaurusCloud: "Cloud"]
-        host.current.model = .init(id: "s", displayName: "S", kinds: [.local, .smallLocal])
-        let runner = runner(host)
-        runner.open(lesson: "creating-a-workflow", source: .index)
-        let step = try #require(runner.currentStep)
-        #expect(runner.notes(for: step).map(\.offer) == [.osaurusCloud])
-        #expect(host.selected.isEmpty)
-        runner.selectModel(.osaurusCloud)
-        #expect(host.selected == [.osaurusCloud])
-
-        host.current.model = .init(id: "big", displayName: "Big", kinds: [.remote, .osaurusCloud])
-        runner.refresh()
-        #expect(runner.notes(for: step).isEmpty)
     }
 
     @Test func showMe_goesBackToTheStep() {
@@ -558,21 +541,6 @@ struct LessonRunnerTests {
         #expect(runner.progress.plan == plan, "the old plan stays until the new one is made")
     }
 
-    @Test func reportingAnIssue_namesTheLessonAndStep() {
-        let host = FakeLessonHost()
-        let runner = runner(host)
-        runner.reportIssue()
-        #expect(host.supportContexts == ["Lessons"])
-        runner.open(lesson: "choosing-effort", source: .index)
-        runner.completeStep()
-        runner.reportIssue()
-        #expect(host.supportContexts.last == "Lesson: Choosing Effort, step 2: Pick how hard it thinks")
-        runner.completeStep()
-        runner.completeStep()
-        runner.reportIssue()
-        #expect(host.supportContexts.last == "Lesson: Choosing Effort")
-    }
-
     // MARK: Interview personas
 
     private func plan(_ answers: [String: [String]]) -> [String] {
@@ -587,7 +555,7 @@ struct LessonRunnerTests {
         #expect(
             plan(["goal": ["day"], "experience": ["daily"], "where": ["cloud"], "team": ["agents"]])
                 == [
-                    "picking-a-model", "choosing-effort", "create-an-agent", "private-cloud-chats",
+                    "picking-a-model", "choosing-effort", "create-an-agent",
                     "connect-to-calendar", "connect-to-email", "connect-to-data", "creating-a-workflow",
                     "scheduling-work", "creating-a-space",
                 ])

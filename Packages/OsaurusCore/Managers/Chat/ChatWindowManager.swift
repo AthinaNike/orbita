@@ -360,13 +360,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         // Update last focused
         lastFocusedWindowId = id
 
-        // One-shot activation signal, armed by onboarding completion. Firing
-        // here (the only place chat windows become visible) rather than in
-        // the onboarding completion handler means it reports the window
-        // actually on screen, and still fires on a later launch if the user
-        // quit before the post-onboarding window opened.
-        FeatureTelemetry.firstTimeChatShown()
-        SparkleChatGate.markChatVisible()
         if let state = windowStates[id] {
             OnboardingFirstRun.shared.windowShown(state.session, surface: state.mainSurface)
         }
@@ -578,7 +571,7 @@ public final class ChatWindowManager: NSObject, ObservableObject {
             withAnimation(state.theme.motion.springAnimation) { state.isSettingsSidebarCollapsed.toggle() }
             return
         }
-        if state.mainSurface == .insights || state.mainSurface == .help || state.mainSurface == .newAgent {
+        if state.mainSurface == .insights || state.mainSurface == .newAgent {
             return
         }
         withAnimation(state.theme.motion.quick) {
@@ -671,68 +664,22 @@ public final class ChatWindowManager: NSObject, ObservableObject {
 
     /// Next Agent (+1) / Previous Agent (-1): switch the focused chat window
     /// to the adjacent agent, wrapping at both ends. Mirrors picking that
-    /// entry in the toolbar's agent pill, so it is a no-op while a remote
-    /// agent is selected (cycling covers local agents only, matching what
-    /// `agentId` points at).
+    /// entry in the toolbar's agent pill.
     public func cycleAgentInFocusedWindow(offset: Int = 1) {
         guard let state = shortcutTargetState else { return }
-        // Legacy (non-workspace) Mode 2 selections aren't part of the cycle;
-        // team-agent tabs are, in sidebar order after the local agents.
-        if state.workspaceAgentAddress == nil,
-            state.selectedRelayAgent != nil
-        {
-            return
-        }
-        enum Entry: Equatable {
-            case local(UUID)
-            case workspace(String, String)
-        }
-        var entries: [Entry] = state.agents.map { .local($0.id) }
-        let localAgents = state.agents
-        for roster in WorkspaceRosterStore.shared.rosters {
-            for agent in roster.agents
-            where !WorkspaceRosterStore.isHostedHere(address: agent.agentAddress, localAgents: localAgents)
-            {
-                let entry = Entry.workspace(agent.agentAddress.lowercased(), roster.id)
-                if !entries.contains(entry) { entries.append(entry) }
-            }
-        }
-        guard entries.count > 1 else { return }
-        let current: Entry =
-            state.workspaceAgentAddress.map { .workspace($0, state.session.workspaceContext?.workspaceId ?? "") } ?? .local(state.agentId)
-        let count = entries.count
+        let ids = state.agents.map(\.id)
+        guard ids.count > 1 else { return }
+        let count = ids.count
         let target: Int =
-            if let index = entries.firstIndex(of: current) {
+            if let index = ids.firstIndex(of: state.agentId) {
                 ((index + offset) % count + count) % count
             } else {
                 offset > 0 ? 0 : count - 1
             }
-        switch entries[target] {
-        case .local(let id): state.switchAgent(to: id)
-        case .workspace(let address, let workspaceId): state.switchToWorkspaceAgent(address: address, workspaceId: workspaceId)
-        }
+        state.switchAgent(to: ids[target])
     }
 
-    /// Open (or focus) a chat window on a workspace teammate's shared agent,
-    /// the same way the sidebar row does (used by Settings ▸ Workspaces
-    /// "Chat" actions and deep links).
-    public func openChat(withWorkspaceAgentAddress address: String, workspaceId: String? = nil) {
-        let targetId: UUID
-        if let lastId = lastFocusedWindowId, windowStates[lastId] != nil {
-            targetId = lastId
-            showWindow(id: lastId)
-        } else if let firstId = windowStates.keys.first {
-            targetId = firstId
-            showWindow(id: firstId)
-        } else {
-            targetId = createWindow()
-        }
-        guard let state = windowStates[targetId] else { return }
-        state.switchToWorkspaceAgent(address: address, workspaceId: workspaceId)
-    }
-
-    /// Open (or focus) a chat window on one of THIS Mac's agents (used by
-    /// Settings ▸ Workspaces "Chat" on an own shared agent).
+    /// Open (or focus) a chat window on one of this Mac's agents.
     public func openChat(withAgentId agentId: UUID) {
         let targetId: UUID
         if let lastId = lastFocusedWindowId, windowStates[lastId] != nil {
@@ -764,47 +711,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         }
         showWindow(id: targetId)
         windowStates[targetId]?.openWorkflowTab(workflowID: workflowID, runID: runID, agentId: agentId)
-    }
-
-    /// Always open a NEW window on a shared agent (sidebar row context menu
-    /// "Open in New Window"), leaving the current window where it is.
-    public func openNewChatWindow(withWorkspaceAgentAddress address: String, workspaceId: String? = nil) {
-        let id = createWindow()
-        guard let state = windowStates[id] else { return }
-        state.switchToWorkspaceAgent(address: address, workspaceId: workspaceId)
-    }
-
-    /// Open (or focus) a chat window and select the paired remote agent that
-    /// owns `providerId`, so the conversation routes to that agent instead of
-    /// whatever the window was last pointed at. Every paired agent — a
-    /// workspace teammate's or one shared directly through an invite link —
-    /// takes the shared-agent tab path (`switchToWorkspaceAgent`): history
-    /// keyed by address, the sidebar row selected, connect queued through
-    /// the window state. It is the same path the sidebar's workspace and
-    /// "Shared with you" rows use, so opening an agent from Settings lands
-    /// in the same place as clicking its row.
-    public func openChat(withRemoteAgentProviderId providerId: UUID) {
-        let targetId: UUID
-        if let lastId = lastFocusedWindowId, windowStates[lastId] != nil {
-            targetId = lastId
-            showWindow(id: lastId)
-        } else if let firstId = windowStates.keys.first {
-            targetId = firstId
-            showWindow(id: firstId)
-        } else {
-            targetId = createWindow()
-        }
-
-        guard let state = windowStates[targetId] else { return }
-        // Refresh so the relay list reflects the latest paired providers before
-        // we look up the target agent (e.g. just-paired agents).
-        state.refreshPairedRelayAgents()
-        guard let relay = state.pairedRelayAgents.first(where: { $0.providerId == providerId })
-        else { return }
-
-        state.switchToWorkspaceAgent(address: relay.remoteAgentAddress,
-            workspaceId: RemoteAgentManager.shared.remoteAgent(forProviderId: providerId)?.workspaceId ?? ""
-        )
     }
 
     /// Find windows by agent ID
@@ -903,23 +809,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         windowStates.values.flatMap { $0.liveTabSessions.filter { $0.sessionId == sessionId } }
     }
 
-    /// Session IDs of the currently selected conversation in each open interactive
-    /// chat window. Hibernated or inactive tabs are excluded so closed/background
-    /// conversations remain reclaimable when the SSD cache fills.
-    func activeInteractiveSessionIds() -> Set<String> {
-        Set(windowStates.values.compactMap { $0.session.sessionId?.uuidString })
-    }
-
-    /// Syncs the active interactive main-chat session IDs into vMLX's disk-cache
-    /// quota planner so subagents, workflows, and API traffic cannot evict them.
-    func syncProtectedDiskCacheChains(including extraSessionId: String? = nil) {
-        var protected = activeInteractiveSessionIds()
-        if let extraSessionId, !extraSessionId.isEmpty {
-            protected.insert(extraSessionId)
-        }
-        ModelRuntime.setProtectedDiskCacheChains(protected)
-    }
-
     /// Whether `sessionId` is the active tab of the key window while the app
     /// is frontmost — the person is looking at it, so its own inline card
     /// is enough and a notification would be noise.
@@ -949,57 +838,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
     /// stacking on top of a deliberate pause that's waiting on the user.
     public var hasAnyBlockingPromptOverlay: Bool {
         windowStates.values.contains { $0.session.promptQueue.current != nil }
-    }
-
-    /// Returns true when another session streaming `streamingModel` would be evicted by
-    /// loading `requestedModel`. Two sessions targeting the exact same local model share
-    /// the resident weights and `BatchEngine` cleanly (continuously batching when
-    /// `maxBatchSize > 1`, or queueing sequentially when `maxBatchSize == 1`), so only a
-    /// different local model is an eviction conflict.
-    static func localModelConflicts(streamingModel: String?, requestedModel: String?) -> Bool {
-        guard let requested = requestedModel?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !requested.isEmpty
-        else { return true }
-        guard let streaming = streamingModel?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !streaming.isEmpty
-        else { return true }
-        return streaming.caseInsensitiveCompare(requested) != .orderedSame
-    }
-
-    /// True when a chat window OTHER than `excluding` is currently streaming a
-    /// DIFFERENT local model, or a detached registry task is. Loading a second
-    /// model would evict the first and cancel its in-flight stream; requests for
-    /// the same already-loaded local model share the resident `BatchEngine`.
-    func isOtherWindowStreamingLocalModel(
-        excluding windowId: UUID?,
-        forModel targetModel: String? = nil
-    ) -> Bool {
-        // Exclude only the excluded window's ACTIVE session — a sibling tab
-        // in the same window streaming a different local model contends for
-        // model residency exactly like another window does.
-        let excludedSession = windowId.flatMap { windowStates[$0]?.session }
-        return windowStates.values.contains { state in
-            state.tabSessions.contains {
-                $0 !== excludedSession
-                    && $0.isStreamingLocalModel
-                    && Self.localModelConflicts(
-                        streamingModel: $0.selectedModel,
-                        requestedModel: targetModel
-                    )
-            }
-        }
-            || BackgroundTaskManager.shared.isAnyDetachedTaskStreamingLocalModel(
-                excludingSession: excludedSession,
-                forModel: targetModel
-            )
-    }
-
-    /// True when ANY chat window or detached registry task is currently
-    /// streaming a local model. Used to defer speculative model warm-up while
-    /// a user stream is in flight.
-    var isAnyWindowStreamingLocalModel: Bool {
-        windowStates.values.contains { $0.tabSessions.contains { $0.isStreamingLocalModel } }
-            || BackgroundTaskManager.shared.isAnyDetachedTaskStreamingLocalModel()
     }
 
     /// Get the count of active windows
@@ -1084,80 +922,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         await ChatSessionsManager.shared.delete(ids: ids)
         for state in windowStates.values {
             state.refreshSessions()
-        }
-    }
-
-    /// Returns the set of local model names selected by currently-open chat
-    /// windows plus any active registry-owned (detached) background tasks.
-    /// Used as a "keep loaded for next interaction" hint for GC.
-    ///
-    /// Safety against unloading a model mid-stream is enforced by `ModelLease`
-    /// inside `ModelRuntime.unloadModelsNotIn` — this set only needs to cover
-    /// the UX heuristic of "the user still has a window (or live background
-    /// run) with this model selected, don't pay reload cost on their next
-    /// keystroke".
-    func activeLocalModelNames() -> Set<String> {
-        let windowSessions = windowStates.values.flatMap { $0.tabSessions }
-        let detachedSessions = BackgroundTaskManager.shared.activeTaskSessions()
-        return Set(
-            (windowSessions + detachedSessions).compactMap { session in
-                guard let model = session.selectedModel,
-                    // Cache-only: runs on the main actor; a cold-cache miss
-                    // just means the model can't be resident yet anyway.
-                    let found = ModelManager.findInstalledModelFromCache(named: model)
-                else { return nil }
-                return found.name
-            }
-        )
-    }
-
-    /// Stop visible and detached chat work that owns `name`, and cancel every
-    /// matching session's speculative warm-up before an explicit cache unload.
-    /// The runtime remains authoritative for HTTP/plugin consumers; this
-    /// bridge exists so chat-owned cancellation also updates chat lifecycle
-    /// state (`stopRequested`, terminal controls, and post-run warm-up policy).
-    @discardableResult
-    func prepareSessionsForExplicitModelUnload(named name: String) -> Int {
-        let sessions =
-            windowStates.values.flatMap { $0.tabSessions }
-            + BackgroundTaskManager.shared.activeTaskSessions()
-        var seen: Set<ObjectIdentifier> = []
-        var prepared = 0
-
-        for session in sessions {
-            guard seen.insert(ObjectIdentifier(session)).inserted,
-                let selectedModel = session.selectedModel,
-                ChatWarmupController.isSelectedModelResident(
-                    selectedModel,
-                    in: [name]
-                )
-            else { continue }
-
-            session.prepareForExplicitModelUnload()
-            prepared += 1
-        }
-        return prepared
-    }
-
-    /// True only for the visible key chat while Osaurus is frontmost. Runtime
-    /// residency notifications use this stronger predicate instead of
-    /// `lastFocusedWindowId`, which can still refer to a hidden/background
-    /// window and must never authorize a speculative replacement warm-up.
-    func isChatWindowActive(id: UUID) -> Bool {
-        guard NSApp.isActive, let window = nsWindows[id] else { return false }
-        return window.isVisible && window.isKeyWindow
-    }
-
-    /// Re-arm speculative warm-up on the active chat window after a
-    /// registry-owned background run reaches a terminal state. While that run
-    /// streamed, `shouldAttemptWarmup` refused every warm-up; nothing else
-    /// re-triggers one until the user refocuses the window, so a chat left
-    /// open through a dispatched run stayed cold indefinitely. Only the
-    /// visible key window re-arms — hidden windows warm on their next focus,
-    /// by which point the finished run's residency release has settled.
-    func rearmChatWarmupAfterBackgroundWork() {
-        for (id, state) in windowStates where isChatWindowActive(id: id) {
-            state.session.notifySessionBecameActive()
         }
     }
 
@@ -1700,12 +1464,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
     // Called by delegate when window becomes key
     fileprivate func windowDidBecomeKey(id: UUID) {
         lastFocusedWindowId = id
-        // Refresh the residency-backed dot. Focus never loads a model or
-        // cancels its idle deadline; the next Send loads on demand.
-        windowStates[id]?.session.notifySessionBecameActive()
-        // Distinguishes "user was in a chat window" from a management tab when
-        // localizing a layout-engine app hang (no first-party frame in stack).
-        CrashReportingService.recordBreadcrumb(category: "navigation", message: "chat.window focused")
         print("[ChatWindowManager] Window \(id) became key")
     }
 
@@ -1765,15 +1523,10 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         sessionCallbacks.removeValue(forKey: id)
         windowDelegates.removeValue(forKey: id)
         windowStates.removeValue(forKey: id)
-        syncProtectedDiskCacheChains()
 
         let closedSessionId = windows[id]?.sessionId
         let closedAgentId = windows[id]?.agentId
-        let noOpenWindowsRemaining = windowStates.isEmpty
         Task {
-            if noOpenWindowsRemaining {
-                await PIIModelDownloadGate.shared.unregisterPresenter()
-            }
             if let sid = closedSessionId {
                 PluginHostContext.invalidateSessionToolCache(sessionId: sid.uuidString)
             }
@@ -1784,36 +1537,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
                 // window A could briefly see the stale A-era assembly on the
                 // next compose pass.
                 await MemoryContextAssembler.shared.invalidateCache(agentId: aid.uuidString)
-            }
-            // Residency on window close (note: hotkey HIDE is not close — a
-            // hidden window keeps its model warm for the quick-toggle flow):
-            // - .immediately: unload anything no remaining window references.
-            // - .automatic / .afterSeconds: evict chat-sourced models
-            //   immediately (zero grace) instead of waiting, so a closed chat
-            //   doesn't pin gigabytes of unified memory. Models last used by
-            //   the HTTP API keep their full residency; the fire-time guard
-            //   re-checks lease count and open windows, so an in-flight
-            //   generation or an instant reopen keeps the model warm.
-            // - .never: explicit user opt-in to permanent residency.
-            let idlePolicy =
-                ServerConfigurationStore.load()?.modelIdleResidencyPolicy
-                ?? ServerConfiguration.default.modelIdleResidencyPolicy
-            switch idlePolicy {
-            case .immediately:
-                let active = self.activeLocalModelNames()
-                await ModelRuntime.shared.unloadModelsNotIn(active, cause: .windowClosed)
-            case .automatic, .afterSeconds:
-                let active = self.activeLocalModelNames()
-                await ModelRuntime.shared.accelerateIdleUnloadAfterChatClose(
-                    keeping: active,
-                    isModelStillWanted: { name in
-                        await MainActor.run {
-                            ChatWindowManager.shared.activeLocalModelNames().contains(name)
-                        }
-                    }
-                )
-            case .never:
-                break
             }
         }
 
@@ -2316,13 +2039,10 @@ private struct WorkflowsTitleBarControls: View {
     @ObservedObject var windowState: ChatWindowState
     @ObservedObject private var installed = InstalledWorkflowStore.shared
     @ObservedObject private var drafts = WorkflowDraftStore.shared
-    @ObservedObject private var hostedLinks = HostedWorkflowLinkStore.shared
-    @ObservedObject private var workspaces = WorkspacesService.shared
 
     var body: some View {
         let hasSidebar = windowState.showsWorkflowLibrary
-            && !WorkflowsView.isFirstRun(
-                installed: installed, drafts: drafts, hostedLinks: hostedLinks, workspaces: workspaces)
+            && !WorkflowsView.isFirstRun(installed: installed, drafts: drafts)
         HStack(spacing: windowState.theme.space.s8) {
             if hasSidebar {
                 HeaderActionButton(
@@ -2400,6 +2120,22 @@ private struct ChatToolbarTrailingView: View {
 
     var body: some View {
         HStack(spacing: theme.space.s0) {
+            if windowState.hasInstrumentsPanel, !windowState.isContextPanelOpen {
+                HeaderActionButton(
+                    icon: "gauge.with.dots.needle.50percent",
+                    help: windowState.showsInstruments ? "Hide Instruments" : "Show Instruments",
+                    isActive: windowState.showsInstruments,
+                    glyph: .medium,
+                    flushTrailing: !windowState.hasContextPanel
+                ) {
+                    withAnimation(windowState.theme.motion.quick) {
+                        windowState.showsInstruments.toggle()
+                    }
+                }
+                .accessibilityLabel(
+                    windowState.showsInstruments
+                        ? Text("Hide Instruments", bundle: .module) : Text("Show Instruments", bundle: .module))
+            }
             if windowState.mainSurface == .chat, windowState.hasContextPanel {
                 HeaderActionButton(
                     icon: "sidebar.right",
@@ -2415,7 +2151,6 @@ private struct ChatToolbarTrailingView: View {
                 }
                 .accessibilityLabel(contextToggleAccessibilityLabel)
             }
-            ToolbarHelpButton(windowState: windowState)
         }
         .environment(\.theme, windowState.theme)
     }

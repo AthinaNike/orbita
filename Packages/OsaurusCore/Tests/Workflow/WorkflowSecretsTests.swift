@@ -30,7 +30,7 @@ struct WorkflowSecretsTests {
     private static func environment() -> SetupChecker.Environment {
         var env = SetupChecker.Environment(
             registeredToolNames: [],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true },
             knowledgeCollectionExists: { _ in true })
         env.secretPresent = { WorkflowSecretsKeychain.hasValue(account: $0) }

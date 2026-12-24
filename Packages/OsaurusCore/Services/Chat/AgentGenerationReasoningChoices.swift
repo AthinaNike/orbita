@@ -5,7 +5,6 @@ struct AgentGenerationReasoningChoices: Equatable, Sendable {
     var modelID: String? = nil
     var efforts: ModelReasoningCapabilities?
     var supportsThinking: Bool
-    var speculation: ModelRuntime.LoadingModelMTPStatus? = nil
     /// Presentation can use a single effort picker while the native template still accepts a boolean.
     var thinkingControlIsCanonical: Bool? = nil
     /// Open-world remote `/v1` & Ollama models whose `/v1/models` endpoint does not
@@ -18,52 +17,21 @@ struct AgentGenerationReasoningChoices: Equatable, Sendable {
 
     var showsThinkingControl: Bool { supportsThinking && thinkingControlIsCanonical != false }
 
-    static func resolve(modelID: String, isLocal: Bool, includeSpeculation: Bool = false) async -> Self {
-        let resolvedLocal: Bool
-        if isLocal {
-            resolvedLocal = true
-        } else {
-            await ModelManager.awaitLocalModelsCacheReadyForDispatch()
-            resolvedLocal = await Task.detached(priority: .utility) {
-                LocalReasoningCapability.localDirectory(forModelId: modelID) != nil
-            }.value
-        }
-        let local = resolvedLocal
-            ? await LocalReasoningCapability.resolveForDispatch(modelId: modelID)
-            : .none
-        let remoteMeta: RemoteMeta
-        if resolvedLocal {
-            remoteMeta = RemoteMeta()
-        } else {
-            let providers = await MainActor.run { RemoteProviderManager.shared.configuration.providers }
-            remoteMeta = RemoteMeta(modelID: modelID, providers: providers)
-        }
-        var choices = resolved(
+    static func resolve(modelID: String) async -> Self {
+        let providers = await MainActor.run { RemoteProviderManager.shared.configuration.providers }
+        let meta = RemoteMeta(modelID: modelID, providers: providers)
+        return resolved(
             modelID: modelID,
-            localCapability: local,
             efforts: ModelProfileRegistry.reasoningCapabilities(for: modelID),
             options: ModelProfileRegistry.options(for: modelID),
-            isLocal: resolvedLocal,
-            ollamaCapabilities: remoteMeta.ollamaCapabilities,
-            isOpenWorldRemote: remoteMeta.isOpenWorld
+            ollamaCapabilities: meta.ollamaCapabilities,
+            isOpenWorldRemote: meta.isOpenWorld
         )
-        if resolvedLocal && includeSpeculation {
-            choices.speculation = await Task.detached(priority: .utility) {
-                if let directory = LocalReasoningCapability.localDirectory(forModelId: modelID) {
-                    return ModelRuntime.inspectLoadingModelMTP(name: modelID, directory: directory)
-                        ?? ModelRuntime.inspectLoadingModelMTP(name: modelID)
-                }
-                return ModelRuntime.inspectLoadingModelMTP(name: modelID)
-            }.value
-        }
-        return choices
     }
 
     private struct RemoteMeta {
-        var ollamaCapabilities: Set<String>? = nil
-        var isOpenWorld = false
-
-        init() {}
+        let ollamaCapabilities: Set<String>?
+        let isOpenWorld: Bool
 
         init(modelID: String, providers: [RemoteProvider]) {
             ollamaCapabilities = OllamaModelCatalog.capabilities(forPrefixedModelId: modelID, providers: providers)
@@ -72,48 +40,31 @@ struct AgentGenerationReasoningChoices: Equatable, Sendable {
     }
 
     /// The same contract dispatch resolves, from state the UI already holds.
-    /// Remote models get remote rules (open-world and Ollama metadata included).
     @MainActor
     static func resolvedForPresentation(
         modelID: String,
-        isLocal: Bool,
-        localCapability: LocalReasoningCapability.Capability,
         efforts: ModelReasoningCapabilities?,
         options: [ModelOptionDefinition]
     ) -> Self {
-        let remoteMeta = isLocal
-            ? RemoteMeta()
-            : RemoteMeta(modelID: modelID, providers: RemoteProviderManager.shared.configuration.providers)
+        let meta = RemoteMeta(
+            modelID: modelID, providers: RemoteProviderManager.shared.configuration.providers)
         return resolved(
             modelID: modelID,
-            localCapability: isLocal ? localCapability : .none,
             efforts: efforts,
             options: options,
-            isLocal: isLocal,
-            ollamaCapabilities: remoteMeta.ollamaCapabilities,
-            isOpenWorldRemote: remoteMeta.isOpenWorld
+            ollamaCapabilities: meta.ollamaCapabilities,
+            isOpenWorldRemote: meta.isOpenWorld
         )
     }
 
     static func resolved(
         modelID: String,
-        localCapability: LocalReasoningCapability.Capability,
         efforts: ModelReasoningCapabilities?,
         options: [ModelOptionDefinition],
-        isLocal: Bool = true,
         ollamaCapabilities: Set<String>? = nil,
         isOpenWorldRemote: Bool = false
     ) -> Self {
         let hasCatalogToggle = options.contains { $0.id == "disableThinking" }
-        if isLocal {
-            return Self(
-                modelID: modelID,
-                efforts: efforts,
-                supportsThinking: localCapability.isToggleableThinking,
-                thinkingControlIsCanonical: hasCatalogToggle,
-                allowsUnadvertisedEffort: false
-            )
-        }
         let staticEfforts: ModelReasoningCapabilities? = {
             guard let opt = options.first(where: { $0.id == "reasoningEffort" }),
                 case .segmented(let segments) = opt.kind, !segments.isEmpty
@@ -146,16 +97,6 @@ struct AgentGenerationReasoningChoices: Equatable, Sendable {
     }
 
     func validate(settings: AgentGenerationSettings) throws {
-        if settings.speculativeDecoding != nil, speculation == nil {
-            throw ChatTurnOverrides.ValidationError.invalid(
-                "The selected model has no local speculation capability information. Choose Inherit.")
-        }
-        if settings.speculativeDecoding == true,
-            speculation?.speculationAvailable != true || speculation?.speculationBlocked == true
-        {
-            throw ChatTurnOverrides.ValidationError.invalid(
-                "The selected model has no eligible adaptive speculation path. Choose Inherit or Off (AR).")
-        }
         switch reasoningIssue(settings: settings) {
         case .effort(let effort):
             throw ChatTurnOverrides.ValidationError.invalid(

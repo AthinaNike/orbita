@@ -157,32 +157,7 @@ struct AgentChannelDestinationPresentationMakeTests {
 }
 
 struct SlackConversationDMResolutionTests {
-    @Test func decodesDMPeerUserId() throws {
-        let json = """
-            {"id": "D0AB1CD2EF3", "is_im": true, "user": "U0MIKE"}
-            """
-        let conversation = try JSONDecoder().decode(
-            SlackConversation.self,
-            from: Data(json.utf8)
-        )
-        #expect(conversation.isIM)
-        #expect(conversation.user == "U0MIKE")
-    }
 
-    @Test func dmResolvesToPersonNameFromUserMap() {
-        let dm = SlackConversation(id: "D0AB1CD2EF3", user: "U0MIKE", isIM: true)
-        #expect(dm.resolvedDisplayName(userNames: ["U0MIKE": "Mike"]) == "Mike")
-    }
-
-    @Test func dmWithoutMappedUserFallsBackToId() {
-        let dm = SlackConversation(id: "D0AB1CD2EF3", user: "U0MIKE", isIM: true)
-        #expect(dm.resolvedDisplayName(userNames: [:]) == "D0AB1CD2EF3")
-    }
-
-    @Test func namedChannelIgnoresUserMap() {
-        let channel = SlackConversation(id: "C11111", name: "content", isChannel: true)
-        #expect(channel.resolvedDisplayName(userNames: ["U0MIKE": "Mike"]) == "content")
-    }
 }
 
 @MainActor

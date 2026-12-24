@@ -208,8 +208,7 @@ final class WorkflowSelfHealMonitor {
             showToast: true,
             source: .chat,
             externalSessionKey: key,
-            reattachSession: false,
-            loadIntent: .background)
+            reattachSession: false)
         guard let handle = await BackgroundTaskManager.shared.dispatchChat(request) else { return false }
         NotificationService.shared.postWorkflowSelfHeal(
             workflowName: workflow.name, repeats: repeats, backgroundTaskID: handle.id)

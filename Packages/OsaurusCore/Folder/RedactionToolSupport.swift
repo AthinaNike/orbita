@@ -3,8 +3,7 @@
 //  osaurus
 //
 //  Shared machinery for the `detect_pii` / `redact_file` folder tools:
-//  ad-hoc rule parsing, PII backend resolution, the once-per-session
-//  download prompt gate, and the detection runner both tools call.
+//  ad-hoc rule parsing and the detection runner both tools call.
 //
 //  Design constraints (see plan):
 //  - Ad-hoc `custom_rules` are per-call and EPHEMERAL. They are never
@@ -15,10 +14,6 @@
 //    NOT `PrivacyFilterPipeline.applyOutbound`: the outbound pipeline's
 //    scrub/unscrub round-trip and session redaction stores are wrong
 //    for permanent file redaction.
-//  - Degradation lives in the tool RESULT, never the tool list: both
-//    tools register unconditionally so the KV prefix hash (which covers
-//    canonical tool payloads) stays stable across sessions.
-//
 
 import Foundation
 
@@ -96,151 +91,21 @@ enum RedactionToolSupport {
         return .build(from: config)
     }
 
-    // MARK: - Backend resolution
-
-    enum ResolvedBackend {
-        case rampart
-        case aiguard
-        case openai
-        /// Neither PII model installed (or the user declined the
-        /// download): deterministic regex layer only. `note` is the
-        /// degradation message the tool result must carry.
-        case regexOnly(note: String)
-    }
-
-    /// Pick the strongest available detection backend, honoring the user's
-    /// selected `aiDetectionBackend` when installed (e.g. AIguard Chinese PII),
-    /// otherwise preferring Rampart (~37MB), AIguard (~633MB), then OpenAI.
-    static func resolveBackend() async -> ResolvedBackend {
-        let preferred = PrivacyFilterStore.snapshot().aiDetectionBackend
-        if preferred == .aiguard, AIguardModelManager.bundleExists() {
-            return .aiguard
-        }
-        if RampartModelManager.bundleExists() {
-            return .rampart
-        }
-        if AIguardModelManager.bundleExists() {
-            return .aiguard
-        }
-        if await MainActor.run(body: { PrivacyFilterEngine.shared.isLoaded }) {
-            return .openai
-        }
-        return .regexOnly(
-            note:
-                "Name/address detection unavailable: no PII model installed. "
-                + "Emails, phones, and pattern-based categories were still detected via regex. "
-                + "Compensate for undetected names with `file_edit` if needed."
-        )
-    }
-
     // MARK: - Detection runner
 
-    struct DetectionOutcome {
-        let entities: [DetectedEntity]
-        /// "rampart" | "aiguard" | "openai" | "regex-only"
-        let backend: String
-        /// Degradation note when running regex-only; nil at full strength.
-        let degradation: String?
-    }
+    /// Every result carries this, so the agent doesn't take an empty list
+    /// for "no names in here".
+    static let coverageNote =
+        "People's names and street addresses are not recognized by the built-in patterns. "
+        + "Pass the ones you know as `custom_rules`, or fix them with `file_edit`."
 
-    /// Run detection over `text` with the strongest available backend,
-    /// falling back to regex-only (never throwing for a missing model —
-    /// a stranded agent loop is worse than a degraded result).
-    static func detect(
-        in text: String,
-        customRules: [PrivacyRule]
-    ) async -> DetectionOutcome {
-        let map = RedactionMap(conversationID: UUID())
-        let rules = ruleset(customRules: customRules)
-        let resolved = await PIIModelDownloadGate.shared.resolveBackendPromptingIfNeeded()
-        switch resolved {
-        case .rampart:
-            if let entities = try? await PrivacyFilterEngine.shared.detect(
-                in: text, map: map, skipCodeBlocks: false, ruleset: rules,
-                useModel: true, backend: .rampart)
-            {
-                return DetectionOutcome(entities: entities, backend: "rampart", degradation: nil)
-            }
-        case .aiguard:
-            if let entities = try? await PrivacyFilterEngine.shared.detect(
-                in: text, map: map, skipCodeBlocks: false, ruleset: rules,
-                useModel: true, backend: .aiguard)
-            {
-                return DetectionOutcome(entities: entities, backend: "aiguard", degradation: nil)
-            }
-        case .openai:
-            if let entities = try? await PrivacyFilterEngine.shared.detect(
-                in: text, map: map, skipCodeBlocks: false, ruleset: rules,
-                useModel: true, backend: .openai)
-            {
-                return DetectionOutcome(entities: entities, backend: "openai", degradation: nil)
-            }
-        case .regexOnly:
-            break
-        }
-        // Regex-only path (resolved that way, or the model pass threw).
-        let note: String
-        if case .regexOnly(let resolvedNote) = resolved {
-            note = resolvedNote
-        } else {
-            note = "PII model detection failed; results are regex-only for this call."
-        }
-        let entities =
-            (try? await PrivacyFilterEngine.shared.detect(
-                in: text, map: map, skipCodeBlocks: false, ruleset: rules,
-                useModel: false)) ?? []
-        return DetectionOutcome(entities: entities, backend: "regex-only", degradation: note)
-    }
-}
-
-// MARK: - Download prompt gate
-
-/// Once-per-session gate for the "install the PII model?" prompt.
-///
-/// The default (headless channels, subagents, tests, no registered
-/// presenter) is to skip the prompt and degrade to regex-only — the
-/// prompt is an enhancement for interactive chat surfaces, which
-/// register a presenter that shows the download modal (reusing the
-/// `ToolPermissionPromptService` suspend/resume pattern), drives
-/// `RampartModelManager.startDownload()`, and resolves once the bundle
-/// exists or the user declines.
-public actor PIIModelDownloadGate {
-    public static let shared = PIIModelDownloadGate()
-
-    /// UI seam: returns true when the model is installed and ready
-    /// after the interaction, false on decline/failure. Nil = headless.
-    public typealias Presenter = @Sendable () async -> Bool
-
-    private var presenter: Presenter?
-    /// True once the user has declined (or the download failed) this
-    /// session: a declined download must not re-modal on every call.
-    private var declinedThisSession = false
-
-    public func registerPresenter(_ presenter: @escaping Presenter) {
-        self.presenter = presenter
-    }
-
-    public func unregisterPresenter() {
-        presenter = nil
-    }
-
-    /// Test/reset seam.
-    public func resetSession() {
-        declinedThisSession = false
-    }
-
-    func resolveBackendPromptingIfNeeded() async -> RedactionToolSupport.ResolvedBackend {
-        let resolved = await RedactionToolSupport.resolveBackend()
-        guard case .regexOnly = resolved else { return resolved }
-        guard let presenter, !declinedThisSession else { return resolved }
-        let installed = await presenter()
-        if installed {
-            return await RedactionToolSupport.resolveBackend()
-        }
-        declinedThisSession = true
-        return .regexOnly(
-            note:
-                "Name/address detection unavailable: PII model download was declined or failed. "
-                + "Emails, phones, and pattern-based categories were still detected via regex.")
+    /// Run detection over `text` with the built-in patterns and the call's
+    /// own rules.
+    static func detect(in text: String, customRules: [PrivacyRule]) async -> [DetectedEntity] {
+        await PrivacyFilterEngine.shared.detect(
+            in: text,
+            map: RedactionMap(conversationID: UUID()),
+            skipCodeBlocks: false,
+            ruleset: ruleset(customRules: customRules))
     }
 }

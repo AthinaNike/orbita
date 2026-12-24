@@ -1,18 +1,7 @@
 # App events: what a workflow trigger can listen to
 
 Which signals from other Mac apps Osaurus could use to start a workflow,
-measured on a real Mac rather than read from API docs. The probe is
-[`scripts/app-events-probe/probe.swift`](../scripts/app-events-probe/probe.swift):
-
-```bash
-swift scripts/app-events-probe/probe.swift --seconds 16 --exercise
-```
-
-It prints one JSON line per signal. With `--exercise` it launches Calculator
-in the background, brings it forward, hands focus back, quits it, posts a
-distributed notification of its own, and posts a banner through
-`osascript display notification`, timing each. It never opens the
-Notification Center database; it only checks whether it could.
+measured on a real Mac rather than read from API docs.
 
 ## Run recorded here
 

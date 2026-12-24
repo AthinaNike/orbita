@@ -169,13 +169,6 @@ enum AgentDelegationDispatcher {
     /// chat history sidebar.
     static let titlePrefix = "Delegated: "
 
-    /// The tool result a parent reads when a shared (workspace) agent could
-    /// not be dispatched: the typed reason (offline, unshared, router off…)
-    /// plus the re-plan instruction. Pure; the workspace eval lane pins it.
-    static func workspaceRefusal(reason: String) -> String {
-        reason + " Pick a different agent for this task, or report that it is unavailable."
-    }
-
     /// How long a dispatched child may sit `.queued` (dispatch capacity
     /// saturated) before the delegation gives up. Separate from the run
     /// budget — queue wait must not eat execution time — but proportional to
@@ -199,7 +192,6 @@ enum AgentDelegationDispatcher {
     /// path a delegation has (issue #2703). Pure, for unit tests.
     static func delegatedPrompt(
         input: String,
-        remote: Bool = false,
         workingFolderPath: String? = nil,
         resuming: Bool = false,
         workspaceMode: DelegationWorkspaceMode? = nil,
@@ -209,9 +201,7 @@ enum AgentDelegationDispatcher {
             return input + "\n\n" + followUpContract
         }
         let contract: String
-        if remote {
-            contract = remoteDeliveryContract
-        } else if let folder = workingFolderPath, !folder.isEmpty {
+        if let folder = workingFolderPath, !folder.isEmpty {
             contract = workingFolderDeliveryContract(
                 folderPath: folder, workspaceMode: workspaceMode, folderReadOnly: folderReadOnly)
         } else if workspaceMode == .code {
@@ -292,26 +282,6 @@ enum AgentDelegationDispatcher {
             + "different location.\n"
             + delegatedTaskClose
     }
-
-    /// Contract for a workspace (Mode 2) child: the host runs its own agent
-    /// loop and only the final visible answer streams back, so files
-    /// written or shared on the host stay on the host — unless the host
-    /// attaches small artifacts to the final envelope, which the requester's
-    /// Osaurus promotes to artifact cards.
-    static let remoteDeliveryContract: String =
-        delegatedTaskOpen + "\n"
-        + "You are running as a delegated subtask for another agent on a teammate's "
-        + "Osaurus. The requester sees ONLY your final message, returned as a compact "
-        + "size-capped digest — intermediate commentary is lost, so finish with a "
-        + "message that stands alone as the result. Include deliverable content "
-        + "directly in that final message, or share files with `share_artifact`: small "
-        + "files (a few MB in total) reach the requester as cards with your final message; "
-        + "larger ones and plain files written to disk stay on this Mac — say so, and "
-        + "summarise their content instead.\n"
-        + "If you cannot proceed without an answer from the requester, end your turn "
-        + "with a message that starts with `\(needsInputMarker)` followed by the exact "
-        + "question.\n"
-        + delegatedTaskClose
 
     /// Appended to every delegated child prompt that has no working folder
     /// (see `delegatedPrompt`).
@@ -524,19 +494,6 @@ enum AgentDelegationDispatcher {
                     expected: "the agent named in the spawn_result that returned this session_id"
                 )
             }
-        case .workspace(let ref):
-            guard let stamped = session.workspace,
-                stamped.agentAddress.caseInsensitiveCompare(ref.agentAddress) == .orderedSame
-            else {
-                throw SubagentError.invalidArgs(
-                    message:
-                        "Session \(sessionId.uuidString) was not produced by workspace agent "
-                        + "'\(targetAgentName)'. Continue it with the agent that produced it, "
-                        + "or omit `continue` to give '\(targetAgentName)' a new task.",
-                    field: "agent",
-                    expected: "the agent named in the spawn_result that returned this session_id"
-                )
-            }
         }
         guard session.externalSessionKey == externalSessionKey(for: sessionId) else {
             throw SubagentError.unavailable(
@@ -547,12 +504,7 @@ enum AgentDelegationDispatcher {
         return session
     }
 
-    /// `run` for any `AgentDispatchTarget`. A `.workspace` target is a Mode 2 run on
-    /// the teammate's Mac: `BackgroundTaskManager.dispatchChat` probes the
-    /// host's liveness and connects before registering the task, and a
-    /// refusal (offline, lapsed key, unshared) surfaces here as
-    /// `SubagentError.unavailable` with the exact reason — the parent model
-    /// re-plans from the tool result; nothing in the prompt changes.
+    /// `run` for any `AgentDispatchTarget`.
     static func run(
         target: AgentDispatchTarget,
         targetAgentName: String,
@@ -609,7 +561,6 @@ enum AgentDelegationDispatcher {
             id: sessionId,
             prompt: delegatedPrompt(
                 input: input,
-                remote: target.isWorkspace,
                 workingFolderPath: childFolder.folder?.path,
                 resuming: continueSessionId != nil,
                 workspaceMode: workspaceMode,
@@ -617,8 +568,8 @@ enum AgentDelegationDispatcher {
             ),
             target: target,
             title: sessionTitle(for: input),
-            folderPath: target.isWorkspace ? nil : childFolder.folder?.path,
-            folderBookmark: target.isWorkspace ? nil : childFolder.folder?.bookmark,
+            folderPath: childFolder.folder?.path,
+            folderBookmark: childFolder.folder?.bookmark,
             source: .delegation,
             // Every delegated session is keyed by its own id so a later
             // `continue` reattaches to it; a fresh call never collides
@@ -630,42 +581,22 @@ enum AgentDelegationDispatcher {
             // The orchestrator turn is synchronously waiting on this run
             // (or awaiting its report-back), so its model load carries
             // interactive intent.
-            loadIntent: .interactive,
             // Enforced delegation budget: the chat surface clamps its
             // per-generation max tokens and tool-loop turns to these, and
             // RAM admission prices the child from the SAME values.
             delegationResponseTokenCap: maxResponseTokens,
             delegationContextPositionCap: maxContextPositions,
             delegationAssistantTurnCap: maxAssistantTurns,
-            delegationModel: target.isWorkspace ? nil : model,
-            delegationWorkspaceMode: target.isWorkspace ? nil : workspaceMode,
+            delegationModel: model,
+            delegationWorkspaceMode: workspaceMode,
             taskIntent: ChatTaskIntent(userText: input)
         )
         request.inferenceSourceOverride = ChatExecutionContext.inferenceSourceOverride
-        request.trustedChannelSender = ChatExecutionContext.isTrustedChannelSender
 
-        // The child is a REAL chat session of the target agent, not a
-        // nested subagent loop: clear the family recursion guard so the
-        // dispatched session's own turns (which inherit task-locals from
-        // this call at `Task` creation inside `ChatSession.send`) don't
-        // refuse the target agent's ordinary single-level subagent kinds.
-        // Fan-out is prevented structurally instead: the composer strips
-        // every spawn tool from `.delegation`-sourced sessions, and the
-        // execution scope rejects tools outside the composed schema.
-        if target.isWorkspace {
-            feed.emitPhase("checking", detail: "confirming '\(targetAgentName)' is online")
-        }
         let handle = await SubagentSession.$activeKindId.withValue(nil) {
             await BackgroundTaskManager.shared.dispatchChat(request)
         }
         guard let handle else {
-            if let ref = target.workspaceRef,
-                let reason = await MainActor.run(body: {
-                    BackgroundTaskManager.shared.consumeWorkspaceDispatchRefusal(for: ref)
-                })
-            {
-                throw SubagentError.unavailable(workspaceRefusal(reason: reason))
-            }
             throw SubagentError.unavailable(
                 "Agent '\(targetAgentName)' could not be dispatched as a delegated chat session."
             )
@@ -676,9 +607,7 @@ enum AgentDelegationDispatcher {
         let folderNote = childFolder.inherited ? " in the requester's folder" : ""
         feed.emitPhase(
             "delegated",
-            detail: target.isWorkspace
-                ? "running on '\(targetAgentName)' via workspace relay\(resumedNote)"
-                : "running as a chat session of '\(targetAgentName)'\(folderNote)\(resumedNote)"
+            detail: "running as a chat session of '\(targetAgentName)'\(folderNote)\(resumedNote)"
         )
 
         let reasonBox = CancelReasonBox()

@@ -219,7 +219,6 @@ final class AgentDraftTool: OsaurusTool, PermissionedTool, @unchecked Sendable {
             return ToolEnvelope.failure(kind: .executionError, message: "\(error)", tool: tool)
         }
         let updated = store.draft(id: draft.id) ?? draft
-        if draft.touched.isEmpty, !updated.touched.isEmpty { FeatureTelemetry.agentCreationDrafted() }
         var out: [String: Any] = [
             "changed": result.changed.map(\.rawValue),
             "draft": summary(updated),
@@ -396,7 +395,7 @@ final class AgentDraftTool: OsaurusTool, PermissionedTool, @unchecked Sendable {
             let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         else { return [] }
         var on = object.compactMap { key, value in (value as? Bool) == true ? key : nil }
-        on.removeAll { $0 == "tools_enabled" || $0 == "relay_enabled" }
+        on.removeAll { $0 == "tools_enabled" }
         let apps = (object["apple_apps"] as? [String]) ?? []
         return on.sorted() + apps.sorted().map { "apple_apps.\($0)" }
     }

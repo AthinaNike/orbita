@@ -171,11 +171,6 @@ default.profraw
 # Local secrets
 App/osaurus/Secrets.xcconfig
 
-# OsaurusEvals screen_context: real-app captures (made by `make
-# evals-capture-screen`) contain your actual on-screen code/text, so the
-# `local/` dir stays local. Committed synthetic fixtures live alongside it in
-# Packages/OsaurusEvals/Fixtures/ScreenContext/*.json.
-Packages/OsaurusEvals/Fixtures/ScreenContext/local/
 # Local debug output — /tmp contents are never committed.
 tmp/
 
@@ -185,6 +180,3 @@ tmp/
 helpers/osaurus-wa/osaurus-wa
 .dd-*/
 
-# Copied next to the package so MLX can find it under `swift test`, where
-# Bundle.main is Xcode's xctest rather than the built app.
-**/default.metallib

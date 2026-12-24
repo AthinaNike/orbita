@@ -14,7 +14,6 @@ struct EventDetailView: View {
     @Environment(\.theme) private var inheritedTheme
     @Environment(\.isEnabled) private var inspectionEnabled
     private var theme: any ThemeProtocol { inheritedTheme }
-    @ObservedObject private var relay = RelayTunnelManager.shared
     private var manager = EventManager.shared
 
     let eventId: UUID
@@ -398,14 +397,6 @@ struct EventDetailView: View {
             VStack(alignment: .leading, spacing: theme.space.s12) {
                 VStack(alignment: .leading, spacing: theme.space.s6) {
                     urlRow(L("This Mac"), localURL(webhook))
-                    if let relayURL = relayURL(for: event, token: webhook.token) {
-                        urlRow(L("Relay"), relayURL)
-                    } else {
-                        Text("Turn on the relay for an agent (Agents → Relay) to get a public URL.", bundle: .module)
-                            .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
-                            .foregroundColor(theme.text.tertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                 }
 
                 ThemeHairlineDivider()
@@ -726,12 +717,6 @@ struct EventDetailView: View {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(value, forType: .string)
         notice = L("Copied.")
-    }
-
-    /// The relay URL through the event's own agent when its tunnel is up,
-    /// otherwise through any connected agent (the route is not agent-scoped).
-    private func relayURL(for event: OsaurusEvent, token: String) -> String? {
-        WebhookEventSource.relayURL(for: event, token: token)
     }
 
     // MARK: Ledger

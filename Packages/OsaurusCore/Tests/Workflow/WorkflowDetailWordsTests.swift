@@ -107,7 +107,7 @@ struct AutomationSentencePartsTests {
     @Test func partsByKind() {
         #expect(AutomationSentence.parts(event(.folder(FolderSourceConfig(path: "/Users/me/Downloads")))) == .folder("Downloads"))
         #expect(AutomationSentence.parts(event(.rss(RSSSourceConfig(url: "https://www.example.com/feed")))) == .feed("example.com"))
-        #expect(AutomationSentence.parts(event(AutomationDefaults.appLaunch), style: us) == .fixed("Runs when Osaurus opens."))
+        #expect(AutomationSentence.parts(event(AutomationDefaults.appLaunch), style: us) == .fixed("Runs when ORBITA opens."))
     }
 
     @Test func nextRunWords() {
@@ -323,7 +323,7 @@ struct WorkflowDetailStatusLineTests {
     @Test func onWithoutATime() {
         let line = Page.line(
             needsSetup: false, automations: [event(AutomationDefaults.appLaunch)], lastRun: nil, now: wednesday, style: us)
-        #expect(line.text == "On. Runs when Osaurus opens.")
+        #expect(line.text == "On. Runs when ORBITA opens.")
     }
 
     @Test func byHandOnly() {

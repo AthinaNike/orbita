@@ -98,7 +98,7 @@ final class ComputerUseLoopGroundingTests: XCTestCase {
         _ = await run(
             d,
             [AgentAction(verb: .zoom, region: AgentRegion(x: 250, y: 250, width: 500, height: 500))],
-            vision: vision(GroundingProfile(frame: .normalized1000, source: .declared)),
+            vision: vision(GroundingProfile(frame: .normalized1000, source: .calibrated)),
             transcripts: TranscriptLog()
         )
         let zooms = await d.zoomCalls
@@ -176,7 +176,7 @@ final class ComputerUseLoopGroundingTests: XCTestCase {
                         .init(
                             responseID: "r\(index)", status: .completed, functionCalls: [call],
                             tokenCount: 20, tokensPerSecond: 25, unclosedReasoning: false, stopReason: "stop",
-                            promptTokensPerSecond: nil, mtp: nil
+                            promptTokensPerSecond: nil
                         )
                     )
                 )

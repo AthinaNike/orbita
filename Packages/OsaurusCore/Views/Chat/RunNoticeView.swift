@@ -16,8 +16,6 @@ struct RunNoticeView: View {
 
     @Environment(\.theme) private var theme
     @State private var showsDetails = false
-    @State private var isFreeingMemory = false
-    @State private var freedSummary: String?
 
     var body: some View {
         HStack(alignment: .top, spacing: theme.space.s8) {
@@ -33,7 +31,7 @@ struct RunNoticeView: View {
                         .foregroundColor(theme.text.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
-                    Text(freedSummary ?? outcome.explanation)
+                    Text(outcome.explanation)
                         .textStyle(.caption)
                         .foregroundColor(theme.text.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -63,7 +61,6 @@ struct RunNoticeView: View {
         HStack(spacing: theme.space.s8) {
             if outcome.offersContinue, let onContinue {
                 Button(L("Continue")) {
-                    record("continue")
                     onContinue()
                 }
                 .assignedSettingsButtonStyle(.secondary, size: .compact)
@@ -71,19 +68,10 @@ struct RunNoticeView: View {
             }
             if outcome.retryable {
                 Button(L("Try Again")) {
-                    record("try_again")
                     onTryAgain()
                 }
                 .assignedSettingsButtonStyle(.secondary, size: .compact)
-                .disabled(isFreeingMemory)
                 .accessibilityIdentifier("run-notice-try-again")
-            }
-            if outcome.canFreeMemory {
-                Button(L("Free Up Memory"), action: freeUpMemory)
-                    .assignedSettingsButtonStyle(.secondary, isLoading: isFreeingMemory, size: .compact)
-                    .disabled(isFreeingMemory)
-                    .help(freeUpMemoryHelp)
-                    .accessibilityIdentifier("run-notice-free-memory")
             }
             if hasDetails {
                 Button(showsDetails ? L("Hide Details") : L("Details")) { showsDetails.toggle() }
@@ -118,36 +106,11 @@ struct RunNoticeView: View {
             }
             if let settingId = outcome.settingId {
                 Button(L("Open Setting")) {
-                    record("open_setting")
                     SettingsLanding.open(id: settingId)
                 }
                     .assignedSettingsButtonStyle(.tertiary, size: .compact)
                     .accessibilityIdentifier("run-notice-open-setting")
             }
-        }
-    }
-
-    private var freeUpMemoryHelp: String {
-        outcome.freeableModels.isEmpty
-            ? L("Releases cached memory, then tries again.")
-            : String(
-                format: L("Unloads %@ and releases cached memory, then tries again."),
-                outcome.freeableModels.joined(separator: ", "))
-    }
-
-    private func record(_ remedy: String) {
-        FeatureTelemetry.runOutcomeRemedy(kind: outcome.kind.rawValue, remedy: remedy)
-    }
-
-    private func freeUpMemory() {
-        isFreeingMemory = true
-        let candidates = outcome.freeableModels
-        record("free_up_memory")
-        Task { @MainActor in
-            let result = await ModelRuntime.shared.freeUpMemory(unloading: candidates)
-            freedSummary = result.summary
-            isFreeingMemory = false
-            onTryAgain()
         }
     }
 }

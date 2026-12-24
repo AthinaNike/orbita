@@ -5,11 +5,10 @@ import Testing
 
 struct ArchitectPreviewPhaseTests {
     private func phase(
-        content: Bool = true, _ status: DraftStatus.Kind, generating: Bool = false, saved: Bool = false,
-        published: Bool = false
+        content: Bool = true, _ status: DraftStatus.Kind, generating: Bool = false, saved: Bool = false
     ) -> ArchitectPreviewPhase {
         ArchitectPreviewPhase.derive(
-            hasContent: content, status: status, isGenerating: generating, isSaved: saved, isPublished: published)
+            hasContent: content, status: status, isGenerating: generating, isSaved: saved)
     }
 
     @Test
@@ -23,7 +22,7 @@ struct ArchitectPreviewPhaseTests {
         let kinds: [DraftStatus.Kind] = [.drafting, .needsSetup, .ready, .testing, .tested, .testFailed]
         for kind in kinds {
             #expect(phase(kind, generating: true) == .building)
-            #expect(phase(kind, generating: true, saved: true, published: true) == .building)
+            #expect(phase(kind, generating: true, saved: true) == .building)
         }
     }
 
@@ -38,23 +37,22 @@ struct ArchitectPreviewPhaseTests {
     }
 
     @Test
-    func savedAndUnchanged_isAdded_thenLiveOncePublished() {
+    func savedAndUnchanged_isAdded() {
         #expect(phase(.tested, saved: true) == .added)
         #expect(phase(.ready, saved: true) == .added)
         #expect(phase(.needsSetup, saved: true) == .added)
-        #expect(phase(.tested, saved: true, published: true) == .live)
     }
 
     @Test
     func aTryOnASavedWorkflow_stillShowsTryingAndFailures() {
         #expect(phase(.testing, saved: true) == .trying)
-        #expect(phase(.testFailed, saved: true, published: true) == .didntWork)
+        #expect(phase(.testFailed, saved: true) == .didntWork)
     }
 
     @Test
     func editingAfterSaving_fallsBackToMakingOrTrying() {
         // An edit makes the draft unsaved again; the status follows the new steps.
-        #expect(phase(.ready, saved: false, published: false) == .readyToTry)
+        #expect(phase(.ready, saved: false) == .readyToTry)
         #expect(phase(.drafting, saved: false) == .almostThere)
     }
 
@@ -62,7 +60,7 @@ struct ArchitectPreviewPhaseTests {
     func phases_mapOntoMakeTryShare() {
         let make: [ArchitectPreviewPhase] = [.imagining, .building, .needsSomething, .almostThere]
         let tryIt: [ArchitectPreviewPhase] = [.readyToTry, .trying, .didntWork, .worked]
-        let share: [ArchitectPreviewPhase] = [.added, .live]
+        let share: [ArchitectPreviewPhase] = [.added]
         #expect(make.allSatisfy { $0.stage == .make })
         #expect(tryIt.allSatisfy { $0.stage == .tryIt })
         #expect(share.allSatisfy { $0.stage == .share })
@@ -104,18 +102,4 @@ struct ArchitectPreviewPhaseTests {
         #expect(!DraftSavedState.isSaved(draft, latest: newer))
     }
 
-    @Test
-    func takenDownOrRemovedListings_areNotPublished() throws {
-        #expect(!DraftSavedState.isPublished(nil))
-        let page = try #require(URL(string: "https://store.osaurus.ai/w/s"))
-        var record = WorkflowRegistryRecord(
-            templateID: UUID(), registryID: "r", slug: "s", version: 1, contentHash: "h", url: page,
-            rawURL: page, deepLink: page, address: "0xabc", registry: "https://store.osaurus.ai", sharedAt: Date())
-        #expect(DraftSavedState.isPublished(record))
-        record.takenDown = true
-        #expect(!DraftSavedState.isPublished(record))
-        record.takenDown = false
-        record.removedByAdmin = true
-        #expect(!DraftSavedState.isPublished(record))
-    }
 }

@@ -21,7 +21,7 @@ import Testing
 struct ChatSessionDispatchModelTests {
 
     private func localItem(_ id: String) -> ModelPickerItem {
-        ModelPickerItem(id: id, displayName: id, source: .local)
+        ModelPickerItem(id: id, displayName: id, source: .ollamaFixture)
     }
 
     /// Agent with a configured default model. Callers must run `cleanup`.
@@ -117,24 +117,6 @@ struct ChatSessionDispatchModelTests {
         await cleanup()
     }
 
-    /// A chat another device asked this Mac to run is a window chat there,
-    /// and the model it saved is that device's pick. The run here uses the
-    /// agent's model.
-    @Test func hostedRunUsesTheAgentsModelInAWindowChat() async {
-        let (agent, cleanup) = makeAgent(defaultModel: "mlx-test/new-default")
-        let session = await makeReattachedSession(
-            agentId: agent.id,
-            source: .chat,
-            persistedModel: "foundation",
-            items: [localItem("foundation"), localItem("mlx-test/new-default")]
-        )
-
-        session.applyAgentDefaultModelForDispatch(inWindowChat: true)
-
-        #expect(session.selectedModel == "mlx-test/new-default")
-        await cleanup()
-    }
-
     /// Non-channel headless sources (schedules, HTTP dispatch) get the same
     /// agent-default-wins behavior.
     @Test func scheduleDispatchAdoptsAgentCurrentDefault() async {
@@ -173,24 +155,6 @@ struct ChatSessionDispatchModelTests {
             localItem("mlx-test/default"), localItem("mlx-test/saved"), localItem("mlx-test/other"),
         ])
         #expect(session.selectedModel == "mlx-test/saved")
-        #expect(AgentManager.shared.effectiveModel(for: agent.id) == "mlx-test/default")
-        await cleanup()
-    }
-
-    @Test func restoredWindowMediaModelSurvivesLateMediaCatalog() async {
-        let (agent, cleanup) = makeAgent(defaultModel: "mlx-test/default")
-        let session = await makeSessionBeforeCatalog(agentId: agent.id)
-        session.applyPickerItems([localItem("mlx-test/default")])
-        #expect(session.selectedModel == "mlx-test/default")
-        let image = ModelPickerItem(
-            id: "mlx-test/saved",
-            displayName: "Saved Image Model",
-            source: .imageGeneration,
-            imageCapabilities: ImageModelCapabilities(textToImage: true),
-            imageReady: true
-        )
-        session.applyPickerItems([localItem("mlx-test/default"), image])
-        #expect(session.selectedModel == image.id)
         #expect(AgentManager.shared.effectiveModel(for: agent.id) == "mlx-test/default")
         await cleanup()
     }
@@ -315,24 +279,6 @@ struct ChatSessionDispatchModelTests {
             localItem("mlx-test/manual-pick"), localItem("mlx-test/locked"), localItem("mlx-test/other"),
         ])
         #expect(session.selectedModel == "mlx-test/locked")
-        await cleanup()
-    }
-
-    /// A missing locked model stays selected instead of falling back to the
-    /// saved model or the first chat-capable one.
-    @Test func lockedModelMissingFromPickerNeverFallsBack() async {
-        let (agent, cleanup) = makeLockedAgent(defaultModel: "mlx-test/gone")
-        let session = await makeReattachedSession(
-            agentId: agent.id,
-            source: .channel,
-            persistedModel: "mlx-test/old-model",
-            items: [localItem("mlx-test/old-model"), localItem("mlx-test/other")]
-        )
-        #expect(session.selectedModel == "mlx-test/gone")
-        session.applyAgentDefaultModelForDispatch()
-        #expect(session.selectedModel == "mlx-test/gone")
-        #expect(session.pinModelForRun("mlx-test/other") == false)
-        #expect(session.selectedModel == "mlx-test/gone")
         await cleanup()
     }
 

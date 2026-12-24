@@ -148,35 +148,6 @@ extension InputRoute {
     }
 }
 
-// MARK: - Pre-loop refusal stages (privacy-clean telemetry)
-
-/// Which pre-loop gate refused a `computer_use` invocation. Closed vocabulary:
-/// the dashboard segments `computer_use_refused` by this token, so adding a
-/// case is an analytics contract change. Order follows the entry path.
-public enum ComputerUseRefusalStage: String, Sendable, CaseIterable {
-    /// `ToolRegistry.runPermissionGate`: Accessibility not granted.
-    case permissionAccessibility = "permission_accessibility"
-    /// `ComputerUseKind.resolveModel`: Default agent, unknown agent, Tools
-    /// off, or the per-agent flag off.
-    case agentAuth = "agent_auth"
-    /// `SubagentModelResolution`: no model selected / configured override
-    /// not available.
-    case modelUnavailable = "model_unavailable"
-    /// Residency: a different local model is required but Local Orchestrator
-    /// Handoff is disabled.
-    case handoffDenied = "handoff_denied"
-    /// `SubagentSession` recursion guard: called from inside another subagent.
-    case recursion = "recursion"
-    /// `SubagentAdmission`: waited for the local GPU past the timeout.
-    case admissionTimeout = "admission_timeout"
-    /// Post-admission RAM-safety verdict: no capacity for a child run.
-    case ramSafety = "ram_safety"
-    /// Stopped by the user or cancelled before the loop started.
-    case cancelled
-    /// Any other pre-loop failure (kept so the funnel stays total).
-    case other
-}
-
 extension CaptureTier {
     /// Ladder rank for "highest tier reached" comparisons.
     var rank: Int {

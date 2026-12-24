@@ -9,7 +9,6 @@
 
 import Foundation
 import Testing
-import struct MLXLMCommon.GenerationFailure
 
 @testable import OsaurusCore
 
@@ -184,31 +183,6 @@ struct WorkflowRunnerTests {
         ).execute()
         #expect(run.status == .failed)
         #expect(await log.count("classify") == 1)
-    }
-
-    @Test
-    func localDecodingFailure_isRetried() async {
-        var def = WF.intake()
-        def.nodes[0].retry = RetryPolicy(maxAttempts: 3, backoffSeconds: 0)
-        let log = NodeCallLog()
-        let run = await WorkflowRunner(
-            request: Self.request(def),
-            executor: ClosureExecutor { ctx, _ in
-                await log.enter(ctx.node.id)
-                await log.leave()
-                guard ctx.node.id == "classify" else { return WorkflowNodeOutcome(output: .object([:])) }
-                if await log.count("classify") < 3 {
-                    // The engine's grammar matcher did not reach a stop token
-                    // within the token budget; another attempt can.
-                    throw GenerationFailure(
-                        stage: .decoding, cause: "Generation ended before the JSON schema matcher accepted a stop token")
-                }
-                return WorkflowNodeOutcome(output: .object(["choice": .string("new")]))
-            }
-        ).execute()
-        #expect(run.status == .completed)
-        #expect(await log.count("classify") == 3)
-        #expect(run.node("classify")?.attempts == 3)
     }
 
     @Test

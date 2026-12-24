@@ -7,8 +7,7 @@
 //  the checks: enabled → size → setup handshake → signature → rate limit
 //  → (fetch on notify) → submit. Every refusal for a known event is
 //  written to the ledger so the Automations screen can say why a delivery
-//  did not run. Provider registration (install/uninstall) persists the
-//  provider's webhook id in `event_source_state`.
+//  did not run.
 //
 
 import Foundation
@@ -39,72 +38,6 @@ final class WebhookEventSource: EventSourceAdapter {
         manager.sourceStatus[eventId] ?? EventSourceStatus()
     }
 
-    // MARK: - Registration
-
-    static func registrationScope(_ id: UUID) -> String {
-        EventRunDatabase.eventScopePrefix(id) + ":webhook"
-    }
-
-    func install(_ event: OsaurusEvent) async throws {
-        guard let config = event.source.webhook,
-            let registration = WebhookProviderProfile.profile(for: config).registration
-        else { return }
-        guard let url = Self.relayURL(for: event, token: config.token).flatMap(URL.init(string:)) else {
-            throw WebhookRegistrationError.noPublicURL
-        }
-        let state = try await registration.install(event: event, callbackURL: url)
-        manager.setSourceState(state, scope: Self.registrationScope(event.id))
-        manager.setSourceStatus(event.id) { $0.installed = true }
-    }
-
-    func uninstall(_ event: OsaurusEvent) async {
-        guard let config = event.source.webhook,
-            let registration = WebhookProviderProfile.profile(for: config).registration
-        else { return }
-        let scope = Self.registrationScope(event.id)
-        if let state = await manager.sourceState(scope: scope) {
-            await registration.uninstall(event: event, state: state)
-        }
-        manager.setSourceState(nil, scope: scope)
-        manager.setSourceStatus(event.id) { $0.installed = nil }
-    }
-
-    func reconcileInstalled(_ events: [OsaurusEvent]) async {
-        for event in events where event.isEnabled {
-            guard let config = event.source.webhook,
-                let registration = WebhookProviderProfile.profile(for: config).registration
-            else { continue }
-            let state = await manager.sourceState(scope: Self.registrationScope(event.id))
-            if let state, await registration.verify(event: event, state: state) {
-                manager.setSourceStatus(event.id) { $0.installed = true }
-                continue
-            }
-            do {
-                try await install(event)
-            } catch {
-                manager.setSourceStatus(event.id) {
-                    $0.installed = false
-                    $0.lastError = error.localizedDescription
-                }
-            }
-        }
-    }
-
-    /// The relay URL through the event's own agent when its tunnel is up,
-    /// otherwise through any connected agent (the route is not
-    /// agent-scoped); nil when no tunnel is up.
-    static func relayURL(for event: OsaurusEvent, token: String) -> String? {
-        let connected: [UUID] = RelayTunnelManager.shared.agentStatuses.compactMap { id, status in
-            if case .connected = status { return id }
-            return nil
-        }
-        let preferred =
-            event.agentId.flatMap { connected.contains($0) ? $0 : nil }
-            ?? connected.sorted { $0.uuidString < $1.uuidString }.first
-        guard let id = preferred, let address = AgentManager.shared.agent(for: id)?.agentAddress else { return nil }
-        return RelayTunnelManager.publicURL(forAddress: address) + "/events/\(token)"
-    }
-
     // MARK: - Run Now
 
     /// Sends the webhook's sample body (or `sample`) as a manual fire, so a
@@ -127,7 +60,7 @@ final class WebhookEventSource: EventSourceAdapter {
                 payload: EventPayload.webhook(
                     event: event, firedAt: now, method: "POST", headers: [:], query: [:], body: body,
                     contentType: "application/json"),
-                trigger: .manual, loadIntent: .interactive, summary: ["body_bytes": String(body.count)]))
+                trigger: .manual, summary: ["body_bytes": String(body.count)]))
     }
 
     // MARK: - Receive
@@ -203,7 +136,7 @@ final class WebhookEventSource: EventSourceAdapter {
                 eventId: event.id, firedAt: request.receivedAt, payload: payload, trigger: .source,
                 dedupeKey: deliveryId.map { "webhook:\($0)" },
                 conversationKey: context.header(EventWebhookIngress.conversationHeader),
-                isExternal: true, loadIntent: .background, summary: summary))
+                isExternal: true, summary: summary))
 
         let status: Int
         switch result.status {
@@ -256,16 +189,5 @@ final class WebhookEventSource: EventSourceAdapter {
 
     func resetRateLimits() {
         recentHits.removeAll()
-    }
-}
-
-enum WebhookRegistrationError: LocalizedError {
-    case noPublicURL
-
-    var errorDescription: String? {
-        switch self {
-        case .noPublicURL:
-            L("This Mac has no agent address to receive webhooks on. Turn on the agent relay, then try again.")
-        }
     }
 }

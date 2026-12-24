@@ -45,7 +45,6 @@ struct PrivacyReviewNonInteractiveTests {
     ) -> PrivacyFilterConfiguration {
         var config = PrivacyFilterConfiguration()
         config.enabled = true
-        config.aiDetectionEnabled = false
         config.defaultReviewPolicy = .ask
         config.requireReviewForNonInteractive = requireReviewForNonInteractive
         return config

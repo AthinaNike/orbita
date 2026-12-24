@@ -70,19 +70,6 @@ struct LocalizationCacheTests {
         #expect(LCached(key) == L(String.LocalizationValue(key)))
     }
 
-    @Test("Compatibility verdicts resolve through the memo")
-    func compatibilityDisplayNamesMatchUncached() {
-        let expected: [(ModelCompatibility, String)] = [
-            (.compatible, "Runs well"),
-            (.tight, "Memory may be tight"),
-            (.tooLarge, "Not recommended"),
-            (.unknown, "Not enough information"),
-        ]
-        for (compatibility, key) in expected {
-            #expect(compatibility.displayName == L(String.LocalizationValue(key)))
-        }
-    }
-
     /// Static labels rendered from `FileChangesPanel` body getters
     /// (`viewPicker`, `titleRow`, change summary; production hang APPLE-MACOS-44G).
     private static let fileChangesLabels = [
@@ -124,7 +111,7 @@ struct LocalizationCacheTests {
     /// directional isolates (U+2066–U+2069, see
     /// `__CFShouldUseIsolatesForAppendingValue`) while `String(format:)` does
     /// not, so compare the visible text only.
-    @Test("LCachedFormat matches interpolated L", arguments: ["Osaurus", "Research Bot"])
+    @Test("LCachedFormat matches interpolated L", arguments: ["VEGA", "Research Bot"])
     func cachedFormatMatchesInterpolatedLookup(name: String) {
         let cached = LCachedFormat("All chats with %@", name)
         #expect(Self.strippingIsolates(cached) == Self.strippingIsolates(L("All chats with \(name)")))

@@ -16,8 +16,6 @@ import Testing
 struct ManagementBadgeStoreTests {
     private func counts(
         customAgents: Int = 0,
-        remoteAgents: Int = 0,
-        workspaces: Int = 0,
         observedChannelCount: Int? = nil
     ) -> [ManagementTab: Int] {
         ManagementBadgeStore.mainActorCounts(
@@ -26,26 +24,16 @@ struct ManagementBadgeStoreTests {
             skills: 4,
             customCommands: 2,
             customAgents: customAgents,
-            remoteAgents: remoteAgents,
             events: 5,
             knowledgeCollections: 7,
-            workspaces: workspaces,
             observedChannelCount: observedChannelCount
         )
     }
 
-    @Test("Workspaces badge is the number of workspaces the user belongs to")
-    func workspacesCount() {
-        #expect(counts(workspaces: 0)[.workspaces] == 0)
-        #expect(counts(workspaces: 1)[.workspaces] == 1)
-        #expect(counts(workspaces: 3)[.workspaces] == 3)
-    }
-
-    @Test("Agents badge matches the Agents page header: custom + paired remote")
+    @Test("Agents badge matches the Agents page header")
     func agentsCount() {
-        #expect(counts(customAgents: 2, remoteAgents: 0)[.agents] == 2)
-        #expect(counts(customAgents: 2, remoteAgents: 3)[.agents] == 5)
-        #expect(counts(customAgents: 0, remoteAgents: 1)[.agents] == 1)
+        #expect(counts(customAgents: 0)[.agents] == 0)
+        #expect(counts(customAgents: 2)[.agents] == 2)
     }
 
     @Test("Tools badge is omitted until the tool registry has loaded")
@@ -56,10 +44,8 @@ struct ManagementBadgeStoreTests {
             skills: 0,
             customCommands: 0,
             customAgents: 0,
-            remoteAgents: 0,
             events: 0,
             knowledgeCollections: 0,
-            workspaces: 0,
             observedChannelCount: nil
         )
         #expect(c[.tools] == nil)
@@ -82,7 +68,6 @@ struct ManagementBadgeStoreTests {
         #expect(c[.automations] == 5)
         #expect(c[.knowledge] == 7)
         // Resolved off-main; never part of the synchronous map.
-        #expect(c[.models] == nil)
         #expect(c[.memory] == nil)
         // Status pages list no items of the user's, so they carry no badge.
         #expect(c[.voice] == nil)
@@ -92,19 +77,10 @@ struct ManagementBadgeStoreTests {
         #expect(c[.identity] == nil)
     }
 
-    @Test("Providers badge counts what the Providers page lists: no managed router, no model-less paired agent")
-    func providersBadgeMatchesPage() {
-        #expect(!RemoteProviderManager.isUserFacing(providerType: .osaurusRouter, discoveredModels: ["a"]))
-        #expect(!RemoteProviderManager.isUserFacing(providerType: .osaurus, discoveredModels: []))
-        #expect(RemoteProviderManager.isUserFacing(providerType: .osaurus, discoveredModels: ["a"]))
-        #expect(RemoteProviderManager.isUserFacing(providerType: .openAICodex, discoveredModels: []))
-        #expect(RemoteProviderManager.isUserFacing(providerType: .anthropic, discoveredModels: []))
-    }
-
     @Test("background-resolved tabs are the ones carried between recomputes")
     func backgroundResolvedTabs() {
         #expect(
-            Set(ManagementBadgeStore.backgroundResolvedTabs) == [.models, .memory]
+            Set(ManagementBadgeStore.backgroundResolvedTabs) == [.memory]
         )
     }
 

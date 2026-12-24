@@ -193,10 +193,7 @@ struct OnboardingPanel: Equatable, Sendable {
         }
         if !brain.canAnswer {
             asks = []
-            notes.append(L("I can run these once your private model is ready."))
-        } else if brain.holdsPersonalAsks, asks.contains(where: \.readsPersonalData) {
-            asks = asks.filter { !$0.readsPersonalData }
-            notes.append(L("These read your own data, so they wait for the private model on this Mac."))
+            notes.append(L("I can run these once a model is connected."))
         }
         panel.note = notes.isEmpty ? nil : notes.joined(separator: " ")
         panel.topicField = path.request == .topic && brain.canAnswer

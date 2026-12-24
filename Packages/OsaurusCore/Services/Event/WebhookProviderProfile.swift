@@ -89,16 +89,6 @@ enum WebhookField: Equatable, Sendable {
     case body(String)
 }
 
-/// Provider-side registration: create the webhook on enable, delete it on
-/// disable. The returned state (provider webhook id, expiry) persists in
-/// `event_source_state` and comes back to `uninstall` and `verify`.
-protocol WebhookRegistration: Sendable {
-    func install(event: OsaurusEvent, callbackURL: URL) async throws -> JSONValue
-    func uninstall(event: OsaurusEvent, state: JSONValue) async
-    /// Launch check that the registration still exists; false reinstalls.
-    func verify(event: OsaurusEvent, state: JSONValue) async -> Bool
-}
-
 /// Resolves the content of a notify-only push (the body says "something
 /// changed", not what).
 protocol WebhookNotifyFetcher: Sendable {
@@ -173,7 +163,6 @@ struct WebhookProviderProfile: Sendable {
     /// SNS posts JSON as `text/plain`.
     var bodyContentType: String? = nil
     let fetcher: (any WebhookNotifyFetcher)?
-    let registration: (any WebhookRegistration)?
 
     var fetchOnNotify: Bool { fetcher != nil }
 
@@ -188,7 +177,7 @@ struct WebhookProviderProfile: Sendable {
             WebhookProviderProfile(
                 provider: config.provider, verifier: verifier, handshakes: handshakes, deliveryId: deliveryId,
                 eventType: eventType, secretIssuedByProvider: issued, bodyContentType: bodyContentType,
-                fetcher: nil, registration: nil)
+                fetcher: nil)
         }
         switch config.provider {
         case .generic:
@@ -306,13 +295,13 @@ extension WebhookProvider {
         case .shopify:
             L("In Shopify's Settings → Notifications → Webhooks, add the URL, then paste the signing key shown under the webhook list into the automation.")
         case .twilio:
-            L("Set the relay URL as the phone number's messaging or voice webhook (HTTP POST) and paste the account's Auth Token into the automation. Twilio signs the public address, so the relay URL is required.")
+            L("Set the automation's public URL as the phone number's messaging or voice webhook (HTTP POST) and paste the account's Auth Token into the automation. Twilio signs the public address, so this Mac must be reachable from the internet at that URL.")
         case .microsoftGraph:
             L("Create a Graph subscription with the URL as notificationUrl and the secret Osaurus shows as clientState. Osaurus answers Graph's validation request.")
         case .facebook:
             L("In the Meta app's Webhooks settings, use the URL as the callback URL, paste the App Secret into the automation, and enter the same App Secret as the verify token.")
         case .sns:
-            L("Subscribe the relay URL to the SNS topic over HTTPS. Osaurus confirms the subscription by itself.")
+            L("Subscribe the automation's public HTTPS URL to the SNS topic. Osaurus confirms the subscription by itself.")
         }
     }
 

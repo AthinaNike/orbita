@@ -380,37 +380,6 @@ struct FileReadImageAndFormatContractTests {
         #expect(sawImage && sawText)
     }
 
-    @Test @MainActor func warmupToolTurnMatchesBridgeMessage() async throws {
-        try await StoragePathsTestLock.shared.run {
-            try await warmupToolTurnMatchesBridgeMessageBody()
-        }
-    }
-
-    @MainActor private func warmupToolTurnMatchesBridgeMessageBody() throws {
-        let png = Self.pngData(text: nil)
-        let hash = try AttachmentBlobStore.write(png)
-        defer { AttachmentBlobStore.delete(hash) }
-        let turn = ChatTurn(
-            role: .tool,
-            content: #"{"ok":true,"result":{"kind":"image"}}"#,
-            attachments: [Attachment(kind: .imageRef(hash: hash, byteCount: png.count))]
-        )
-        turn.toolCallId = "call-9"
-
-        let session = ChatSession()
-        let warm = try #require(session.warmupTurnToMessage(turn, isLastTurn: true))
-        let expected = ToolResultMediaBridge.toolMessage(
-            content: turn.content,
-            toolCallId: "call-9",
-            attachments: turn.attachments,
-            supportsImages: session.selectedModelSupportsImages
-        )
-        #expect(warm.content == expected.content)
-        #expect(warm.imageUrls == expected.imageUrls)
-        #expect(warm.tool_call_id == "call-9")
-        #expect(warm.role == "tool")
-    }
-
     // MARK: - FileDiff grounding skips non-text envelopes
 
     @Test func fileDiffGroundingSkipsImageWorkbookAndOCREnvelopes() {

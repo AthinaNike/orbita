@@ -29,13 +29,11 @@ import SwiftUI
 
 // MARK: - Screen / substates
 
-/// The top-level screen within the Configure AI step. `home` offers the
-/// three peer paths (Raptor on this Mac, your own key, Osaurus Cloud);
-/// `local` is the recommended-model card; `keys` is the provider chips;
-/// `byok` is the per-provider connect drill-in under `keys`.
+/// The top-level screen within the Configure AI step. `home` offers the two
+/// peer paths (a model on this Mac, your own account); `keys` is the
+/// provider chips; `byok` is the per-provider connect drill-in under `keys`.
 enum ConfigureScreen: Hashable {
     case home
-    case local
     /// ORBITA: a model already running in LM Studio or Ollama on this Mac.
     case localApps
     case keys
@@ -173,22 +171,6 @@ final class ConfigureAIState: ObservableObject {
     /// the first `message_sent`.
     @Published var selectedBrainSource: BrainSource? = nil
 
-    /// Where this step is shown, for `brain_source_selected`: `onboarding`
-    /// (the onboarding window) or `chat_sheet` (Choose a Brain over the
-    /// first-run chat).
-    var telemetrySurface = "onboarding"
-
-    /// The local model id to record as the active agent's default when the user
-    /// finishes onboarding on the Local path. `nil` for the bring-your-own-key
-    /// source (or none committed), so `finishOnboarding` only pins the model the
-    /// user actually committed to locally. The bundle may still be downloading;
-    /// the id is durable and `ChatView.refreshPickerItems` re-resolves it once
-    /// the download lands.
-    var localDefaultModelIdToPin: String? {
-        guard case .local = selectedBrainSource else { return nil }
-        return selectedModel?.id
-    }
-
     /// The remote provider whose first chat-capable model should become the
     /// active agent's default when the user finished onboarding on the
     /// bring-your-own-key / OAuth path. `nil` for non-provider brain sources.
@@ -215,42 +197,11 @@ final class ConfigureAIState: ObservableObject {
     /// remaining API-key presets.
     @Published var showAllProviders = false
 
-    /// Whether the user committed the Local path this run (download started
-    /// or already-on-disk model chosen).
-    var hasCommittedLocal: Bool {
-        if case .local = selectedBrainSource { return true }
-        return false
+    /// The committed brain is a server on this Mac (LM Studio, Ollama).
+    var committedProviderIsLocal: Bool {
+        guard case .providerKey(let preset) = selectedBrainSource else { return false }
+        return preset == .ollama || (preset == .custom && customForm.isLocalhost)
     }
-
-    /// The left "Continue to Osaurus" CTA for Local: only while its download
-    /// runs. Use this model finishes the step itself, and the window stays up
-    /// for the team and the farewell after, where a CTA would flash.
-    var continuesDuringDownload: Bool {
-        hasCommittedLocal && hasStartedLocalDownload
-    }
-
-    // MARK: Local
-
-    @Published var selectedModel: MLXModel? = nil
-
-    /// Free bytes on the volume that will host the model download, refreshed
-    /// one-shot (`refreshFreeDiskSpace`) on appear / CTA press.
-    /// Deliberately not `SystemMonitorService.availableStorageGB`: subscribing
-    /// this deep onboarding tree to the monitor's 2s publishes forced a full
-    /// re-render every tick, and the stat lines only need a point-in-time
-    /// value. `nil` means the query failed — render stats without the
-    /// free-space context.
-    @Published var freeDiskBytes: Int64? = nil
-
-    /// Inline "not enough disk space" warning shown under the local card when
-    /// the CTA-press preflight refuses. Cleared on a passing preflight.
-    @Published var diskSpaceWarning: String? = nil
-
-    /// Set the moment the Download button starts the background download.
-    /// This durable latch keeps the card safe if the user navigates around:
-    /// no duplicate download or Cloud-only recommit while bytes are already
-    /// moving.
-    @Published var hasStartedLocalDownload = false
 
     // API
     @Published var apiKey: String = ""
@@ -283,235 +234,6 @@ final class ConfigureAIState: ObservableObject {
     /// One-shot latch so the Continue CTA can't finalize twice. Reset whenever
     /// credentials are cleared (back / reselect).
     var hasFinalizedAPI = false
-
-    // MARK: Local
-
-    /// Selects the onboarding local model. Onboarding offers exactly one
-    /// local model on every Mac — other models are added later from the
-    /// Models tab — so there is nothing to choose between, even when another
-    /// model is already on disk.
-    func ensureLocalSelection() {
-        guard selectedModel == nil else { return }
-        selectedModel = Self.onboardingLocalModel(from: ModelManager.shared.suggestedModels)
-    }
-
-    /// The only local model onboarding offers, and the one the full DMG
-    /// bundles (`scripts/build/fetch_bundled_model.sh` pins the same id).
-    static let preferredOnboardingModelId = "OsaurusAI/Raptor-0.7-4B-JANG_6M"
-
-    /// The catalog row for `preferredOnboardingModelId`, or `nil` when the
-    /// catalog does not carry it.
-    static func onboardingLocalModel(from candidates: [MLXModel]) -> MLXModel? {
-        candidates.first { $0.id == preferredOnboardingModelId }
-    }
-
-    /// The bundled local brain the full distribution can commit without
-    /// showing the Configure AI step, or `nil` when that step must run.
-    ///
-    /// All four gates must hold; any miss falls back to the normal step so
-    /// the light build, a seed that has not landed yet (cross-volume models
-    /// directory still copying), a user who deleted the seeded model, and a
-    /// Mac where Raptor 0.7 only fits in the `.tight` band all get the
-    /// Configure AI step:
-    ///
-    ///   1. `isFullDistribution` — the app shipped with `BundledModels`.
-    ///   2. The preferred onboarding model is a curated Top Pick.
-    ///   3. It is on disk (`isDownloaded`, i.e. `BundledModelSeeder` finished).
-    ///   4. It fits **comfortably** (`.compatible`), so committing it without
-    ///      showing the step never lands the user in the `.tight` band.
-    static func bundledLocalBrainReady(
-        from candidates: [MLXModel],
-        totalMemoryGB: Double,
-        isFullDistribution: Bool = BundledModelSeeder.isFullDistribution
-    ) -> MLXModel? {
-        guard isFullDistribution else { return nil }
-        guard
-            let bundled = candidates.first(where: {
-                $0.isTopSuggestion && $0.id == preferredOnboardingModelId
-            })
-        else { return nil }
-        guard bundled.isDownloaded else { return nil }
-        guard bundled.compatibility(totalMemoryGB: totalMemoryGB) == .compatible else { return nil }
-        return bundled
-    }
-
-    /// App-facing wrapper over `bundledLocalBrainReady(from:totalMemoryGB:)`
-    /// that reads the live catalog (curated entries merged with the on-disk
-    /// scan, so `isDownloaded` reflects the seeded bundle).
-    func bundledLocalBrainReady(totalMemoryGB: Double) -> MLXModel? {
-        Self.bundledLocalBrainReady(
-            from: ModelManager.shared.deduplicatedModels(),
-            totalMemoryGB: totalMemoryGB
-        )
-    }
-
-    /// Commit the bundled brain exactly as `chooseLocalAndContinue` would for
-    /// an on-disk model — no download, no disk preflight — so
-    /// `finishOnboarding` pins it through `localDefaultModelIdToPin`.
-    func commitBundledLocalBrain(_ model: MLXModel) {
-        selectedModel = model
-        diskSpaceWarning = nil
-        selectedBrainSource = .local
-        OnboardingTelemetry.brainSourceSelected(.local, downloadStarted: false, surface: telemetrySurface)
-    }
-
-    // MARK: Machine specs (free storage)
-
-    /// One-shot query of the free bytes on the volume that hosts the models
-    /// directory. The same query path the downloader's preflight uses
-    /// (`OsaurusPaths.volumeFreeBytes` via an existing ancestor), so the number
-    /// the user sees matches the number the refusal logic compares against.
-    func refreshFreeDiskSpace() {
-        freeDiskBytes = Self.queryFreeDiskBytes()
-    }
-
-    /// Free bytes on the models volume, or `nil` when the query fails
-    /// (callers render without the free-space context rather than showing 0).
-    static func queryFreeDiskBytes() -> Int64? {
-        let dir = DirectoryPickerService.effectiveModelsDirectory()
-        guard let probe = ModelDownloadService.existingAncestor(of: dir) else { return nil }
-        return OsaurusPaths.volumeFreeBytes(forPath: probe.path)
-    }
-
-    /// Plain-language one-liner for a model, derived from the curated
-    /// use case instead of the catalog description. The raw descriptions are
-    /// written for the Models tab and lean on exactly the vocabulary
-    /// first-timers shouldn't have to parse (MoE, MXFP8, context windows);
-    /// this keeps the row to "what is it for". `nil` when the model carries
-    /// no use case — no subtitle beats a jargon leak.
-    static func modelSubtitle(for model: MLXModel) -> String? {
-        guard let useCase = model.useCase else { return nil }
-        switch useCase {
-        case .general: return L("A great everyday model for chat and writing.")
-        case .vision: return L("Chats, and understands images and video.")
-        case .reasoning: return L("Takes extra time to think through hard problems.")
-        case .coding: return L("Tuned for writing and fixing code.")
-        case .smallest: return L("Light and fast — runs on any Mac.")
-        case .bestQuality: return L("The most capable pick — for powerful Macs.")
-        }
-    }
-
-    /// What a model means for this Mac, in plain words. `nil` when the fit
-    /// is unknown.
-    static func fitLabel(_ compatibility: ModelCompatibility) -> String? {
-        switch compatibility {
-        case .compatible: return L("Runs smoothly here")
-        case .tight: return L("May slow your other apps")
-        case .tooLarge: return L("Too big for this Mac")
-        case .unknown: return nil
-        }
-    }
-
-    /// Why `model` suits this Mac. `nil` when the Mac's memory is unknown or
-    /// the model does not fit comfortably.
-    static func pickReason(for model: MLXModel, totalMemoryGB: Double) -> String? {
-        if model.isDownloaded { return L("It's already on this Mac, so there's nothing to download.") }
-        guard totalMemoryGB > 0,
-            model.compatibility(totalMemoryGB: totalMemoryGB) == .compatible
-        else { return nil }
-        let memoryGB = Int(totalMemoryGB.rounded())
-        return L("It runs smoothly with your Mac's \(memoryGB) GB of memory and leaves room for your other apps.")
-    }
-
-    // MARK: Disk-space preflight
-
-    /// Mirrors `ModelDownloadService.storageRefusalMessage` semantics
-    /// (including its 256 MB safety margin): returns `true` when the download
-    /// definitely won't fit. Unknown sizes on either side fail open — the
-    /// downloader's own in-task preflight remains the authoritative check.
-    static func downloadWontFit(neededBytes: Int64?, freeBytes: Int64?) -> Bool {
-        guard let needed = neededBytes, needed > 0, let free = freeBytes else { return false }
-        return ModelDownloadService.storageRefusalMessage(neededBytes: needed, freeBytes: free)
-            != nil
-    }
-
-    /// Runs the disk preflight for the current selection, refreshing the
-    /// cached free-space value. Returns the user-facing warning on refusal,
-    /// `nil` when the download fits (or sizes are unknown — fail open).
-    private func evaluateDiskShortfall() -> String? {
-        refreshFreeDiskSpace()
-        guard let model = selectedModel else { return nil }
-        return Self.diskShortfallWarning(for: model, freeBytes: freeDiskBytes)
-    }
-
-    /// The inline "not enough disk space" warning for downloading `model`
-    /// with `freeBytes` free, or `nil` when it fits or a size is unknown.
-    static func diskShortfallWarning(for model: MLXModel, freeBytes: Int64?) -> String? {
-        guard downloadWontFit(neededBytes: model.totalSizeEstimateBytes, freeBytes: freeBytes),
-            let needed = model.formattedDownloadSize,
-            let freeBytes
-        else { return nil }
-        let free = freeBytes.formatted(.byteCount(style: .file, allowedUnits: [.gb, .mb]))
-        return L(
-            "Not enough free disk space — this model needs \(needed) and this Mac has \(free) free. Free up space and try again."
-        )
-    }
-
-    /// The Osaurus Cloud card (and Skip setup with nothing chosen): start on
-    /// Osaurus Cloud (with the free welcome credit)
-    /// instead of downloading anything. There is nothing to download or
-    /// connect here — identity + router connect are prepared in the
-    /// background by `OnboardingView` and finalized at finish.
-    func chooseOsaurusAndContinue(onComplete: () -> Void) {
-        selectedBrainSource = .osaurus
-        OnboardingTelemetry.brainSourceSelected(.osaurus, surface: telemetrySurface)
-        onComplete()
-    }
-
-    /// Commit the local brain. If the model is not on disk, start its
-    /// background download first (the card shows in-place progress and the
-    /// left CTA becomes "Continue to Osaurus"). The disk preflight is the
-    /// only refusal and remains inline on this step.
-    func chooseLocalAndContinue(onComplete: () -> Void) {
-        if selectedModel?.isDownloaded != true, let warning = evaluateDiskShortfall() {
-            diskSpaceWarning = warning
-            return
-        }
-        diskSpaceWarning = nil
-
-        // Committing to a local model — record the brain source for the funnel
-        // (no payment, no network).
-        selectedBrainSource = .local
-        let needsDownload = selectedModel?.isDownloaded != true
-        OnboardingTelemetry.brainSourceSelected(.local, downloadStarted: needsDownload, surface: telemetrySurface)
-        if needsDownload {
-            startLocalDownload()
-            hasStartedLocalDownload = true
-        }
-        onComplete()
-    }
-
-    func startLocalDownload() {
-        guard let model = selectedModel else { return }
-        // Consume any stale refusal for this model before retrying so a prior
-        // alert can't re-present later in the Models tab. A repeat refusal
-        // sets a new alert.
-        clearDownloadAlertForSelectedModel()
-        // Route through the onboarding-only Osaurus model download proxy: the user
-        // has no HF token yet, and anonymous throttling here is a measured
-        // onboarding drop-off driver. Any proxy failure silently falls back
-        // to the plain anonymous HF path.
-        ModelManager.shared.downloadModel(model)
-    }
-
-    /// Drops a pending `downloadAlert` that belongs to the current selection.
-    /// Onboarding presents these refusals inline (never as the Models tab's
-    /// alert dialog), so once handled here the global alert must not linger
-    /// and re-present later in the Models tab.
-    private func clearDownloadAlertForSelectedModel() {
-        guard let id = selectedModel?.id,
-            ModelManager.shared.downloadAlert?.modelId == id
-        else { return }
-        ModelManager.shared.downloadAlert = nil
-    }
-
-    // MARK: Navigation
-
-    /// Home → the recommended local model (forward slide).
-    func showLocal() {
-        substateDirection = .forward
-        screen = .local
-    }
 
     /// Home → LM Studio / Ollama (forward slide).
     func showLocalApps() {
@@ -575,7 +297,6 @@ final class ConfigureAIState: ObservableObject {
 
     func chooseClaudeCodeAndContinue(onComplete: () -> Void) {
         selectedBrainSource = .claudeCode
-        OnboardingTelemetry.brainSourceSelected(.claudeCode, surface: telemetrySurface)
         onComplete()
     }
 
@@ -755,7 +476,6 @@ final class ConfigureAIState: ObservableObject {
         // provider type (closed enum) is the only identifying bit sent.
         if let preset = currentAPIProvider {
             selectedBrainSource = .providerKey(preset)
-            OnboardingTelemetry.brainSourceSelected(.providerKey(preset), surface: telemetrySurface)
         }
 
         // OpenAI Codex and xAI persist OAuth tokens via a service-provided
@@ -830,10 +550,6 @@ struct ConfigureAIStepView: View {
         .padding(.top, OnboardingLayout.stageTopInset)
         .padding(.bottom, OnboardingLayout.contentPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onAppear {
-            state.ensureLocalSelection()
-            state.refreshFreeDiskSpace()
-        }
 
         }.environment(\.theme, theme)
 }
@@ -858,7 +574,6 @@ struct ConfigureAIStepView: View {
     private var substateID: String {
         switch state.screen {
         case .home: return "home"
-        case .local: return "local"
         case .localApps: return "local-apps"
         case .keys: return "keys"
         case .byok: return "provider-\(state.currentAPIProvider?.rawValue ?? "none")"
@@ -879,9 +594,7 @@ struct ConfigureAIStepView: View {
     private var screenContainer: some View {
         switch state.screen {
         case .home:
-            ConfigureAIPathsPanel(state: state, onComplete: onComplete)
-        case .local:
-            ConfigureAILocalPanel(state: state, onComplete: onComplete)
+            ConfigureAIPathsPanel(state: state)
         case .localApps:
             ConfigureAILocalAppsPanel(state: state)
         case .keys:
@@ -950,7 +663,6 @@ private struct ConfigureAILeftColumn: View {
     private var title: LocalizedStringKey {
         switch state.screen {
         case .home: return "What matters most to you?"
-        case .local: return "A private model that runs on your Mac"
         case .localApps: return "Use LM Studio or Ollama"
         case .keys, .byok: return "Use an AI account you already have"
         case .claudeCode: return "Use your Claude Code account"
@@ -961,8 +673,6 @@ private struct ConfigureAILeftColumn: View {
         switch state.screen {
         case .home:
             return L("Pick one to get started. You can change it any time in Settings.")
-        case .local:
-            return L("Picked to run smoothly on your Mac, so ORBITA can work privately, even offline.")
         case .localApps:
             return L("Open LM Studio or Ollama, load a model and start its local server. ORBITA connects to it on this Mac, and you pick the model from there.")
         case .keys, .byok:
@@ -974,7 +684,7 @@ private struct ConfigureAILeftColumn: View {
 
     /// The left column only carries a CTA once there is something to
     /// continue with; each path's own card holds the way in.
-    private var hasCTA: Bool { state.isAPISuccess || state.continuesDuringDownload }
+    private var hasCTA: Bool { state.isAPISuccess }
 
     @ViewBuilder
     private var cta: some View {
@@ -987,27 +697,16 @@ private struct ConfigureAILeftColumn: View {
                 isEnabled: !state.isSaving,
                 action: { state.saveProviderAndContinue(onComplete: onComplete) }
             )
-        } else if state.continuesDuringDownload {
-            OnboardingPillButton(
-                title: "Continue to ORBITA",
-                style: .primary,
-                size: .large,
-                trailingSymbol: "arrow.right",
-                action: onComplete
-            )
         }
     }
 }
 
 // MARK: - Paths panel
 
-/// The right panel's home screen: three peer places for Osaurus to run.
+/// The right panel's home screen: the two peer places a model can run.
 private struct ConfigureAIPathsPanel: View {
     @Environment(\.theme) private var theme
     @ObservedObject var state: ConfigureAIState
-    let onComplete: () -> Void
-
-    @ObservedObject private var modelManager = ModelManager.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.space.s12) {
@@ -1015,24 +714,14 @@ private struct ConfigureAIPathsPanel: View {
                 symbol: "lock.laptopcomputer",
                 title: "Keep it private, on this Mac",
                 caption: "Free, works offline, and nothing you type leaves your Mac.",
-                detail: localDetail,
+                detail: L("Uses the models you have in Ollama or LM Studio."),
                 badge: "Recommended",
                 isRecommended: true,
-                status: localStatus
-            ) {
-                state.showLocal()
-            }
-            .onboardingEntrance(2)
-
-            OnboardingPathCard(
-                symbol: "server.rack",
-                title: "Use LM Studio or Ollama",
-                caption: "Already have models there? Start its server and pick the model from LM Studio or Ollama. Free and offline.",
                 status: nil
             ) {
                 state.showLocalApps()
             }
-            .onboardingEntrance(3)
+            .onboardingEntrance(2)
 
             OnboardingPathCard(
                 symbol: "person.crop.circle.badge.checkmark",
@@ -1042,36 +731,12 @@ private struct ConfigureAIPathsPanel: View {
             ) {
                 state.showKeys()
             }
-            .onboardingEntrance(4)
+            .onboardingEntrance(3)
 
             Spacer(minLength: 0)
         }
         .padding(theme.space.s24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    /// The local model and its cost: "Raptor 0.7 4B, a one-time 3.7 GB
-    /// download."
-    private var localDetail: String? {
-        guard let model = state.selectedModel else { return nil }
-        let name = model.simplifiedName
-        if model.isDownloaded {
-            return L("\(name) is already on this Mac, ready to go.")
-        }
-        guard let size = model.formattedDownloadSize else { return name }
-        return L("\(name), a one-time \(size) download.")
-    }
-
-    private var localStatus: String? {
-        guard let model = state.selectedModel else { return nil }
-        if model.isDownloaded { return state.hasCommittedLocal ? L("Ready") : nil }
-        switch modelManager.downloadStates[model.id] {
-        case .downloading(let progress):
-            return String(format: L("Downloading %lld%%"), Int((progress * 100).rounded()))
-        case .paused: return L("Paused")
-        case .completed: return L("Ready")
-        default: return nil
-        }
     }
 }
 
@@ -1202,37 +867,6 @@ private struct ConfigureAIBackRow: View {
         }
         .buttonStyle(.plain)
         .localizedHelp("Back")
-    }
-}
-
-// MARK: - Local panel
-
-/// Raptor on this Mac: the recommended-model card and its download.
-private struct ConfigureAILocalPanel: View {
-    @Environment(\.theme) private var theme
-    @ObservedObject var state: ConfigureAIState
-    let onComplete: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: theme.space.s0) {
-            ConfigureAIBackRow { state.popToHome() }
-
-            Spacer().frame(height: theme.space.s16)
-
-            RecommendedModelCard(state: state, onComplete: onComplete)
-
-            if let warning = state.diskSpaceWarning {
-                Spacer().frame(height: theme.space.s12)
-                Text(warning)
-                    .font(OnboardingTypography.cardCaption)
-                    .foregroundColor(OnboardingPalette.warningLabel)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(theme.space.s24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
@@ -1415,253 +1049,6 @@ private struct ConfigureAILocalAppsPanel: View {
                 .foregroundColor(OnboardingPalette.labelSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-}
-
-// MARK: - Recommended model card
-
-/// The elevated recommended-model card: "Recommended" badge, model
-/// name, plain-language description, then a per-download-state block —
-/// meta chips + Download button, in-card progress, pause/failure
-/// recovery, or the already-on-disk state. Isolated so only the card
-/// re-renders on `ModelManager`'s frequent progress publishes.
-private struct RecommendedModelCard: View {
-    @Environment(\.theme) private var inheritedTheme
-    @Environment(\.isEnabled) private var inspectionEnabled
-    private var theme: any ThemeProtocol { inheritedTheme.catalogFamily(55, enabled: inspectionEnabled) }
-    @ObservedObject var state: ConfigureAIState
-    let onComplete: () -> Void
-
-    @ObservedObject private var modelManager = ModelManager.shared
-
-    var body: some View {
-        Group {
-
-        if let model = state.selectedModel {
-            VStack(alignment: .leading, spacing: theme.space.s0) {
-                OnboardingPickedBadge(text: "Recommended")
-
-                Spacer().frame(height: 12)
-
-                titleRow(model)
-
-                Spacer().frame(height: 6)
-
-                if let subtitle = ConfigureAIState.modelSubtitle(for: model) {
-                    Text(subtitle)
-                        .catalogTypography(.caption, theme: theme, fallback: OnboardingTypography.cardCaption)
-                        .foregroundColor(theme.assignedColor("component.library.55.secondary", fallback: OnboardingPalette.labelSecondary))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if let reason = pickReason(model) {
-                    Spacer().frame(height: theme.space.s8)
-                    (Text("Why this one: ", bundle: .module).bold() + Text(reason))
-                        .font(OnboardingTypography.cardCaption)
-                        .foregroundColor(OnboardingPalette.labelPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer().frame(height: 14)
-
-                statusBlock(model)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.body.padding.horizontal", inheriting: NativeComponentInspectionStyle.metric(55, "padding", theme.space.s20, theme))).padding(.vertical, theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.body.padding.vertical", inheriting: NativeComponentInspectionStyle.metric(55, "padding", theme.space.s20, theme))).catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.body.padding.horizontal").catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.body.padding.vertical")
-            .background(
-                RoundedRectangle(cornerRadius: NativeComponentInspectionStyle.metric(55, "radius", OnboardingLayout.cardRadius, theme), style: .continuous)
-                    .fill(theme.assignedColor("component.library.55.background", fallback: OnboardingPalette.fill5))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: NativeComponentInspectionStyle.metric(55, "radius", OnboardingLayout.cardRadius, theme), style: .continuous)
-                    .strokeBorder(theme.assignedColor("component.library.55.border", fallback: OnboardingPalette.fill8), lineWidth: theme.stroke.default)
-            )
-        }
-    
-        }.environment(\.theme, theme)
-}
-
-    /// Effective download state for the featured model. A bundle already on
-    /// disk renders as `.completed` regardless of any stale service entry.
-    private func downloadState(for model: MLXModel) -> DownloadState {
-        if model.isDownloaded { return .completed }
-        return modelManager.downloadStates[model.id] ?? .notStarted
-    }
-
-    private func titleRow(_ model: MLXModel) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.titleRow.horizontalGap", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s10, theme))) {
-            Text(model.simplifiedName)
-                .catalogTypography(.heading, theme: theme, fallback: OnboardingTypography.modelTitle)
-                .foregroundColor(theme.assignedColor("component.library.55.foreground", fallback: OnboardingPalette.labelWhite))
-                .fixedSize(horizontal: false, vertical: true)
-
-            // The size moves inline next to the name once the meta chips are
-            // replaced by the progress block (per the downloading frame).
-            if isInProgress(model), let size = model.formattedDownloadSize {
-                Text(size)
-                    .componentInspectionText(55, role: .body, fallback: .body, theme: theme)
-                    .foregroundColor(theme.assignedColor("component.library.55.secondary", fallback: OnboardingPalette.labelSecondary))
-            }
-        }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.titleRow.horizontalGap")
-    }
-
-    private func isInProgress(_ model: MLXModel) -> Bool {
-        switch downloadState(for: model) {
-        case .downloading, .paused: return true
-        default: return false
-        }
-    }
-
-    // MARK: Status block
-
-    @ViewBuilder
-    private func statusBlock(_ model: MLXModel) -> some View {
-        switch downloadState(for: model) {
-        case .notStarted:
-            VStack(alignment: .leading, spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.statusBlock.verticalGap", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s16, theme))) {
-                metaChips(model)
-                HStack(spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.statusBlock.horizontalGap", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s12, theme))) {
-                    OnboardingPillButton(
-                        title: "Download",
-                        style: .primary,
-                        size: .compact,
-                        leadingSymbol: "arrow.down.circle",
-                        action: { state.chooseLocalAndContinue(onComplete: {}) }
-                    )
-                }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.statusBlock.horizontalGap")
-            }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.statusBlock.verticalGap")
-
-        case .downloading(let progress):
-            VStack(alignment: .leading, spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.statusBlock.verticalGap2", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s8, theme))) {
-                Text("Downloading. You can continue while it finishes in the background.", bundle: .module)
-                    .catalogTypography(.caption, theme: theme, fallback: OnboardingTypography.cardCaption)
-                    .foregroundColor(theme.assignedColor("component.library.55.secondary", fallback: OnboardingPalette.labelSecondary))
-                    .fixedSize(horizontal: false, vertical: true)
-                OnboardingProgressBar(progress: progress)
-                HStack(spacing: theme.space.s0) {
-                    let metrics = metricsText(for: model) ?? L("Starting download…")
-                    Text(metrics)
-                        .catalogTypography(.caption, theme: theme, fallback: OnboardingTypography.cardCaption)
-                        .foregroundColor(theme.assignedColor("component.library.55.secondary", fallback: OnboardingPalette.labelSecondary))
-                        .contentTransition(.numericText())
-                        .animation(theme.motion.standard, value: metrics)
-                    Spacer(minLength: 8)
-                    if let remaining = remainingText(for: model, progress: progress) {
-                        Text(remaining)
-                            .catalogTypography(.caption, theme: theme, fallback: OnboardingTypography.cardCaption)
-                            .foregroundColor(theme.assignedColor("component.library.55.secondary", fallback: OnboardingPalette.labelSecondary))
-                            .contentTransition(.numericText())
-                            .animation(theme.motion.standard, value: remaining)
-                    }
-                }
-            }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.statusBlock.verticalGap2")
-
-        case .paused(let progress):
-            VStack(alignment: .leading, spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.statusBlock.verticalGap3", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s10, theme))) {
-                OnboardingProgressBar(progress: progress)
-                HStack(spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.statusBlock.horizontalGap2", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s12, theme))) {
-                    Text("Download paused", bundle: .module)
-                        .catalogTypography(.caption, theme: theme, fallback: OnboardingTypography.cardCaption)
-                        .foregroundColor(theme.assignedColor("component.library.55.secondary", fallback: OnboardingPalette.labelSecondary))
-                    OnboardingPillButton(
-                        title: "Resume download",
-                        style: .primary,
-                        size: .compact,
-                        action: { modelManager.resumeDownload(model.id) }
-                    )
-                }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.statusBlock.horizontalGap2")
-            }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.statusBlock.verticalGap3")
-
-        case .failed(let error):
-            VStack(alignment: .leading, spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.statusBlock.verticalGap4", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s10, theme))) {
-                Text(L("Download hit a snag — \(error)"))
-                    .catalogTypography(.caption, theme: theme, fallback: OnboardingTypography.cardCaption)
-                    .foregroundColor(theme.assignedColor("component.library.55.error", fallback: OnboardingPalette.warningLabel))
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.statusBlock.horizontalGap3", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s12, theme))) {
-                    OnboardingPillButton(
-                        title: "Try again",
-                        style: .primary,
-                        size: .compact,
-                        action: { state.startLocalDownload() }
-                    )
-                }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.statusBlock.horizontalGap3")
-            }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.statusBlock.verticalGap4")
-
-        case .completed:
-            VStack(alignment: .leading, spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.statusBlock.verticalGap5", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s16, theme))) {
-                HStack(spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.statusBlock.horizontalGap4", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s6, theme))) {
-                    Image(systemName: "checkmark.circle")
-                        .glyphSize(.caption, weight: .semibold)
-                        .foregroundColor(theme.assignedColor("component.library.55.accent", fallback: OnboardingPalette.dinoGreen))
-                    Text("Already on your Mac — ready to go", bundle: .module)
-                        .catalogTypography(.caption, theme: theme, fallback: OnboardingTypography.cardCaption)
-                        .foregroundColor(theme.assignedColor("component.library.55.secondary", fallback: OnboardingPalette.labelSecondary))
-                }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.statusBlock.horizontalGap4")
-                HStack(spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.statusBlock.horizontalGap5", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s12, theme))) {
-                    OnboardingPillButton(
-                        title: "Use this model",
-                        style: .primary,
-                        size: .compact,
-                        action: { state.chooseLocalAndContinue(onComplete: onComplete) }
-                    )
-                }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.statusBlock.horizontalGap5")
-            }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.statusBlock.verticalGap5")
-        }
-    }
-
-    private func metaChips(_ model: MLXModel) -> some View {
-        HStack(spacing: theme.catalogLayoutMetric("component.library.55.elements.layout.recommendedModelCard.metaChips.horizontalGap", inheriting: NativeComponentInspectionStyle.metric(55, "gap", theme.space.s8, theme))) {
-            if let size = model.formattedDownloadSize {
-                OnboardingMetaChip(text: L("One-time \(size) download"))
-            }
-            if let fit = ConfigureAIState.fitLabel(model.compatibility(totalMemoryGB: totalMemoryGB)) {
-                OnboardingMetaChip(text: fit)
-            }
-        }.catalogLayoutTarget("component.library.55.elements.layout.recommendedModelCard.metaChips.horizontalGap")
-    }
-
-    private var totalMemoryGB: Double { SystemMonitorService.shared.totalMemoryGB }
-
-    private func pickReason(_ model: MLXModel) -> String? {
-        ConfigureAIState.pickReason(for: model, totalMemoryGB: totalMemoryGB)
-    }
-
-    /// "341.3 MB of 13.39 GB · 38.5 MB/s" from the live download metrics, or
-    /// `nil` before the first metrics tick.
-    private func metricsText(for model: MLXModel) -> String? {
-        guard let metrics = modelManager.downloadMetrics[model.id] else { return nil }
-        var parts: [String] = []
-        if let received = metrics.bytesReceived, let total = metrics.totalBytes {
-            parts.append(
-                L(
-                    "\(received.formatted(.byteCount(style: .file))) of \(total.formatted(.byteCount(style: .file)))"
-                )
-            )
-        }
-        if let speed = metrics.bytesPerSecond {
-            parts.append("\(Int64(speed).formatted(.byteCount(style: .file)))/s")
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    /// "~11min remaining" estimated from the live byte rate; `nil` until the
-    /// rate settles.
-    private func remainingText(for model: MLXModel, progress: Double) -> String? {
-        guard let metrics = modelManager.downloadMetrics[model.id],
-            let received = metrics.bytesReceived,
-            let total = metrics.totalBytes,
-            let speed = metrics.bytesPerSecond,
-            speed > 1024, total > received
-        else { return nil }
-        let seconds = Double(total - received) / speed
-        if seconds < 90 { return L("~1min remaining") }
-        let minutes = Int((seconds / 60).rounded())
-        if minutes >= 90 {
-            let hours = Int((seconds / 3600).rounded())
-            return L("~\(hours)h remaining")
-        }
-        return L("~\(minutes)min remaining")
     }
 }
 

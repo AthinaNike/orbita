@@ -485,7 +485,6 @@ struct WorkflowFlowStepCard: View {
 
     static let width: CGFloat = 228
     static let compactWidth: CGFloat = 168
-    static let previewHeight: CGFloat = 120
     static let portSize: CGFloat = 10
 
     /// The kinds of reach a card names; the rest are in the step's details.
@@ -663,11 +662,7 @@ struct WorkflowFlowStepCard: View {
 
     @ViewBuilder
     private func glyph(side: CGFloat) -> some View {
-        if let preview = livePreview, compact {
-            Image(nsImage: preview).resizable().scaledToFill()
-                .frame(width: side, height: side)
-                .clipShape(RoundedRectangle(cornerRadius: theme.radius.small, style: .continuous))
-        } else if let thumbnail, livePreview == nil {
+        if let thumbnail {
             WorkflowMediaThumbnail(path: thumbnail, side: side)
         } else {
             let tint = isPlaceholder || isBypassed ? theme.text.tertiary : Self.accent(node, theme: theme)
@@ -707,11 +702,6 @@ struct WorkflowFlowStepCard: View {
 
     // MARK: Live
 
-    private var livePreview: NSImage? {
-        guard status == .running, let data = record?.progress?.previewPNG else { return nil }
-        return NSImage(data: data)
-    }
-
     /// The last two lines a model step has streamed so far.
     private var ticker: String? {
         guard status == .running, let streamed = record?.streamed else { return nil }
@@ -724,14 +714,6 @@ struct WorkflowFlowStepCard: View {
     private var live: some View {
         if status == .awaitingUser {
             StatusChip(L("Waiting for you"), tone: .warning, showsDot: true)
-        }
-        if let preview = livePreview {
-            Image(nsImage: preview)
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: Self.previewHeight)
-                .clipShape(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
-                .transition(.opacity)
         }
         if status == .running, let progress = record?.progress, !isMap {
             VStack(alignment: .leading, spacing: theme.space.s4) {

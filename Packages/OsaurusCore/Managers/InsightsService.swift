@@ -582,81 +582,6 @@ final class InsightsService: ObservableObject {
     /// Direct store access for export.
     var activityStore: ActivityLogStore? { storeAvailable ? store : nil }
 
-    // MARK: - Connection Activity
-
-    /// Outbound activity for a paired remote agent, keyed by its provider id.
-    func activity(forProviderId providerId: UUID) -> ConnectionActivitySummary {
-        richer(
-            store: storeAvailable ? try? store.connectionActivity(column: "provider_id", value: providerId.uuidString) : nil,
-            hot: summarize(logs.filter { $0.connection?.providerId == providerId })
-        )
-    }
-
-    /// Inbound activity attributed to a specific paired access key (host side).
-    func activity(forAccessKeyId keyId: String) -> ConnectionActivitySummary {
-        let trimmed = keyId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return ConnectionActivitySummary() }
-        return richer(
-            store: storeAvailable ? try? store.connectionActivity(column: "access_key_id", value: trimmed) : nil,
-            hot: summarize(logs.filter { $0.connection?.accessKeyId == trimmed })
-        )
-    }
-
-    /// Inbound activity for an agent-address audience.
-    func activity(forAudience audience: String) -> ConnectionActivitySummary {
-        let trimmed = audience.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return ConnectionActivitySummary() }
-        return richer(
-            store: storeAvailable ? try? store.connectionActivity(column: "audience", value: trimmed) : nil,
-            hot: summarize(logs.filter { $0.connection?.audience == trimmed })
-        )
-    }
-
-    /// The persisted store is the long-term source of truth, but rows reach it
-    /// asynchronously. Prefer whichever view has seen more rows so a summary
-    /// read right after `log(_:)` never under-counts; ties go to the hot cache
-    /// (exact timestamps, no millisecond rounding).
-    private func richer(store: ConnectionActivitySummary?, hot: ConnectionActivitySummary) -> ConnectionActivitySummary {
-        guard let store, store.requestCount > hot.requestCount else { return hot }
-        return store
-    }
-
-    private func summarize(_ matched: [RequestLog]) -> ConnectionActivitySummary {
-        guard !matched.isEmpty else { return ConnectionActivitySummary() }
-        let speeds = matched.compactMap { $0.tokensPerSecond }
-        let avg = speeds.isEmpty ? 0 : speeds.reduce(0, +) / Double(speeds.count)
-        return ConnectionActivitySummary(
-            requestCount: matched.count,
-            lastUsed: matched.map(\.timestamp).max(),
-            averageSpeed: avg,
-            totalOutputTokens: matched.reduce(0) { $0 + ($1.outputTokens ?? 0) }
-        )
-    }
-
-    @discardableResult
-    func focus(providerId: UUID) -> Bool {
-        if let match = logs.first(where: { $0.connection?.providerId == providerId }) {
-            focus(log: match)
-            return true
-        }
-        guard storeAvailable, let match = try? store.find(providerId: providerId) else { return false }
-        focus(log: match)
-        return true
-    }
-
-    @discardableResult
-    func focus(accessKeyId: String) -> Bool {
-        let trimmed = accessKeyId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return false }
-        if let match = logs.first(where: { $0.connection?.accessKeyId == trimmed }) {
-            focus(log: match)
-            return true
-        }
-        guard storeAvailable, let match = try? store.find(accessKeyId: trimmed) else { return false }
-        focus(log: match)
-        return true
-    }
-
     /// Reveal a workflow run's row. False when the run never reached the
     /// log (still running, or written before runs were logged).
     @discardableResult
@@ -805,23 +730,6 @@ final class InsightsService: ObservableObject {
         }
         s.destinations = byDest.values.sorted { $0.count > $1.count }
         return s
-    }
-}
-
-/// Aggregate usage for a remote connection. Used by `RemoteAgentDetailView`
-/// (outbound, by providerId) and the host-side Guests list
-/// (inbound, by accessKeyId / audience).
-struct ConnectionActivitySummary: Equatable {
-    var requestCount: Int = 0
-    var lastUsed: Date?
-    /// Average tok/s across matched inference rows that recorded a speed.
-    var averageSpeed: Double = 0
-    var totalOutputTokens: Int = 0
-
-    var isEmpty: Bool { requestCount == 0 }
-
-    var formattedAvgSpeed: String {
-        averageSpeed > 0 ? String(format: "%.1f tok/s", averageSpeed) : "-"
     }
 }
 

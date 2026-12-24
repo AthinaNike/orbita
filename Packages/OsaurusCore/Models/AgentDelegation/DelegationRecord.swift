@@ -3,35 +3,21 @@
 //  osaurus
 //
 //  One row of the Orchestrator's Delegations list: a delegated worker run
-//  (sent — `source: .delegation`) or a shared-agent run this Mac served for a
-//  teammate (received — `source: .workspace` stamped with the caller). Built
-//  from the persisted chat session plus, while it runs, the live background
+//  (`source: .delegation`). Built from the persisted chat session plus, while it runs, the live background
 //  task, so the list needs no second store.
 //
 
 import Foundation
 
 public struct DelegationRecord: Identifiable, Sendable, Equatable {
-    public enum Direction: String, Sendable {
-        /// This Osaurus delegated the task (Orchestrator or custom agent).
-        case sent
-        /// A teammate's Osaurus ran one of this Mac's shared agents.
-        case received
-    }
-
     public enum Status: String, Sendable {
         case queued, running, waitingForInput, completed, failed, cancelled
     }
 
     /// The child session id (== the background task id).
     public let id: UUID
-    public let direction: Direction
-    /// Worker agent name (or the shared agent's name for received runs).
+    /// Worker agent name.
     public let agentName: String
-    /// Workspace name when the run crossed a workspace relay.
-    public let workspaceName: String?
-    /// Caller label for received runs (teammate name / short wallet).
-    public let callerLabel: String?
     /// The task, from the session title (`Delegated: …` prefix stripped).
     public let task: String
     public let status: Status
@@ -47,10 +33,7 @@ public struct DelegationRecord: Identifiable, Sendable, Equatable {
 
     public init(
         id: UUID,
-        direction: Direction,
         agentName: String,
-        workspaceName: String?,
-        callerLabel: String?,
         task: String,
         status: Status,
         startedAt: Date,
@@ -62,10 +45,7 @@ public struct DelegationRecord: Identifiable, Sendable, Equatable {
         isLive: Bool
     ) {
         self.id = id
-        self.direction = direction
         self.agentName = agentName
-        self.workspaceName = workspaceName
-        self.callerLabel = callerLabel
         self.task = task
         self.status = status
         self.startedAt = startedAt
@@ -91,9 +71,7 @@ public struct DelegationRecord: Identifiable, Sendable, Equatable {
     /// caller-supplied `agentName`, so the mapping is unit-testable.
     static func make(
         from session: ChatSessionData,
-        direction: Direction,
         agentName: String,
-        workspaceName: String?,
         liveStatus: BackgroundTaskStatus?
     ) -> DelegationRecord {
         let usage = AgentDelegationDispatcher.usageAccounting(for: session.turns)
@@ -116,10 +94,7 @@ public struct DelegationRecord: Identifiable, Sendable, Equatable {
         let end = isLive ? Date() : session.updatedAt
         return DelegationRecord(
             id: session.id,
-            direction: direction,
             agentName: agentName,
-            workspaceName: workspaceName,
-            callerLabel: direction == .received ? session.workspace?.callerLabel : nil,
             task: taskTitle(from: session.title),
             status: status,
             startedAt: session.createdAt,
@@ -136,32 +111,19 @@ public struct DelegationRecord: Identifiable, Sendable, Equatable {
 /// Loads the Delegations list from the chat history DB + live tasks.
 @MainActor
 enum DelegationRecordLoader {
-    /// Most recent `limit` records per direction, newest first.
-    static func load(limit: Int = 40) -> (sent: [DelegationRecord], received: [DelegationRecord]) {
+    /// Most recent `limit` records, newest first.
+    static func load(limit: Int = 40) -> [DelegationRecord] {
         let db = ConversationStores.current
         if !db.isOpenNonBlocking { try? db.open() }
         let sentMeta = db.loadMetadata(forAgent: nil, source: .delegation).prefix(limit)
-        let receivedMeta = db.loadMetadata(forAgent: nil, source: .workspace)
-            .filter { $0.workspace?.isServedForTeammate == true }
-            .prefix(limit)
         let manager = BackgroundTaskManager.shared
         let agents = AgentManager.shared
-        let rosters = WorkspaceRosterStore.shared.rosters
-
-        func workspaceName(_ id: String?) -> String? {
-            guard let id, !id.isEmpty else { return nil }
-            return rosters.first { $0.id == id }?.workspace.name
-        }
 
         var sent: [DelegationRecord] = []
         for meta in sentMeta {
             guard let session = db.loadSession(id: meta.id) else { continue }
             let name: String
-            if let ws = session.workspace {
-                name = AgentTargetResolver.displayName(
-                    for: WorkspaceAgentRef(workspaceId: ws.workspaceId, agentAddress: ws.agentAddress)
-                )
-            } else if let agentId = session.agentId, let agent = agents.agent(for: agentId) {
+            if let agentId = session.agentId, let agent = agents.agent(for: agentId) {
                 name = agent.name
             } else {
                 name = L("Removed agent")
@@ -169,27 +131,11 @@ enum DelegationRecordLoader {
             sent.append(
                 DelegationRecord.make(
                     from: session,
-                    direction: .sent,
                     agentName: name,
-                    workspaceName: workspaceName(session.workspace?.workspaceId),
                     liveStatus: manager.taskState(for: session.id)?.status
                 )
             )
         }
-        var received: [DelegationRecord] = []
-        for meta in receivedMeta {
-            guard let session = db.loadSession(id: meta.id) else { continue }
-            let name = session.agentId.flatMap { agents.agent(for: $0)?.name } ?? L("Shared agent")
-            received.append(
-                DelegationRecord.make(
-                    from: session,
-                    direction: .received,
-                    agentName: name,
-                    workspaceName: workspaceName(session.workspace?.workspaceId),
-                    liveStatus: manager.taskState(for: session.id)?.status
-                )
-            )
-        }
-        return (sent, received)
+        return sent
     }
 }

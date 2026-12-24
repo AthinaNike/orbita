@@ -51,59 +51,12 @@ struct ResponsesDesktopModelStepTests: Sendable {
         events.append(.responseCompleted(.init(
             responseID: "resp_original", status: status, functionCalls: calls,
             tokenCount: measured ? 13 : nil, tokensPerSecond: measured ? 31.123456789 : nil,
-            unclosedReasoning: unclosed, stopReason: stop, promptTokensPerSecond: nil, mtp: nil
+            unclosedReasoning: unclosed, stopReason: stop, promptTokensPerSecond: nil
         )))
         return Script(events: events)
     }
     private func feed() -> SubagentFeed {
         SubagentFeed(toolCallId: UUID().uuidString, kindId: "desktop-fixture", title: "No desktop IO")
-    }
-
-    @Test func computerUseKeepsCanonicalControlsAndExactHistory() async throws {
-        let engine = Engine([row(calls: [call(AgentAction.toolName)]), row(calls: [call(AgentAction.toolName)])])
-        let first = try await ComputerUseLoop.modelStep(
-            engine: engine, modelId: "fixture-model", sessionId: "session", messages: [ChatMessage(role: "user", content: "inspect")],
-            enableThinking: nil, reasoningEffort: nil
-        )
-        #expect(first.call?.id == "call_original")
-        #expect(first.tokens == 83 && first.inputTokenCount == 70 && first.outputTokenCount == 13)
-        #expect(first.tokensPerSecond == 31.123456789)
-        let assistant = try #require(first.assistantMessage)
-        #expect(assistant.reasoning_content == "Original model reasoning.")
-        #expect(assistant.reasoning_item_id == "rs_original" && assistant.reasoning_encrypted == "opaque")
-        #expect(assistant.responses_output_items == [raw])
-        #expect(assistant.tool_calls?.first?.geminiThoughtSignature == "original-signature")
-        _ = try await ComputerUseLoop.modelStep(
-            engine: engine, modelId: "fixture-model", sessionId: "session",
-            messages: [assistant, ChatMessage(role: "tool", content: "actual-result", tool_calls: nil, tool_call_id: "call_original")],
-            enableThinking: nil, reasoningEffort: nil
-        )
-        let requests = await engine.requests
-        #expect(requests.count == 2)
-        #expect(requests[0].generation.temperature == nil && requests[0].generation.topP == nil)
-        #expect(requests[0].generation.topK == nil && requests[0].generation.maxOutputTokens == nil)
-        #expect(requests[0].context.samplingParametersAreImplicit && requests[0].context.isAgentRequest)
-        #expect(requests[0].sessionID == "session")
-        #expect(requests[1].input.first?.responses_output_items == [raw])
-        #expect(requests[1].input.first?.reasoning_content == assistant.reasoning_content)
-        #expect(requests[1].input.last?.tool_call_id == "call_original")
-    }
-
-    @Test func positionCeilingTravelsOnEveryRequest() async throws {
-        let engine = Engine([row(calls: [call(AgentAction.toolName)]), row(calls: [call(AgentAction.toolName)])])
-        _ = try await ComputerUseLoop.modelStep(
-            engine: engine, modelId: "fixture", sessionId: "s", messages: [],
-            enableThinking: nil, reasoningEffort: nil, positionLimit: 16_384
-        )
-        _ = try await ComputerUseLoop.modelStep(
-            engine: engine, modelId: "fixture", sessionId: "s", messages: [],
-            enableThinking: nil, reasoningEffort: nil
-        )
-        let requests = await engine.requests
-        #expect(requests[0].context.admissionPositionLimit == 16_384)
-        // An implicit output budget is fitted into the ceiling, not reserved whole.
-        #expect(requests[0].generation.maxOutputTokens == nil)
-        #expect(requests[1].context.admissionPositionLimit == nil)
     }
 
     @Test func unsupportedCallsAreNotSelectedOrRenamed() async {

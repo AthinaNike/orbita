@@ -2,19 +2,16 @@
 //  RegexEntityDetector.swift
 //  osaurus / PrivacyFilter
 //
-//  High-confidence pattern detectors that run alongside the on-device
-//  classifier. Exist to catch the well-formed PII the model
-//  empirically misses — chiefly bare 10-digit phone numbers without
-//  separators, emails in lowercase context, and URLs / credit cards
-//  (national IDs such as US SSN live in `PrivacyRulePresets`).
+//  High-confidence pattern detectors for well-formed PII: phone numbers,
+//  emails, URLs, credit cards (national IDs such as US SSN live in `PrivacyRulePresets`).
 //  Recall is the priority here, not precision: false positives
 //  show up in the review sheet and the user can untick them; false
 //  negatives leak PII to the upstream provider, which is the whole
 //  failure mode this feature exists to prevent.
 //
 //  Detection is character-range based so results plug into the same
-//  `DetectedEntity` shape as the model output. Merging is done in
-//  `PrivacyFilterEngine.detect` after the model pass.
+//  `DetectedEntity` shape the review sheet reads. Overlaps are merged
+//  in `PrivacyFilterEngine.detect`.
 //
 //  The detector now runs against an `EffectiveRuleSet` snapshot, not
 //  a hard-coded catalog: built-in patterns are gated by the user's

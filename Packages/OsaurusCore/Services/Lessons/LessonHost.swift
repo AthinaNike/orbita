@@ -36,9 +36,6 @@ protocol LessonHost: AnyObject {
     /// Opens the model picker in the message box, or says why the model
     /// can't change. Leaves an open picker open.
     func openModelPicker()
-    /// Opens Help's report form, its description starting with `context`
-    /// when nothing is written there yet.
-    func openSupport(context: String)
 }
 
 extension Notification.Name {
@@ -67,8 +64,7 @@ final class LiveLessonHost: LessonHost {
                     snapshot.model?.kinds.formUnion(Self.effortKinds(model: model, in: session))
                 }
                 snapshot.counts[.localModels] = session.pickerItems.filter {
-                    guard case .local = $0.source else { return false }
-                    return $0.isMLXFormat && $0.isLikelyChatCapable
+                    LessonModelReading.isLocal($0) && $0.isLikelyChatCapable
                 }.count
             }
         }
@@ -94,20 +90,11 @@ final class LiveLessonHost: LessonHost {
     static func effortKinds(model: String, in session: ChatSession) -> Set<LessonModelKind> {
         guard AgentManager.shared.effectiveHarness(for: session.agentId ?? Agent.defaultId) == nil else { return [] }
         let item = session.pickerItems.first { $0.id == model }
-        let isLocal: Bool
-        switch item?.source {
-        case .local?, .imageGeneration?: isLocal = true
-        default: isLocal = false
-        }
-        let resolved = !isLocal
-            || (LocalReasoningCapability.capabilityForPresentation(forModelId: model) != nil
-                && DeclaredReasoningEffort.isResolved(forModelId: model))
         let options = session.captureGenerationControls().reasoningOptions(for: model)
         return LessonModelReading.effortKinds(
             levels: effortLevels(model: model, item: item),
             hasThinking: ModelProfileRegistry.profile(for: model)?.thinkingOption != nil,
-            effort: ModelProfileRegistry.effectiveReasoningEffort(for: model, values: options),
-            resolved: resolved
+            effort: ModelProfileRegistry.effectiveReasoningEffort(for: model, values: options)
         )
     }
 
@@ -218,7 +205,7 @@ final class LiveLessonHost: LessonHost {
         case .newWorkflow:
             manager.showWorkflowsSurface(destination: .newWorkflow)
         case .agents: manager.showSettingsSurface(tab: .agents)
-        case .models: manager.showSettingsSurface(tab: .models)
+        case .models: manager.showSettingsSurface(tab: .providers)
         case .tools: manager.showSettingsSurface(tab: .tools)
         case .permissions: manager.showSettingsSurface(tab: .permissions)
         case .automations: manager.showSettingsSurface(tab: .automations)
@@ -259,8 +246,6 @@ final class LiveLessonHost: LessonHost {
     static func pick(_ choice: LessonModelChoice, in items: [ModelPickerItem]) -> ModelPickerItem? {
         switch choice {
         case .largestLocal: return LessonModelReading.largestLocal(in: items)
-        case .osaurusCloud: return ChatSession.osaurusRouterValueCandidate(in: items)
-        case .encryptedCloud: return RemoteProviderManager.defaultEncryptedOsaurusModel(in: items)
         case .effortModel:
             func hasLevels(_ item: ModelPickerItem) -> Bool {
                 LessonModelReading.effortKinds(
@@ -268,11 +253,9 @@ final class LiveLessonHost: LessonHost {
                 ).contains(.effortLevels)
             }
             let local = items.filter {
-                guard case .local = $0.source else { return false }
-                return $0.isMLXFormat && $0.isLikelyChatCapable && hasLevels($0)
+                LessonModelReading.isLocal($0) && $0.isLikelyChatCapable && hasLevels($0)
             }
-            if let largest = LessonModelReading.largestLocal(in: local) { return largest }
-            return ChatSession.osaurusRouterValueCandidate(in: items).flatMap { hasLevels($0) ? $0 : nil }
+            return LessonModelReading.largestLocal(in: local)
         }
     }
 
@@ -304,20 +287,5 @@ final class LiveLessonHost: LessonHost {
     func openModelPicker() {
         guard let window = ChatWindowManager.shared.lessonWindowState() else { return }
         NotificationCenter.default.post(name: .lessonOpenModelPicker, object: window.windowId)
-    }
-
-    func openSupport(context: String) {
-        let support = SupportService.shared
-        if support.draft.category == nil, support.draft.trimmedDescription.isEmpty {
-            var draft = SupportReportDraft()
-            draft.select(category: .bug)
-            draft.area = .other
-            draft.description = context + "\n\n"
-            support.draft = draft
-        }
-        let manager = ChatWindowManager.shared
-        guard let window = manager.lessonWindowState() else { return }
-        window.showMainSurface(.help)
-        manager.showWindow(id: window.windowId)
     }
 }

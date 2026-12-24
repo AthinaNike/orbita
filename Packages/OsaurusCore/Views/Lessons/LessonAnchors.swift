@@ -19,9 +19,7 @@ enum LessonAnchors {
         "lessons.modelPicker.provider",
         "lessons.modelPicker.model",
         "lessons.modelPicker.effort",
-        "lessons.encryptedChip",
         "lessons.addWidget",
-        "lessons.recommendedModel",
         "lessons.agent.planner",
         "lessons.agent.courier",
         "lessons.agent.keeper",
@@ -43,8 +41,6 @@ enum LessonAnchors {
         "automations.add",
         "agents.overview",
         "agents.sandbox.workspaceFolder",
-        "models.kind",
-        "privacy.filter.encrypted",
         "tools.addService",
         "tools.directory",
     ]

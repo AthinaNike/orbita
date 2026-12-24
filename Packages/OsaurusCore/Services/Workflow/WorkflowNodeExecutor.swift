@@ -63,10 +63,6 @@ public struct WorkflowNodeContext: Sendable {
     /// Seconds this node had already spent when a previous launch quit
     /// (wait steps picked up after a relaunch wait only the rest).
     public let elapsedBeforeResume: TimeInterval
-    /// The model this run's latest finished inference step ran on. A local
-    /// media step hands it off as the run's own model rather than treating
-    /// it as somebody else's.
-    public let residentParentModel: String?
     /// `WorkflowRunner.Request.wrapperAgentID`.
     public let wrapperAgentID: UUID?
     /// Where an inference step hands its tokens as the model produces
@@ -88,12 +84,10 @@ public struct WorkflowNodeContext: Sendable {
         permissionScope: ToolPermissionRunScope = ToolPermissionRunScope(),
         requestFolderGrant: WorkflowFolderGrantRequest? = nil,
         attempt: Int, timeout: TimeInterval, elapsedBeforeResume: TimeInterval = 0,
-        residentParentModel: String? = nil,
         wrapperAgentID: UUID? = nil,
         onDelta: (@Sendable (String) -> Void)? = nil,
         onProgress: (@Sendable (WorkflowNodeProgress) -> Void)? = nil
     ) {
-        self.residentParentModel = residentParentModel
         self.wrapperAgentID = wrapperAgentID
         self.onDelta = onDelta
         self.onProgress = onProgress
@@ -225,7 +219,7 @@ public enum WorkflowNodeError: Error, LocalizedError, Equatable {
         if let classified = error as? ClassifiedNodeFailure { return classified.failure.retryable }
         if let route = WorkflowFailure.routeFailure(error) { return route.retryable }
         if let subagent = error as? SubagentError { return subagent.retryable }
-        if error is WorkflowSettingBlock || error is MediaModelResolver.Failure || error is PrivacyFilterPipelineError {
+        if error is MediaModelResolver.Failure || error is PrivacyFilterPipelineError {
             return false
         }
         if case StructuredOutputError.unsupportedModel? = error as? StructuredOutputError { return false }
@@ -376,17 +370,6 @@ enum InferenceNodeExecutor {
         return text
     }
 
-    /// A local model the step loads belongs to the run's surface, so a
-    /// later media step of the run may swap it out. A cloud call keeps the
-    /// API source: the source also decides whether a privacy review may
-    /// open a sheet, which a workflow step must not.
-    static func residencyRequestSource(model: String) -> RequestSource {
-        guard let source = WorkflowExecutionContext.residencySource,
-            ModelManager.findInstalledModel(named: model) != nil
-        else { return .httpAPI }
-        return source.inferenceSource
-    }
-
     static func run(spec: InferenceSpec, context: WorkflowNodeContext) async throws -> WorkflowNodeOutcome {
         guard let model = context.model else { throw WorkflowNodeError.noModel(slot: spec.modelSlot) }
         let schema = context.node.effectiveOutputSchema
@@ -405,7 +388,7 @@ enum InferenceNodeExecutor {
                 temperature: spec.temperature,
                 timeout: context.timeout,
                 purpose: purpose,
-                requestSource: residencyRequestSource(model: model),
+                requestSource: .httpAPI,
                 privacyReviewMode: .autoScrub,
                 onDelta: context.onDelta)
             output = try StructuredOutputSchema.decodeText(text, field: field, schema: schema)
@@ -419,7 +402,7 @@ enum InferenceNodeExecutor {
                 temperature: spec.temperature,
                 timeout: context.timeout,
                 purpose: purpose,
-                requestSource: residencyRequestSource(model: model),
+                requestSource: .httpAPI,
                 privacyReviewMode: .autoScrub,
                 onDelta: context.onDelta)
             output = try StructuredOutputSchema.decode(text, schema: schema)

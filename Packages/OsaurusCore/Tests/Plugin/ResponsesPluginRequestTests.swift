@@ -33,13 +33,8 @@ struct ResponsesPluginRequestTests {
         request.min_p = 0.03
         request.enable_thinking = true
         request.reasoning_effort = "high"
-        request.samplingParametersAreImplicit = true
         request.turnId = UUID()
         request.idempotencyKey = "plugin-request-id"
-        request.admissionPositionLimit = 777
-        request.admissionOutputTokensAreImplicit = true
-        request.backgroundModelLoad = true
-        request.preserveExistingResidencyOwner = true
         return request
     }
 
@@ -53,10 +48,6 @@ struct ResponsesPluginRequestTests {
         #expect(actual.generation.temperature == nil)
         #expect(actual.context.turnId == source.turnId)
         #expect(actual.context.idempotencyKey == "plugin-request-id")
-        #expect(actual.context.samplingParametersAreImplicit)
-        #expect(actual.context.admissionPositionLimit == 777)
-        #expect(actual.context.admissionOutputTokensAreImplicit)
-        #expect(actual.context.backgroundModelLoad && actual.context.preserveExistingResidencyOwner)
         #expect(actual.sessionID == "plugin-session")
     }
 

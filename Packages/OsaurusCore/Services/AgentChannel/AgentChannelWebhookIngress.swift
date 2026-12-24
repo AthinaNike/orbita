@@ -9,8 +9,8 @@
 //
 //  Ordering is a security contract:
 //    1. connection lookup / kind / enabled
-//    2. remote transport policy (426 unless loopback, Secure Channel, or the
-//       connection explicitly allows plaintext)
+//    2. remote transport policy (426 unless loopback, or the connection
+//       explicitly allows plaintext)
 //    3. source verification against the connection secret — BEFORE any byte of
 //       the body is interpreted
 //    4. envelope parse
@@ -64,7 +64,6 @@ struct AgentChannelWebhookIngressRequest: Sendable {
     var body: Data
     var sourceAddress: String
     var isLoopback: Bool
-    var isSecureChannel: Bool
     var receivedAt: Date = Date()
 }
 
@@ -627,9 +626,7 @@ actor AgentChannelWebhookIngress {
         }
 
         let transport: String
-        if request.isSecureChannel {
-            transport = "secure_channel"
-        } else if request.isLoopback {
+        if request.isLoopback {
             transport = "loopback"
         } else {
             transport = "plaintext"
@@ -641,7 +638,6 @@ actor AgentChannelWebhookIngress {
                 "connection_id": connection.id,
                 "verification": n8n.inboundVerification.method.rawValue,
                 "header": n8n.inboundVerification.effectiveHeaderName,
-                "secure_channel": request.isSecureChannel,
                 "transport": transport,
             ]
         )
@@ -799,7 +795,7 @@ actor AgentChannelWebhookIngress {
         _ n8n: AgentChannelN8nConfiguration,
         request: AgentChannelWebhookIngressRequest
     ) -> AgentChannelWebhookIngressResponse? {
-        if request.isSecureChannel || request.isLoopback { return nil }
+        if request.isLoopback { return nil }
         switch n8n.remoteTransportPolicy {
         case .plaintextAllowed:
             return nil
@@ -808,7 +804,7 @@ actor AgentChannelWebhookIngress {
                 426,
                 code: "secure_channel_required",
                 message:
-                    "This peer requires end-to-end encryption for agent requests. Upgrade Osaurus to a version that supports the secure channel."
+                    "This channel accepts requests only from this Mac. Turn on Allow plaintext HTTP from other machines in its settings to call it over the network."
             )
         }
     }

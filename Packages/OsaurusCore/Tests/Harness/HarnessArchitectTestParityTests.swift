@@ -105,7 +105,6 @@ private struct StepScopeProbeTool: OsaurusTool {
             "request_source": show(ChatExecutionContext.currentRequestSource),
             "inference_source": show(ChatExecutionContext.inferenceSourceOverride),
             "unattended": show(ChatExecutionContext.isUnattendedDispatch),
-            "remote_reviewer": show(ChatExecutionContext.hasRemoteReviewer),
             "tool_call_id": show(ChatExecutionContext.currentToolCallId),
             "granted": show(ChatExecutionContext.workflowGrantedToolNames?.sorted()),
             "chat_box": show(ChatExecutionContext.currentChatSessionBox.map { _ in "bound" }),

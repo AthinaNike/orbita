@@ -2,8 +2,7 @@
 
 This document covers the shared inbound policy layer (identity, allowlists,
 replay and trust checks) that every Agent Channel receive path runs through:
-the native Discord, Slack, Telegram, iMessage, WhatsApp and Email adapters and
-the n8n / custom JSON receivers. Routing a message to an agent is covered in
+the native email adapter and the n8n / custom HTTP receivers. Routing a message to an agent is covered in
 `docs/AGENT_CHANNELS.md` ("Inbound routing is automations"); this document is
 only the policy that runs before it.
 
@@ -12,7 +11,7 @@ only the policy that runs before it.
 Every inbound channel event must be normalized into a `ChannelIdentity` before
 policy evaluation:
 
-- `kind`: provider family, such as Discord, Slack, Telegram, or JSON Agent.
+- `kind`: provider family, such as email or JSON Agent.
 - `installationId`: workspace, guild, bot installation, or equivalent provider
   boundary.
 - `groupId` and `threadId`: the room, group, channel, topic, thread, or message
@@ -47,18 +46,13 @@ allowlists before enabling receive flows in shared spaces.
 ## Approve by First Message
 
 Native channel listeners may start before their allowlists are filled so that
-a person can message the bot and the user can approve them from Osaurus:
+a person can message the bot and the user can approve them from ORBITA:
 
-- Telegram and Slack start with only a token. Unknown chats and people are
-  refused.
-- Discord, iMessage, and WhatsApp still require picked rooms or chats; only
-  people inside them can wait for approval.
 - Email starts once Receive is on; senders not on the account's allowlist are
   refused.
 
 A refused message never reaches an agent, is not stored as a message, and is
-not dispatched. `AgentChannelConnectionService.authorizeInboundMessage` (and
-Slack's conversation check, which runs before it) records one pending request
+not dispatched. `AgentChannelConnectionService.authorizeInboundMessage` records one pending request
 per connection, room, and sender in `AgentChannelPendingContactCenter`. The
 request holds ids, the sender's display name when the provider supplies one,
 the last event id, and a count. It never holds message text. Bot and own
@@ -192,8 +186,8 @@ may resolve the row (mark it sent, discard it, or explicitly resend knowing a
 duplicate is possible). `sending` rows left behind by a crashed run are
 reconciled to `delivery_unknown` at startup for the same reason. Custom HTTP
 connections may declare provider-side idempotency in their action config;
-Discord/Slack/Telegram bot sends have no server-side dedupe key, which is
-exactly why the ambiguous class exists.
+without it there is no server-side dedupe key, which is exactly why the
+ambiguous class exists.
 
 The prompt payload is redacted by design: the dynamic "Where It Can Post"
 section lists only the current agent's usable bindings for the current run
@@ -254,8 +248,7 @@ supports explicit time-based pruning for maintenance jobs.
 
 `ChannelRemoteSafetyGate.shared` adds a provider-neutral helper layer for live
 remote receive, reply, and Computer Use handoff flows. It is intentionally
-separate from provider adapters so Discord, Slack, Telegram, and JSON channels
-can share the same safety vocabulary before they dispatch into an agent loop. A
+separate from provider adapters so every channel can share the same safety vocabulary before they dispatch into an agent loop. A
 live adapter is not protected by this helper until it explicitly invokes the
 shared gate instance.
 
@@ -305,31 +298,13 @@ outside the parent's task locals. On that surface `ToolRegistry.isDeniedForCurre
 refuses everything in `externallyDeniedToolNames`: Apple app tools, folder and
 sandbox tools, and `agent_channel_*`.
 
-**Trust Allowlisted Senders** is a per-connection opt-in (default off) that
-narrows exactly one part of that denial. It is available on Telegram, Slack,
-Discord, iMessage and WhatsApp
-(`AgentChannelInboundAuthorizationPolicy.senderTrustKinds`). Those adapters
-authenticate the sender id. Email (spoofable `From:`), n8n and custom HTTP
-(the caller asserts the sender) are excluded and never mark a message trusted.
-
-- `authorizeInboundMessage` sets `senderTrusted` on the decision only when the
-  message was dispatched past the sender allowlist and the policy is on for a
-  trusted kind.
-- The flag travels on `ChannelInboundMessage` and
-  `AgentChannelInboundRelayRequest` into `DispatchRequest.trustedChannelSender`
-  and binds the `ChatExecutionContext.isTrustedChannelSender` task local.
-  It is narrow-only: it binds only together with an external surface, and
-  inside an already external context the inherited value wins, so an HTTP or
-  MCP caller cannot mint it.
-- With it bound, only `AppleApp.allToolNames` leave the deny set. The per-agent
-  Apple Apps switch and each tool's policy still apply; a tool resolving to
-  `ask` is refused because an external run has no reviewer. Folder, sandbox
-  and `agent_channel_*` tools stay denied.
+No channel can lift that denial: email has a spoofable `From:`, and for n8n and
+custom HTTP the caller asserts the sender.
 
 Denials return a non-retryable `ToolEnvelope` whose message names the setting
 for Apple tools, and `AgentDelegationDispatcher` passes the child's terminal
 refusal to the parent instead of a generic "Tool call failed". Both deny sites
-log to `ToolRegistry` with the run source and trust flag.
+log to `ToolRegistry` with the run source.
 
 ## Webhook Ingress (`/channels/`)
 
@@ -350,8 +325,7 @@ applies these rules in order, before any other work:
   unsupported_kind`.
 - **Remote transport policy.** Non-loopback plaintext callers receive `426
   secure_channel_required` unless the connection explicitly opts into
-  `plaintext_allowed`. Loopback and Secure Channel (`/secure/call`) callers
-  always pass. This is the same fail-closed posture the agent request gate
+  `plaintext_allowed`. Loopback callers always pass. This is the same fail-closed posture the agent request gate
   uses; the Docker-on-the-same-Mac topology is the documented reason the
   opt-in exists.
 - **Verify before parse.** Bodies over 256 KiB are refused with `413`. The
@@ -376,35 +350,25 @@ applies these rules in order, before any other work:
 
 - **Ping is not a task read.** `/ping` verifies the secret on the empty body
   and reports the connection's verification method and the transport it saw
-  (`loopback`, `plaintext`, `secure_channel`). It never consults the task
+  (`loopback` or `plaintext`). It never consults the task
   store, so a credential test cannot probe task ids and does not pay the
   foreign-task penalty.
 
 Residual risk to state, not hide: a `plaintext_allowed` connection reachable
 from a non-loopback network relies solely on the secret and rate limiter, and
-the read-only poll route is replayable within its window. Secure Channel
-remains the default and recommended remote transport.
+the read-only poll route is replayable within its window. Keep that opt-in for a
+network you control.
 
 ### Pairing code
 
 The n8n sheet issues a pairing code (`osrs-n8n-1.<base64url JSON>`,
 `N8nPairingCode`) that bundles the URL candidates, connection id, verification
-method, **the channel secret**, and optionally the address of the bound local
-agent. Security properties:
+method, and **the channel secret**. The code **is** the secret:
 
-- The code **is** the secret. It is shown once in the sheet, copied to the
-  clipboard, and pasted into an n8n credential (encrypted at rest by n8n). It
-  is never written to `agent-channels.json`, logs, or diagnostics. Rotating
-  the secret invalidates every code issued before.
-- The agent address in the code is a **pin**, not a credential. The node
-  refuses a `/secure/session` whose transcript signature does not recover to
-  that address, so a relay or MITM cannot substitute its own ephemeral key.
-- When the address is present the node never downgrades to plaintext: a peer
-  that answers `/secure/session` with 404 is reported as unsupported, not
-  retried in the clear.
-- The Secure Channel inner request carries no `osk-v1` bearer for
-  `/channels/` routes; the channel secret remains the only authentication and
-  is verified inside the ciphertext exactly as in plaintext.
+- It is shown once in the sheet, copied to the clipboard, and pasted into an n8n
+  credential (encrypted at rest by n8n). It is never written to
+  `agent-channels.json`, logs, or diagnostics.
+- Rotating the secret invalidates every code issued before.
 
 ## Local State Assumption
 

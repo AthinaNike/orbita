@@ -203,7 +203,6 @@ struct RemoteProviderManagerRefreshTests {
             // counter reflects only the installed user provider, independent of
             // whether this machine has a real identity (which would otherwise
             // let `refreshConnectedProviders` connect the router via the seam).
-            manager.testIdentityExistsOverride = false
             let provider = install(manager)
             defer { manager._testRemoveProviders(ids: [provider.id]) }
 
@@ -226,7 +225,6 @@ struct RemoteProviderManagerRefreshTests {
             let manager = RemoteProviderManager.shared
             // See `refreshConnectedProviders_throttlesRepeatedCalls`: exclude the
             // managed router so only the installed provider is counted.
-            manager.testIdentityExistsOverride = false
             let provider = install(manager)
             defer { manager._testRemoveProviders(ids: [provider.id]) }
 
@@ -251,7 +249,6 @@ struct RemoteProviderManagerRefreshTests {
             let manager = RemoteProviderManager.shared
             // See `refreshConnectedProviders_throttlesRepeatedCalls`: exclude the
             // managed router so the disabled-provider assertion isn't perturbed.
-            manager.testIdentityExistsOverride = false
             var provider = makeProvider(name: "Disabled")
             provider.enabled = false
             manager._testInstallConnectedProvider(provider, discoveredModels: ["x"])

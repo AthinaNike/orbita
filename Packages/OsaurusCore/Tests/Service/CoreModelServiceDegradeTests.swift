@@ -319,13 +319,13 @@ struct CoreModelServiceDegradeTests {
 
     @Test
     func fallbackDecision_hangsFallBack_breakerOpenDoesNot() {
-        #expect(CoreModelService.shouldFallBackToChatModel(for: .timedOut, allowResidencyRefusal: false))
+        #expect(CoreModelService.shouldFallBackToChatModel(for: .timedOut))
         #expect(
             CoreModelService.shouldFallBackToChatModel(
-                for: .unresponsive("foundation"), allowResidencyRefusal: false))
+                for: .unresponsive("foundation")))
         #expect(
             !CoreModelService.shouldFallBackToChatModel(
-                for: .circuitBreakerOpen, allowResidencyRefusal: true))
+                for: .circuitBreakerOpen))
     }
 
     @Test
@@ -345,21 +345,6 @@ struct CoreModelServiceDegradeTests {
         #expect(!CoreModelService.isRetryable(FoundationModelServiceError.notAvailable(.modelNotReady)))
         #expect(!CoreModelService.isRetryable(CoreModelError.unresponsive("foundation")))
         #expect(CoreModelService.isRetryable(CoreModelError.timedOut))
-    }
-
-    @Test
-    func breakerAccounting_classifiesErrors() {
-        #expect(!CoreModelService.countsTowardBreaker(CoreModelError.modelUnavailable("x")))
-        #expect(!CoreModelService.countsTowardBreaker(CoreModelError.backgroundWouldEvictUserModel("x")))
-        #expect(!CoreModelService.countsTowardBreaker(CancellationError()))
-        #expect(CoreModelService.countsTowardBreaker(CoreModelError.timedOut))
-        #expect(CoreModelService.countsTowardBreaker(CoreModelError.unresponsive("x")))
-        #expect(CoreModelService.countsTowardBreaker(Self.localeFailure))
-
-        #expect(CoreModelService.isHang(CoreModelError.timedOut))
-        #expect(CoreModelService.isHang(CoreModelError.unresponsive("x")))
-        #expect(!CoreModelService.isHang(Self.localeFailure))
-        #expect(!CoreModelService.isHang(CoreModelError.modelUnavailable("x")))
     }
 
     @Test

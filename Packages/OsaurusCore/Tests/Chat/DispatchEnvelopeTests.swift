@@ -181,14 +181,6 @@ struct DispatchEnvelopeTests {
     }
 
     @Test
-    func delegatedPrompt_remoteContract_yieldsInput() throws {
-        let raw = AgentDelegationDispatcher.delegatedPrompt(input: "Summarise the quarterly deck", remote: true)
-        let env = try #require(DispatchEnvelope.parse(raw, sessionSource: .delegation))
-        #expect(env.displayText == "Summarise the quarterly deck")
-        #expect(env.kind == .delegatedTask(resuming: false))
-    }
-
-    @Test
     func delegatedPrompt_resuming_yieldsFollowUp() throws {
         let raw = AgentDelegationDispatcher.delegatedPrompt(input: "Yes, use the second option.", resuming: true)
         let env = try #require(DispatchEnvelope.parse(raw, sessionSource: .delegation))

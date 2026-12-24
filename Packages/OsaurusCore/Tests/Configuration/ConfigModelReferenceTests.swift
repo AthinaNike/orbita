@@ -18,7 +18,6 @@ import Testing
 struct ConfigModelReferenceTests {
 
     private let catalog = ConfigModelReference.Catalog(
-        localModelIds: ["OsaurusAI/Gemma-4-QAT", "mlx-community/Qwen-Local"],
         providers: [
             .init(
                 prefix: "anthropic", name: "Anthropic",
@@ -35,21 +34,6 @@ struct ConfigModelReferenceTests {
         #expect(
             ConfigModelReference.resolve("Foundation", catalog: catalog)
                 == .resolved("foundation"))
-    }
-
-    @Test
-    func installedLocalId_resolvesToCanonicalCasing() {
-        #expect(
-            ConfigModelReference.resolve("osaurusai/gemma-4-qat", catalog: catalog)
-                == .resolved("OsaurusAI/Gemma-4-QAT"))
-    }
-
-    @Test
-    func pendingLocalId_fromSameDocumentModelsList_isAccepted() {
-        let result = ConfigModelReference.resolve(
-            "mlx-community/New-Download", catalog: catalog,
-            pendingLocalIds: ["mlx-community/New-Download"])
-        #expect(result == .resolved("mlx-community/New-Download"))
     }
 
     @Test
@@ -106,7 +90,6 @@ struct ConfigModelReferenceTests {
         // A local repo id contains "/" too; local match must run first even
         // when the first segment collides with nothing provider-shaped.
         let catalog = ConfigModelReference.Catalog(
-            localModelIds: ["anthropic/local-lookalike"],
             providers: [.init(prefix: "anthropic", name: "Anthropic", models: ["claude-x"])]
         )
         #expect(

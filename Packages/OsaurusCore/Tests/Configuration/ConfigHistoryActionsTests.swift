@@ -105,21 +105,6 @@ struct ConfigDiffTests {
         }
     }
 
-    @Test @MainActor
-    func thePhoneListCutsALongDiffOnALineBoundary() {
-        let short = "--- a\n+++ b\n-x\n+y"
-        #expect(ConfigApprovalQueue.phoneDiffText(short) == short)
-
-        let long = (0 ..< 400).map { "+  line number \($0) of a long change" }.joined(separator: "\n")
-        let cut = ConfigApprovalQueue.phoneDiffText(long)
-        #expect(cut.utf8.count <= ConfigApprovalQueue.phoneDiffLimitBytes)
-        #expect(cut.hasSuffix(ConfigApprovalQueue.phoneDiffTruncationMarker))
-        let body = cut.dropLast(ConfigApprovalQueue.phoneDiffTruncationMarker.count)
-        for line in body.split(separator: "\n") {
-            #expect(line.hasPrefix("+  line number "), "a line was cut mid-way: \(line)")
-            #expect(line.hasSuffix(" of a long change"))
-        }
-    }
 }
 
 // MARK: - history / diff / revert
@@ -345,44 +330,6 @@ struct ConfigHistoryActionTests {
         }
     }
 
-    /// Revert is an ordinary apply: it raises the card with the diff, and a
-    /// landed revert is credited to the Configurator with what was asked.
-    @Test
-    func revertRaisesTheCardAndLandsAsAConfiguratorChange() async throws {
-        try await Self.withDatabase { database in
-            let original = await Self.currentSpellCheck()
-            let base = try #require(await ConfigApplier.noticeConfigDrift(.launch))
-            _ = await ConfigApplier.apply(document: Self.spellCheck(!original), prune: false, caller: .adminAPI)
-
-            await MainActor.run { ConfigApprovalQueue.shared.surfaceDidMount() }
-            let arguments = #"{"action":"revert","to":\#(base.sequence),"sections":["chat"]}"#
-            let revert = Task {
-                try await ChatExecutionContext.$currentSessionId.withValue("session-revert") {
-                    try await Self.callRaw(arguments)
-                }
-            }
-            var card: ConfigApprovalRequest?
-            for _ in 0 ..< 250 {
-                card = await MainActor.run { ConfigApprovalQueue.shared.pending.first { !$0.fromPairedPhone } }
-                if card != nil { break }
-                try await Task.sleep(nanoseconds: 20_000_000)
-            }
-            await MainActor.run { ConfigApprovalQueue.shared.surfaceDidUnmount() }
-            let raised = try #require(card, "revert never raised a card")
-            #expect(raised.plan.notes.first == "Reverting to version \(base.sequence) (chat only).")
-            #expect(raised.plan.diffText?.contains("spell_check") == true)
-            await MainActor.run { ConfigApprovalQueue.shared.resolve(id: raised.id, outcome: .approved) }
-            let envelope = try Self.parse(try await revert.value)
-            #expect(envelope["ok"] as? Bool == true, "\(envelope)")
-
-            #expect(await Self.currentSpellCheck() == original)
-            let row = try #require(try ConfigHistoryLiveLock.latestApply(database))
-            #expect(row.caller == .configurator(sessionId: "session-revert"))
-            #expect(row.requestText == "Revert to version \(base.sequence) (chat only)")
-            #expect(row.approvalId == raised.id)
-        }
-    }
-
     @Test
     func aDeclinedRevertChangesNothing() async throws {
         try await Self.withDatabase { database in
@@ -397,20 +344,6 @@ struct ConfigHistoryActionTests {
             #expect(envelope["ok"] as? Bool == false)
             #expect(await Self.currentSpellCheck() == !original)
             #expect(try database.count() == rows)
-        }
-    }
-
-    @Test
-    func thePhoneCannotStartARevert() async throws {
-        try await Self.withDatabase { _ in
-            let base = try #require(await ConfigApplier.noticeConfigDrift(.launch))
-            let envelope = try await ChatExecutionContext.$hasRemoteReviewer.withValue(true) {
-                try await Self.call(["action": "revert", "to": base.sequence])
-            }
-            #expect(envelope["ok"] as? Bool == false)
-            #expect((envelope["message"] as? String)?.contains("on the Mac") == true)
-            let pending = await MainActor.run { ConfigApprovalQueue.shared.pending.count }
-            #expect(pending == 0)
         }
     }
 

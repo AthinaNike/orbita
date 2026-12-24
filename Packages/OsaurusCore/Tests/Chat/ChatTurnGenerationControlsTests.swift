@@ -30,14 +30,12 @@ struct ChatTurnGenerationControlsTests {
 
         for snapshot in [
             "let turnModelId = selectedModel",
-            "let turnModelType = selectedPickerItem?.modelType",
             "let turnSupportsImages = selectedModelSupportsImages",
             "let turnSupportsAudio = selectedModelSupportsAudio",
             "let turnSupportsVideo = selectedModelSupportsVideo",
         ] {
             #expect(sendBody.contains(snapshot), "missing per-turn snapshot: \(snapshot)")
         }
-        #expect(sendBody.contains("modelType: turnModelType"))
         #expect(sendBody.contains("supportsImages: turnSupportsImages"))
         #expect(sendBody.contains("supportsAudio: turnSupportsAudio"))
         #expect(sendBody.contains("supportsVideo: turnSupportsVideo"))
@@ -155,87 +153,42 @@ struct ChatTurnGenerationControlsTests {
         #expect(request.modelOptions == nil)
     }
 
-    @Test("cold first send recovers a persisted explicit Thinking choice")
-    func coldFirstSendRecoversPersistedThinkingChoice() async {
-        let modelId = "JANGQ-AI/Qwen3.6-35B-A3B-MXFP8"
-        actor ResolutionProbe {
-            var ids: [String] = []
-            func record(_ id: String) { ids.append(id) }
-        }
-        let probe = ResolutionProbe()
-
-        let controls = await ChatTurnGenerationControls.captureForSend(
-            modelId: modelId,
+    @Test("a first send recovers a persisted explicit Thinking choice")
+    func firstSendRecoversPersistedThinkingChoice() {
+        let controls = ChatTurnGenerationControls.captureForSend(
+            modelId: "JANGQ-AI/Qwen3.6-35B-A3B-MXFP8",
             activeModelOptions: [:],
-            storedExplicitOptions: ["disableThinking": .bool(true)]
-        ) { id in
-            await probe.record(id)
-        }
-
-        #expect(await probe.ids == [modelId])
+            storedExplicitOptions: ["disableThinking": .bool(true)])
         #expect(controls.enableThinking == false)
         #expect(controls.modelOptions?["disableThinking"]?.boolValue == true)
     }
 
-    @Test("an already-live control never waits for capability recovery")
-    func liveControlDoesNotWaitForCapabilityRecovery() async {
-        actor ResolutionProbe {
-            var count = 0
-            func record() { count += 1 }
-        }
-        let probe = ResolutionProbe()
-
-        let controls = await ChatTurnGenerationControls.captureForSend(
+    @Test("a live Thinking choice wins over the persisted one")
+    func liveControlWinsOverPersistedChoice() {
+        let controls = ChatTurnGenerationControls.captureForSend(
             modelId: "JANGQ-AI/Qwen3.6-35B-A3B-MXFP8",
             activeModelOptions: ["disableThinking": .bool(false)],
-            storedExplicitOptions: ["disableThinking": .bool(true)]
-        ) { _ in
-            await probe.record()
-        }
-
-        #expect(await probe.count == 0)
+            storedExplicitOptions: ["disableThinking": .bool(true)])
         #expect(controls.enableThinking == true)
     }
 
-    @Test("cold recovery preserves unrelated live controls")
-    func coldRecoveryPreservesUnrelatedLiveControls() async {
-        actor ResolutionProbe {
-            var count = 0
-            func record() { count += 1 }
-        }
-        let probe = ResolutionProbe()
-
-        let controls = await ChatTurnGenerationControls.captureForSend(
+    @Test("recovery preserves unrelated live controls")
+    func recoveryPreservesUnrelatedLiveControls() {
+        let controls = ChatTurnGenerationControls.captureForSend(
             modelId: "JANGQ-AI/Qwen3.6-35B-A3B-MXFP8",
             activeModelOptions: ["customFlag": .string("kept")],
-            storedExplicitOptions: ["disableThinking": .bool(true)]
-        ) { _ in
-            await probe.record()
-        }
-
-        #expect(await probe.count == 1)
+            storedExplicitOptions: ["disableThinking": .bool(true)])
         #expect(controls.enableThinking == false)
         #expect(controls.modelOptions?["disableThinking"]?.boolValue == true)
         #expect(controls.modelOptions?["customFlag"]?.stringValue == "kept")
     }
 
-    @Test("unrelated persisted controls do not trigger local reasoning recovery")
-    func unrelatedStoredControlDoesNotRecover() async {
-        actor ResolutionProbe {
-            var count = 0
-            func record() { count += 1 }
-        }
-        let probe = ResolutionProbe()
-
-        let controls = await ChatTurnGenerationControls.captureForSend(
+    @Test("unrelated persisted controls are not recovered")
+    func unrelatedStoredControlDoesNotRecover() {
+        let controls = ChatTurnGenerationControls.captureForSend(
             modelId: "codex/gpt-current",
             activeModelOptions: [:],
-            storedExplicitOptions: ["customFlag": .string("kept")]
-        ) { _ in
-            await probe.record()
-        }
-
-        #expect(await probe.count == 0)
+            storedExplicitOptions: ["customFlag": .string("kept")])
         #expect(controls.modelOptions == nil)
         #expect(controls.enableThinking == nil)
     }

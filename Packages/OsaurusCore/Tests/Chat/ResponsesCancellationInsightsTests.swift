@@ -1,6 +1,5 @@
 import Combine
 import Foundation
-import MLXLMCommon
 import Testing
 
 @testable import OsaurusCore
@@ -118,13 +117,11 @@ struct ResponsesCancellationInsightsTests {
         throw FixtureError.legacyReplay
     }
 
-    private func native(_ events: [Generation]) -> AsyncThrowingStream<ResponsesGenerationEvent, Error> {
-        ResponsesGenerationStream.native(GenerationEventMapper.map(
-            events: AsyncStream { continuation in
-                for event in events { continuation.yield(event) }
-                continuation.finish()
-            }, promptTokenCount: 73, suppressProgressUI: true
-        ))
+    private func stream(_ events: [ResponsesGenerationEvent]) -> AsyncThrowingStream<ResponsesGenerationEvent, Error> {
+        AsyncThrowingStream { continuation in
+            for event in events { continuation.yield(event) }
+            continuation.finish()
+        }
     }
 
     @Test func cancellationDecisionWinsBeforeBufferedInfoWithoutWaitingForTaskCancellation() async {
@@ -162,63 +159,17 @@ struct ResponsesCancellationInsightsTests {
     }
 
     @Test(arguments: [false, true])
-    func consumerCancellationBeforeInfoLogsOnceWithKnownInputAndUnknownOutput(afterReasoning: Bool) async throws {
-        let model = "cancel-before-info-\(UUID())"
-        let (upstream, producer) = AsyncStream<Generation>.makeStream()
-        defer { producer.finish() }
-        let service = Service(model: model, events: ResponsesGenerationStream.native(
-            GenerationEventMapper.map(events: upstream, promptTokenCount: 73, suppressProgressUI: true)
-        ))
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
-        let stream = try await engine.streamResponses(request: request(model))
-        let reachedBoundary = Gate()
-        let consumer = Task { () -> (String, Int) in
-            var partial = ""
-            var completions = 0
-            do {
-                for try await event in stream {
-                    if case .reasoningDelta(let text) = event { partial += text }
-                    if case .responseCompleted = event { completions += 1 }
-                    if afterReasoning {
-                        if case .reasoningDelta = event { await reachedBoundary.signal() }
-                    } else if case .inputTokenCount = event { await reachedBoundary.signal() }
-                }
-            } catch is CancellationError {
-                // User cancellation is not a natural stop or runtime failure.
-            } catch { Issue.record("Unexpected cancellation error: \(error)") }
-            return (partial, completions)
-        }
-        if afterReasoning { producer.yield(.reasoning("partial reasoning stays visible")) }
-        let output = await withTaskCancellationHandler {
-            await reachedBoundary.wait()
-            consumer.cancel()
-            return await consumer.value
-        } onCancel: {
-            consumer.cancel()
-            producer.finish()
-            Task { await reachedBoundary.signal() }
-        }
-        #expect(output.0 == (afterReasoning ? "partial reasoning stays visible" : ""))
-        #expect(output.1 == 0)
-        let log = try await row(model)
-        #expect(log.finishReason == .cancelled && log.statusCode == 499)
-        #expect(!log.isSuccess && log.errorMessage == nil)
-        #expect(log.inputTokens == 73)
-        #expect(log.outputTokens == nil && log.tokensPerSecond == nil)
-        #expect(service.counts().typed == 1 && service.counts().legacy == 0)
-    }
-
-    @Test(arguments: [false, true])
     func actualTerminalInfoRetainsExactUsageAndStatus(cancelled: Bool) async throws {
         let model = "measured-terminal-\(UUID())"
-        let service = Service(model: model, events: native([
-            .reasoning("This chunk estimate must not replace seventeen measured tokens."),
-            .chunk("partial answer"),
-            .info(GenerateCompletionInfo(promptTokenCount: 73, generationTokenCount: 17,
-                promptTime: 0.25, generationTime: 1,
-                stopReason: cancelled ? .cancelled : .stop)),
+        let service = Service(model: model, events: stream([
+            .inputTokenCount(73),
+            .reasoningDelta("This chunk estimate must not replace seventeen measured tokens."),
+            .outputTextDelta("partial answer"),
+            .responseCompleted(.init(responseID: "resp_measured", status: cancelled ? .cancelled : .completed,
+                functionCalls: [], tokenCount: 17, tokensPerSecond: 17, unclosedReasoning: false,
+                stopReason: cancelled ? "cancelled" : "stop", promptTokensPerSecond: nil, inputTokenCount: 73)),
         ]))
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         var completions: [ResponsesGenerationCompletion] = []
         var reasoning = ""
         var text = ""
@@ -240,171 +191,17 @@ struct ResponsesCancellationInsightsTests {
         #expect(service.counts().typed == 1 && service.counts().legacy == 0)
     }
 
-    @Test func emptyNativeEOFIsAnErrorWithUnknownOutputRatherThanNaturalStop() async throws {
-        let model = "empty-native-eof-\(UUID())"
-        let service = Service(model: model, events: native([]))
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
-        do {
-            for try await event in try await engine.streamResponses(request: request(model)) {
-                if case .responseCompleted = event { Issue.record("Empty EOF became a success") }
-            }
-            Issue.record("Missing completion must fail")
-        } catch ResponsesGenerationStream.StreamError.missingCompletion {
-            // A missing local terminal event is not evidence of cancellation.
-        }
-        let log = try await row(model)
-        #expect(log.finishReason == .error && log.statusCode == 500)
-        #expect(log.inputTokens == 73 && log.outputTokens == nil && log.tokensPerSecond == nil)
-        #expect(service.counts().typed == 1 && service.counts().legacy == 0)
-    }
-
-    @Test func consumerClosingAfterMeasuredCompletionPreservesNaturalStopAndOwnedDrain() async throws {
-        let model = "completed-consumer-close-\(UUID())"
-        let releaseDrain = Gate()
-        let drainEntered = Gate()
-        let drainCompleted = Gate()
-        let drainProbe = DrainProbe()
-        defer { Task { await releaseDrain.signal() } }
-        let measured = GenerateCompletionInfo(promptTokenCount: 73, generationTokenCount: 17,
-            promptTime: 0.25, generationTime: 1, stopReason: .stop)
-        let source = AsyncStream<Generation> { continuation in
-            continuation.yield(.chunk("answer"))
-            continuation.yield(.info(measured))
-            continuation.finish()
-        }
-        let service = Service(model: model, events: ResponsesGenerationStream.native(
-            GenerationEventMapper.map(events: source, promptTokenCount: 73, suppressProgressUI: true),
-            waitForProducerDrain: {
-                await withTaskCancellationHandler {
-                    drainProbe.enter(cancelled: Task.isCancelled)
-                    await drainEntered.signal()
-                    await releaseDrain.wait()
-                    drainProbe.complete(cancelled: Task.isCancelled)
-                    await drainCompleted.signal()
-                } onCancel: { drainProbe.cancel() }
-            }
-        ))
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
-        let stream = try await engine.streamResponses(request: request(model))
-        let consumer = Task { () -> Int in
-            var completions = 0
-            do {
-                for try await event in stream {
-                    if case .responseCompleted = event {
-                        completions += 1
-                        // HTTP/native consumers may close at logical completion
-                        // while the producer still owns cache/Metal cleanup.
-                        withUnsafeCurrentTask { $0?.cancel() }
-                    }
-                }
-            } catch is CancellationError {
-            } catch { Issue.record("Unexpected close-after-completion error: \(error)") }
-            return completions
-        }
-        try await withTaskCancellationHandler {
-            #expect(await consumer.value == 1)
-            await drainEntered.wait()
-            let pending = drainProbe.snapshot()
-            #expect(pending.entered && !pending.completed)
-            #expect(!pending.cancellationRequested && !pending.taskWasCancelled)
-            #expect(!InsightsService.shared.logs.contains { $0.model == model },
-                "Neither cleanup completion nor the final Insights row may precede the owned drain")
-            await releaseDrain.signal()
-            await drainCompleted.wait()
-            let drained = drainProbe.snapshot()
-            #expect(drained.completed && !drained.cancellationRequested && !drained.taskWasCancelled)
-            let log = try await row(model)
-            #expect(log.statusCode == 200 && log.finishReason == .stop && log.isSuccess)
-            #expect(log.inputTokens == 73 && log.outputTokens == 17)
-            #expect(service.counts().typed == 1 && service.counts().legacy == 0)
-        } onCancel: {
-            consumer.cancel()
-            Task {
-                await releaseDrain.signal()
-                await drainEntered.signal()
-                await drainCompleted.signal()
-            }
-        }
-    }
-
-    @Test func rejectedToolChoicePreservesMeasuredWorkAndOwnedDrain() async throws {
-        let model = "rejected-completion-drain-\(UUID())"
-        let releaseDrain = Gate()
-        let drainEntered = Gate()
-        let drainCompleted = Gate()
-        let drainProbe = DrainProbe()
-        defer { Task { await releaseDrain.signal() } }
-        let source = AsyncStream<Generation> { continuation in
-            continuation.yield(.chunk("answer without the required call"))
-            continuation.yield(.info(GenerateCompletionInfo(
-                promptTokenCount: 73, generationTokenCount: 17,
-                promptTime: 0.25, generationTime: 1, stopReason: .stop)))
-            continuation.finish()
-        }
-        let service = Service(model: model, events: ResponsesGenerationStream.native(
-            GenerationEventMapper.map(events: source, promptTokenCount: 73, suppressProgressUI: true),
-            waitForProducerDrain: {
-                await withTaskCancellationHandler {
-                    drainProbe.enter(cancelled: Task.isCancelled)
-                    await drainEntered.signal()
-                    await releaseDrain.wait()
-                    drainProbe.complete(cancelled: Task.isCancelled)
-                    await drainCompleted.signal()
-                } onCancel: { drainProbe.cancel() }
-            }
-        ))
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
-        var required = request(model)
-        required.tools = [OsaurusCore.Tool(type: "function", function: .init(
-            name: "required_fixture", description: nil,
-            parameters: .object(["type": .string("object")])))]
-        required.toolChoice = .required
-        try await withTaskCancellationHandler {
-            do {
-                for try await event in try await engine.streamResponses(request: required) {
-                    if case .responseCompleted = event { Issue.record("Rejected response became successful") }
-                }
-                Issue.record("Missing required call must fail")
-            } catch {
-                #expect((error as NSError).domain == "OsaurusToolChoice")
-                #expect((error as NSError).code == 422)
-            }
-            // A validation error can be reported while the runtime still owns
-            // cleanup. The rejected logical completion must not cancel that drain.
-            await drainEntered.wait()
-            let pending = drainProbe.snapshot()
-            #expect(pending.entered && !pending.completed)
-            #expect(!pending.cancellationRequested && !pending.taskWasCancelled)
-            await releaseDrain.signal()
-            await drainCompleted.wait()
-            let drained = drainProbe.snapshot()
-            #expect(drained.completed && !drained.cancellationRequested && !drained.taskWasCancelled)
-            let log = try await row(model)
-            print("[rejected-usage-drain] model=\(model) completed=\(drained.completed) cancellationRequested=\(drained.cancellationRequested) taskWasCancelled=\(drained.taskWasCancelled) loggedStatus=\(log.statusCode) loggedInput=\(String(describing: log.inputTokens)) loggedOutput=\(String(describing: log.outputTokens))")
-            #expect(log.statusCode == 500 && log.finishReason == .error && log.isError)
-            #expect(log.inputTokens == 73 && log.outputTokens == 17)
-            #expect(log.inputTokenSource == .reported && log.outputTokenSource == .reported)
-            #expect(service.counts().typed == 1 && service.counts().legacy == 0)
-        } onCancel: {
-            Task {
-                await releaseDrain.signal()
-                await drainEntered.signal()
-                await drainCompleted.signal()
-            }
-        }
-    }
-
     @Test func canonicalCancelledStatusOverridesStopLabelWithoutInventingUsage() async throws {
         let model = "provider-cancel-status-\(UUID())"
         let service = Service(model: model, events: AsyncThrowingStream { continuation in
             continuation.yield(.reasoningDelta("partial provider reasoning"))
             continuation.yield(.responseCompleted(.init(responseID: "resp_cancelled", status: .cancelled,
                 functionCalls: [], tokenCount: nil, tokensPerSecond: nil, unclosedReasoning: true,
-                stopReason: "stop", promptTokensPerSecond: nil, mtp: nil)))
+                stopReason: "stop", promptTokensPerSecond: nil)))
             continuation.yield(.compatibilityStreamClosed)
             continuation.finish()
         })
-        let engine = ChatEngine(services: [service], installedModelsProvider: { [] }, source: .chatUI)
+        let engine = ChatEngine(services: [service], source: .chatUI)
         var statuses: [ResponsesGenerationCompletion.Status] = []
         for try await event in try await engine.streamResponses(request: request(model)) {
             if case .responseCompleted(let completion) = event { statuses.append(completion.status) }
@@ -419,7 +216,7 @@ struct ResponsesCancellationInsightsTests {
     @Test func legacyCompatibilityTextWithoutUsageRemainsTextWithUnknownCounts() async throws {
         let model = "legacy-no-stats-\(UUID())"
         let engine = ChatEngine(services: [FakeModelService(supportedModel: model, deltas: ["a", "b"])],
-            installedModelsProvider: { [] }, source: .chatUI)
+            source: .chatUI)
         var text = ""
         for try await delta in try await engine.streamChat(request: request(model).chatCompletionsCompatibilityRequest()) {
             text += delta

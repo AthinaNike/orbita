@@ -37,11 +37,11 @@ struct OsaurusGuideTests {
     }
 
     @Test
-    func settingsTopic_namesServerCacheContextCap() throws {
+    func settingsTopic_namesServerContextCap() throws {
         let body = try #require(OsaurusGuide.topic(id: "settings")?.body)
         #expect(body.contains("Context Window Cap"))
-        #expect(body.contains("Server → Server Settings → Cache"))
-        #expect(!body.contains("Server → Settings → Cache"))
+        #expect(body.contains("Server → Server Settings → Context Window"))
+        #expect(!body.contains("→ Cache"))
         #expect(!body.contains("Chat behavior: core model for background jobs, context length"))
         #expect(!body.contains("Warm Models on Load"))
     }
@@ -81,7 +81,7 @@ struct OsaurusGuideTests {
             "server-api", "settings", "voice", "channels",
             "computer-use", "privacy-storage", "troubleshooting",
             "commands", "images", "agent-db", "knowledge",
-            "identity", "orchestrator", "config", "workspaces",
+            "identity", "orchestrator", "config",
         ] {
             #expect(ids.contains(required), "guide topic `\(required)` missing")
         }
@@ -227,7 +227,7 @@ struct OsaurusHelpToolTests {
         let result = try #require(dict["result"] as? [String: Any])
         #expect(result["id"] as? String == "getting-started")
         let content = try #require(result["content"] as? String)
-        #expect(content.contains("Osaurus"))
+        #expect(content.contains("ORBITA"))
     }
 
     @Test

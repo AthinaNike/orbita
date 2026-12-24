@@ -1,5 +1,4 @@
 import Foundation
-import MLXLMCommon
 import Testing
 
 @testable import OsaurusCore
@@ -87,8 +86,7 @@ struct RepetitionSeedCarrierTests {
     }
 
     private func engine(_ capture: Capture) -> ChatEngine {
-        ChatEngine(services: [RecordingService(capture: capture)], installedModelsProvider: { [] },
-            remoteServicesProvider: { [] }, source: .httpAPI)
+        ChatEngine(services: [RecordingService(capture: capture)], remoteServicesProvider: { [] }, source: .httpAPI)
     }
 
     @Test func actualEngineDispatchRetainsExplicitValuesAndDoesNotLeakToNextRequest() async throws {
@@ -109,14 +107,6 @@ struct RepetitionSeedCarrierTests {
         #expect(values[1].frequencyPenalty == nil && values[1].presencePenalty == nil)
         #expect(values[2].seed == nil && values[2].repetitionPenalty == nil)
         #expect(values[2].frequencyPenalty == nil && values[2].presencePenalty == nil)
-    }
-
-    @Test func localSamplerReceivesIndependentPenaltyAndSeed() {
-        let runtime = ModelRuntime.makeGenerateParameters(temperature: 0.7, maxTokens: 16, topP: 0.9,
-            repetitionPenalty: 1.25, presencePenalty: 0.25, frequencyPenalty: -0.5, randomSeed: UInt64.max)
-        #expect(runtime.repetitionPenalty == 1.25)
-        #expect(runtime.presencePenalty == 0.25 && runtime.frequencyPenalty == -0.5)
-        #expect(runtime.randomSeed == UInt64.max)
     }
 
     @Test(arguments: [Float(-1), 0, .nan, .infinity])
@@ -216,15 +206,6 @@ struct RepetitionSeedCarrierTests {
         request.seed = nil
         request.repetition_penalty = 1.25
         #expect(throws: RemoteProviderServiceError.self) { try request.toCodexOpenResponsesRequest() }
-    }
-
-    @Test func remoteAgentOwnedSettingsCannotSilentlyDropExplicitControls() async throws {
-        let provider = service(.osaurus)
-        let request = await provider.buildChatRequest(messages: [ChatMessage(role: "user", content: "fixture")],
-            parameters: GenerationParameters(temperature: nil, maxTokens: 16, repetitionPenalty: 1.25,
-                seed: 0, runAsRemoteAgent: true), model: "carrier", stream: false, tools: nil, toolChoice: nil)
-        #expect(request.seed == 0 && request.repetition_penalty == 1.25)
-        #expect(throws: RemoteProviderServiceError.self) { try request.validateSamplingExtensions(for: .osaurus) }
     }
 
     @Test func foundationRejectsUnsupportedControlsButOmissionRemainsValid() throws {

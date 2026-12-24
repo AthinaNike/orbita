@@ -66,95 +66,6 @@ struct PrefixHashTests {
 
     // MARK: - computePrefixHash
 
-    @Test func hashIsDeterministic() {
-        let h1 = ModelRuntime.computePrefixHash(systemContent: "You are helpful.", toolNames: ["search"])
-        let h2 = ModelRuntime.computePrefixHash(systemContent: "You are helpful.", toolNames: ["search"])
-        #expect(h1 == h2)
-    }
-
-    @Test func toolOrderDoesNotMatter() {
-        let h1 = ModelRuntime.computePrefixHash(systemContent: "sys", toolNames: ["alpha", "beta", "gamma"])
-        let h2 = ModelRuntime.computePrefixHash(systemContent: "sys", toolNames: ["gamma", "alpha", "beta"])
-        #expect(h1 == h2)
-    }
-
-    @Test func differentContentProducesDifferentHash() {
-        let h1 = ModelRuntime.computePrefixHash(systemContent: "You are helpful.", toolNames: [])
-        let h2 = ModelRuntime.computePrefixHash(systemContent: "You are a pirate.", toolNames: [])
-        #expect(h1 != h2)
-    }
-
-    @Test func differentToolsProduceDifferentHash() {
-        let h1 = ModelRuntime.computePrefixHash(systemContent: "sys", toolNames: ["search"])
-        let h2 = ModelRuntime.computePrefixHash(systemContent: "sys", toolNames: ["calculate"])
-        #expect(h1 != h2)
-    }
-
-    @Test func addingToolChangesHash() {
-        let h1 = ModelRuntime.computePrefixHash(systemContent: "sys", toolNames: ["search"])
-        let h2 = ModelRuntime.computePrefixHash(systemContent: "sys", toolNames: ["search", "browse"])
-        #expect(h1 != h2)
-    }
-
-    @Test func hashFormatIs32HexChars() {
-        let hash = ModelRuntime.computePrefixHash(systemContent: "test", toolNames: ["a", "b"])
-        #expect(hash.count == 32)
-        let hexCharSet = CharacterSet(charactersIn: "0123456789abcdef")
-        for char in hash.unicodeScalars {
-            #expect(hexCharSet.contains(char), "Non-hex character found: \(char)")
-        }
-    }
-
-    @Test func emptyInputsProduceValidHash() {
-        let hash = ModelRuntime.computePrefixHash(systemContent: "", toolNames: [])
-        #expect(hash.count == 32)
-        let hexCharSet = CharacterSet(charactersIn: "0123456789abcdef")
-        for char in hash.unicodeScalars {
-            #expect(hexCharSet.contains(char))
-        }
-    }
-
-    @Test func emptyToolsVsNoToolsAreSame() {
-        let h1 = ModelRuntime.computePrefixHash(systemContent: "sys", toolNames: [])
-        let h2 = ModelRuntime.computePrefixHash(systemContent: "sys", toolNames: [])
-        #expect(h1 == h2)
-    }
-
-    @Test func toolNameWithDelimiterDoesNotCollide() {
-        // Ensure that a tool name containing the old delimiter doesn't collide
-        let h1 = ModelRuntime.computePrefixHash(systemContent: "sys", toolNames: ["a,b"])
-        let h2 = ModelRuntime.computePrefixHash(systemContent: "sys", toolNames: ["a", "b"])
-        #expect(h1 != h2)
-    }
-
-    @Test func systemContentWithDelimiterDoesNotCollide() {
-        let h1 = ModelRuntime.computePrefixHash(systemContent: "a|b", toolNames: [])
-        let h2 = ModelRuntime.computePrefixHash(systemContent: "a", toolNames: ["b"])
-        #expect(h1 != h2)
-    }
-
-    @Test func toolSchemaChangeProducesDifferentHashForSameToolName() {
-        let compact = fixtureTool(description: "Mutates context.")
-        let full = fixtureTool(
-            description: "Mutates context after validating the target path and replacement body.",
-            parameterDescription: "Repository-relative path to mutate."
-        )
-
-        let legacyCompact = ModelRuntime.computePrefixHash(
-            systemContent: "sys",
-            toolNames: [compact.function.name]
-        )
-        let legacyFull = ModelRuntime.computePrefixHash(
-            systemContent: "sys",
-            toolNames: [full.function.name]
-        )
-        #expect(legacyCompact == legacyFull)
-
-        let payloadCompact = ModelRuntime.computePrefixHash(systemContent: "sys", tools: [compact])
-        let payloadFull = ModelRuntime.computePrefixHash(systemContent: "sys", tools: [full])
-        #expect(payloadCompact != payloadFull)
-    }
-
     @Test func staticPrefixCacheHintIncludesToolSchemaPayload() {
         let manifest = PromptManifest(sections: [
             .static(id: "platform", label: "Platform", content: "You are Osaurus.")
@@ -168,42 +79,6 @@ struct PrefixHashTests {
         #expect(
             manifest.staticPrefixHash(tools: [compact])
                 != manifest.staticPrefixHash(tools: [full])
-        )
-    }
-
-    @Test func toolSchemaHashCanonicalizesNestedPropertyOrder() {
-        let a = Tool(
-            type: "function",
-            function: ToolFunction(
-                name: "stable_context",
-                description: "Stable schema.",
-                parameters: .object([
-                    "type": .string("object"),
-                    "properties": .object([
-                        "z": .object(["type": .string("string")]),
-                        "a": .object(["type": .string("number")]),
-                    ]),
-                ])
-            )
-        )
-        let b = Tool(
-            type: "function",
-            function: ToolFunction(
-                name: "stable_context",
-                description: "Stable schema.",
-                parameters: .object([
-                    "properties": .object([
-                        "a": .object(["type": .string("number")]),
-                        "z": .object(["type": .string("string")]),
-                    ]),
-                    "type": .string("object"),
-                ])
-            )
-        )
-
-        #expect(
-            ModelRuntime.computePrefixHash(systemContent: "sys", tools: [a])
-                == ModelRuntime.computePrefixHash(systemContent: "sys", tools: [b])
         )
     }
 
@@ -229,44 +104,6 @@ struct PrefixHashTests {
         _ = compact.canonicalHashPayload()
         #expect(full.canonicalHashPayload() == full.computeCanonicalHashPayload())
         #expect(full.canonicalHashPayload() != compact.canonicalHashPayload())
-    }
-
-    @Test func prefixHashIdentityIsUnchangedByWarmCache() {
-        let manifest = PromptManifest(sections: [
-            .static(id: "platform", label: "Platform", content: "You are Osaurus.")
-        ])
-        let tools = [
-            fixtureTool(description: "Mutates context."),
-            Tool(
-                type: "function",
-                function: ToolFunction(
-                    name: "nested_context",
-                    description: "Nested schema.",
-                    parameters: .object([
-                        "type": .string("object"),
-                        "properties": .object([
-                            "outer": .object([
-                                "type": .string("object"),
-                                "properties": .object(["inner": .object(["type": .string("number")])]),
-                            ])
-                        ]),
-                    ])
-                )
-            ),
-        ]
-        // Cold: clearing only drops memoized bytes, so it is safe alongside
-        // parallel tests; every caller still gets correct bytes.
-        ToolCanonicalPayloadCache.shared.removeAll()
-        let cold = manifest.staticPrefixHash(tools: tools)
-        let warm = manifest.staticPrefixHash(tools: tools)
-        #expect(cold == warm)
-        #expect(
-            ModelRuntime.computePrefixHash(systemContent: "sys", tools: tools)
-                == ModelRuntime.computePrefixHash(systemContent: "sys", tools: tools)
-        )
-        for tool in tools {
-            #expect(tool.canonicalHashPayload() == tool.computeCanonicalHashPayload())
-        }
     }
 
     @Test func prefixHashChangesWhenSchemaChangesAfterWarmCache() {

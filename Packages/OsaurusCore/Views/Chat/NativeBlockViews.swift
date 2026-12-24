@@ -27,19 +27,13 @@ final class NativeTypingIndicatorView: NSView {
     private var memoryStack: NSStackView?
     /// Last readout written to `memoryLabel`; unchanged ticks are skipped.
     private var lastMemoryText: String?
-    /// Inline prefill token counter, the shared `StatusChip`, next to the
-    /// RAM indicator. Runtime progress augments the pending dots instead
-    /// of replacing them or borrowing another request's loading phase.
-    private let prefillChip = NSHostingView.embedded(rootView: AnyView(EmptyView()))
-    /// The unscoped theme: the chip resolves its own catalog family.
-    private var chipTheme: (any ThemeProtocol)?
     /// "Finishing up…" caption shown beside the dots in the `.finishing`
     /// phase: the model's output is complete, the run is still open on the
     /// engine's post-generation tail (Stop live, input locked). Replaces the
-    /// RAM / prefill indicators, which describe generation, not the tail.
+    /// RAM indicator, which describes generation, not the tail.
     private let statusLabel = NSTextField(labelWithString: "")
 
-    /// Hairline between the dots and the RAM / prefill readout.
+    /// Hairline between the dots and the RAM readout.
     private let metaDivider = NSView()
 
     // MARK: Animation
@@ -53,14 +47,8 @@ final class NativeTypingIndicatorView: NSView {
 
     private var theme: (any ThemeProtocol)?
     /// Which wait this row stands for (see `TypingIndicatorPhase`). Set by
-    /// the cell from the block; `.finishing` overrides every global loading
-    /// phase, because once THIS step's output is done any model load or
-    /// prefill in flight belongs to another request and must not relabel it.
+    /// the cell from the block.
     private var phase: TypingIndicatorPhase = .generating
-
-    /// Only this row's typed request can supply progress. A global model
-    /// load, warm-up or another window's prefill is not this turn's phase.
-    private var scopedPrefill: PrefillProgressState?
 
     // MARK: Init
 
@@ -91,17 +79,14 @@ final class NativeTypingIndicatorView: NSView {
 
     func configure(
         theme: any ThemeProtocol,
-        phase: TypingIndicatorPhase = .generating,
-        prefillProgress: PrefillProgressState? = nil
+        phase: TypingIndicatorPhase = .generating
     ) {
         catalogAssignmentTarget([ThinkingInspectionStyle.key + "elements.layout.statusPaddingY", AgentContentSurfaceAssignments.key(33, "generation")], name: "Generation status row", theme: theme)
         wantsLayer = true
         layer?.backgroundColor = NSColor(AgentContentSurfaceAssignments.color(33, "generation", theme)).cgColor
-        chipTheme = theme
         let theme = theme.catalogFamily(33)
         self.phase = phase
-        scopedPrefill = phase == .generating ? prefillProgress : nil
-        refreshLoadingPhase()
+        refreshPhase()
         guard self.theme == nil || !isSameTheme(theme) else { return }
         self.theme = theme
         updateColors(theme)
@@ -172,38 +157,12 @@ final class NativeTypingIndicatorView: NSView {
         updateMemoryLabel(monitor: monitor)
     }
 
-    private func refreshLoadingPhase() {
+    private func refreshPhase() {
         // Logical completion and producer drain are separate. This row keeps
         // Stop/input state honest while no longer animating a typing cursor.
         let finishing = phase == .finishing
         statusLabel.isHidden = !finishing
-        updatePrefillBadge(finishing ? nil : scopedPrefill)
         if finishing { memoryStack?.isHidden = true }
-    }
-
-    /// Show/refresh the inline prefill token counter next to the RAM indicator.
-    /// Renders `completed/total` (e.g. `0/12345`) while a prefill with a known
-    /// token total is in flight; hides otherwise.
-    private func updatePrefillBadge(_ progress: PrefillProgressState?) {
-        let text: String
-        if case .loadingModel(let reloadCause) = phase {
-            text = reloadCause?.reloadLabel ?? L("Loading model…")
-        } else if let progress, progress.totalUnitCount > 0 {
-            text = "\(progress.stage.localizedDisplayTitle) "
-                + "\(progress.completedUnitCount)/\(progress.totalUnitCount) · \(Int(progress.percentCompleted))%"
-        } else {
-            prefillChip.isHidden = true
-            return
-        }
-        guard let chipTheme else {
-            prefillChip.isHidden = true
-            return
-        }
-        prefillChip.rootView = AnyView(StatusChip(text).monospacedDigit().environment(\.theme, chipTheme))
-        prefillChip.isHidden = false
-        // The counter lives inside the RAM stack, so make sure that stack is
-        // visible even if the periodic memory poll hasn't fired yet.
-        memoryStack?.isHidden = false
     }
 
     private func updateMemoryLabel(monitor: SystemMonitorService) {
@@ -254,9 +213,6 @@ final class NativeTypingIndicatorView: NSView {
         stack.translatesAutoresizingMaskIntoConstraints = false
 
         configureMemoryViews()
-        prefillChip.translatesAutoresizingMaskIntoConstraints = false
-        prefillChip.sizingOptions = [.intrinsicContentSize]
-        prefillChip.isHidden = true
 
         metaDivider.wantsLayer = true
         metaDivider.translatesAutoresizingMaskIntoConstraints = false
@@ -266,14 +222,12 @@ final class NativeTypingIndicatorView: NSView {
         stack.setCustomSpacing(10, after: metaDivider)
         stack.addArrangedSubview(memoryIcon)
         stack.addArrangedSubview(memoryLabel)
-        stack.addArrangedSubview(prefillChip)
         addSubview(stack)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: dotStack.trailingAnchor, constant: theme.map { ThinkingInspectionStyle.metric("gap", 10, $0) } ?? 10),
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
         memoryStack = stack
-        updatePrefillBadge(scopedPrefill)
     }
 
     private func configureMemoryViews() {
@@ -324,7 +278,6 @@ final class NativeTypingIndicatorView: NSView {
             if (view === statusLabel || view === memoryStack), c.firstAttribute == .leading { c.constant = gap }
         }
         ThinkingInspectionStyle.label(statusLabel, property: "label", color: NSColor(theme.text.primary), theme: theme)
-        updatePrefillBadge(scopedPrefill)
     }
 
     /// A staggered swell-and-fade wave across the three dots, run entirely

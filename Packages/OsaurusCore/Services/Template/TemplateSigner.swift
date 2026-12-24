@@ -29,7 +29,7 @@ public enum TemplateSignatureStatus: Equatable, Sendable {
         case .unsigned: return L("Unsigned")
         case .signed(let address, let known):
             return known == nil
-                ? L("Signed by \(SharedAgentIdentity.shortAddress(address))") : L("Signed by an agent on this Mac")
+                ? L("Signed by \(ParticipantFormatter.shortAddress(address))") : L("Signed by an agent on this Mac")
         case .invalid: return L("Signature does not match")
         }
     }
@@ -89,15 +89,5 @@ public enum TemplateSigner {
         let signature = try signTemplatePayload(Data(copy.contentHash.utf8), privateKey: privateKey)
         copy.author?.signature = signature.hexEncodedString
         return copy
-    }
-
-    /// Sign with the master key, so the file carries the sender's Osaurus
-    /// ID. The template domain prefix keeps this signature from being
-    /// valid for anything but a template. Reading the key may prompt for
-    /// authentication.
-    public static func signedWithMasterKey(_ template: Template, authorName: String? = nil) throws -> Template {
-        var master = try MasterKey.getPrivateKey(context: OsaurusIdentityContext.biometric())
-        defer { master.zeroOut() }
-        return try signed(template, privateKey: master, authorName: authorName)
     }
 }

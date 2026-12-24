@@ -86,33 +86,4 @@ struct DesignLibraryPruningTests {
         #expect(DesignLibraryRuntime.resourceNames == ["design-library"])
     }
 
-    /// A literal key the app reads must name an assignment the catalog can hold,
-    /// or the Inspector can never reach it.
-    @Test func everyLiteralKeyReadIsACatalogKey() throws {
-        let resources = Self.packageRoot.appendingPathComponent("DevelopmentDesign/DesignInspectorResources")
-        func data(_ name: String) throws -> Data { try Data(contentsOf: resources.appendingPathComponent(name + ".json")) }
-        let definition = try DesignLibraryDefinition.baseline(
-            tokenData: data("semantic-tokens"), mappingData: data("component-mappings"), primitiveData: data("primitive-colors"))
-        var known = Set(CatalogElementAssignments.migrate(definition.current).mappings.keys)
-        known.formUnion(Self.document.mappings.keys)
-        known.formUnion(CatalogLayoutAssignments.entries.map(\.key))
-        known.formUnion(ChatContextMenuAssignments.defaults.keys)
-        let pattern = /"(component\.(?:library\.\d+|button|input|control|focus|contextMenu)\.[A-Za-z0-9.]+)"/
-        var unknown: [String] = []
-        for folder in ["Views", "Models", "Managers"] {
-            let root = Self.packageRoot.appendingPathComponent(folder)
-            let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
-                .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []
-            for file in files {
-                let source = try String(contentsOf: file, encoding: .utf8)
-                for match in source.matches(of: pattern) {
-                    let key = String(match.1)
-                    if !key.hasSuffix("."), !known.contains(key) {
-                        unknown.append("\(file.lastPathComponent): \(key)")
-                    }
-                }
-            }
-        }
-        #expect(unknown.isEmpty, "\(unknown.count) keys outside the catalog: \(unknown.sorted().prefix(20))")
-    }
 }

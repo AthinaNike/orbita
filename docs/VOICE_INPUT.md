@@ -316,7 +316,7 @@ The overlay stays on top of all windows and follows the app's appearance (System
 - **Email composition** — Dictate emails in Mail, Gmail, or any email client
 - **Document writing** — Speak paragraphs into Word, Pages, or Google Docs
 - **Code comments** — Quickly add comments in your IDE
-- **Chat messages** — Dictate in Slack, Discord, or Messages
+- **Chat messages** — Dictate in Messages or any other app
 - **Form filling** — Speed through web forms and data entry
 - **Notes** — Capture ideas quickly in any notes app
 
@@ -523,5 +523,4 @@ Your voice data never leaves your computer.
 ## See Also
 
 - [README.md](../README.md) — Project overview
-- [FEATURES.md](FEATURES.md) — Complete feature inventory
 - [Agents](../Packages/OsaurusCore/Resources/Guide/guide-agents.md) — Create custom AI assistants

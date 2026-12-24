@@ -51,12 +51,6 @@ public actor MethodSearchService {
 
     public func initialize() async {
         guard !isInitialized else { return }
-        guard EmbeddingService.vectorIndexesAvailable else {
-            MethodLogger.search.error(
-                "Method vector index closed: \(EmbeddingService.launchError?.localizedDescription ?? "embedding model unavailable")"
-            )
-            return
-        }
 
         let storageDir = OsaurusPaths.methods().appendingPathComponent(
             EmbeddingService.indexDirectoryName, isDirectory: true)
@@ -118,7 +112,7 @@ public actor MethodSearchService {
             let toolDescs = Self.loadToolDescriptions()
             let id = deterministicUUID(for: method.id)
             let text = buildIndexText(for: method, toolDescriptions: toolDescs)
-            _ = try await MediaActivityLogger.withEmbedding(purpose: "method_index", role: .document) {
+            _ = try await MediaActivityLogger.withEmbedding(purpose: "method_index") {
                 try await db.addDocument(text: text, id: id)
             }
         } catch {
@@ -148,7 +142,7 @@ public actor MethodSearchService {
         guard let db = vectorDB else { return [] }
         do {
             let fetchCount = topK * 3
-            let results = try await MediaActivityLogger.withEmbedding(purpose: "method_search", role: .query) {
+            let results = try await MediaActivityLogger.withEmbedding(purpose: "method_search") {
                 try await db.search(
                     query: .text(query),
                     numResults: fetchCount,
@@ -227,7 +221,7 @@ public actor MethodSearchService {
                 ids.append(id)
             }
             if !texts.isEmpty {
-                _ = try await MediaActivityLogger.withEmbedding(purpose: "method_index", role: .document) {
+                _ = try await MediaActivityLogger.withEmbedding(purpose: "method_index") {
                     try await db.addDocuments(texts: texts, ids: ids)
                 }
             }

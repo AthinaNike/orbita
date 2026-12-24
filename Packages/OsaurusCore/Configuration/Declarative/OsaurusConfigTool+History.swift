@@ -165,12 +165,6 @@ extension OsaurusConfigTool {
     // MARK: - revert
 
     func handleRevert(_ args: [String: Any]) async -> String {
-        if ChatExecutionContext.hasRemoteReviewer {
-            return ToolEnvelope.failure(
-                kind: .rejected,
-                message: "Reverting configuration is started from Osaurus on the Mac. Nothing was changed.",
-                tool: name, retryable: false)
-        }
         guard let reference = Self.versionReference(args["to"]), reference.lowercased() != "current" else {
             return ToolEnvelope.failure(
                 kind: .invalidArgs, message: "`to` is required: the version number or name to go back to.",
@@ -290,7 +284,6 @@ extension ConfigChangeCaller {
         case .observed: return L("Changed in Settings")
         case .templateInstall(let templateId): return L("Template install: \(templateId)")
         case .fileImport: return L("File import")
-        case .pairedPhone: return L("iPhone")
         case .adminAPI: return L("Command line or admin API")
         case .other(let text): return text
         }

@@ -127,14 +127,13 @@ struct ChatWindowStateInspectorTests {
         }
     }
 
-    @Test("the toolbar badge counts changed files only while the rail is closed, for local chats")
+    @Test("the toolbar badge counts changed files only while the rail is closed")
     func badgeCount() {
-        #expect(ChatWindowState.inspectorBadgeCount(fileChangesCount: 0, isInspectorOpen: false, isRemoteAgentChat: false) == nil)
-        #expect(ChatWindowState.inspectorBadgeCount(fileChangesCount: 3, isInspectorOpen: false, isRemoteAgentChat: false) == 3)
+        #expect(ChatWindowState.inspectorBadgeCount(fileChangesCount: 0, isInspectorOpen: false) == nil)
+        #expect(ChatWindowState.inspectorBadgeCount(fileChangesCount: 3, isInspectorOpen: false) == 3)
         #expect(
-            ChatWindowState.inspectorBadgeCount(fileChangesCount: 3, isInspectorOpen: true, isRemoteAgentChat: false) == nil,
+            ChatWindowState.inspectorBadgeCount(fileChangesCount: 3, isInspectorOpen: true) == nil,
             "open, the panel carries the count")
-        #expect(ChatWindowState.inspectorBadgeCount(fileChangesCount: 3, isInspectorOpen: false, isRemoteAgentChat: true) == nil)
     }
 
     @Test("Architect chats swap File Changes for the draft; other chats have no Draft")

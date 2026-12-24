@@ -138,10 +138,6 @@ actor PluginProcessHostClient {
                 "[PluginProcessHost] plugin=%@ invoke id=%@ exceeded %.0fs — killing helper",
                 pluginId, id, deadlineSeconds
             )
-            CrashReportingService.recordBreadcrumb(
-                category: "plugin.host",
-                message: "plugin=\(pluginId) wedged invoke killed after \(Int(deadlineSeconds))s"
-            )
             await killProcess()
             throw PluginProcessHostError(
                 message:

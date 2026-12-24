@@ -12,16 +12,8 @@ struct GenerationParameters: Sendable {
     let temperature: Float?
     let maxTokens: Int
     /// Whether `maxTokens` came from an explicit client request. When false,
-    /// local MLX services may replace the hardcoded app fallback with the
-    /// model bundle's `generation_config.json.max_new_tokens`.
+    /// a service may use the model's own default instead.
     let maxTokensExplicit: Bool
-    /// `maxTokens` is ChatEngine's placeholder for an omitted output budget.
-    /// When no runtime setting or bundle `max_new_tokens` applies either,
-    /// local MLX replaces it with the positions left in the loaded model's
-    /// window after the prompt. Other implicit defaults (raw completions'
-    /// 256, Foundation, remotes) keep their own values.
-    var implicitOutputFillsContext = false
-    let admissionOutputTokensAreImplicit: Bool
     /// Optional per-request top_p override (falls back to server configuration when nil)
     let topPOverride: Float?
     /// Optional per-request top_k override (falls back to model/server configuration when nil).
@@ -31,20 +23,14 @@ struct GenerationParameters: Sendable {
     /// Explicit multiplicative repetition penalty, independent of the additive
     /// frequency/presence controls below. Nil preserves the bundle default.
     let repetitionPenalty: Float?
-    /// True when sampling fields were filled from app/UI defaults rather than
-    /// an explicit client request. Local MLX must treat these as defaults to
-    /// preserve, not as permission to rewrite the sampler into a compatibility
-    /// mode. If an acceleration path cannot honor them, it should fall back to
-    /// normal autoregressive decode.
-    let samplingParametersAreImplicit: Bool
     /// Raw OpenAI `frequency_penalty`, forwarded as-is to remote services
     /// that support it (most OpenAI-compatible upstreams).
     let frequencyPenalty: Float?
     /// Raw OpenAI `presence_penalty`, forwarded as-is to remote services
-    /// that support it. Has no MLX analog so local services ignore it.
+    /// that support it.
     let presencePenalty: Float?
     /// Deterministic sampling seed. When non-nil, services that support
-    /// it (MLX via `MLXRandom.seed`, OpenAI-compatible remotes) will
+    /// it (OpenAI-compatible remotes) will
     /// produce reproducible output for identical inputs.
     let seed: UInt64?
     /// Whether the response must be a JSON object (`response_format:
@@ -52,119 +38,36 @@ struct GenerationParameters: Sendable {
     /// + post-validate; remotes forward natively when the upstream
     /// supports it.
     let jsonMode: Bool
-    /// Explicit constrained-decoding schema for the local MLX runtime, as
-    /// the JSON text handed to vmlx `GenerateParameters.jsonSchema`. Set by
-    /// API callers (`response_format: json_schema`) and derived by
-    /// `MLXService` from `responseSchema`; never implemented with prompt
-    /// injection.
-    var jsonSchema: String?
     /// JSON Schema the response must satisfy, sent through the backend's
     /// native structured-output mode (see `StructuredOutputSchema`): a
-    /// cloud provider's schema mode, Apple Foundation Models, or local MLX
-    /// grammar-constrained decoding. Set only by workflow inference nodes;
+    /// provider's schema mode or Apple Foundation Models. Set only by workflow inference nodes;
     /// backends without native support throw
     /// `StructuredOutputError.unsupportedModel` instead of generating.
     var responseSchema: JSONValue? = nil
     /// Model-specific options resolved from the active `ModelProfile` (e.g. aspect ratio).
-    /// Mutable so `MLXService` can select a model's native non-reasoning
-    /// mode for schema-constrained requests.
     var modelOptions: [String: ModelOptionValue]
     /// JSON variables for the active chat template, scoped to this generation.
     let templateKwargs: [String: JSONValue]?
-    /// Explicit API thinking budget. Local MLX hands it to vmlx's per-request
-    /// reasoning ceiling; nil leaves reasoning length to the model and is
+    /// Explicit API thinking budget; nil leaves reasoning length to the model and is
     /// never derived from `maxTokens`.
     var reasoningBudgetTokens: Int? = nil
-    let speculativeDecoding: Bool?
-    /// Per-agent host override for the paged in-RAM KV cache tier (`nil` inherits Server settings).
-    let keepCacheInRAM: Bool?
-    /// Session identifier for chat/history grouping. Not threaded into the
-    /// MLX cache layer — vmlx's `CacheCoordinator` handles prefix reuse
-    /// autonomously via content addressing.
+    /// Session identifier for chat/history grouping.
     let sessionId: String?
-    /// Stable identity for one local inference step. Live Activity and
-    /// cancellation use this instead of a model name so disconnecting one
-    /// client cannot stop unrelated requests sharing the same model.
-    let activityID: UUID
     /// User-visible trigger attribution. Separate from `requestSource`, which
     /// also controls residency ownership and therefore must remain `.chatUI`
     /// for delegated handoff/reload semantics.
     let activitySource: RequestSource
     /// Optional TTFT trace for diagnostic timing instrumentation.
     let ttftTrace: TTFTTrace?
-    /// Stable per-logical-step idempotency token. Forwarded only to the
-    /// Osaurus Router (in the request body, so it's covered by the request
-    /// signature) so connect-phase and transient agent-loop retries that re-POST
-    /// the same logical request can be deduped server-side and billed once.
-    /// Local services and other remotes ignore it.
+    /// Stable per-logical-step idempotency token, shared by connect-phase and
+    /// transient agent-loop retries of the same logical request.
     let idempotencyKey: String?
-    /// True when the request targets a paired/discovered remote Osaurus *agent*
-    /// (Mode 2). `RemoteProviderService` uses this to route `.osaurus` providers
-    /// to `/agents/{address}/run` (the agent runs fully server-side) rather than
-    /// the plain OpenAI-compatible `/chat/completions` inference path (Mode 1).
-    /// Ignored by local services and non-Osaurus remotes.
-    let runAsRemoteAgent: Bool
-    /// Mode 2 only: the local agent on whose behalf the remote agent runs
-    /// (a helper this Mac's agent sent to a teammate's agent). The request
-    /// then carries an `osaurus_caller` declaration signed by that agent's
-    /// key. Nil when a person is the caller.
-    var remoteAgentCallerId: UUID? = nil
-    /// When true, model-load and prefill progress are not surfaced through
-    /// `InferenceProgressManager` (background warm-up requests).
-    let suppressProgressUI: Bool
-    /// When true, the prompt is truncated to the processor's canonical
-    /// history cache boundary before prefill (see
-    /// `ChatCompletionRequest.warmupPrefill`).
-    let warmupPrefill: Bool
-    /// Runtime-only byte-exact stable leading system prompt. This is not a
-    /// user/API control and is consumed only by local MLX as a validated SSD
-    /// prefix-boundary hint.
-    let cacheStableSystemPrefix: String?
-    let admissionPositionLimit: Int?
-    /// Where the request originated (chat UI, HTTP API, plugin, P2P).
-    /// `ModelRuntime` records this per model so chat-window close can
-    /// accelerate idle unload of chat-sourced models without touching models
-    /// kept warm by API clients. Defaults to `.httpAPI` — the conservative
-    /// choice (never accelerated) for paths that don't set it explicitly.
+    /// Where the request originated (chat UI, HTTP API, plugin).
     let requestSource: RequestSource
     /// How the Privacy Filter confirms fresh detections for this request.
     /// `.autoScrub` is set by callers nobody can answer a review sheet for
     /// (Computer Use, workflow steps, Ask a Model) so they never wait on one.
     let privacyReviewMode: PrivacyReviewMode
-    /// Whether this generation's model load may disturb a model someone else is
-    /// using. `.interactive` (the default) keeps today's behaviour: a human is
-    /// waiting, so the load may evict a resident model or cancel an in-flight
-    /// one. Housekeeping generations — memory distillation,
-    /// voice-transcript cleanup, speculative warm-up — must pass `.background`,
-    /// which makes `ModelRuntime` refuse the load rather than take the GPU out
-    /// from under an active chat.
-    ///
-    /// This rides on `GenerationParameters` rather than being a separate
-    /// argument so it survives the whole ChatEngine → MLXService → ModelRuntime
-    /// path without every layer having to re-plumb it.
-    let loadIntent: ModelLoadIntent
-    let alignmentRepairModel: String?
-
-    func authorizesAlignmentRepair(for modelID: String) -> Bool {
-        alignmentRepairModel == modelID && requestSource == .chatUI
-            && activitySource == .chatUI && loadIntent == .interactive
-            && !auxiliaryCacheIntent && !warmupPrefill && !suppressProgressUI
-            && !runAsRemoteAgent && !preserveExistingResidencyOwner
-    }
-
-    /// Preserve a non-nil residency owner when this request reuses an already
-    /// resident model. Nested subagents set this so using an API/plugin-owned
-    /// resident cannot silently convert it into a chat-owned unload target.
-    let preserveExistingResidencyOwner: Bool
-
-    /// Internal utility generation (chat title, follow-up suggestions, memory
-    /// distillation, transcript cleanup): its prompt embeds per-turn content
-    /// and is never an exact prefix of a future request, so the engine must
-    /// not persist its prompt boundaries — measured live, one chat turn wrote
-    /// six ~150MB hybrid KV records for its title/suggestion prompts alone.
-    /// The request still restores whatever prefix the cache already holds.
-    /// Rides on `GenerationParameters` for the same reason `loadIntent` does.
-    let auxiliaryCacheIntent: Bool
 
     /// Plain completion APIs retain the full EOF/error and content contract.
     /// Native loops preview calls immediately and dispatch the whole batch at
@@ -181,37 +84,22 @@ struct GenerationParameters: Sendable {
         temperature: Float?,
         maxTokens: Int,
         maxTokensExplicit: Bool = true,
-        admissionOutputTokensAreImplicit: Bool = false,
         topPOverride: Float? = nil,
         topKOverride: Int? = nil,
         minPOverride: Float? = nil,
         repetitionPenalty: Float? = nil,
-        samplingParametersAreImplicit: Bool = false,
         frequencyPenalty: Float? = nil,
         presencePenalty: Float? = nil,
         seed: UInt64? = nil,
         jsonMode: Bool = false,
-        jsonSchema: String? = nil,
         modelOptions: [String: ModelOptionValue] = [:],
         templateKwargs: [String: JSONValue]? = nil,
-        speculativeDecoding: Bool? = nil,
-        keepCacheInRAM: Bool? = nil,
         sessionId: String? = nil,
-        activityID: UUID = UUID(),
         activitySource: RequestSource? = nil,
         ttftTrace: TTFTTrace? = nil,
         idempotencyKey: String? = nil,
-        runAsRemoteAgent: Bool = false,
-        suppressProgressUI: Bool = false,
-        warmupPrefill: Bool = false,
-        cacheStableSystemPrefix: String? = nil,
-        admissionPositionLimit: Int? = nil,
         requestSource: RequestSource = .httpAPI,
         privacyReviewMode: PrivacyReviewMode = .interactive,
-        loadIntent: ModelLoadIntent = .interactive,
-        alignmentRepairModel: String? = nil,
-        preserveExistingResidencyOwner: Bool = false,
-        auxiliaryCacheIntent: Bool = false,
         collectCompleteToolResponse: Bool = false,
         requireCompleteOutput: Bool = false,
         responsesProviderOptions: ResponsesProviderOptions? = nil
@@ -220,37 +108,22 @@ struct GenerationParameters: Sendable {
         self.temperature = temperature
         self.maxTokens = maxTokens
         self.maxTokensExplicit = maxTokensExplicit
-        self.admissionOutputTokensAreImplicit = admissionOutputTokensAreImplicit
         self.topPOverride = topPOverride
         self.topKOverride = topKOverride
         self.minPOverride = minPOverride
         self.repetitionPenalty = repetitionPenalty
-        self.samplingParametersAreImplicit = samplingParametersAreImplicit
         self.frequencyPenalty = frequencyPenalty
         self.presencePenalty = presencePenalty
         self.seed = seed
         self.jsonMode = jsonMode
-        self.jsonSchema = jsonSchema
         self.modelOptions = modelOptions
         self.templateKwargs = templateKwargs
-        self.speculativeDecoding = speculativeDecoding
-        self.keepCacheInRAM = keepCacheInRAM
         self.sessionId = sessionId
-        self.activityID = activityID
         self.activitySource = activitySource ?? requestSource
         self.ttftTrace = ttftTrace
         self.idempotencyKey = idempotencyKey
-        self.runAsRemoteAgent = runAsRemoteAgent
-        self.suppressProgressUI = suppressProgressUI
-        self.warmupPrefill = warmupPrefill
-        self.cacheStableSystemPrefix = cacheStableSystemPrefix
-        self.admissionPositionLimit = admissionPositionLimit
         self.requestSource = requestSource
         self.privacyReviewMode = privacyReviewMode
-        self.loadIntent = loadIntent
-        self.alignmentRepairModel = alignmentRepairModel
-        self.preserveExistingResidencyOwner = preserveExistingResidencyOwner
-        self.auxiliaryCacheIntent = auxiliaryCacheIntent
         self.collectCompleteToolResponse = collectCompleteToolResponse
         self.requireCompleteOutput = requireCompleteOutput
     }
@@ -275,14 +148,8 @@ struct ServiceToolInvocation: Error, Sendable {
 
 /// Batch of tool invocations parsed out of a single model completion.
 ///
-/// Local (MLX) models can emit multiple tool-call blocks per response.
-/// vmlx-swift's `BatchEngine.generate` surfaces each as its own
-/// `Generation.toolCall(ToolCall)` event; `GenerationEventMapper`
-/// translates them to `ModelRuntimeEvent.toolInvocation(...)`, and
-/// `ModelRuntime.streamWithTools` collects them for both HTTP completions and
-/// native Chat/agent requests. Native previews can arrive before the full batch;
-/// execution starts only once the response is complete. Remote providers may
-/// also return this batch form.
+/// A model can emit several tool calls in one response. Previews can arrive
+/// before the full batch; execution starts only once the response is complete.
 ///
 /// `invocations` is guaranteed non-empty. Consumers should `catch let invs as
 /// ServiceToolInvocations` BEFORE `catch let inv as ServiceToolInvocation`
@@ -359,129 +226,11 @@ public enum StreamingToolHint: Sendable {
     }
 }
 
-/// In-band signaling for the server-side agent tool loop's sanitized
-/// `osaurus_agent_tool` trace, so a Mode 2 client observing a REMOTE agent
-/// run can show tool progress (a transient "running <tool>" chip) during the
-/// otherwise-silent remote tool-execution phase instead of just seeing final
-/// prose. Shares the `\u{FFFE}` sentinel so the generic sentinel passthrough in
-/// `ChatEngine` forwards it without counting it as visible tokens. The payload
-/// mirrors the writer's sanitized trace — phase, tool name, call id, and
-/// error/end flags only; never raw tool arguments or results.
-public enum StreamingAgentToolHint: Sendable {
-    private static let prefix = "\u{FFFE}agenttool:"
-
-    public struct Trace: Codable, Sendable, Equatable {
-        public let phase: String
-        public let name: String
-        public let callId: String?
-        public let isError: Bool
-        public let endRun: Bool
-
-        public init(phase: String, name: String, callId: String?, isError: Bool, endRun: Bool) {
-            self.phase = phase
-            self.name = name
-            self.callId = callId
-            self.isError = isError
-            self.endRun = endRun
-        }
-    }
-
-    public static func encode(_ trace: Trace) -> String {
-        let json =
-            (try? JSONEncoder().encode(trace))
-            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return prefix + json
-    }
-
-    public static func decode(_ delta: String) -> Trace? {
-        guard delta.hasPrefix(prefix) else { return nil }
-        let json = String(delta.dropFirst(prefix.count))
-        guard let data = json.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(Trace.self, from: data)
-    }
-}
-
-/// In-band signaling for `osaurus_owner_approval`: a teammate's host is
-/// waiting on its owner to approve one of the run's tool calls. Tool name and
-/// owner label only.
-public enum StreamingOwnerApprovalHint: Sendable {
-    private static let prefix = "\u{FFFE}ownerapproval:"
-
-    public struct Status: Codable, Sendable, Equatable {
-        /// `waiting` | `approved` | `denied` | `timed_out`
-        public let phase: String
-        public let approvalId: String
-        public let name: String
-        public let owner: String
-        public let expiresAt: String?
-
-        public init(phase: String, approvalId: String, name: String, owner: String, expiresAt: String?) {
-            self.phase = phase
-            self.approvalId = approvalId
-            self.name = name
-            self.owner = owner
-            self.expiresAt = expiresAt
-        }
-    }
-
-    public static func encode(_ status: Status) -> String {
-        let json =
-            (try? JSONEncoder().encode(status))
-            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return prefix + json
-    }
-
-    public static func decode(_ delta: String) -> Status? {
-        guard delta.hasPrefix(prefix) else { return nil }
-        guard let data = String(delta.dropFirst(prefix.count)).data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(Status.self, from: data)
-    }
-}
-
-/// In-band signaling for `osaurus_participant_message`: the owner of the
-/// remote shared agent said something in this conversation mid-run.
-public enum StreamingParticipantMessageHint: Sendable {
-    private static let prefix = "\u{FFFE}participant:"
-
-    public struct Message: Codable, Sendable, Equatable {
-        public let id: String
-        public let text: String
-        public let authorKind: String
-        public let authorHandle: String?
-        public let authorWallet: String?
-
-        public init(id: String, text: String, authorKind: String, authorHandle: String?, authorWallet: String?) {
-            self.id = id
-            self.text = text
-            self.authorKind = authorKind
-            self.authorHandle = authorHandle
-            self.authorWallet = authorWallet
-        }
-    }
-
-    public static func encode(_ message: Message) -> String {
-        let json =
-            (try? JSONEncoder().encode(message))
-            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return prefix + json
-    }
-
-    public static func decode(_ delta: String) -> Message? {
-        guard delta.hasPrefix(prefix) else { return nil }
-        guard let data = String(delta.dropFirst(prefix.count)).data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(Message.self, from: data)
-    }
-}
-
 /// In-band signaling for streamed reasoning text. Mirrors `StreamingToolHint`
 /// so the existing `\u{FFFE}` sentinel filter in HTTP handlers and ChatView
-/// catches it the same way. Used by:
-///   - `ModelRuntime.streamWithTools` once `BatchEngine.generate` starts
-///     emitting `Generation.reasoning(String)` (forward-compat — see
-///     `GenerationEventMapper`).
-///   - `RemoteProviderService` for OpenAI-compatible providers that stream
-///     reasoning on a dedicated `reasoning_content` field (DeepSeek, Qwen,
-///     vLLM, etc.) — replaces the previous synthetic `<think>` wrapping.
+/// catches it the same way. Used by `RemoteProviderService` for
+/// OpenAI-compatible providers that stream reasoning on a dedicated
+/// `reasoning_content` field (Ollama, DeepSeek, Qwen, vLLM, etc.).
 enum StreamingReasoningHint: Sendable {
     private static let reasoningPrefix = "\u{FFFE}reasoning:"
 
@@ -550,27 +299,6 @@ enum StreamingResponsesOutputItemHint: Sendable {
     }
 }
 
-/// In-band signaling for local prefill progress before the first generated
-/// token. Payload is JSON so additional fields can be added later without
-/// changing the sentinel prefix or colliding with visible model text.
-enum StreamingPrefillProgressHint: Sendable {
-    private static let prefillPrefix = "\u{FFFE}prefill:"
-
-    static func encode(_ progress: PrefillProgressState) -> String {
-        guard let data = try? JSONEncoder().encode(progress),
-            let json = String(data: data, encoding: .utf8)
-        else { return prefillPrefix + "{}" }
-        return prefillPrefix + json
-    }
-
-    static func decode(_ delta: String) -> PrefillProgressState? {
-        guard delta.hasPrefix(prefillPrefix) else { return nil }
-        let json = String(delta.dropFirst(prefillPrefix.count))
-        guard let data = json.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(PrefillProgressState.self, from: data)
-    }
-}
-
 /// In-band signaling for a tool call that is still being generated. Carries the
 /// raw, format-specific envelope delta (not parsed arguments) so the native
 /// chat can show a live "building tool call" preview instead of a frozen
@@ -596,10 +324,9 @@ enum StreamingToolCallProgressHint: Sendable {
 /// Wire format: `<sentinel>stats:<tokenCount>;<tokensPerSecond>[;<flags>]`.
 /// The optional third field carries comma-separated flags so future
 /// observability signals can be added without breaking older decoders —
-/// current flags are `unclosed`, set when vmlx's
-/// `GenerateCompletionInfo.unclosedReasoning == true` (the model ended
+/// current flags are `unclosed`, set when the model never closed its reasoning (it ended
 /// the stream still inside a `<think>` block, i.e. trapped-thinking),
-/// and `stop=<reason>`, which preserves vmlx's terminal stop reason so
+/// and `stop=<reason>`, which preserves the backend's terminal stop reason so
 /// HTTP writers can distinguish `length` from a natural `stop`.
 enum StreamingStatsHint: Sendable {
     private static let statsPrefix = "\u{FFFE}stats:"
@@ -618,16 +345,6 @@ enum StreamingStatsHint: Sendable {
     /// not report them.
     private static let inputTokensFlagPrefix = "input="
     private static let cachedInputTokensFlagPrefix = "cached_input="
-    /// Native-MTP decode-path evidence for this generation, carried as one
-    /// flag so older decoders skip it whole. Format:
-    /// `mtp=<depth>/<activeDepth>/<verifyCalls>/<accepted>/<bonus>/<rejected>/<arFallback>/<downshifts>[/<percent-encoded reason>]`.
-    /// Absent = native MTP did not produce these tokens (not requested OR
-    /// gate-excluded — same meaning as `GenerateCompletionInfo.nativeMTPStats
-    /// == nil`). The fallback reason is percent-encoded because vmlx emits
-    /// reasons like `adaptive_accept_ratio=0.33_depth=1` whose `=` would
-    /// otherwise be ambiguous and a future `,` would split the flag list.
-    private static let mtpFlagPrefix = "mtp="
-
     static func encode(
         tokenCount: Int,
         tokensPerSecond: Double,
@@ -635,8 +352,7 @@ enum StreamingStatsHint: Sendable {
         stopReason: String? = nil,
         prefillTokensPerSecond: Double? = nil,
         inputTokenCount: Int? = nil,
-        cachedInputTokenCount: Int? = nil,
-        mtp: MTPStatsSummary? = nil
+        cachedInputTokenCount: Int? = nil
     ) -> String {
         let tps = String(format: "%.4f", locale: posixLocale, tokensPerSecond)
         var flags: [String] = []
@@ -659,21 +375,6 @@ enum StreamingStatsHint: Sendable {
         if let cachedInputTokenCount, cachedInputTokenCount >= 0 {
             flags.append("\(cachedInputTokensFlagPrefix)\(cachedInputTokenCount)")
         }
-        if let mtp {
-            var fields = [
-                "\(mtp.depth)", "\(mtp.activeDepth)", "\(mtp.verifyCalls)",
-                "\(mtp.acceptedDraftTokens)", "\(mtp.bonusTokens)",
-                "\(mtp.rejectedTokens)", "\(mtp.arFallbackTokens)",
-                "\(mtp.adaptiveDownshifts)",
-            ]
-            if let reason = mtp.adaptiveFallbackReason,
-                let encoded = reason.addingPercentEncoding(
-                    withAllowedCharacters: .alphanumerics),
-                !encoded.isEmpty {
-                fields.append(encoded)
-            }
-            flags.append("\(mtpFlagPrefix)\(fields.joined(separator: "/"))")
-        }
         let suffix = flags.isEmpty ? "" : ";\(flags.joined(separator: ","))"
         return "\(statsPrefix)\(tokenCount);\(tps)\(suffix)"
     }
@@ -687,8 +388,7 @@ enum StreamingStatsHint: Sendable {
         stopReason: String?,
         prefillTokensPerSecond: Double?,
         inputTokenCount: Int?,
-        cachedInputTokenCount: Int?,
-        mtp: MTPStatsSummary?
+        cachedInputTokenCount: Int?
     )? {
         guard delta.hasPrefix(statsPrefix) else { return nil }
         let payload = delta.dropFirst(statsPrefix.count)
@@ -720,23 +420,6 @@ enum StreamingStatsHint: Sendable {
             guard flag.hasPrefix(cachedInputTokensFlagPrefix) else { return nil }
             return Int(flag.dropFirst(cachedInputTokensFlagPrefix.count))
         }.first
-        let mtp = flags.compactMap { flag -> MTPStatsSummary? in
-            guard flag.hasPrefix(mtpFlagPrefix) else { return nil }
-            let fields = flag.dropFirst(mtpFlagPrefix.count).split(separator: "/")
-            guard fields.count >= 8,
-                let depth = Int(fields[0]), let active = Int(fields[1]),
-                let verify = Int(fields[2]), let accepted = Int(fields[3]),
-                let bonus = Int(fields[4]), let rejected = Int(fields[5]),
-                let arFallback = Int(fields[6]), let downshifts = Int(fields[7])
-            else { return nil }
-            let reason = fields.count >= 9
-                ? String(fields[8]).removingPercentEncoding : nil
-            return MTPStatsSummary(
-                depth: depth, activeDepth: active, verifyCalls: verify,
-                acceptedDraftTokens: accepted, bonusTokens: bonus,
-                rejectedTokens: rejected, arFallbackTokens: arFallback,
-                adaptiveDownshifts: downshifts, adaptiveFallbackReason: reason)
-        }.first
         return (
             count,
             tps,
@@ -744,8 +427,7 @@ enum StreamingStatsHint: Sendable {
             stopReason,
             prefillTokensPerSecond,
             inputTokenCount,
-            cachedInputTokenCount,
-            mtp
+            cachedInputTokenCount
         )
     }
 }
@@ -763,30 +445,6 @@ enum StreamingInputTokenHint: Sendable {
             return nil
         }
         return count
-    }
-}
-
-/// In-band signaling for an Osaurus Router billing event (cost, token counts,
-/// status). Shares the `\u{FFFE}` sentinel so the generic filters in HTTP
-/// handlers and `ChatEngine` drop it from visible output and skip it for token
-/// counting; `ChatView` decodes it to keep + surface the billed turn and to
-/// write the on-device billing ledger row. Payload is JSON so fields can be
-/// added later without changing the sentinel prefix.
-enum StreamingBillingHint: Sendable {
-    private static let billingPrefix = "\u{FFFE}billing:"
-
-    static func encode(_ summary: RouterBillingSummary) -> String {
-        guard let data = try? JSONEncoder().encode(summary),
-            let json = String(data: data, encoding: .utf8)
-        else { return billingPrefix + "{}" }
-        return billingPrefix + json
-    }
-
-    static func decode(_ delta: String) -> RouterBillingSummary? {
-        guard delta.hasPrefix(billingPrefix) else { return nil }
-        let json = String(delta.dropFirst(billingPrefix.count))
-        guard let data = json.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(RouterBillingSummary.self, from: data)
     }
 }
 
@@ -820,9 +478,8 @@ protocol ModelService: Sendable {
     /// moving to the chat-model fallback. `nil` (the default) disables the
     /// deadline. Only a service whose first token is not preceded by a
     /// local load / process startup, and whose `streamDeltas` yields plain
-    /// text with no inline hint sentinels, should opt in: on MLX the wait can
-    /// legitimately be a weights load, on Claude Code a CLI startup, and the
-    /// remote stream carries billing / reasoning sentinels that `generateOneShot`
+    /// text with no inline hint sentinels, should opt in: on Claude Code the
+    /// wait can legitimately be a CLI startup, and the remote stream carries billing / reasoning sentinels that `generateOneShot`
     /// filters. Apple Foundation is always resident and streams plain text.
     var firstTokenDeadline: TimeInterval? { get }
 

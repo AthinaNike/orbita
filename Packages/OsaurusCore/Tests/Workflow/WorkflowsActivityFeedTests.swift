@@ -149,7 +149,7 @@ struct WorkflowFailureSentenceTests {
     @Test func aSignInSaysSoAndOffersSignIn() {
         let failed = run(.failed, workflowID: UUID(), failure: failure("sign_in_needed"))
         let explanation = WorkflowFailureSentence.explain(failed, definition: nil)
-        #expect(explanation.sentence == "Osaurus tried to run “read”, but a connected account asked you to sign in again.")
+        #expect(explanation.sentence == "ORBITA tried to run “read”, but a connected account asked you to sign in again.")
         #expect(explanation.failedStep == "read")
         #expect(explanation.shortReason == "sign-in expired")
         #expect(explanation.remedy == .signInAgain)
@@ -189,7 +189,7 @@ struct WorkflowFailureSentenceTests {
 
     @Test func anAutomationThatCouldNotStart() {
         let explanation = WorkflowFailureSentence.explain(refused: fire(.failed, eventID: UUID()), workflowName: "Brief")
-        #expect(explanation.sentence == "Osaurus could not start Brief. The workflow is not installed.")
+        #expect(explanation.sentence == "ORBITA could not start Brief. The workflow is not installed.")
         #expect(explanation.remedy == nil)
     }
 
@@ -227,7 +227,7 @@ struct WorkflowAttentionTests {
         #expect(attention.map(\.workflowName) == ["Triage", "Brief"])
         #expect(attention.first?.explanation.remedy == .signInAgain)
         #expect(attention.first?.itemID == WorkflowActivityItem.id(run: failedRun.id))
-        #expect(attention.last?.explanation.sentence.hasPrefix("Osaurus could not start Brief.") == true)
+        #expect(attention.last?.explanation.sentence.hasPrefix("ORBITA could not start Brief.") == true)
         #expect(WorkflowsSidebar.issueCount(
             workflows: [brief, triage, fine],
             automations: [brief.id: [.init(event: briefEvent, latestSettled: .failed)], triage.id: [.init(event: triageEvent, latestSettled: .failed)]]) == 2)
@@ -273,7 +273,6 @@ struct WorkflowCountWordsTests {
             "%lld issues": "%lld issue",
             "%lld needs your attention.": "%lld needs your attention.",
             "%lld workflows run on their own.": "%lld workflow runs on its own.",
-            "%lld other automations run agents.": "%lld other automation runs an agent.",
             "On for %lld workflows": "On for %lld workflow",
             "runs every %lld minutes": "runs every minute",
         ]

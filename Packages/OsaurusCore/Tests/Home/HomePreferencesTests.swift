@@ -19,8 +19,11 @@ struct HomePreferencesTests {
 
     @Test
     func everySectionIsOn_byDefault() {
+        // ORBITA hides the Osaurus tutorials by default (`hiddenByDefault`).
         let preferences = HomePreferences(defaults: defaults())
-        for section in HomePreferences.Section.allCases { #expect(preferences.isShown(section)) }
+        for section in HomePreferences.Section.allCases {
+            #expect(preferences.isShown(section) == !HomePreferences.hiddenByDefault.contains(section))
+        }
     }
 
     @Test
@@ -33,7 +36,6 @@ struct HomePreferencesTests {
         let relaunched = HomePreferences(defaults: store)
         #expect(!relaunched.isShown(.lessons))
         #expect(!relaunched.isShown(.board))
-        #expect(relaunched.isShown(.fromTeam))
         #expect(store.object(forKey: "home.section.lessons") as? Bool == false)
     }
 
@@ -45,9 +47,11 @@ struct HomePreferencesTests {
 
         preferences.reset()
 
-        for section in HomePreferences.Section.allCases { #expect(preferences.isShown(section)) }
+        for section in HomePreferences.Section.allCases {
+            #expect(preferences.isShown(section) == !HomePreferences.hiddenByDefault.contains(section))
+        }
         let relaunched = HomePreferences(defaults: store)
-        #expect(relaunched.hidden.isEmpty)
+        #expect(relaunched.hidden == HomePreferences.hiddenByDefault)
     }
 
     @Test
@@ -76,11 +80,4 @@ struct HomePreferencesTests {
         #expect(!ids.contains("home.launch"))
     }
 
-    @Test
-    func theHomeTab_routesToTheMainWindow() {
-        #expect(ManagementTab.resolved(from: "home") == .home)
-        #expect(ManagementTab.mainWindowCases.contains(.home))
-        #expect(!ManagementTab.visibleCases.contains(.home))
-        #expect(FeatureTelemetry.settingsTabToken(.home) == "home")
-    }
 }

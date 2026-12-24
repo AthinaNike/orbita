@@ -22,7 +22,7 @@ enum WorkflowFlowStyle {
         case .state: return "tray.full"
         case .reply: return "arrowshape.turn.up.left"
         case .media(let spec): return spec.action == .video ? "film" : "photo.on.rectangle.angled"
-        case .agent(let spec): return spec.workspace == nil ? "person.crop.circle" : "person.2"
+        case .agent: return "person.crop.circle"
         case .inference(let spec):
             switch spec.mode {
             case .generate: return "sparkles"

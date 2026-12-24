@@ -59,12 +59,6 @@ public struct AppBundleDiagnostic: Codable, Equatable, Sendable {
     }
 }
 
-public struct LegacyModelDirectoryDiagnostic: Codable, Equatable, Sendable {
-    public let path: String
-    public let count: Int
-    public let complete: Bool
-}
-
 public struct InstallationDiagnosticReport: Codable, Equatable, Sendable {
     public let generatedAt: Date
     public let cliPath: String
@@ -74,15 +68,9 @@ public struct InstallationDiagnosticReport: Codable, Equatable, Sendable {
     public let configuredPort: Int?
     public let serverHealthy: Bool
     public let portOwner: String?
-    public let modelRoot: String
-    public let modelRootSource: String
-    public let modelRootReadable: Bool
-    public let modelCount: Int
-    public let modelCountComplete: Bool
     public let apps: [AppBundleDiagnostic]
     public let diagnosis: StartupDiagnosticKind
     public let recommendation: String
-    public var strandedLegacyModels: LegacyModelDirectoryDiagnostic? = nil
     /// Running processes of the app. More than one share `~/.osaurus` and
     /// the port, which is what issue #3479 reported.
     public var runningInstanceCount: Int = 0
@@ -118,11 +106,6 @@ public struct InstallationDiagnosticReport: Codable, Equatable, Sendable {
             configuredPort: configuredPort,
             serverHealthy: serverHealthy,
             portOwner: portOwner,
-            modelRoot: scrub(modelRoot),
-            modelRootSource: modelRootSource,
-            modelRootReadable: modelRootReadable,
-            modelCount: modelCount,
-            modelCountComplete: modelCountComplete,
             apps: apps.map {
                 AppBundleDiagnostic(
                     path: scrub($0.path),
@@ -136,9 +119,6 @@ public struct InstallationDiagnosticReport: Codable, Equatable, Sendable {
             },
             diagnosis: diagnosis,
             recommendation: scrub(recommendation),
-            strandedLegacyModels: strandedLegacyModels.map {
-                .init(path: scrub($0.path), count: $0.count, complete: $0.complete)
-            },
             runningInstanceCount: runningInstanceCount
         )
     }
@@ -210,7 +190,6 @@ public enum InstallationDiagnostics {
         requestedPort: Int? = nil,
         includeSignatureChecks: Bool = false,
         startupAttempted: Bool = false,
-        includeModelInventory: Bool = true,
         includeComprehensiveAppSearch: Bool = true
     ) async -> InstallationDiagnosticReport {
         let configuredPort = Configuration.resolveConfiguredPort()
@@ -265,17 +244,6 @@ public enum InstallationDiagnostics {
             startupAttempted: startupAttempted,
             runningInstances: runningInstanceCount
         )
-        let modelResolution = Configuration.resolveModelsDirectoryWithSource()
-        let modelSnapshot = await Task.detached(priority: .utility) {
-            let readable = FileManager.default.isReadableFile(atPath: modelResolution.url.path)
-            guard includeModelInventory else {
-                return (readable, (count: 0, complete: false), Optional<LegacyModelDirectoryDiagnostic>.none)
-            }
-            let count = countModelBundles(in: modelResolution.url)
-            let legacy = strandedLegacyModelDirectories(activeRoot: modelResolution.url)
-            return (readable, count, legacy)
-        }.value
-
         return InstallationDiagnosticReport(
             generatedAt: Date(),
             cliPath: cliPath,
@@ -285,15 +253,9 @@ public enum InstallationDiagnostics {
             configuredPort: configuredPort,
             serverHealthy: healthy,
             portOwner: owner,
-            modelRoot: modelResolution.url.path,
-            modelRootSource: modelResolution.source,
-            modelRootReadable: modelSnapshot.0,
-            modelCount: modelSnapshot.1.count,
-            modelCountComplete: modelSnapshot.1.complete,
             apps: apps,
             diagnosis: diagnosis,
             recommendation: recommendation(for: diagnosis, port: port),
-            strandedLegacyModels: modelSnapshot.2,
             runningInstanceCount: runningInstanceCount
         )
     }
@@ -441,46 +403,5 @@ public enum InstallationDiagnostics {
     nonisolated private static func isOsaurusPortOwner(_ owner: String) -> Bool {
         let command = owner.split(separator: " ").first.map(String.init)?.lowercased()
         return command == "osaurus"
-    }
-
-    /// Old CLI downloads are not part of the app's automatic model roots.
-    /// Report them without moving files or changing the selected directory.
-    nonisolated static func strandedLegacyModelDirectories(
-        activeRoot: URL,
-        home: URL = FileManager.default.homeDirectoryForCurrentUser,
-        maximumEntries: Int = 100_000
-    ) -> LegacyModelDirectoryDiagnostic? {
-        let legacy = home.appendingPathComponent(".osaurus/models", isDirectory: true)
-        guard legacy.resolvingSymlinksInPath().standardizedFileURL
-            != activeRoot.resolvingSymlinksInPath().standardizedFileURL
-        else { return nil }
-        let (modelCount, scanComplete) = countModelBundles(in: legacy, maximumEntries: maximumEntries)
-        guard modelCount > 0 else { return nil }
-        return .init(path: legacy.path, count: modelCount, complete: scanComplete)
-    }
-
-    nonisolated static func countModelBundles(
-        in root: URL,
-        maximumEntries: Int = 100_000
-    ) -> (count: Int, complete: Bool) {
-        let fm = FileManager.default
-        guard let enumerator = fm.enumerator(
-            at: root,
-            includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else { return (0, false) }
-        var modelDirectories = Set<String>()
-        var visited = 0
-        for case let url as URL in enumerator {
-            visited += 1
-            if visited > maximumEntries { return (modelDirectories.count, false) }
-            let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-            guard values?.isRegularFile == true, values?.isSymbolicLink != true else { continue }
-            let name = url.lastPathComponent.lowercased()
-            if name == "config.json" || name == "tokenizer_config.json" || name.hasSuffix(".safetensors") {
-                modelDirectories.insert(url.deletingLastPathComponent().standardizedFileURL.path)
-            }
-        }
-        return (modelDirectories.count, true)
     }
 }

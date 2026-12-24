@@ -1382,11 +1382,8 @@ struct DayOfMonthPicker: View {
 struct AgentPicker: View {
     @Environment(\.theme) private var baseTheme
     private var theme: any ThemeProtocol { baseTheme }
-    /// Local agent (`.local`) or a teammate's shared agent (`.workspace`).
     @Binding var selectedTarget: AgentDispatchTarget?
     let agents: [Agent]
-    /// Shared agents from every joined workspace, minus this instance's own.
-    let workspaceAgents: [WorkspaceAgentPickerOption]
 
     @State private var showingPopover = false
 
@@ -1399,21 +1396,11 @@ struct AgentPicker: View {
         return nil
     }
 
-    private var selectedWorkspaceOption: WorkspaceAgentPickerOption? {
-        guard let ref = selectedTarget?.workspaceRef else { return nil }
-        return WorkspaceAgentPickerOption.resolve(ref, in: workspaceAgents)
-    }
-
     private var selectedAgentName: String {
-        if let option = selectedWorkspaceOption { return option.name }
         return selectedAgent?.name ?? L("Default")
     }
 
     private var selectedAgentDescription: String? {
-        if let option = selectedWorkspaceOption {
-            let purpose = AgentDescriptionPolicy.normalized(option.description ?? "")
-            return purpose.isEmpty ? option.subtitle : "\(option.subtitle) — \(purpose)"
-        }
         if selectedAgentId == nil {
             return L("Uses the default system behavior")
         }
@@ -1422,7 +1409,6 @@ struct AgentPicker: View {
     }
 
     private var selectedArt: AgentPickerAvatarArt {
-        if selectedWorkspaceOption != nil { return .symbol("person.2.fill") }
         if let agent = selectedAgent {
             return .agent(mascotId: agent.avatar, customImageURL: agent.customAvatarURL)
         }
@@ -1437,8 +1423,6 @@ struct AgentPicker: View {
                 AgentPickerAvatar(
                     name: selectedAgentName,
                     art: selectedArt,
-                    presence: selectedWorkspaceOption?.presence,
-                    presenceHelp: selectedWorkspaceOption?.presenceLabel,
                     diameter: theme.space.s32
                 )
 
@@ -1483,20 +1467,6 @@ struct AgentPicker: View {
                         art: .agent(mascotId: agent.avatar, customImageURL: agent.customAvatarURL),
                         isSelected: selectedAgentId == agent.id
                     ) { choose(.local(agent.id)) }
-                }
-            }
-
-            if !workspaceAgents.isEmpty {
-                AgentPickerSectionLabel(title: "Workspace agents")
-                ForEach(workspaceAgents) { option in
-                    AgentPickerRow(
-                        name: option.name,
-                        subtitle: option.description.map { "\(option.subtitle) — \($0)" } ?? option.subtitle,
-                        art: .symbol("person.2.fill"),
-                        presence: option.presence,
-                        presenceHelp: option.presenceLabel,
-                        isSelected: selectedTarget?.workspaceRef == option.ref
-                    ) { choose(.workspace(option.ref)) }
                 }
             }
         }

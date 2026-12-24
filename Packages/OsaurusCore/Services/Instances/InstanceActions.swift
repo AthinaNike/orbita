@@ -119,7 +119,6 @@ enum InstanceActions {
             showError(error)
             return
         }
-        FeatureTelemetry.instanceCreated()
         relaunch()
     }
 
@@ -160,7 +159,6 @@ enum InstanceActions {
             showError(error)
             return
         }
-        FeatureTelemetry.instanceSwitched()
         relaunch()
     }
 
@@ -206,7 +204,6 @@ enum InstanceActions {
                 InstanceLauncher.removeInstance(id, from: &document)
             }
             try InstanceRegistry.save(document)
-            FeatureTelemetry.instanceDeleted(mode: mode == .immediate ? "immediate" : "after_relaunch")
             if mode == .afterRelaunch { relaunch() }
         } catch {
             showError(error)
@@ -243,9 +240,6 @@ enum InstanceActions {
         // A run-loop callout, not a main-queue task: see the terminate note
         // in `OnboardingService.performFactoryReset`.
         RunLoop.main.perform(inModes: [.common]) {
-            CrashReportingService.shared.withAppHangTrackingPaused {
-                NSApplication.shared.terminate(nil)
-            }
         }
     }
 
@@ -321,6 +315,6 @@ enum InstanceActions {
 
     private static func run(_ alert: NSAlert) -> NSApplication.ModalResponse {
         NSApp.activate(ignoringOtherApps: true)
-        return CrashReportingService.shared.withAppHangTrackingPaused { alert.runModal() }
+        return alert.runModal()
     }
 }

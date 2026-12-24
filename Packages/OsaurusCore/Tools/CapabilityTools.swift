@@ -1603,8 +1603,7 @@ final class CapabilitiesLoadTool: OsaurusTool, @unchecked Sendable {
             || ChatExecutionContext.currentAgentId == Agent.defaultId
             || PromptComposerExperimentScope.current?.compactLoadedResults == true
         let rendered = compact ? SystemPromptComposer.compactBootstrapSpec(spec) : spec
-        var dict = rendered.toTokenizerToolSpec()
-        dict.removeValue(forKey: ToolWirePropertyOrder.localTemplateSidecarKey)
+        let dict = rendered.toTokenizerToolSpec()
         guard JSONSerialization.isValidJSONObject(dict),
             let rawData = try? JSONSerialization.data(withJSONObject: dict, options: .osaurusCanonical)
         else { return "" }

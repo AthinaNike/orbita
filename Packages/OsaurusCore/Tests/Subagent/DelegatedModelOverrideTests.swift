@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct DelegatedModelOverrideTests {
     private func item(_ id: String) -> ModelPickerItem {
-        ModelPickerItem(id: id, displayName: id, source: .local)
+        ModelPickerItem(id: id, displayName: id, source: .ollamaFixture)
     }
 
     @Test func admittedModelReachesChildAndSurvivesPickerRefresh() async {

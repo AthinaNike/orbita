@@ -47,7 +47,7 @@ final class ContextWindowUserCapTests: XCTestCase {
             XCTAssertEqual(decoded.contextLengthCap, cap)
             XCTAssertEqual(decoded.contextLength, 128_000)
             let effective = AgentLoopBudget.applyingUserCap(
-                resolution(222_000, .bundleMetadata), cap: decoded.contextLengthCap)
+                resolution(222_000, .providerMetadata), cap: decoded.contextLengthCap)
             XCTAssertEqual(effective.tokens, cap ?? 222_000)
         }
     }
@@ -61,7 +61,7 @@ final class ContextWindowUserCapTests: XCTestCase {
 
     func testCapLowersAModelDeclaredWindow() {
         let capped = AgentLoopBudget.applyingUserCap(
-            resolution(222_000, .bundleMetadata), cap: 32_000)
+            resolution(222_000, .providerMetadata), cap: 32_000)
         XCTAssertEqual(capped.tokens, 32_000)
         XCTAssertEqual(capped.source, .userCap, "the chip must say the cap decided this")
     }
@@ -80,16 +80,16 @@ final class ContextWindowUserCapTests: XCTestCase {
     /// output rather than more context.
     func testCapAboveTheModelWindowIsIgnored() {
         let untouched = AgentLoopBudget.applyingUserCap(
-            resolution(8_192, .bundleMetadata), cap: 500_000)
+            resolution(8_192, .providerMetadata), cap: 500_000)
         XCTAssertEqual(untouched.tokens, 8_192)
-        XCTAssertEqual(untouched.source, .bundleMetadata, "source must not claim a cap applied")
+        XCTAssertEqual(untouched.source, .providerMetadata, "source must not claim a cap applied")
     }
 
     func testCapEqualToTheWindowChangesNothing() {
         let untouched = AgentLoopBudget.applyingUserCap(
-            resolution(32_768, .bundleMetadata), cap: 32_768)
+            resolution(32_768, .providerMetadata), cap: 32_768)
         XCTAssertEqual(untouched.tokens, 32_768)
-        XCTAssertEqual(untouched.source, .bundleMetadata)
+        XCTAssertEqual(untouched.source, .providerMetadata)
     }
 
     // MARK: - Degenerate values
@@ -98,7 +98,7 @@ final class ContextWindowUserCapTests: XCTestCase {
     func testNoCapLeavesResolutionUntouched() {
         for source in [
             AgentLoopBudget.ContextWindowSource.foundationFixed,
-            .bundleMetadata, .providerMetadata, .metadataFallback,
+            .providerMetadata, .providerMetadata, .metadataFallback,
         ] {
             let r = resolution(65_536, source)
             let out = AgentLoopBudget.applyingUserCap(r, cap: nil)
@@ -111,7 +111,7 @@ final class ContextWindowUserCapTests: XCTestCase {
     func testNonPositiveCapIsIgnoredRatherThanZeroingTheWindow() {
         for bad in [0, -1, -100_000] {
             let out = AgentLoopBudget.applyingUserCap(
-                resolution(32_768, .bundleMetadata), cap: bad)
+                resolution(32_768, .providerMetadata), cap: bad)
             XCTAssertEqual(out.tokens, 32_768, "cap \(bad) collapsed the window")
         }
     }
@@ -149,35 +149,12 @@ final class ContextWindowUserCapTests: XCTestCase {
         }
     }
 
-    /// The cap must reach the surfaces the user actually experiences: the
-    /// agent loop's budget, the subagent runner, and the plugin host all take
-    /// their window from `resolveContextWindow`, so covering that one entry
-    /// point covers all three.
-    func testAgentSurfacesTakeTheirWindowFromTheCappedResolver() throws {
-        for (path, symbol) in [
-            ("Services/AgentDelegation/AgentSubagentRunner.swift", "resolveContextWindow("),
-            ("Services/Plugin/PluginHostAPI.swift", "resolveContextWindow("),
-            ("Services/Context/AgentLoopEvaluator.swift", "resolveContextWindow("),
-        ] {
-            let src = try String(
-                contentsOf: URL(fileURLWithPath: #filePath)
-                    .deletingLastPathComponent()
-                    .deletingLastPathComponent()
-                    .deletingLastPathComponent()
-                    .appendingPathComponent(path),
-                encoding: .utf8)
-            XCTAssertTrue(
-                src.contains(symbol),
-                "\(path) resolves its context window some other way — it would miss the cap")
-        }
-    }
-
     // MARK: - The old field stays a fallback
 
     /// The effective window is the tightest of the agent cap, the global cap,
     /// and the model window. The chip's source names whichever cap decided.
     func testAgentCapAndGlobalCapTakeTheMinimum() {
-        let model = resolution(262_144, .bundleMetadata)
+        let model = resolution(262_144, .providerMetadata)
 
         let agentOnly = AgentLoopBudget.applyingContextCaps(
             model, globalCap: nil, agentCap: 32_768)
@@ -197,7 +174,7 @@ final class ContextWindowUserCapTests: XCTestCase {
         let anotherAgent = AgentLoopBudget.applyingContextCaps(
             model, globalCap: nil, agentCap: nil)
         XCTAssertEqual(anotherAgent.tokens, 262_144)
-        XCTAssertEqual(anotherAgent.source, .bundleMetadata)
+        XCTAssertEqual(anotherAgent.source, .providerMetadata)
 
         let equal = AgentLoopBudget.applyingContextCaps(
             model, globalCap: 32_768, agentCap: 32_768)
@@ -207,15 +184,15 @@ final class ContextWindowUserCapTests: XCTestCase {
 
     func testAgentCapAboveTheModelWindowIsIgnored() {
         let untouched = AgentLoopBudget.applyingContextCaps(
-            resolution(8_192, .bundleMetadata), globalCap: nil, agentCap: 32_768)
+            resolution(8_192, .providerMetadata), globalCap: nil, agentCap: 32_768)
         XCTAssertEqual(untouched.tokens, 8_192)
-        XCTAssertEqual(untouched.source, .bundleMetadata)
+        XCTAssertEqual(untouched.source, .providerMetadata)
     }
 
     func testNonPositiveAgentCapInherits() {
         for bad in [0, -1] {
             let out = AgentLoopBudget.applyingContextCaps(
-                resolution(32_768, .bundleMetadata), globalCap: 8_192, agentCap: bad)
+                resolution(32_768, .providerMetadata), globalCap: 8_192, agentCap: bad)
             XCTAssertEqual(out.tokens, 8_192)
             XCTAssertEqual(out.source, .userCap)
         }
@@ -228,45 +205,8 @@ final class ContextWindowUserCapTests: XCTestCase {
         XCTAssertTrue(global.contains("Context Window Cap"))
         XCTAssertFalse(global.contains("generation_settings"))
         XCTAssertEqual(
-            AgentToolLoop.overBudgetMessage(windowSource: .bundleMetadata),
+            AgentToolLoop.overBudgetMessage(windowSource: .providerMetadata),
             AgentToolLoop.overBudgetMessage)
-    }
-
-    /// The surfaces that show or run a window must pass the agent cap into
-    /// the shared resolver. A call that only passes the model id would keep
-    /// that surface on the full window while the others honor the agent.
-    func testNamedSurfacesPassTheAgentCap() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let paths = [
-            "Views/Chat/ChatView.swift",
-            "Views/Chat/FloatingInputCard.swift",
-            "Services/AgentDelegation/AgentSubagentRunner.swift",
-            "Subagent/Kinds/TextSubagentKind.swift",
-            "Networking/HTTPHandler.swift",
-            "Services/Plugin/PluginHostAPI.swift",
-            "Services/MobileConnect/PhoneContextUsage.swift",
-            "ComputerUse/Loop/ComputerUseLoop.swift",
-            "Services/Context/AgentLoopEvaluator.swift",
-            "Tools/Handoff/HiddenAgentHandoffRunner.swift",
-            "Services/Context/CapabilityClaimsEvaluator.swift",
-            "Services/ModelRuntime/MLXBatchAdapter.swift",
-        ]
-        for path in paths {
-            let src = try String(
-                contentsOf: root.appendingPathComponent(path), encoding: .utf8)
-            XCTAssertTrue(
-                src.contains("agentContextLengthCap"),
-                "\(path) resolves a context window without the agent cap")
-        }
-        let browser = try String(
-            contentsOf: root.appendingPathComponent("Subagent/Kinds/BrowserUseKind.swift"),
-            encoding: .utf8)
-        XCTAssertTrue(
-            browser.contains("generationSettings:"),
-            "browser use runs without the target agent's generation settings")
     }
 
     /// `contextLength` must NOT become a cap. It defaults to 128k, so treating
@@ -277,7 +217,7 @@ final class ContextWindowUserCapTests: XCTestCase {
         config.contextLengthCap = nil
 
         let out = AgentLoopBudget.applyingUserCap(
-            resolution(222_000, .bundleMetadata), cap: config.contextLengthCap)
+            resolution(222_000, .providerMetadata), cap: config.contextLengthCap)
         XCTAssertEqual(
             out.tokens, 222_000,
             "the fallback field constrained a model that declares its own window")

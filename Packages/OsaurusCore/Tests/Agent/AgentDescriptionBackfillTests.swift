@@ -122,42 +122,6 @@ struct AgentDescriptionBackfillTests {
         }
     }
 
-    @Test func failuresWriteNothingAndCoolDown() async throws {
-        await SandboxTestLock.runWithStoragePaths {
-            await SubagentStoreTestLock.shared.acquire()
-            defer { SubagentStoreTestLock.shared.release() }
-            let recorder = Recorder()
-            recorder.result = .failure(CoreModelError.backgroundWouldEvictUserModel("x"))
-            let backfill = makeBackfill(recorder)
-            let agent = AgentManager.shared.create(name: "Declined \(UUID())", systemPrompt: "Review Swift code.")
-            backfill.scheduleIfNeeded(agent.id)
-            await backfill.drain()
-            #expect(recorder.prompts.count == 1)
-            #expect(AgentManager.shared.agent(for: agent.id)?.generatedDescription == nil)
-
-            // Inside the cooldown the agent is not retried.
-            backfill.scheduleIfNeeded(agent.id)
-            await backfill.drain()
-            #expect(recorder.prompts.count == 1)
-
-            // A decline uses the short cooldown, so a shrunk interval retries
-            // right away and a success lands.
-            recorder.result = .success("Recovered.")
-            let fresh = makeBackfill(recorder)
-            fresh.declineRetryInterval = 0
-            recorder.result = .failure(CoreModelError.modelUnavailable("x"))
-            fresh.scheduleIfNeeded(agent.id)
-            await fresh.drain()
-            #expect(recorder.prompts.count == 2)
-            recorder.result = .success("Recovered.")
-            fresh.scheduleIfNeeded(agent.id)
-            await fresh.drain()
-            #expect(recorder.prompts.count == 3)
-            #expect(AgentManager.shared.agent(for: agent.id)?.generatedDescription == "Recovered.")
-            _ = await AgentManager.shared.delete(id: agent.id)
-        }
-    }
-
     @Test func promptEditDuringGenerationQueuesLatestPrompt() async throws {
         try await SandboxTestLock.runWithStoragePaths {
             await SubagentStoreTestLock.shared.acquire()

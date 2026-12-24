@@ -28,25 +28,18 @@ struct WorkflowInstallerRenderTests {
         var errorDescription: String? { "The sandbox could not start." }
     }
 
-    /// Downloads that stay at 40%, a sandbox that fails when asked to.
+    /// Packages that never finish installing, a sandbox that fails when asked to.
     private func coordinator(sandboxFails: Bool = false) -> WorkflowInstallCoordinator {
         WorkflowInstallCoordinator(
             environment: .init(
-                startChat: { .chat($0) },
-                startMedia: { _ in },
-                transfer: { _ in
-                    .init(state: .downloading(progress: 0.4), received: 400, total: 1_000, bytesPerSecond: 50)
-                },
-                cancel: { _ in },
                 provisionSandbox: { if sandboxFails { throw Boom() } },
-                installPackages: { _, _ in },
+                installPackages: { _, _ in try await Task.sleep(nanoseconds: 60_000_000_000) },
                 check: { SetupReport(subjectId: $0.subjectID, items: []) },
                 commit: { _ in UUID() },
                 storeURL: nil,
                 now: { Date() },
                 tickInterval: nil,
-                retryDelays: [],
-                remainingRefresh: 3))
+                retryDelays: []))
     }
 
     private func subject(_ definition: WorkflowDefinition = WorkflowDefinition()) -> WorkflowSetupSubject {
@@ -55,13 +48,13 @@ struct WorkflowInstallerRenderTests {
             bindings: InstallBindings(), name: "Character Forge")
     }
 
-    private let chatItem = WorkflowInstallPlan.Item(
-        id: "chat:org/chat", work: .chatModel(repoId: "org/chat"), title: "Text model", detail: "org/chat",
-        activity: "Downloading the text model", sizeBytes: 1_000, covers: [])
+    private let packagesItem = WorkflowInstallPlan.Item(
+        id: "packages", work: .packages([WorkflowDependency(manager: .pip, packages: ["yt-dlp"])]), title: "Tools",
+        detail: "", activity: "Installing the tools it uses", covers: [])
 
     private let sandboxItem = WorkflowInstallPlan.Item(
         id: "sandbox", work: .sandbox, title: "Sandbox", detail: "Linux sandbox",
-        activity: "Setting up the sandbox", sizeBytes: nil, covers: [])
+        activity: "Setting up the sandbox", covers: [])
 
     /// Renders `view`, waits for it to draw, and returns how many distinct
     /// colours a coarse grid of the bitmap holds; a blank render has one
@@ -146,7 +139,7 @@ struct WorkflowInstallerRenderTests {
     func installingScreenRenders(dark: Bool) async throws {
         let coordinator = coordinator()
         let subject = subject()
-        let id = coordinator.start(subject, items: [chatItem, sandboxItem])
+        let id = coordinator.start(subject, items: [sandboxItem, packagesItem])
         for _ in 0 ..< 10 { await Task.yield() }
         coordinator.tick()
         #expect(coordinator.job(id: id)?.phase == .running)
@@ -185,15 +178,15 @@ struct WorkflowInstallerRenderTests {
     @Test
     func progressCardRendersOnItsOwn() async throws {
         let coordinator = coordinator()
-        let id = coordinator.start(subject(), items: [chatItem])
+        let id = coordinator.start(subject(), items: [sandboxItem, packagesItem])
         for _ in 0 ..< 10 { await Task.yield() }
         coordinator.tick()
         let job = try #require(coordinator.job(id: id))
-        let card = WorkflowInstallProgressView(job: job, coordinator: coordinator, showsDetails: .constant(true))
+        let card = WorkflowInstallProgressView(job: job, showsDetails: .constant(true))
             .padding()
         let colours = try await render("progress-card", dark: false, settle: 0.6, card)
         #expect(colours > 8)
-        #expect(WorkflowInstallProgressView.checklist(job).map(\.state) == [.working])
+        #expect(WorkflowInstallProgressView.checklist(job).map(\.state) == [.done, .working])
     }
 
     @Test

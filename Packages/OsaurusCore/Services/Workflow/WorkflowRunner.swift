@@ -139,9 +139,6 @@ public actor WorkflowRunner {
     private let observer: Observer
     private var run: WorkflowRun
     private var outputs: [String: JSONValue] = [:]
-    /// The model the latest finished inference step ran on. A local media
-    /// step may swap it out, since this run loaded it.
-    private var lastInferenceModel: String?
     /// A person stopped a delegated step, so the run ends cancelled.
     private var stoppedByPerson = false
     private var awaitingNodes: Set<String> = []
@@ -764,7 +761,6 @@ public actor WorkflowRunner {
         switch result {
         case .success(let outcome):
             outputs[id] = outcome.output
-            if node.flatMap(Self.slot(of:)) != nil, let model = outcome.model { lastInferenceModel = model }
             for (key, value) in Self.secretAnswers(outcome.output, node: node) { knownSecrets[key] = value }
             let recorded = Self.redactingSecrets(outcome.output, node: node)
             run.update(id) {
@@ -1092,7 +1088,6 @@ public actor WorkflowRunner {
                 requestFolderGrant: folderGrantRequest(for: node, personWait: personWait),
                 attempt: attempt, timeout: timeout,
                 elapsedBeforeResume: resumedElapsed[node.id] ?? 0,
-                residentParentModel: lastInferenceModel,
                 wrapperAgentID: request.wrapperAgentID,
                 onDelta: streaming?.onDelta,
                 onProgress: makeProgressSink(recordID, item: item))

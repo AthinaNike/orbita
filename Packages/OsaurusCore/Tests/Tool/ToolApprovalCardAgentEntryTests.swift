@@ -134,17 +134,14 @@ struct ToolApprovalCardAgentEntryTests {
         agentId: UUID?,
         probe: CardProbe,
         callId: String? = nil,
-        workflowRunId: UUID? = nil,
-        remoteReviewer: Bool = false
+        workflowRunId: UUID? = nil
     ) -> Task<String, Error> {
         ToolPermissionPromptService.$presentationOverrideForTests.withValue(probe.presenter) {
             ChatExecutionContext.$currentAgentId.withValue(agentId) {
                 ChatExecutionContext.$currentWorkflowRunId.withValue(workflowRunId) {
-                    ChatExecutionContext.$hasRemoteReviewer.withValue(remoteReviewer) {
-                        ChatExecutionContext.$currentToolCallId.withValue(callId) {
-                            Task { @MainActor in
-                                try await ToolRegistry.shared.execute(name: toolName, argumentsJSON: "{}")
-                            }
+                    ChatExecutionContext.$currentToolCallId.withValue(callId) {
+                        Task { @MainActor in
+                            try await ToolRegistry.shared.execute(name: toolName, argumentsJSON: "{}")
                         }
                     }
                 }
@@ -417,18 +414,17 @@ struct ToolApprovalCardAgentEntryTests {
             try fixture.register(tool)
             try fixture.register(perCall)
             try await withAgent { agent in
-                let cases: [(label: String, tool: String, agentId: UUID?, workflowRunId: UUID?, remote: Bool)] = [
-                    ("built-in agent", tool.name, Agent.defaultId, nil, false),
-                    ("no agent", tool.name, nil, nil, false),
-                    ("workflow run", tool.name, agent.id, UUID(), false),
-                    ("per-call tool", perCall.name, agent.id, nil, false),
-                    ("paired phone", tool.name, agent.id, nil, true),
+                let cases: [(label: String, tool: String, agentId: UUID?, workflowRunId: UUID?)] = [
+                    ("built-in agent", tool.name, Agent.defaultId, nil),
+                    ("no agent", tool.name, nil, nil),
+                    ("workflow run", tool.name, agent.id, UUID()),
+                    ("per-call tool", perCall.name, agent.id, nil),
                 ]
                 for entry in cases {
                     let probe = CardProbe()
                     let task = start(
                         entry.tool, agentId: entry.agentId, probe: probe,
-                        workflowRunId: entry.workflowRunId, remoteReviewer: entry.remote)
+                        workflowRunId: entry.workflowRunId)
                     await probe.waitForPresented(1)
                     #expect(probe.presented.count == 1, "\(entry.label): the card shows")
                     #expect(

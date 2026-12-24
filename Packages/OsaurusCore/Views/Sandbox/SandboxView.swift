@@ -113,7 +113,6 @@ struct SandboxView: View {
 
 private extension SandboxView {
 
-    static let sandboxDocsURL = URL(string: "https://docs.osaurus.ai/sandbox")!
 
     var headerBar: some View {
         SettingsPageHeader(
@@ -247,11 +246,6 @@ private extension SandboxView {
                     description: "Agents execute commands safely"
                 ),
             ],
-            primaryAction: .init(
-                title: L("Learn More"),
-                icon: "questionmark.circle",
-                handler: { NSWorkspace.shared.open(Self.sandboxDocsURL) }
-            ),
             hasAppeared: hasAppeared
         )
     }

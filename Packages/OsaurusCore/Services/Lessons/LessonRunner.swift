@@ -222,7 +222,6 @@ final class LessonRunner: ObservableObject {
     /// with the window in front of the main window to guide them.
     func open(lesson id: String, source: LessonOpenSource) {
         guard let lesson = catalog.lesson(id) else { return }
-        OnboardingTelemetry.lessonOpened(id, source: source)
         if progress.currentStep(of: lesson) == nil {
             // Every step done: take it again from the top, still counted as finished.
             store.update {
@@ -333,32 +332,6 @@ final class LessonRunner: ObservableObject {
         open(lesson: id, source: .index)
     }
 
-    /// The lesson a report is about: the one on screen, else the one in
-    /// progress.
-    var lessonForReport: Lesson? {
-        switch page {
-        case .lesson(let id), .finished(let id): return catalog.lesson(id)
-        default: return activeLesson
-        }
-    }
-
-    /// Opens Help's report form, saying which lesson and step it is about.
-    func reportIssue() {
-        let context: String
-        if let lesson = lessonForReport {
-            if lesson.id == activeLesson?.id, case .lesson = page, let step = currentStep,
-                let number = lesson.steps.firstIndex(where: { $0.id == step.id }).map({ $0 + 1 })
-            {
-                context = L("Lesson: \(lesson.title), step \(number): \(step.title)")
-            } else {
-                context = L("Lesson: \(lesson.title)")
-            }
-        } else {
-            context = L("Lessons")
-        }
-        host.openSupport(context: context)
-    }
-
     private func markDone(_ step: LessonStep, of lesson: Lesson) {
         store.update {
             $0.lessons[lesson.id, default: .init()].doneSteps.insert(step.id)
@@ -383,7 +356,6 @@ final class LessonRunner: ObservableObject {
             $0.lessons[lesson.id, default: .init()].completedAt = Date()
             if $0.activeLesson == lesson.id { $0.activeLesson = nil }
         }
-        OnboardingTelemetry.lessonCompleted(lesson.id, steps: lesson.steps.count)
         justFinishedStep = nil
         page = .finished(lesson.id)
         recordMilestones()
@@ -509,7 +481,6 @@ final class LessonRunner: ObservableObject {
             $0.interviewCompletedAt = Date()
         }
         let answered = catalog.interview.questions.filter { !(progress.answers[$0.id] ?? []).isEmpty }.count
-        OnboardingTelemetry.lessonInterviewCompleted(answered: answered, recommended: plan.count)
         page = plan.isEmpty ? .overview : .plan
         syncHighlight()
     }

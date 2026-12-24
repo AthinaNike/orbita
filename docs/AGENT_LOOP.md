@@ -145,7 +145,7 @@ The previously-discrete `file_move`, `file_delete`, `dir_create`, and `batch` to
 
 `shell_run` lives in the core set so it's available for every folder mount, regardless of whether a project type was detected; the folder-section prompt names it unconditionally and the schema has to follow.
 
-**Code-only folders (Auto tool mode):** When `FolderContext.isCodeOnlyWorkspace` is `true` (known manifest, `.git`, or programming-language source files with no Office/PDF documents under the root), `SystemPromptComposer` keeps turn 1 lean by deferring `web_search`, `search_and_extract`, `share_artifact`, `file_copy`, `file_undo`, and `file_operation_history` behind `capabilities` and omitting Office/PDF schema bulk from `file_read`/`file_write`/`file_edit`/`file_search`. Nothing is removed — every deferred tool loads on demand (`web_search` and `search_and_extract` as a pair), folder detection is frozen per mount for KV-cache stability, and empty or mixed folders keep the full surface. See [Code-Only Working Folder Tool Surface](CODE_WORKSPACE_TOOL_SURFACE.md) for the full contract and diagrams.
+**Code-only folders (Auto tool mode):** When `FolderContext.isCodeOnlyWorkspace` is `true` (known manifest, `.git`, or programming-language source files with no Office/PDF documents under the root), `SystemPromptComposer` keeps turn 1 lean by deferring `web_search`, `search_and_extract`, `share_artifact`, `file_copy`, `file_undo`, and `file_operation_history` behind `capabilities` and omitting Office/PDF schema bulk from `file_read`/`file_write`/`file_edit`/`file_search`. Nothing is removed — every deferred tool loads on demand (`web_search` and `search_and_extract` as a pair), folder detection is frozen per mount for KV-cache stability, and empty or mixed folders keep the full surface.
 
 **Git (surfaced when the session's folder is a git repo; filtered from the schema otherwise):**
 
@@ -285,10 +285,6 @@ When history exceeds the budget, [`ContextBudgetManager`](../Packages/OsaurusCor
 
 The protected regions are the first message (original task) and the most recent 3 turn-pairs. Practical consequence for agents: findings narrated in assistant turns survive compaction; raw tool output may not — which is why the model is steered to externalize conclusions as it works.
 
-### Proof lane: end-to-end agentic evals
-
-[`AgentLoopEvaluator`](../Packages/OsaurusCore/Services/Context/AgentLoopEvaluator.swift) drives this same driver against a fixture-seeded temp workspace for the OsaurusEvals `agent_loop` domain — streaming model steps, a stable `session_id` for KV reuse, the parallel batch executor, and config-resolved `max_tokens`, so the eval exercises the production shape rather than a simplified one. Cases assert **outcomes** (file contents, command exit codes) plus harness behaviors: dedupe replays firing, the repeated-call nudge landing, and compaction actually occurring. The evaluator binds its temp workspace as the TaskLocal folder root for the run, so it can execute alongside live user folder chats without touching or restoring any shared registration. See [`Packages/OsaurusEvals/README.md`](../Packages/OsaurusEvals/README.md#agent_loop-domain) for the case schema and the suite inventory.
-
 ---
 
 ## Harness Task State (`AgentTaskState`)
@@ -363,4 +359,3 @@ above), so their `AgentTaskState` lives for the single request/invocation.
 
 - [Sandbox Guide](SANDBOX.md) — Linux VM, sandbox tool inventory, plugin recipes
 - [Skills Guide](SKILLS.md) — Reusable AI capabilities and methods
-- [Features Overview](FEATURES.md) — Complete feature inventory

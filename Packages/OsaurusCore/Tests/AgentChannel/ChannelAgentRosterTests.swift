@@ -15,7 +15,8 @@ import Testing
 
 @Suite
 struct ChannelAgentRosterTests {
-    private let slack = AgentChannelConnection.nativeSlackConnectionId
+    /// The connection a custom HTTP rule without an explicit connection lands on.
+    private let slack = AgentChannelKind.customHTTP.rawValue
 
     private func binding(
         agent: UUID, room: String, mode: AgentChannelBindingOutboundMode, connection: String? = nil,
@@ -31,13 +32,13 @@ struct ChannelAgentRosterTests {
         let ops = UUID()
         let dinoki = UUID()
         let sales = UUID()
-        let anyRoom = EventTestFixtures.channelAgentEvent(name: "Dinoki", kind: .slack, agentId: dinoki)
+        let anyRoom = EventTestFixtures.channelAgentEvent(name: "Dinoki", kind: .customHTTP, agentId: dinoki)
         let support = EventTestFixtures.channelAgentEvent(
-            name: "Triage", kind: .slack, agentId: triage, rooms: ["C-SUP"])
+            name: "Triage", kind: .customHTTP, agentId: triage, rooms: ["C-SUP"])
         let opsRooms = EventTestFixtures.channelAgentEvent(
-            name: "Ops", kind: .slack, agentId: ops, rooms: ["C-OPS", "C-INC"])
+            name: "Ops", kind: .customHTTP, agentId: ops, rooms: ["C-OPS", "C-INC"])
         let aliased = EventTestFixtures.channelAgentEvent(
-            name: "Sales", kind: .slack, agentId: sales, aliases: ["sales"])
+            name: "Sales", kind: .customHTTP, agentId: sales, aliases: ["sales"])
         let roster = ChannelAgentRoster.build(
             events: [anyRoom, support, opsRooms, aliased], bindings: [], connectionId: slack, writableRoomIds: [])
 
@@ -57,10 +58,10 @@ struct ChannelAgentRosterTests {
         let dinoki = UUID()
         let roster = ChannelAgentRoster.build(
             events: [
-                EventTestFixtures.channelAgentEvent(kind: .slack, agentId: triage, rooms: ["C-SUP"]),
-                EventTestFixtures.channelAgentEvent(kind: .slack, agentId: ops, rooms: ["C-SUP", "C-OPS"]),
-                EventTestFixtures.channelAgentEvent(kind: .slack, agentId: dinoki),
-                EventTestFixtures.channelAgentEvent(kind: .slack, agentId: UUID(), isEnabled: false),
+                EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: triage, rooms: ["C-SUP"]),
+                EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: ops, rooms: ["C-SUP", "C-OPS"]),
+                EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: dinoki),
+                EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: UUID(), isEnabled: false),
             ],
             bindings: [], connectionId: slack, writableRoomIds: [])
         let lines = roster.routingLines()
@@ -80,20 +81,20 @@ struct ChannelAgentRosterTests {
         #expect(none.routingWarnings(readableRoomIds: ["C1"]) == [.nobodyAnswers])
 
         let roomOnly = ChannelAgentRoster.build(
-            events: [EventTestFixtures.channelAgentEvent(kind: .slack, agentId: ops, rooms: ["C1"])],
+            events: [EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: ops, rooms: ["C1"])],
             bindings: [], connectionId: slack, writableRoomIds: [])
         #expect(roomOnly.routingWarnings(readableRoomIds: ["C1", "C2"]) == [.uncoveredRooms(["C2"])])
         #expect(roomOnly.routingLines().last == .init(kind: .everywhereElse, targets: [], mentionOnly: false))
 
-        let noAgent = EventTestFixtures.channelAgentEvent(kind: .slack, agentId: nil)
+        let noAgent = EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: nil)
         let missing = ChannelAgentRoster.build(events: [noAgent], bindings: [], connectionId: slack, writableRoomIds: [])
         #expect(missing.routingWarnings(readableRoomIds: []).contains(.missingTarget(noAgent.id)))
 
         // A mention names the one bot, so mention-only rules still both answer.
         let first = UUID()
         let second = UUID()
-        let a = EventTestFixtures.channelAgentEvent(kind: .slack, agentId: first, requireMention: true)
-        let b = EventTestFixtures.channelAgentEvent(kind: .slack, agentId: second, requireMention: true)
+        let a = EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: first, requireMention: true)
+        let b = EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: second, requireMention: true)
         let mentions = ChannelAgentRoster.build(events: [a, b], bindings: [], connectionId: slack, writableRoomIds: [])
         #expect(
             mentions.routingWarnings(readableRoomIds: [])
@@ -104,7 +105,7 @@ struct ChannelAgentRosterTests {
     @Test func workflowRulesHaveNoPostingEntry() {
         let workflowId = UUID()
         let event = OsaurusEvent(
-            name: "Triage", source: .channelMessage(ChannelMessageSourceConfig(kind: .slack)),
+            name: "Triage", source: .channelMessage(ChannelMessageSourceConfig(kind: .customHTTP)),
             action: .workflow(WorkflowEventAction(workflowID: workflowId)),
             reply: EventReplyPolicy(replyWithWorkflowOutput: true))
         let roster = ChannelAgentRoster.build(
@@ -129,22 +130,10 @@ struct ChannelAgentRosterTests {
         #expect(ChannelAgentRoster.postingSummary([]) == .off)
     }
 
-    @Test func postOnlyAgentsGetAPostingEntryAndOtherConnectionsAreIgnored() {
-        let digest = UUID()
-        let elsewhere = binding(agent: UUID(), room: "D1", mode: .confirm, connection: AgentChannelConnection.nativeDiscordConnectionId)
-        let roster = ChannelAgentRoster.build(
-            events: [], bindings: [binding(agent: digest, room: "C1", mode: .confirm), elsewhere],
-            connectionId: slack, writableRoomIds: ["C1"])
-        #expect(roster.rules.isEmpty)
-        #expect(roster.posting.map(\.agentId) == [digest])
-        #expect(roster.posting[0].posting == .askFirst)
-        #expect(roster.posting[0].bindings.map(\.roomId) == ["C1"])
-    }
-
     @Test func newRuleIsScopedToTheChosenRoomsWithAUniqueName() {
         let agent = UUID()
         let anyRoom = ChannelAgentRoster.newRule(
-            kind: .slack, connectionId: slack, connectionName: "Slack", target: .agent(.local(agent)),
+            kind: .customHTTP, connectionId: slack, connectionName: "Slack", target: .agent(.local(agent)),
             targetName: "Ops Agent")
         #expect(anyRoom.name == "Ops Agent on Slack")
         #expect(anyRoom.source.channelMessage?.roomIds.isEmpty == true)
@@ -154,7 +143,7 @@ struct ChannelAgentRosterTests {
         #expect(anyRoom.agentId == agent)
 
         let scoped = ChannelAgentRoster.newRule(
-            kind: .slack, connectionId: slack, connectionName: "Slack", target: .agent(.local(agent)),
+            kind: .customHTTP, connectionId: slack, connectionName: "Slack", target: .agent(.local(agent)),
             targetName: "Ops Agent", roomIds: ["C-OPS", "C-INC"], roomName: { $0 == "C-OPS" ? "#ops" : $0 },
             existingNames: ["Ops Agent in #ops, C-INC on Slack"])
         #expect(scoped.source.channelMessage?.roomIds == ["C-OPS", "C-INC"])
@@ -174,7 +163,7 @@ struct ChannelAgentRosterTests {
             nodes: [WorkflowNode(id: "ack", name: "Ack", kind: .reply(ReplySpec(text: "On it")))],
             edges: [], output: .object([:]))
         let rule = ChannelAgentRoster.newRule(
-            kind: .telegram, connectionId: "tg", connectionName: "Telegram", target: .workflow(UUID()),
+            kind: .customHTTP, connectionId: "tg", connectionName: "Telegram", target: .workflow(UUID()),
             targetName: "Triage", workflowDefinition: def)
         let mapping = rule.action.workflow?.inputMapping ?? [:]
         #expect(mapping["request"] == "{{text}}")
@@ -186,14 +175,14 @@ struct ChannelAgentRosterTests {
         var plain = def
         plain.nodes = [WF.code("work")]
         let posting = ChannelAgentRoster.newRule(
-            kind: .telegram, connectionId: "tg", connectionName: "Telegram", target: .workflow(UUID()),
+            kind: .customHTTP, connectionId: "tg", connectionName: "Telegram", target: .workflow(UUID()),
             targetName: "Triage", workflowDefinition: plain)
         #expect(posting.reply.replyWithWorkflowOutput)
     }
 
     @Test func duplicateAndSetRoomsKeepTheRestOfTheRule() {
         var original = EventTestFixtures.channelAgentEvent(
-            name: "Ops", kind: .slack, agentId: UUID(), rooms: ["C1"], aliases: ["ops"], instructions: "Be brief",
+            name: "Ops", kind: .customHTTP, agentId: UUID(), rooms: ["C1"], aliases: ["ops"], instructions: "Be brief",
             autoReply: false)
         original.filter = EventFilter(keywordsAny: ["deploy"])
         let copy = try! #require(
@@ -214,28 +203,6 @@ struct ChannelAgentRosterTests {
         #expect(ChannelAgentRoster.uniqueName("A", among: ["a", "A 2"]) == "A 3")
     }
 
-    @Test func settingPostingWritesOneStoredBindingPerWritableRoom() {
-        let agent = UUID()
-        let kept = binding(agent: agent, room: "C1", mode: .confirm, id: "my-standup")
-        let plan = ChannelAgentRoster.postingBindings(
-            mode: .autonomous, agentId: agent, connectionId: slack, connectionName: "Slack",
-            writableRoomIds: ["C1", "C2"], stored: [kept])
-        #expect(plan.map(\.roomId) == ["C1", "C2"])
-        #expect(plan.allSatisfy { $0.outboundMode == .autonomous && $0.enabled })
-        // The customized room keeps its identity; the new room gets a
-        // deterministic non-automatic id.
-        #expect(plan[0].id == "my-standup")
-        #expect(plan[1].id == ChannelAgentRoster.placeBindingId(connectionId: slack, roomId: "C2", agentId: agent))
-        #expect(!AgentChannelAutoDestinationResolver.isAutomaticBindingId(plan[1].id))
-        #expect(plan[1].allowedSources == AgentChannelBindingRunSource.allCases)
-
-        let off = ChannelAgentRoster.postingBindings(
-            mode: .off, agentId: agent, connectionId: slack, connectionName: "Slack", writableRoomIds: ["C1"],
-            stored: [])
-        #expect(off.count == 1 && off[0].outboundMode == .off)
-        #expect(ChannelAgentRoster.postingSummary(off) == .off)
-    }
-
     @Test func presenceDetailReadsLikeTheRules() {
         let agent = UUID()
         let other = UUID()
@@ -247,9 +214,9 @@ struct ChannelAgentRosterTests {
         }
         // Not on the channel at all.
         #expect(detail([], writable: []) == nil)
-        #expect(detail([EventTestFixtures.channelAgentEvent(kind: .slack, agentId: other)], writable: []) == nil)
+        #expect(detail([EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: other)], writable: []) == nil)
 
-        let plain = EventTestFixtures.channelAgentEvent(kind: .slack, agentId: agent)
+        let plain = EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: agent)
         #expect(detail([plain]) == "Answers, replies automatically")
         #expect(
             detail([plain], bindings: [binding(agent: agent, room: "C1", mode: .confirm)])
@@ -258,15 +225,15 @@ struct ChannelAgentRosterTests {
             detail([plain], bindings: [binding(agent: agent, room: "C1", mode: .autonomous)])
                 == "Answers, replies automatically, posts without asking")
 
-        let held = EventTestFixtures.channelAgentEvent(kind: .slack, agentId: agent, rooms: ["C-OPS"], autoReply: false)
+        let held = EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: agent, rooms: ["C-OPS"], autoReply: false)
         #expect(detail([held]) == "Answers in #ops, replies after your approval")
-        let second = EventTestFixtures.channelAgentEvent(kind: .slack, agentId: agent, rooms: ["C-INC"])
+        let second = EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: agent, rooms: ["C-INC"])
         #expect(detail([held, second]) == "Answers in #ops, C-INC, replies depend on the rule")
 
-        let paused = EventTestFixtures.channelAgentEvent(kind: .slack, agentId: agent, isEnabled: false)
+        let paused = EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: agent, isEnabled: false)
         #expect(detail([paused]) == "Answering is off")
 
-        let aliased = EventTestFixtures.channelAgentEvent(kind: .slack, agentId: agent, aliases: ["ops"])
+        let aliased = EventTestFixtures.channelAgentEvent(kind: .customHTTP, agentId: agent, aliases: ["ops"])
         #expect(detail([aliased]) == "Answers to “ops”, replies automatically")
 
         // Post-only (a digest agent).
@@ -275,21 +242,4 @@ struct ChannelAgentRosterTests {
         #expect(detail([], bindings: [binding(agent: agent, room: "C1", mode: .off)]) == "Not active here")
     }
 
-    @Test func agentOverviewGroupsEveryChannelByAgent() {
-        let ops = UUID()
-        let discord = AgentChannelConnection.nativeDiscordConnectionId
-        let slackRoster = ChannelAgentRoster.build(
-            events: [EventTestFixtures.channelAgentEvent(kind: .slack, agentId: ops, rooms: ["C1"])],
-            bindings: [binding(agent: ops, room: "C1", mode: .confirm)],
-            connectionId: slack, writableRoomIds: ["C1"])
-        let discordRoster = ChannelAgentRoster.build(
-            events: [EventTestFixtures.channelAgentEvent(kind: .discord, connectionId: discord, agentId: ops)],
-            bindings: [], connectionId: discord, writableRoomIds: [])
-        let rows = ChannelAgentRoster.agentOverview([(slack, slackRoster), (discord, discordRoster)])
-        #expect(rows.count == 1)
-        #expect(rows[0].target == .agent(.local(ops)))
-        #expect(rows[0].answers.map(\.connectionId) == [slack, discord])
-        #expect(rows[0].answers.map(\.roomIds) == [["C1"], []])
-        #expect(rows[0].posts == [.init(connectionId: slack, posting: .askFirst)])
-    }
 }

@@ -4,7 +4,7 @@
 //
 //  Hybrid search (BM25 + vector) over knowledge collection chunks.
 //  Falls back to SQLite FTS text matching when VecturaKit is
-//  unavailable or vector work is not allowed (MLX model resident).
+//  unavailable or vector work is turned off.
 //
 //  Partitioning mirrors the per-agent memory layout: each collection's
 //  vectors live in their own VecturaKit instance under
@@ -82,7 +82,6 @@ public actor KnowledgeSearchService {
     }
 
     private func ensureVectorDB(for collectionId: String) async -> VecturaKit? {
-        guard EmbeddingService.vectorIndexesAvailable else { return nil }
         if let existing = vectorDBs[collectionId] { return existing }
 
         let storageDir = Self.storageDir(for: collectionId)
@@ -125,8 +124,7 @@ public actor KnowledgeSearchService {
         return nil
     }
 
-    /// Same residency guard as memory: never compete with a resident MLX
-    /// model for GPU memory; the FTS path still serves search meanwhile.
+    /// Same switch as memory: the FTS path still serves search when off.
     private func vectorWorkAllowed(_ operation: String, logSkipped: Bool = true) async -> Bool {
         let env = ProcessInfo.processInfo.environment
         if env["OSAURUS_DISABLE_KNOWLEDGE_VECTOR_SEARCH"] == "1"
@@ -134,24 +132,6 @@ public actor KnowledgeSearchService {
         {
             if logSkipped {
                 KnowledgeLogger.search.warning("Skipping VecturaKit \(operation); disabled by environment")
-            }
-            return false
-        }
-        guard EmbeddingService.vectorIndexesAvailable else {
-            if logSkipped {
-                KnowledgeLogger.search.warning(
-                    "Skipping VecturaKit \(operation); embedding model unavailable, using FTS fallback")
-            }
-            return false
-        }
-
-        let residentModels = await ModelRuntime.shared.cachedModelSummaries()
-        guard residentModels.isEmpty else {
-            let names = residentModels.map(\.name).joined(separator: ",")
-            if logSkipped {
-                KnowledgeLogger.search.warning(
-                    "Skipping VecturaKit \(operation) while MLX model resident (\(names)); using FTS fallback"
-                )
             }
             return false
         }
@@ -184,7 +164,7 @@ public actor KnowledgeSearchService {
         }
         let id = Self.vectorId(collectionId: hit.collectionId, relPath: hit.relPath, chunkIndex: hit.chunkIndex)
         let text = hit.headingPath.isEmpty ? hit.content : hit.headingPath + "\n" + hit.content
-        _ = try await MediaActivityLogger.withEmbedding(purpose: "knowledge_index", role: .document) {
+        _ = try await MediaActivityLogger.withEmbedding(purpose: "knowledge_index") {
             try await db.addDocument(text: text, id: id)
         }
         chunkKeyMap[id.uuidString] = (hit.collectionId, hit.relPath, hit.chunkIndex)
@@ -238,7 +218,7 @@ public actor KnowledgeSearchService {
     ) async -> [KnowledgeChunkHit] {
         guard topK > 0, !collectionIds.isEmpty else { return [] }
 
-        KnowledgeDebugLog.log("service.search", "checking vectorWorkAllowed (queries ModelRuntime residency)")
+        KnowledgeDebugLog.log("service.search", "checking vectorWorkAllowed")
         let tGuard = KnowledgeDebugLog.now()
         let allowed = await vectorWorkAllowed("search")
         KnowledgeDebugLog.log(
@@ -261,7 +241,7 @@ public actor KnowledgeSearchService {
                 do {
                     KnowledgeDebugLog.log("service.search", "db.search START (embeds query + ANN) collection=\(collectionId)")
                     let tVec = KnowledgeDebugLog.now()
-                    let results = try await MediaActivityLogger.withEmbedding(purpose: "knowledge_search", role: .query) {
+                    let results = try await MediaActivityLogger.withEmbedding(purpose: "knowledge_search") {
                         try await db.search(
                             query: .text(query),
                             numResults: fetchCount,

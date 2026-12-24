@@ -4,13 +4,10 @@
 //
 //  Native structured output for workflow inference nodes. The node's
 //  output schema goes to the provider's own schema-constrained mode
-//  (OpenAI/Azure/Router `response_format: json_schema`, Responses
+//  (OpenAI/Azure/Ollama `response_format: json_schema`, Responses
 //  `text.format`, Anthropic `output_config.format`, Gemini
-//  `responseJsonSchema`, Apple Foundation Models `GenerationSchema`, local
-//  MLX grammar-constrained decoding via vmlx `GenerateParameters.jsonSchema`).
-//  Models without one (a local bundle whose tokenizer the grammar adapter
-//  cannot use, Claude Code, remote Osaurus agents) are refused before the
-//  call with a typed error — there is no prompt-only JSON fallback.
+//  `responseJsonSchema`, Apple Foundation Models `GenerationSchema`).
+//  Models without one (Claude Code) are refused before the call with a typed error — there is no prompt-only JSON fallback.
 //
 //  Strict provider modes need every object closed and every property
 //  required, and most need an object root. `wire(_:)` rewrites the node
@@ -114,15 +111,6 @@ public enum StructuredOutputSchema {
         case .bool(false)?: return false
         default: return true
         }
-    }
-
-    /// The strict wire form as the JSON text the local MLX runtime takes
-    /// (`GenerateParameters.jsonSchema`). Keys are sorted so the same node
-    /// schema always compiles the same grammar.
-    static func localWire(_ schema: JSONValue) throws -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        return String(decoding: try encoder.encode(strictWire(schema)), as: UTF8.self)
     }
 
     private static func strictify(_ schema: JSONValue) -> JSONValue {
@@ -312,19 +300,11 @@ public enum StructuredOutputSchema {
 
 /// Which models can enforce a schema natively.
 public enum StructuredOutputCapability {
-    /// A local MLX model whose tokenizer the engine's grammar adapter does
-    /// not accept (see `LocalGrammarTokenizerProbe`).
-    static let localMLXReason = LocalGrammarTokenizerProbe.unsupportedReason
-
-    /// Pure classification. `isLocalMLX`, `localTokenizerSupported`, and
-    /// `foundationAvailable` are injected so tests need no live services.
-    /// A local MLX model is supported when vmlx can compile a grammar over
-    /// its tokenizer; the engine masks logits against the node schema.
+    /// Pure classification. `foundationAvailable` is injected so tests need no
+    /// live services.
     static func support(
         for model: String,
         providerType: RemoteProviderType?,
-        isLocalMLX: Bool,
-        localTokenizerSupported: Bool = false,
         foundationAvailable: Bool,
         schemas: [JSONValue] = []
     ) -> StructuredOutputSupport {
@@ -338,26 +318,23 @@ public enum StructuredOutputCapability {
         }
         if let providerType {
             switch providerType {
-            case .openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex, .osaurusRouter:
+            case .openaiLegacy, .azureOpenAI, .anthropic, .openResponses, .openAICodex:
                 return needsOpenMap ? .unsupported(openMapReason("its strict JSON schema mode")) : .supported
             case .gemini:
                 return .supported
-            case .osaurus:
-                return .unsupported("a remote Osaurus agent runs its own loop and does not accept a response schema.")
             }
         }
         if lowered.hasPrefix("claude-code/") || lowered == "claude-code" {
             return .unsupported("the Claude Code backend runs a CLI session and does not accept a response schema.")
         }
-        if isLocalMLX { return localTokenizerSupported ? .supported : .unsupported(localMLXReason) }
-        return .unsupported("no installed model or connected provider serves this id.")
+        return .unsupported("no connected provider serves this id.")
     }
 
     /// Strict schema modes (OpenAI-style `strict: true`, Anthropic's
     /// `output_config`, Foundation Models' `GenerationSchema`) require every
     /// object to list its properties; a map with open keys has no form there.
     static func openMapReason(_ backend: String) -> String {
-        "a node output schema has an object with open keys (no `properties`), which \(backend) cannot express. Name the properties, or bind a model with grammar-constrained decoding."
+        "a node output schema has an object with open keys (no `properties`), which \(backend) cannot express. Name the properties."
     }
 
     @MainActor
@@ -366,15 +343,9 @@ public enum StructuredOutputCapability {
         let providerType = manager.configuration.providers.first { provider in
             model.lowercased().hasPrefix(RemoteProviderManager.pickerPrefix(for: provider.name) + "/")
         }?.providerType
-        let local = ModelManager.shared.availableModels.first {
-            $0.isDownloaded && $0.id.caseInsensitiveCompare(model) == .orderedSame
-        }
         return support(
             for: model,
             providerType: providerType,
-            isLocalMLX: local != nil,
-            localTokenizerSupported: local.map { LocalGrammarTokenizerProbe.supports(bundle: $0.localDirectory) }
-                ?? false,
             foundationAvailable: FoundationModelService.defaultModelAvailability().unavailableReason == nil,
             schemas: schemas)
     }

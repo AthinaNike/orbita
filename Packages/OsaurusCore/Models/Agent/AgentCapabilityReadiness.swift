@@ -27,7 +27,6 @@ public enum AgentCapabilityBlocker: String, Sendable, Hashable, CaseIterable {
     case noModelSelected = "no_model_selected"
     case noConfiguredTargets = "no_configured_targets"
     case noRunnableTargets = "no_runnable_targets"
-    case checkingTargets = "checking_targets"
     case noImageModel = "no_image_model"
     case noVideoModel = "no_video_model"
     case noKnowledgeCollections = "no_knowledge_collections"
@@ -52,10 +51,8 @@ public enum AgentCapabilityBlocker: String, Sendable, Hashable, CaseIterable {
             return L("Add at least one allowed subagent to turn this on")
         case .noRunnableTargets:
             return L("Unavailable: none of the allowed subagents can run right now")
-        case .checkingTargets:
-            return L("Checking allowed subagents…")
         case .noImageModel:
-            return L("Needs setup: install a compatible image model")
+            return L("Needs setup: connect a compatible image provider")
         case .noVideoModel:
             return L("Needs setup: connect a compatible video provider")
         case .noKnowledgeCollections:
@@ -80,7 +77,7 @@ public enum AgentCapabilityBlocker: String, Sendable, Hashable, CaseIterable {
         case .noModelSelected, .noConfiguredTargets, .noImageModel, .noVideoModel,
             .noKnowledgeCollections:
             return .needsSetup
-        case .noRunnableTargets, .checkingTargets, .permissionDenied,
+        case .noRunnableTargets, .permissionDenied,
             .systemPermissionMissing, .providerDisconnected, .unsupportedSurface:
             return .unavailable
         }
@@ -134,7 +131,6 @@ public struct AgentCapabilityReadiness: Sendable, Equatable {
         hasResolvedModel: Bool,
         configuredSpawnTargetCount: Int = 0,
         runnableSpawnTargetCount: Int = 0,
-        isCheckingSpawnTargets: Bool = false,
         hasReadyImageModel: Bool = false,
         hasReadyVideoModel: Bool = false,
         permission: SubagentPermissionPolicy = .ask,
@@ -156,7 +152,7 @@ public struct AgentCapabilityReadiness: Sendable, Equatable {
             if configuredSpawnTargetCount == 0 {
                 blockers.append(.noConfiguredTargets)
             } else if runnableSpawnTargetCount == 0 {
-                blockers.append(isCheckingSpawnTargets ? .checkingTargets : .noRunnableTargets)
+                blockers.append(.noRunnableTargets)
             }
             if permission == .deny { blockers.append(.permissionDenied) }
         case .image:

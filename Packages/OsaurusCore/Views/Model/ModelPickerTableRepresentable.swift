@@ -36,16 +36,10 @@ struct ModelPickerRow: Equatable, Identifiable {
     let sourceKey: String
     let displayName: String
     let description: String?
-    let parameterCount: String?
-    let quantization: String?
     let isVLM: Bool
     let mediaKind: MediaGenerationKind?
     let mediaPrivacy: String?
     let mediaPrice: String?
-    /// False when the bundle is on disk but not in MLX format — the row is
-    /// dimmed and made non-selectable so the user can't pick a model that
-    /// would fail at load. Defaults to true (every selectable model).
-    let isMLXFormat: Bool
     let providerLabel: String?
     /// Whether this model is currently bookmarked. Drives the row's heart fill
     /// so favourited rows read as favourited everywhere, not only in the
@@ -57,13 +51,10 @@ struct ModelPickerRow: Equatable, Identifiable {
         sourceKey: String,
         displayName: String,
         description: String?,
-        parameterCount: String?,
-        quantization: String?,
         isVLM: Bool,
         mediaKind: MediaGenerationKind? = nil,
         mediaPrivacy: String? = nil,
         mediaPrice: String? = nil,
-        isMLXFormat: Bool = true,
         providerLabel: String? = nil,
         isFavorite: Bool = false
     ) {
@@ -71,13 +62,10 @@ struct ModelPickerRow: Equatable, Identifiable {
         self.sourceKey = sourceKey
         self.displayName = displayName
         self.description = description
-        self.parameterCount = parameterCount
-        self.quantization = quantization
         self.isVLM = isVLM
         self.mediaKind = mediaKind
         self.mediaPrivacy = mediaPrivacy
         self.mediaPrice = mediaPrice
-        self.isMLXFormat = isMLXFormat
         self.providerLabel = providerLabel
         self.isFavorite = isFavorite
     }
@@ -412,7 +400,7 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
     private var inspectionRecipe: InspectorNativeModelPickerRecipe?
     func applyInspection(_ recipe: InspectorNativeModelPickerRecipe, row: ModelPickerRow, enabled: Bool) {
         inspectionRecipe = recipe
-        let unavailable = !enabled || !row.isMLXFormat
+        let unavailable = !enabled
         let ink = unavailable ? recipe.disabledForeground : recipe.foreground
         let secondary = unavailable ? recipe.disabledForeground : recipe.secondary
         let accent = unavailable ? recipe.disabledForeground : recipe.accent
@@ -423,7 +411,7 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
         catalogAssignmentTarget(["radius", "padding", "height", "background", "selected", "hover", "disabledBackground", "gap"].map { "component.library.26.elements.row." + $0 }, name: "Model row “" + row.displayName + "”")
         nameLabel.catalogAssignmentTarget(["label", "foreground", "disabledForeground"].map { "component.library.26.elements.row." + $0 }, name: "Model name “" + row.displayName + "”")
         descLabel.catalogAssignmentTarget(["text", "secondary"].map { "component.library.26.elements.row." + $0 }, name: "Model description")
-        for badge in [vlmBadge, mediaBadge, providerBadge, paramBadge, quantBadge, privacyBadge, priceBadge] where !badge.isHidden {
+        for badge in [vlmBadge, mediaBadge, providerBadge, privacyBadge, priceBadge] where !badge.isHidden {
             badge.applyInspection(recipe, color: unavailable ? recipe.disabledForeground : badge === vlmBadge || badge === mediaBadge ? recipe.badgeAccent : recipe.badgeSecondary)
         }
         bgLayer.cornerRadius = recipe.radius
@@ -439,8 +427,6 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
     private let mediaBadge = PickerBadgeView()
     private let providerBadge = PickerBadgeView()
     private let descLabel = makeLabel()
-    private let paramBadge = PickerBadgeView()
-    private let quantBadge = PickerBadgeView()
     private let privacyBadge = PickerBadgeView()
     private let priceBadge = PickerBadgeView()
     private let checkmarkView = NSImageView()
@@ -488,8 +474,6 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
         vlmBadge.isHidden = true
         mediaBadge.isHidden = true
         providerBadge.isHidden = true
-        paramBadge.isHidden = true
-        quantBadge.isHidden = true
         privacyBadge.isHidden = true
         priceBadge.isHidden = true
         checkmarkView.imageScaling = .scaleNone
@@ -509,8 +493,6 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
         addSubview(mediaBadge)
         addSubview(providerBadge)
         addSubview(descLabel)
-        addSubview(paramBadge)
-        addSubview(quantBadge)
         addSubview(privacyBadge)
         addSubview(priceBadge)
         addSubview(checkmarkView)
@@ -557,8 +539,6 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
         id: String,
         displayName: String,
         description: String?,
-        parameterCount: String?,
-        quantization: String?,
         isVLM: Bool,
         mediaKind: MediaGenerationKind?,
         mediaPrivacy: String?,
@@ -594,9 +574,7 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
 
         let newHasDesc = description?.isEmpty == false
         let newHasBadges =
-            parameterCount != nil
-            || quantization != nil
-            || mediaPrivacy?.isEmpty == false
+            mediaPrivacy?.isEmpty == false
             || mediaPrice?.isEmpty == false
         let newHasVLM = isVLM
         let newHasMedia = mediaKind != nil
@@ -698,32 +676,6 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
             descLabel.isHidden = false
         } else {
             descLabel.isHidden = true
-        }
-
-        if let params = parameterCount {
-            if structureChanged {
-                paramBadge.configure(
-                    text: params,
-                    textColor: colors.accentColor,
-                    bgColor: colors.accentBadgeFill
-                )
-            }
-            paramBadge.isHidden = false
-        } else {
-            paramBadge.isHidden = true
-        }
-
-        if let quant = quantization {
-            if structureChanged {
-                quantBadge.configure(
-                    text: quant,
-                    textColor: colors.secondaryText,
-                    bgColor: colors.badgeFill
-                )
-            }
-            quantBadge.isHidden = false
-        } else {
-            quantBadge.isHidden = true
         }
 
         if let privacy = mediaPrivacy, !privacy.isEmpty {
@@ -963,22 +915,6 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
                 )
                 x += priceBadge.frame.width + 5
             }
-            if !paramBadge.isHidden {
-                paramBadge.sizeToFitContent()
-                paramBadge.frame.origin = CGPoint(
-                    x: x,
-                    y: metaY + (metaH - paramBadge.frame.height) / 2
-                )
-                x += paramBadge.frame.width + 4
-            }
-            if !quantBadge.isHidden {
-                quantBadge.sizeToFitContent()
-                quantBadge.frame.origin = CGPoint(
-                    x: x,
-                    y: metaY + (metaH - quantBadge.frame.height) / 2
-                )
-                x += quantBadge.frame.width + 4
-            }
             if !descLabel.isHidden {
                 if hasMediaDetailsLine {
                     descLabel.frame = CGRect(
@@ -992,7 +928,7 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
                     descLabel.frame = CGRect(
                         x: x, y: metaY + (metaH - descH) / 2, width: max(0, descW), height: descH
                     )
-                    if let badge = [privacyBadge, priceBadge, paramBadge, quantBadge].first(where: { !$0.isHidden }) {
+                    if let badge = [privacyBadge, priceBadge].first(where: { !$0.isHidden }) {
                         let baseline = badge.frame.minY + badge.textBaselineFromTop
                         descLabel.frame.origin.y = baseline - descLabel.firstBaselineOffsetFromTop
                     }
@@ -1010,8 +946,6 @@ private final class ModelRowCellView: NSTableCellView, NSGestureRecognizerDelega
         vlmBadge.isHidden = true
         mediaBadge.isHidden = true
         providerBadge.isHidden = true
-        paramBadge.isHidden = true
-        quantBadge.isHidden = true
         privacyBadge.isHidden = true
         priceBadge.isHidden = true
         checkmarkView.isHidden = true
@@ -1241,8 +1175,7 @@ extension ModelPickerTableRepresentable {
         private func selectHighlighted() {
             guard inspectionEnabled else { return }
             guard let index = highlightedIndex, index < rowIds.count,
-                let row = rowLookup[rowIds[index]],
-                row.isMLXFormat
+                let row = rowLookup[rowIds[index]]
             else { return }
             onSelectModel?(row.modelId)
         }
@@ -1388,20 +1321,11 @@ extension ModelPickerTableRepresentable {
 
         private func configureModelRow(_ cell: ModelRowCellView, with row: ModelPickerRow) {
             let id = row.modelId
-            // Non-MLX bundles are shown but dimmed and non-selectable: picking
-            // one would just fail at load. Alpha + tooltip are always assigned
-            // (both branches) so a reused cell never keeps a stale dim state.
-            cell.alphaValue = row.isMLXFormat ? 1.0 : 0.45
-            cell.toolTip =
-                !row.isMLXFormat
-                ? L("Not an MLX model — the local engine can't load this bundle")
-                : [row.displayName, row.description].compactMap { $0 }.joined(separator: "\n")
+            cell.toolTip = [row.displayName, row.description].compactMap { $0 }.joined(separator: "\n")
             cell.configure(
                 id: row.id,
                 displayName: row.displayName,
                 description: row.description,
-                parameterCount: row.parameterCount,
-                quantization: row.quantization,
                 isVLM: row.isVLM,
                 mediaKind: row.mediaKind,
                 mediaPrivacy: row.mediaPrivacy,
@@ -1428,7 +1352,6 @@ extension ModelPickerTableRepresentable {
                 badgeFont: badgeFont,
                 badgeFontSmall: badgeFontSmall,
                 onSelect: { [weak self] in
-                    guard row.isMLXFormat else { return }
                     guard self?.inspectionEnabled == true else { return }
                     self?.onSelectModel?(id)
                 },
@@ -1497,8 +1420,6 @@ extension ModelPickerTableRepresentable {
         private static func rowHeight(for row: ModelPickerRow) -> CGFloat {
             let hasMeta =
                 row.description?.isEmpty == false
-                || row.parameterCount != nil
-                || row.quantization != nil
                 || row.mediaPrivacy?.isEmpty == false
                 || row.mediaPrice?.isEmpty == false
             if row.mediaKind != nil, row.description?.isEmpty == false {

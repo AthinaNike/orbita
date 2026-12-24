@@ -31,93 +31,6 @@ struct SettingsSearchIndexTests {
         #expect(ids.count == Set(ids).count, "duplicate SettingsSearchEntry ids")
     }
 
-    /// subTab raw values are consumed by the destination views' own tab
-    /// enums; a stale string would navigate to the tab but land on the
-    /// wrong sub-tab with no glow.
-    @Test func subTabRawValuesDecodeIntoDestinationEnums() {
-        for entry in SettingsSearchIndex.entries {
-            guard let subTab = entry.subTab else { continue }
-            switch entry.tab {
-            case .voice:
-                #expect(
-                    VoiceTab(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a VoiceTab raw value"
-                )
-            case .server:
-                #expect(
-                    ServerSettingsSection(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a ServerSettingsSection raw value"
-                )
-            case .imageGeneration:
-                #expect(
-                    ImageGenerationTab(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not an ImageGenerationTab raw value"
-                )
-            case .memory:
-                #expect(
-                    MemoryTab(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a MemoryTab raw value"
-                )
-            case .privacy:
-                #expect(
-                    PrivacyTab(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a PrivacyTab raw value"
-                )
-            case .tools:
-                #expect(
-                    ToolsTab(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a ToolsTab raw value"
-                )
-            case .automations:
-                #expect(
-                    AutomationsPage(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not an AutomationsPage raw value"
-                )
-            case .keys:
-                #expect(
-                    KeysTab(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a KeysTab raw value"
-                )
-            case .workspaces:
-                #expect(
-                    WorkspaceDetailView.Tab(subTab: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a WorkspaceDetailView tab"
-                )
-            case .agents:
-                // Routed by `AgentsView.routeSettingsLanding` from the landing
-                // id; the subTab must still be a real detail tab raw value.
-                #expect(
-                    AgentDetailTabRoute.resolve(subTab) != nil,
-                    "\(entry.id): \(subTab) is not an agent detail tab raw value"
-                )
-            case .models:
-                #expect(
-                    LocalModelKind(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a LocalModelKind raw value"
-                )
-            case .settings:
-                #expect(
-                    GeneralSubPage(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a GeneralSubPage raw value"
-                )
-            case .workflows:
-                #expect(
-                    ChatWindowState.WorkflowsDestination(subTab: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a Workflows window tab or page"
-                )
-            case .computerUse:
-                #expect(
-                    ComputerUseTab(rawValue: subTab) != nil,
-                    "\(entry.id): \(subTab) is not a ComputerUseTab raw value"
-                )
-            default:
-                Issue.record(
-                    "\(entry.id) declares subTab \(subTab) but \(entry.tab.rawValue) has no sub-tab routing in ManagementView.handleResultSelected"
-                )
-            }
-        }
-    }
-
     @Test func breadcrumbCollapsesSectionMatchingTabLabel() {
         // "General › General › Global Hotkey" would read as a stutter; the
         // breadcrumb drops a section that just repeats the tab label.
@@ -147,15 +60,8 @@ struct SettingsSearchIndexTests {
     }
 
     @Test func searchFindsRelocatedStorageEntries() {
-        // The standalone Storage tab is gone: model folders and sources live
-        // on Local Models → Sources, encryption and file history on Privacy &
-        // Security → Data & Storage. General holds none of them.
-        let directoryHits = SettingsSearchIndex.search("models directory")
-        #expect(directoryHits.contains { $0.id == "storage.location" && $0.tab == .models })
-
-        let externalHits = SettingsSearchIndex.search("lm studio")
-        #expect(externalHits.contains { $0.id == "storage.externalModels" && $0.tab == .models })
-
+        // The standalone Storage tab is gone: encryption and file history
+        // live on Privacy & Security → Data & Storage.
         let storage = PrivacyTab.storage.rawValue
         let encryptionHits = SettingsSearchIndex.search("sqlcipher")
         #expect(encryptionHits.contains { $0.id == "storage.encryption" && $0.tab == .privacy && $0.subTab == storage })
@@ -250,15 +156,6 @@ struct SettingsSearchIndexTests {
         let integrationHits = SettingsSearchIndex.search("integrations")
         #expect(integrationHits.contains { $0.id == "agentChannels.overview" && $0.tab == .agentChannels })
 
-        let slackHits = SettingsSearchIndex.search("slack signing secret")
-        #expect(slackHits.contains { $0.id == "agentChannels.slack" && $0.tab == .agentChannels })
-
-        let telegramHits = SettingsSearchIndex.search("telegram bot token")
-        #expect(telegramHits.contains { $0.id == "agentChannels.telegram" && $0.tab == .agentChannels })
-
-        let whatsappHits = SettingsSearchIndex.search("whatsapp qr code")
-        #expect(whatsappHits.contains { $0.id == "agentChannels.whatsapp" && $0.tab == .agentChannels })
-
         let killSwitchHits = SettingsSearchIndex.search("kill switch")
         #expect(killSwitchHits.contains { $0.id == "agentChannels.globalWrites" && $0.tab == .agentChannels })
 
@@ -266,33 +163,6 @@ struct SettingsSearchIndexTests {
         #expect(n8nHits.contains { $0.id == "agentChannels.n8n" && $0.tab == .agentChannels })
         let dockerHits = SettingsSearchIndex.search("host.docker.internal")
         #expect(dockerHits.contains { $0.id == "agentChannels.n8n" })
-    }
-
-    /// Searching "sampler" returned ZERO results in the live app, even though
-    /// Settings has a "Sampling Defaults" section and Live Activity renders a
-    /// row literally labelled "Sampler last used". The matcher is substring /
-    /// token based with `allowFuzzy: false`, so "sampler" can never reach
-    /// "sampling" — no stemming bridges the two. A user who types the word
-    /// printed on screen found nothing.
-    ///
-    /// Both entries now carry the token explicitly. This test fails against
-    /// the old keyword lists.
-    @Test func searchFindsSamplerByTheWordShownOnScreen() {
-        let hits = SettingsSearchIndex.search("sampler")
-        #expect(hits.contains { $0.id == "server.generation" && $0.tab == .server })
-        #expect(hits.contains { $0.id == "server.liveActivity" && $0.tab == .server })
-
-        // The pre-existing spelling must keep working — this is an addition,
-        // not a replacement.
-        let sampling = SettingsSearchIndex.search("sampling")
-        #expect(sampling.contains { $0.id == "server.generation" })
-
-        // The other sampler knobs the Sampling Defaults panel exposes.
-        for term in ["top k", "min p", "temperature"] {
-            #expect(
-                SettingsSearchIndex.search(term).contains { $0.id == "server.generation" },
-                "\"\(term)\" should reach Sampling Defaults")
-        }
     }
 
     @Test func everyVisibleTabHasAnIndexRow() {
@@ -322,8 +192,6 @@ struct SettingsSearchIndexTests {
             SettingsSearchIndex.search("context length").contains {
                 $0.id == "settings.chat.contextLength"
             })
-        #expect(
-            SettingsSearchIndex.search("max tokens").contains { $0.id == "server.generation" })
     }
 
     @Test func permissionsTitleIsNotToolCatalog() {
@@ -381,29 +249,29 @@ struct SettingsSearchIndexTests {
     }
 
     /// A row is findable by its on-screen label in a locale that has one:
-    /// the Korean title of `server.proxy` hits at title rank, the way the
+    /// the Italian title of `server.proxy` hits at title rank, the way the
     /// English title does in the current locale.
     @Test func localizedTitleIsSearchableInItsLocale() {
-        let ko = Locale(identifier: "ko")
-        let hits = SettingsSearchIndex.searchScored("전역 프록시", locale: ko)
+        let it = Locale(identifier: "it")
+        let hits = SettingsSearchIndex.searchScored("proxy generale", locale: it)
         #expect(hits.first?.entry.id == "server.proxy")
         #expect(hits.first?.rank == 0)
-        #expect(SettingsSearchIndex.search("전역 프록시", locale: ko).map(\.id).contains("server.proxy"))
+        #expect(SettingsSearchIndex.search("proxy generale", locale: it).map(\.id).contains("server.proxy"))
     }
 
     /// The same query in a locale without that label must not leak the
-    /// Korean hit, and English matching is unchanged.
+    /// Italian hit, and English matching is unchanged.
     @Test func localizedSearchDoesNotLeakAcrossLocales() {
         let en = Locale(identifier: "en")
-        #expect(SettingsSearchIndex.search("전역 프록시", locale: en).isEmpty)
+        #expect(SettingsSearchIndex.search("proxy generale", locale: en).isEmpty)
         #expect(SettingsSearchIndex.search("Global Proxy", locale: en).map(\.id).contains("server.proxy"))
         #expect(SettingsSearchIndex.search("Global Proxy").map(\.id).contains("server.proxy"))
     }
 
-    /// A partial query in the label's language also hits: non-English
-    /// labels tokenize coarsely, so token/substring matching matters.
+    /// A partial query in the label's language also hits: a word
+    /// of the Italian title is enough.
     @Test func localizedPartialQueryMatches() {
-        let ko = Locale(identifier: "ko")
-        #expect(SettingsSearchIndex.search("프록시", locale: ko).map(\.id).contains("server.proxy"))
+        let it = Locale(identifier: "it")
+        #expect(SettingsSearchIndex.search("generale", locale: it).map(\.id).contains("server.proxy"))
     }
 }

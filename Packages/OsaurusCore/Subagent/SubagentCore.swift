@@ -38,10 +38,6 @@ public struct SubagentScope: Sendable, Equatable {
     /// own bundle default; true/false must survive every reconstructed step.
     public let enableThinking: Bool?
     public let reasoningEffort: String?
-    /// Explicit parent-turn speculative decoding choice (adaptive on/off).
-    public let speculativeDecoding: Bool?
-    /// Explicit parent-turn keep-cache-in-RAM choice.
-    public let keepCacheInRAM: Bool?
     /// The tools the workflow step that started this run lists, when it
     /// runs inside a workflow. Installing the workflow authorized them, so
     /// a kind whose tool is here skips its per-agent enable flag.
@@ -54,8 +50,6 @@ public struct SubagentScope: Sendable, Equatable {
         parentModelName: String? = nil,
         enableThinking: Bool? = nil,
         reasoningEffort: String? = nil,
-        speculativeDecoding: Bool? = nil,
-        keepCacheInRAM: Bool? = nil,
         workflowGrantedToolNames: Set<String>? = nil
     ) {
         self.sessionId = sessionId
@@ -64,8 +58,6 @@ public struct SubagentScope: Sendable, Equatable {
         self.parentModelName = parentModelName
         self.enableThinking = enableThinking
         self.reasoningEffort = reasoningEffort
-        self.speculativeDecoding = speculativeDecoding
-        self.keepCacheInRAM = keepCacheInRAM
         self.workflowGrantedToolNames = workflowGrantedToolNames
     }
 
@@ -98,8 +90,6 @@ public struct SubagentScope: Sendable, Equatable {
             parentModelName: ChatExecutionContext.currentModelName,
             enableThinking: ChatExecutionContext.currentEnableThinking,
             reasoningEffort: ChatExecutionContext.currentReasoningEffort,
-            speculativeDecoding: ChatExecutionContext.currentSpeculativeDecoding,
-            keepCacheInRAM: ChatExecutionContext.currentKeepCacheInRAM,
             workflowGrantedToolNames: ChatExecutionContext.workflowGrantedToolNames
         )
     }
@@ -130,43 +120,17 @@ public struct SubagentScope: Sendable, Equatable {
         else { return nil }
         return reasoningEffort
     }
-
-    /// Same-model speculative-decoding preference (adaptive MTP/DFlash/DSpark/DFly2 on/off).
-    public func speculativeDecoding(forDelegatedModel model: String?) -> Bool? {
-        guard let parent = parentModelName, let model,
-            model.caseInsensitiveCompare(parent) == .orderedSame
-        else { return nil }
-        return speculativeDecoding
-    }
-
-    /// Same-model keep-cache-in-RAM preference.
-    public func keepCacheInRAM(forDelegatedModel model: String?) -> Bool? {
-        guard let parent = parentModelName, let model,
-            model.caseInsensitiveCompare(parent) == .orderedSame
-        else { return nil }
-        return keepCacheInRAM
-    }
 }
 
 // MARK: - Resolved model
 
-/// The model a kind resolved for its run, validated BEFORE any residency
-/// eviction (reject-before-evict). `isLocal` drives whether the optional
-/// handoff middleware needs to free GPU residency first.
+/// The model a kind resolved for its run.
 public struct ResolvedModel: Sendable, Equatable {
     /// User-facing model name (what the runner sends as `model`).
     public let name: String
-    /// Stable installed-model id when known (local bundles); `nil` for
-    /// remote/router models.
-    public let id: String?
-    /// True when this is an installed local bundle (so the handoff
-    /// middleware may need single-GPU-residency eviction).
-    public let isLocal: Bool
 
-    public init(name: String, id: String? = nil, isLocal: Bool) {
+    public init(name: String) {
         self.name = name
-        self.id = id
-        self.isLocal = isLocal
     }
 }
 
@@ -176,7 +140,7 @@ public struct ResolvedModel: Sendable, Equatable {
 /// config gate, an interactive prompt, or a rich per-action gate inside
 /// `run`); the host only needs the final allow/deny verdict.
 public enum SubagentDecision: Sendable, Equatable {
-    /// Proceed to (optional handoff +) run.
+    /// Proceed to (optional run.
     case allow
     /// Refuse by policy (configuration). Maps to a `rejected` envelope.
     case denied(String)

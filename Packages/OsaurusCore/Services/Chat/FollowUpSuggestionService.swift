@@ -139,7 +139,6 @@ public actor FollowUpSuggestionService {
                 // the fallback runs there and evicts nothing) while a local
                 // model happens to be resident — without this the follow-up
                 // only worked when its model equalled the active remote one.
-                fallBackOnResidencyRefusal: true,
                 modelOptions: modelOptions,
                 purpose: "follow_up_suggestions"
             )

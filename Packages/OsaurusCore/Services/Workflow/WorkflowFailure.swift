@@ -12,16 +12,6 @@
 
 import Foundation
 
-/// A step stopped by an app setting rather than by anything in the step.
-struct WorkflowSettingBlock: Error, LocalizedError, Equatable {
-    var message: String
-    /// The setting's on-screen title, as in `SettingsSearchIndex`.
-    var setting: String
-    var kind: String
-
-    var errorDescription: String? { message }
-}
-
 /// A failure classified where it happened and carried here intact, e.g. a
 /// delegated agent's model error that came back as a tool envelope.
 struct ClassifiedNodeFailure: Error, LocalizedError, Equatable {
@@ -137,8 +127,6 @@ enum WorkflowFailure {
             case .missing, .noValue:
                 return make("connection_missing", .setup, L("Open Set Up and choose or enter the connection again."))
             }
-        case let block as WorkflowSettingBlock:
-            return make(block.kind, .settings, L("Change \(block.setting), or change the step so it stays within it."))
         case let subagent as SubagentError:
             let type = "SubagentError." + subagent.kindName
             switch subagent {
@@ -152,7 +140,7 @@ enum WorkflowFailure {
             case .unavailable:
                 return make(
                     "unavailable", .settings,
-                    L("Something this step needs is not available on this Mac right now; the message names it. When another loaded model is in the way, see Agents → Delegation → Local Models & Memory → Swap Local Models for Subagents; when no model is set, see Model Defaults → Images & Video → Image Generation Model."),
+                    L("Something this step needs is not available on this Mac right now; the message names it. When no model is set, see Model Defaults → Images & Video → Image Generation Model."),
                     type: type)
             case .invalidArgs:
                 return make("invalid_args", .workflow, L("Fix the arguments the step passes."), type: type)
@@ -176,7 +164,7 @@ enum WorkflowFailure {
             switch core {
             case .timedOut, .unresponsive, .circuitBreakerOpen:
                 return make("model_timed_out", .retry, L("Retry from the failed step. If it repeats, raise the step's timeout."))
-            case .modelUnavailable, .backgroundWouldEvictUserModel:
+            case .modelUnavailable:
                 return make("model_unavailable", .setup, L("Bind the step's model slot to a model that is installed or connected."))
             }
         case let code as CodeNodeError:
@@ -195,42 +183,7 @@ enum WorkflowFailure {
         case is MediaModelResolver.Failure:
             return make(
                 "no_media_model", .setup,
-                L("Install or connect a model that can do this, or change the step's model to one that is here."))
-        case is ModelRuntime.MemorySafetyLoadRefusal:
-            return make(
-                "memory_load_refused", .settings,
-                L("The model needs more memory than Memory Safety allows. Use a smaller model, or change Server → Memory Safety."))
-        case let handoff as ChatResidencyHandoff.HandoffError:
-            switch handoff {
-            case .chatBusy:
-                return make("model_busy", .retry, L("Another model was still working. Retry from the failed step."))
-            case .insufficientMemory:
-                return make("insufficient_memory", .settings, L("Not enough memory. Close other models or apps, or change Server → Memory Safety."))
-            default:
-                return make(
-                    "model_residency", .settings,
-                    L("Another loaded model is in the way. Finish that work, or turn on Agents → Delegation → Local Models & Memory → Swap Local Models for Subagents."))
-            }
-        case let image as ImageGenerationError:
-            switch image {
-            case .modelNotFound, .modelIncomplete, .unknownModel, .wrongModelKind:
-                return make("image_model_unavailable", .setup, L("Install the image model again, or pick another one in Model Defaults."))
-            case .invalidRequest:
-                return make("invalid_args", .workflow, L("Change the step's image settings; the message names the one refused."))
-            case .engine:
-                return make("image_engine", .retry, L("Retry from the failed step."))
-            case .memoryAdmission:
-                return make("memory_admission", .settings, L("Make fewer or smaller images, or change Server → Memory Safety."))
-            }
-        case let coordinator as NativeImageJobCoordinatorError:
-            switch coordinator {
-            case .noReadyModel, .selectedModelUnavailable, .selectedModelIncomplete, .selectedModelWrongKind:
-                return make("image_model_unavailable", .setup, L("Install an image model, or pick another one in Model Defaults."))
-            case .requestFailed:
-                return make("image_job_failed", .retry, L("Retry from the failed step."))
-            case .cancelled:
-                return make("cancelled", .person)
-            }
+                L("Connect a provider with a model that can do this, or change the step's model to one that is here."))
         case let media as MediaGenerationError:
             switch media {
             case .authenticationRequired:
@@ -250,10 +203,6 @@ enum WorkflowFailure {
                 return make(
                     "privacy_review_required", .settings,
                     L("The Privacy Filter holds background requests for review. Turn off Settings → Privacy & Security → Privacy Filter → Require Review for Background Requests, or pick a local model for the step."))
-            case .engineUnavailable:
-                return make(
-                    "privacy_engine_unavailable", .settings,
-                    L("The Privacy Filter's detection model is not available. Download it again in Local Models → Privacy Detection, or turn off AI detection in Settings → Privacy & Security → Privacy Filter."))
             case .reviewCanceled:
                 return make("privacy_review_canceled", .person, L("The privacy review was closed. Run again and approve it."))
             case .scrubNoOp, .scrubLeaked, .signedReasoningRedactionUnsupported:
@@ -293,15 +242,6 @@ enum WorkflowFailure {
                 return make(
                     "model_unavailable", .setup, retryable: false, type: "ChatEngine.EngineError." + engine.caseName,
                     L("Pick a model that is installed or connected, for the step or the agent it asks."))
-            case .remoteAgentUnavailable:
-                return make(
-                    "remote_agent_unavailable", .setup, retryable: false, type: "ChatEngine.EngineError.remoteAgentUnavailable",
-                    L("Reconnect to the remote agent, then retry."))
-            case .routerSpendNotAuthorized:
-                return make(
-                    "router_spend_not_authorized", .settings, retryable: false,
-                    type: "ChatEngine.EngineError.routerSpendNotAuthorized",
-                    L("Allow this caller to spend Osaurus credits in Osaurus Credits settings, or pick a model that doesn't route through the Router."))
             case .invalidStructuredOutput:
                 return make(
                     "output_mismatch", .workflow, retryable: false, type: "ChatEngine.EngineError.invalidStructuredOutput",
@@ -339,58 +279,21 @@ enum WorkflowFailure {
                     "provider_misconfigured", .setup, retryable: false, type: type,
                     L("Fix the provider's address in Settings → Providers."))
             }
-        case let router as OsaurusRouterAPIError:
-            let type = "OsaurusRouterAPIError." + router.caseName
-            switch router {
-            case .noIdentity:
-                return make(
-                    "router_no_identity", .setup, retryable: false, type: type,
-                    L("Set up your Osaurus Identity, then retry."))
-            case .firstActionPending:
-                return make(
-                    "router_first_credit_pending", .person, retryable: false, type: type,
-                    L("Finish choosing your welcome credit, then retry."))
-            case .insufficientFunds, .belowMinimumTopUp:
-                return make(
-                    "insufficient_funds", .person, retryable: false, type: type,
-                    L("Add Osaurus credits, then retry."))
-            case .accountFrozen:
-                return make(
-                    "router_account_frozen", .person, retryable: false, type: type,
-                    L("Your Osaurus billing account is on hold; resolve it in Osaurus Credits."))
-            case .unauthorized:
-                return make(
-                    "provider_auth", .setup, retryable: false, type: type,
-                    L("The Router refused the request's signature. Check this Mac's clock and your Osaurus Identity."))
-            case .rateLimited:
-                return make("provider_rate_limited", .retry, retryable: true, type: type, retryHint)
-            case .transport, .invalidResponse:
-                return make("provider_error", .retry, retryable: true, type: type, retryHint)
-            case .server(_, _, let status) where status >= 500:
-                return make("provider_http_5xx", .retry, retryable: true, type: type, retryHint)
-            case .server, .invalidURL, .paidWebDisabled, .idempotencyConflict:
-                return make("provider_error", .workflow, retryable: false, type: type)
-            }
         default:
             return nil
         }
     }
 
     /// A provider's HTTP failure, by the status its message carries
-    /// (`HTTP 402: …`) and the Router's credit codes.
+    /// (`HTTP 402: …`).
     private static func httpFailure(message: String, type: String) -> NodeRunFailure {
         func make(_ kind: String, _ fixIn: NodeRunFailure.FixIn, retryable: Bool, _ hint: String? = nil)
             -> NodeRunFailure
         {
             NodeRunFailure(kind: kind, retryable: retryable, errorType: type, fixIn: fixIn, hint: hint)
         }
-        if OsaurusRouter.isWorkspaceInsufficientFundsError(message) {
-            return make(
-                "workspace_insufficient_funds", .person, retryable: false,
-                L("The workspace is out of credits. Ask its owner to add more, then retry."))
-        }
         let status = httpStatus(in: message)
-        if status == 402 || OsaurusRouter.isInsufficientFundsError(message) {
+        if status == 402 {
             return make("insufficient_funds", .person, retryable: false, L("Add credits with the provider, then retry."))
         }
         switch status {
@@ -499,8 +402,6 @@ extension ChatEngine.EngineError {
         switch kind {
         case .modelNotFound: return "modelNotFound"
         case .noServiceAvailable: return "noServiceAvailable"
-        case .remoteAgentUnavailable: return "remoteAgentUnavailable"
-        case .routerSpendNotAuthorized: return "routerSpendNotAuthorized"
         case .invalidStructuredOutput: return "invalidStructuredOutput"
         case .agentModelUnavailable: return "agentModelUnavailable"
         case .providerUnavailable: return "providerUnavailable"
@@ -523,26 +424,6 @@ extension RemoteProviderServiceError {
         case .mcpEndpointDetected: return "mcpEndpointDetected"
         case .sessionReplaced: return "sessionReplaced"
         case .outputTruncated: return "outputTruncated"
-        }
-    }
-}
-
-extension OsaurusRouterAPIError {
-    var caseName: String {
-        switch self {
-        case .noIdentity: return "noIdentity"
-        case .firstActionPending: return "firstActionPending"
-        case .invalidURL: return "invalidURL"
-        case .invalidResponse: return "invalidResponse"
-        case .transport: return "transport"
-        case .server: return "server"
-        case .belowMinimumTopUp: return "belowMinimumTopUp"
-        case .insufficientFunds: return "insufficientFunds"
-        case .accountFrozen: return "accountFrozen"
-        case .unauthorized: return "unauthorized"
-        case .rateLimited: return "rateLimited"
-        case .paidWebDisabled: return "paidWebDisabled"
-        case .idempotencyConflict: return "idempotencyConflict"
         }
     }
 }

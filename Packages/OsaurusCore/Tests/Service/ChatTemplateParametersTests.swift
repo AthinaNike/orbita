@@ -1,5 +1,4 @@
 import Foundation
-import MLXLMCommon
 import Testing
 
 @testable import OsaurusCore
@@ -73,19 +72,6 @@ struct ChatTemplateParametersTests {
             == Double.greatestFiniteMagnitude)
     }
 
-    @Test func realAdapterContextKeepsExtractionVariablesAndTypedControlsWin() throws {
-        var values = kwargs
-        values["enable_thinking"] = .bool(false)
-        values["tool_choice"] = .string("none")
-        let generation = GenerationParameters(temperature: nil, maxTokens: 16,
-            modelOptions: ["disableThinking": .bool(false)], templateKwargs: values)
-        let context = MLXBatchAdapter.additionalContext(for: generation, modelName: "extractor", toolChoice: .required)
-        #expect(context["label"] as? String == "extract")
-        #expect(context["enable_thinking"] as? Bool == true)
-        #expect(context["tool_choice"] as? String == "required")
-        #expect((context["template"] as? [String: any Sendable])?["optional"] is NSNull)
-    }
-
     @Test(arguments: ["messages", "tools", "add_generation_prompt"])
     func structuralKeysCannotReplaceCanonicalRequestInputs(key: String) throws {
         #expect(throws: ChatTemplateParameters.InvalidParameter.self) {
@@ -112,75 +98,6 @@ struct ChatTemplateParametersTests {
         #expect(responses.chat_template_kwargs == kwargs)
         #expect(responses.top_k == 0 && responses.min_p == 0)
         #expect(throws: RemoteProviderServiceError.self) { try request.toCodexOpenResponsesRequest() }
-    }
-    @Test func appTokenizerRendersExtractionContextAndReplaysExactTokens() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        var bytes = Array(33...126) + Array(161...172) + Array(174...255)
-        var scalars = bytes
-        var extra = 0
-        for byte in 0...255 where !bytes.contains(byte) {
-            bytes.append(byte); scalars.append(256 + extra); extra += 1
-        }
-        var vocab: [String: Int] = [:]
-        for (byte, scalar) in zip(bytes, scalars) { vocab[String(Unicode.Scalar(scalar)!)] = byte }
-        let config: [String: Any] = ["tokenizer_class": "GPT2Tokenizer", "clean_up_tokenization_spaces": false,
-            "chat_template": "{{ template | tojson }}|{{ examples | tojson }}|{{ messages[-1]['content'] }}|{{ enable_thinking | default(false) }}|{{ tools | default([]) | length }}"]
-        let data: [String: Any] = ["model": ["type": "BPE", "vocab": vocab, "merges": []],
-            "pre_tokenizer": ["type": "ByteLevel", "add_prefix_space": false], "decoder": ["type": "ByteLevel"]]
-        for (name, value) in [("tokenizer_config.json", config), ("tokenizer.json", data)] {
-            try JSONSerialization.data(withJSONObject: value).write(to: directory.appendingPathComponent(name))
-        }
-        let tokenizer = try await SwiftTransformersTokenizerLoader().load(from: directory)
-        let messages: [[String: any Sendable]] = [["role": "user", "content": "Ada"]]
-        func render(_ values: [String: OsaurusCore.JSONValue], thinking: Bool, offeredTools: Bool) throws -> [Int] {
-            var context = values.mapValues(\.templateContextValue)
-            context["enable_thinking"] = thinking
-            let tools: [[String: any Sendable]]? = offeredTools
-                ? [["type": "function", "function": ["name": "lookup"] as [String: any Sendable]]] : nil
-            return try tokenizer.applyChatTemplate(messages: messages, tools: tools, additionalContext: context)
-        }
-        let first = try render(kwargs, thinking: true, offeredTools: false)
-        let firstText = tokenizer.decode(tokenIds: first)
-        #expect(firstText.contains("Ada"))
-        #expect(firstText.contains("optional") && firstText.contains("null"))
-        #expect(firstText.contains("name") && firstText.contains("string"))
-        var different = kwargs; different["template"] = .object(["city": .string("string")])
-        let changed = try render(different, thinking: false, offeredTools: true)
-        #expect(changed != first)
-        #expect(tokenizer.decode(tokenIds: changed).contains("city"))
-        #expect(try render(kwargs, thinking: true, offeredTools: false) == first)
-    }
-
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["OSAURUS_NUEXTRACT3_TOKENIZER_DIR"] != nil))
-    func actualNuExtractTemplateChangesAcrossExtractionTurnsAndReplaysExactly() async throws {
-        let path = try #require(ProcessInfo.processInfo.environment["OSAURUS_NUEXTRACT3_TOKENIZER_DIR"])
-        let tokenizer = try await SwiftTransformersTokenizerLoader().load(from: URL(fileURLWithPath: path))
-        let messages: [[String: any Sendable]] = [["role": "user", "content": "Ada Lovelace was born in 1815."]]
-        func tokens(template: String, instruction: String, thinking: Bool) throws -> [Int] {
-            let parameters = GenerationParameters(temperature: nil, maxTokens: 64,
-                templateKwargs: ["template": .string(template), "mode": .string("structured"),
-                    "instructions": .string(instruction), "enable_thinking": .bool(thinking)])
-            return try tokenizer.applyChatTemplate(messages: messages, tools: nil,
-                additionalContext: MLXBatchAdapter.additionalContext(for: parameters, modelName: "numind/NuExtract3"))
-        }
-        let schema = #"{"name":"verbatim-string","born":"integer"}"#
-        let first = try tokens(template: schema, instruction: "Use the full name.", thinking: true)
-        let visible = tokenizer.decode(tokenIds: first)
-        #expect(visible.contains("【task】structured"))
-        #expect(visible.contains("【template_start】" + schema + "【template_end】"))
-        #expect(visible.contains("【instructions_start】Use the full name.【instructions_end】"))
-        let second = try tokens(template: #"{"birth_year":"integer"}"#, instruction: "Only the year.", thinking: false)
-        #expect(second != first)
-        #expect(tokenizer.decode(tokenIds: second).contains("birth_year"))
-        #expect(try tokens(template: schema, instruction: "Use the full name.", thinking: true) == first)
-        let invalid = GenerationParameters(temperature: nil, maxTokens: 64,
-            templateKwargs: ["mode": .string("structured")])
-        #expect(throws: (any Error).self) {
-            try tokenizer.applyChatTemplate(messages: messages, tools: nil,
-                additionalContext: MLXBatchAdapter.additionalContext(for: invalid, modelName: "numind/NuExtract3"))
-        }
     }
 
 }

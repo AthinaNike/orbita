@@ -194,16 +194,10 @@ public enum WorkflowStepRisk {
             add(
                 .media, spec.action == .video ? L("Makes video") : L("Makes images"),
                 detail: L("Runs on \(spec.model.label). Files join the run's files."), tone: .neutral)
-            if spec.model.locality == .remote {
-                add(
-                    .cloudModel, L("Billable provider"),
-                    detail: L("Sends the prompt (and any source image) to a connected provider, which charges per job."),
-                    tone: .caution)
-            } else if spec.model.locality == .any {
-                add(.localModel, L("Local model, else provider"), detail: L("Prefers a model on this Mac; uses a connected provider when none is installed."), tone: .neutral)
-            } else {
-                add(.localModel, L("Local model"), detail: L("Runs on this Mac; nothing leaves it."), tone: .neutral)
-            }
+            add(
+                .cloudModel, L("Billable provider"),
+                detail: L("Sends the prompt (and any source image) to a connected provider, which charges per job."),
+                tone: .caution)
         case .reply(let spec):
             add(
                 .replies, L("Replies in the conversation"),
@@ -221,16 +215,9 @@ public enum WorkflowStepRisk {
         case .workflow(let spec):
             add(.subworkflow, L("Runs “\(spec.workflow)”"), detail: L("Another installed workflow, with its own steps and access."), tone: .caution)
         case .agent(let spec):
-            if spec.workspace != nil {
-                add(
-                    .delegates, L("Asks \(spec.agent), a teammate's agent"),
-                    detail: L("A teammate's shared agent runs the task on their Mac; the task text leaves this Mac."),
-                    tone: .caution)
-            } else {
-                add(
-                    .delegates, L("Asks \(spec.agent)"),
-                    detail: L("Another agent on this Mac, with its own model, tools, and permissions."), tone: .caution)
-            }
+            add(
+                .delegates, L("Asks \(spec.agent)"),
+                detail: L("Another agent on this Mac, with its own model, tools, and permissions."), tone: .caution)
         case .map(let spec):
             add(.fanOut, L("Repeats per item, \(spec.concurrency) at a time"), tone: .neutral)
             out += badges(for: spec.body(parentID: node.id), in: definition, locality: locality, history: nil)

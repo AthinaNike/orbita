@@ -130,7 +130,7 @@ enum RemoteResponsesPrivacyStream {
                 event = .responseCompleted(.init(responseID: completion.responseID, status: completion.status,
                     functionCalls: calls, tokenCount: completion.tokenCount, tokensPerSecond: completion.tokensPerSecond,
                     unclosedReasoning: completion.unclosedReasoning, stopReason: completion.stopReason,
-                    promptTokensPerSecond: completion.promptTokensPerSecond, mtp: completion.mtp,
+                    promptTokensPerSecond: completion.promptTokensPerSecond,
                     inputTokenCount: completion.inputTokenCount, cachedInputTokenCount: completion.cachedInputTokenCount))
             default: break
             }

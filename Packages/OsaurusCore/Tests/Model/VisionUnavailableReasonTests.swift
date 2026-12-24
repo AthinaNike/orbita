@@ -8,39 +8,6 @@ import Testing
 /// "not advertised", and a pasted image vanished without any message.
 @Suite("Vision unavailable reason reaches the user", .serialized)
 struct VisionUnavailableReasonTests {
-    @Test func missingProcessorConfigIsTheStatedReason() throws {
-        let root = try VisionBundleFixture.make()
-        defer { try? FileManager.default.removeItem(at: root) }
-        try FileManager.default.removeItem(at: root.appendingPathComponent("processor_config.json"))
-        let evidence = LocalVisionEvidence.inspect(root, refresh: true)
-        #expect(!evidence.hasVision)
-        #expect(evidence.reason.contains("preprocessor_config.json"))
-    }
-
-    @Test func composerRejectionCarriesTheBundleReason() {
-        let reason = "The installed bundle has vision settings but no readable processor configuration."
-        let descriptor = ModelMediaCapabilities.composerDescriptor(
-            modelId: "community/qwen3.5-noprocessor",
-            fallbackSupportsImages: false,
-            localModelType: "qwen3_5",
-            localCapabilities: .init(supportsImage: false, supportsVideo: false, supportsAudio: false),
-            localImageEvidenceReason: reason
-        )
-        #expect(descriptor.image.reason == reason)
-        #expect(descriptor.rejectionMessage(for: .image).hasPrefix(reason))
-    }
-
-    @Test func supportedImagesKeepTheirReason() {
-        let descriptor = ModelMediaCapabilities.composerDescriptor(
-            modelId: "community/qwen3.5-vl",
-            fallbackSupportsImages: false,
-            localModelType: "qwen3_5",
-            localCapabilities: .init(supportsImage: true, supportsVideo: false, supportsAudio: false),
-            localImageEvidenceReason: "irrelevant when supported"
-        )
-        #expect(descriptor.image.isUsable)
-        #expect(descriptor.image.reason.contains("installed bundle evidence"))
-    }
 
     @MainActor
     @Test func pasteboardImageDetection() {

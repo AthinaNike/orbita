@@ -21,9 +21,7 @@
 
 import Foundation
 
-final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning, SubagentContextAdmission,
-    @unchecked Sendable
-{
+final class BrowserUseKind: SubagentKind, @unchecked Sendable {
     let capability = SubagentCapabilityRegistry.browserUse
 
     private let goal: String
@@ -57,17 +55,6 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
         let policySummary: String
     }
     private var config: RunConfig?
-    private var residencyPlan: ResidencyPlan = .none
-    private var invokingParentModelName: String?
-    /// The history-window ceiling the loop enforces and admission prices:
-    /// the resolved model window, or less when admission fitted it to the
-    /// memory left. `nil` until `resolveModel`.
-    private var contextPositions: Int?
-    private(set) var minimumAdmissionContextPositions: Int?
-    private(set) var admissionContextWasMemoryFitted = false
-
-    private static let residencyIdleWaitSeconds = 120
-
     init(
         goal: String,
         maxSteps: Int = BrowserUseKind.defaultMaxSteps,
@@ -83,7 +70,6 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
     var feedTitle: String { goal }
 
     func resolveModel(_ scope: SubagentScope) async throws -> ResolvedModel {
-        invokingParentModelName = scope.parentModelName
         let agentId = scope.agentId
         // Defense in depth for direct/stale invocations outside the canonical
         // request ToolExecutionScope. Browser Use is custom-agent-only and its
@@ -92,18 +78,12 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
         // intentionally bypass live user configuration.
         try await validateAuthority(scope)
         // One shared path for precedence (per-agent `browser_use` override →
-        // the parent agent's model), the availability fallback, and the live
-        // residency decision — identical to computer_use.
-        let resolved = try await SubagentModelResolution.resolve(
+        // the parent agent's model) and the availability fallback, identical
+        // to computer_use.
+        let model = try await SubagentModelResolution.resolve(
             capabilityId: capability.id,
             agentId: agentId,
             evalModel: evalModel,
-            invokingParentModelName: scope.parentModelName,
-            idleWaitSeconds: Self.residencyIdleWaitSeconds,
-            deniedMessage:
-                "Running Browser Use on a different local model requires \"Swap Local Models for "
-                + "Subagents\" enabled in Settings → Agents → Delegation (so the chat model can unload to "
-                + "make room).",
             unavailableMessage:
                 "No model is selected for this agent, so Browser Use can't run. Pick a model first.",
             defaultModel: { scope.parentModelName ?? AgentManager.shared.effectiveModel(for: agentId) }
@@ -124,71 +104,7 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
                 ceiling: snapshot.ceiling
             )
         )
-        self.residencyPlan = resolved.decision.plan
-        let contextLengthCap = await MainActor.run {
-            AgentManager.shared.effectiveGenerationSettings(for: agentId)?.contextLengthCap
-        }
-        let window = await AgentLoopBudget.resolveContextWindow(
-            modelId: resolved.model,
-            agentContextLengthCap: contextLengthCap
-        )
-        let schemaTokens = await MainActor.run {
-            ToolRegistry.shared.totalEstimatedTokens(for: BrowserChildTools.all)
-        }
-        contextPositions = window
-        minimumAdmissionContextPositions = min(
-            window,
-            Self.minimumStepPositions(
-                goal: goal,
-                policySummary: config?.policySummary ?? "",
-                toolSchemaTokens: schemaTokens
-            )
-        )
-        admissionContextWasMemoryFitted = false
-        return ResolvedModel(
-            name: resolved.model,
-            id: resolved.installedModelID,
-            isLocal: resolved.decision.isLocal
-        )
-    }
-
-    /// The smallest window one browser step needs: the prompt and goal, the
-    /// tool schemas, one page view and the model's reply.
-    static func minimumStepPositions(goal: String, policySummary: String, toolSchemaTokens: Int) -> Int {
-        let characters = childSystemPrompt(policySummary: policySummary).count + goal.count
-        let textTokens = (characters * 3 + 7) / 8
-        return textTokens + toolSchemaTokens
-            + DelegatedRunContract.toolResultAllowancePerTurn
-            + AgentLoopBudget.defaultResponseReservation
-    }
-
-    func admissionRequestEstimate() -> SubagentChildRequestEstimate? {
-        contextPositions.map {
-            SubagentChildRequestEstimate(seedCharacters: nil, maxOutputTokens: nil, enforcedPositionCeiling: $0)
-        }
-    }
-
-    func tightenAdmissionContextPositions(to limit: Int) -> Bool {
-        guard let current = contextPositions, let minimum = minimumAdmissionContextPositions,
-            limit >= minimum, limit < current
-        else { return false }
-        contextPositions = limit
-        admissionContextWasMemoryFitted = true
-        return true
-    }
-
-    func refreshedResidencyPlanAfterAdmission(for resolved: ResolvedModel) async throws -> ResidencyPlan {
-        residencyPlan = try await SubagentResidency.refreshedPlan(
-            for: resolved,
-            invokingParentModelName: invokingParentModelName,
-            idleWaitSeconds: Self.residencyIdleWaitSeconds,
-            deniedMessage: "Browser Use could not safely hand off the invoking model."
-        )
-        return residencyPlan
-    }
-
-    func makeHandoff() -> SubagentHandoff {
-        SubagentResidency.handoff(for: residencyPlan)
+        return ResolvedModel(name: model)
     }
 
     func validateExecutionAuthority(_ scope: SubagentScope, resolved: ResolvedModel) async throws {
@@ -207,10 +123,6 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
         guard allowed else {
             throw SubagentError.denied("Browser Use is not enabled for this custom agent.")
         }
-    }
-
-    func admissionClass(_ resolved: ResolvedModel) -> SubagentAdmissionClass {
-        SubagentResidency.admissionClass(isLocal: resolved.isLocal, plan: residencyPlan)
     }
 
     /// `.allow` at the host level: the consent surface is the per-action gate
@@ -243,11 +155,10 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
         let generationSettings = await MainActor.run {
             AgentManager.shared.effectiveGenerationSettings(for: agentId)
         }
-        let resolvedWindow = await AgentLoopBudget.resolveContextWindow(
+        let contextWindow = await AgentLoopBudget.resolveContextWindow(
             modelId: resolved.name,
             agentContextLengthCap: generationSettings?.contextLengthCap
         )
-        let contextWindow = min(resolvedWindow, contextPositions ?? resolvedWindow)
         let pageBudget = BrowserStateFormatter.budget(forContextWindow: contextWindow)
 
         let dispatch: @Sendable (ServiceToolInvocation) async -> String
@@ -341,7 +252,6 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
             modelName: resolved.name,
             seedMessages: seedMessages(),
             maxTokens: nil,
-            admissionPositionLimit: contextPositions,
             maxIterations: maxSteps,
             deadline: deadline,
             sessionId: sessionId,

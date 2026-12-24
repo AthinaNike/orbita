@@ -69,12 +69,12 @@
         {
           "id": "cloud",
           "title": "Online, for larger and faster models",
-          "weights": { "private-cloud-chats": 3 }
+          "weights": { "picking-a-model": 3 }
         },
         {
           "id": "unsure",
           "title": "I'm not sure yet",
-          "weights": { "private-cloud-chats": 1 }
+          "weights": { "picking-a-model": 1 }
         }
       ]
     },

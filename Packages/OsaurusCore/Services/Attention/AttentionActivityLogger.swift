@@ -33,12 +33,10 @@ final class AttentionActivityLogger {
             Self.recordRaised(item)
             Self.journal(item)
             Self.transcriptEvent(item)
-            Self.trackDelivery(item)
         case .resolved(let item):
             Self.record(item)
             Self.journal(item)
             Self.transcriptEvent(item)
-            Self.trackSettled(item)
         case .retracted(let item):
             // A non-blocking item withdrawn because the owner opened the
             // conversation is not an interaction; a blocking one withdrawn
@@ -47,7 +45,6 @@ final class AttentionActivityLogger {
             Self.record(item)
             Self.journal(item)
             Self.transcriptEvent(item)
-            Self.trackSettled(item)
         case .updated:
             break
         }
@@ -144,24 +141,6 @@ final class AttentionActivityLogger {
         case .timedOut?: return "clock.badge.xmark"
         default: return "hand.raised"
         }
-    }
-
-    // MARK: - Telemetry
-
-    private static func trackDelivery(_ item: AttentionItem) {
-        for raw in item.deliveredTo {
-            guard let channel = NotificationChannelID(rawValue: raw) else { continue }
-            FeatureTelemetry.notificationDelivered(kind: item.kind, channel: channel)
-        }
-    }
-
-    private static func trackSettled(_ item: AttentionItem) {
-        FeatureTelemetry.attentionResolved(
-            kind: item.kind,
-            outcome: item.resolution?.outcome.rawValue ?? "retracted",
-            surface: item.resolution?.surface ?? .system,
-            wait: item.waitDuration
-        )
     }
 
     // MARK: - Insights

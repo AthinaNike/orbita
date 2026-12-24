@@ -98,7 +98,6 @@ struct EventEditorSheet: View {
     @Environment(\.isEnabled) private var inspectionEnabled
     private var theme: any ThemeProtocol { inheritedTheme }
     @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var roster = WorkspaceRosterStore.shared
     @ObservedObject private var workflowStore = InstalledWorkflowStore.shared
     private var taskStore: TaskStore { .shared }
 
@@ -191,7 +190,6 @@ struct EventEditorSheet: View {
         .onChange(of: sources.webhook.provider) { _, provider in
             if template?.sourceKind == .webhook { template = .webhook(provider) }
         }
-        .onDisappear { roster.endObserving() }
     }
 
     // MARK: Header / footer
@@ -249,7 +247,7 @@ struct EventEditorSheet: View {
                         .glyphSize(.footnote)
                         .foregroundColor(theme.text.tertiary)
                     Text(
-                        "Want an agent to answer messages on Slack, Discord or another channel? Add a routing rule on that channel in Channels.",
+                        "Want an agent to answer messages by email or on another channel? Add a routing rule on that channel in Channels.",
                         bundle: .module
                     )
                     .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
@@ -425,8 +423,7 @@ struct EventEditorSheet: View {
     private func agentActionFields(_ template: EventSourceTemplate) -> some View {
         AgentPicker(
             selectedTarget: $target,
-            agents: agentManager.agents.filter { !$0.isBuiltIn },
-            workspaceAgents: WorkspaceAgentPickerOption.all(roster: roster)
+            agents: agentManager.agents.filter { !$0.isBuiltIn }
         )
         labeled(
             template.sourceKind == .channelMessage
@@ -741,7 +738,6 @@ struct EventEditorSheet: View {
     }
 
     private func load() {
-        roster.beginObserving()
         guard !hasLoaded else { return }
         hasLoaded = true
         if let initialAgentId = request.initialAgentId { target = .local(initialAgentId) }

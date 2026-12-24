@@ -169,7 +169,12 @@ struct InsightsView: View {
             if showVerification, let v = insightsService.lastVerification {
                 verificationBanner(v)
             }
-            InsightsGlanceStrip(summary: insightsService.summary, filter: $insightsService.filter)
+            HStack(alignment: .top, spacing: theme.space.s24) {
+                if insightsService.summary.totalCount > 0 {
+                    PlanciaLocalDial(summary: insightsService.summary)
+                }
+                InsightsGlanceStrip(summary: insightsService.summary, filter: $insightsService.filter)
+            }
         }
         .padding(.horizontal, theme.settingsPageInset)
         .padding(.bottom, theme.settingsInlineGap)

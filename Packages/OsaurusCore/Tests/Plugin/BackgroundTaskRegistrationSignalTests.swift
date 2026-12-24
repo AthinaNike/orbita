@@ -72,35 +72,6 @@ struct BackgroundTaskRegistrationSignalTests {
         #expect(received.isEmpty)
     }
 
-    @Test func taskRegistered_firesForInboundSharedAgentRuns_whichAreTabWorthy() {
-        var received: [UUID] = []
-        let sub = mgr.taskRegistered.sink { received.append($0.id) }
-        defer { sub.cancel() }
-
-        // A teammate / invite-link peer driving one of our shared agents is
-        // hosted as a real session-backed task: it opens as a
-        // tab of the agent and never holds a dispatch execution slot.
-        let id = UUID()
-        let agentId = UUID()
-        let context = ExecutionContext(id: id, agentId: agentId, title: "Alice → Agent", source: .workspace)
-        context.chatSession.chatEngineFactory = { _ in MockChatEngine() }
-        let inbound = BackgroundTaskState(
-            inboundRunId: id,
-            taskTitle: "Alice → Agent",
-            agentId: agentId,
-            chatSession: context.chatSession,
-            executionContext: context,
-            externalSessionKey: "Alice"
-        )
-        mgr.registerInboundRun(inbound)
-        defer { mgr.finalizeTask(inbound.id) }
-
-        #expect(inbound.isInboundRun)
-        #expect(received == [inbound.id])
-        #expect(mgr.tasksForTabs().map(\.id).contains(inbound.id))
-        #expect(mgr.liveTask(forSessionId: id) === inbound)
-    }
-
     @Test func tasksForTabs_matchesTheSignalsFilter_andOrdersByCreation() {
         let first = makeState(source: .schedule)
         let headless = makeState(showToast: false)

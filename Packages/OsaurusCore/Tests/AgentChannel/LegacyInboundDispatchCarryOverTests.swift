@@ -25,65 +25,6 @@ struct LegacyInboundDispatchCarryOverTests {
         try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
 
-    /// Writes a file shaped like a stable build's: the platform settings
-    /// this build knows plus the `inboundDispatch` block it no longer models.
-    private static func writeStableFile<T: Encodable>(_ configuration: T, to url: URL) throws {
-        var object = try #require(
-            try JSONSerialization.jsonObject(with: JSONEncoder().encode(configuration)) as? [String: Any])
-        object[LegacyInboundDispatchCarryOver.key] = try blockJSON()
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONSerialization.data(withJSONObject: object).write(to: url)
-    }
-
-    private static func expectBlockPreserved(at url: URL) throws {
-        let object = try rawObject(at: url)
-        let saved = try #require(object[LegacyInboundDispatchCarryOver.key])
-        #expect((saved as? NSDictionary) == (try blockJSON() as? NSDictionary))
-        let data = try JSONSerialization.data(withJSONObject: saved)
-        #expect(try JSONDecoder().decode(AgentChannelInboundDispatchConfiguration.self, from: data) == block)
-    }
-
-    @Test func platformSavesKeepStableRouting() async throws {
-        try await withIsolatedStores { _ in
-            // Settings views save configurations built from form state, so
-            // the saved value never carries the block itself.
-            try Self.writeStableFile(
-                DiscordConnectionConfiguration(), to: DiscordConnectionConfigurationStore.configurationFileURL())
-            try DiscordConnectionConfigurationStore.save(DiscordConnectionConfiguration(writeEnabled: true))
-            try Self.expectBlockPreserved(at: DiscordConnectionConfigurationStore.configurationFileURL())
-            #expect(DiscordConnectionConfigurationStore.load().writeEnabled)
-
-            try Self.writeStableFile(
-                SlackConnectionConfiguration(), to: SlackConnectionConfigurationStore.configurationFileURL())
-            try SlackConnectionConfigurationStore.save(SlackConnectionConfiguration())
-            try Self.expectBlockPreserved(at: SlackConnectionConfigurationStore.configurationFileURL())
-
-            try Self.writeStableFile(
-                TelegramConnectionConfiguration(), to: TelegramConnectionConfigurationStore.configurationFileURL())
-            try TelegramConnectionConfigurationStore.save(TelegramConnectionConfiguration())
-            try Self.expectBlockPreserved(at: TelegramConnectionConfigurationStore.configurationFileURL())
-
-            try Self.writeStableFile(
-                IMessageConnectionConfiguration(), to: IMessageConnectionConfigurationStore.configurationFileURL())
-            try IMessageConnectionConfigurationStore.save(IMessageConnectionConfiguration())
-            try Self.expectBlockPreserved(at: IMessageConnectionConfigurationStore.configurationFileURL())
-
-            try Self.writeStableFile(
-                WhatsAppConnectionConfiguration(), to: WhatsAppConnectionConfigurationStore.configurationFileURL())
-            try WhatsAppConnectionConfigurationStore.save(WhatsAppConnectionConfiguration())
-            try Self.expectBlockPreserved(at: WhatsAppConnectionConfigurationStore.configurationFileURL())
-        }
-    }
-
-    @Test func savesWithoutStableRoutingAddNothing() async throws {
-        try await withIsolatedStores { _ in
-            try DiscordConnectionConfigurationStore.save(DiscordConnectionConfiguration())
-            try DiscordConnectionConfigurationStore.save(DiscordConnectionConfiguration(writeEnabled: true))
-            let object = try Self.rawObject(at: DiscordConnectionConfigurationStore.configurationFileURL())
-            #expect(object[LegacyInboundDispatchCarryOver.key] == nil)
-        }
-    }
-
     @Test func n8nConnectionSavesKeepStableRouting() async throws {
         try await withIsolatedStores { _ in
             let connection = AgentChannelConnection(
@@ -128,27 +69,10 @@ struct LegacyInboundDispatchCarryOverTests {
         try await AgentChannelConfigurationTestLock.shared.run {
             let root = FileManager.default.temporaryDirectory
                 .appendingPathComponent("osaurus-inbound-carry-over-\(UUID().uuidString)", isDirectory: true)
-            let previous = (
-                AgentChannelConfigurationStore.overrideDirectory,
-                DiscordConnectionConfigurationStore.overrideDirectory,
-                SlackConnectionConfigurationStore.overrideDirectory,
-                TelegramConnectionConfigurationStore.overrideDirectory,
-                IMessageConnectionConfigurationStore.overrideDirectory,
-                WhatsAppConnectionConfigurationStore.overrideDirectory
-            )
+            let previous = AgentChannelConfigurationStore.overrideDirectory
             AgentChannelConfigurationStore.overrideDirectory = root.appendingPathComponent("agent-channels")
-            DiscordConnectionConfigurationStore.overrideDirectory = root.appendingPathComponent("discord")
-            SlackConnectionConfigurationStore.overrideDirectory = root.appendingPathComponent("slack")
-            TelegramConnectionConfigurationStore.overrideDirectory = root.appendingPathComponent("telegram")
-            IMessageConnectionConfigurationStore.overrideDirectory = root.appendingPathComponent("imessage")
-            WhatsAppConnectionConfigurationStore.overrideDirectory = root.appendingPathComponent("whatsapp")
             defer {
-                AgentChannelConfigurationStore.overrideDirectory = previous.0
-                DiscordConnectionConfigurationStore.overrideDirectory = previous.1
-                SlackConnectionConfigurationStore.overrideDirectory = previous.2
-                TelegramConnectionConfigurationStore.overrideDirectory = previous.3
-                IMessageConnectionConfigurationStore.overrideDirectory = previous.4
-                WhatsAppConnectionConfigurationStore.overrideDirectory = previous.5
+                AgentChannelConfigurationStore.overrideDirectory = previous
                 try? FileManager.default.removeItem(at: root)
             }
             try await body(root)

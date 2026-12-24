@@ -65,7 +65,6 @@ struct RemoteProviderStartupRecoveryTests {
 
             // No identity → the router leg of activation is a no-op; only the
             // transient sweep should act.
-            manager.testIdentityExistsOverride = false
             manager.testFetchModelsOverride = { _ in ["activated/model"] }
 
             await manager.handleAppDidBecomeActive()

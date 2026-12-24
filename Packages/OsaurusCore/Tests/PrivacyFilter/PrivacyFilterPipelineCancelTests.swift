@@ -36,50 +36,6 @@ struct PrivacyFilterPipelineCancelTests {
         #expect(a == b)
     }
 
-    /// Each error case carries a non-empty `localizedDescription`.
-    /// The chat layer surfaces this verbatim, so blank or
-    /// stack-trace-only strings would land in the bubble as visible
-    /// junk for the user.
-    @Test func errorCases_haveActionableLocalizedDescriptions() {
-        let cases: [PrivacyFilterPipelineError] = [
-            .reviewCanceled,
-            .engineUnavailable("test detail"),
-            .scrubNoOp(approvedCount: 2),
-        ]
-        for error in cases {
-            let desc = error.localizedDescription
-            #expect(!desc.isEmpty, "\(error) has empty localizedDescription")
-            #expect(
-                !desc.lowercased().contains("the operation couldn't be completed"),
-                "\(error) falls back to the generic NSError description: \(desc)"
-            )
-        }
-        // The engine-unavailable variant should mention the action the
-        // user needs to take so the chat bubble is self-explanatory.
-        let engineErr = PrivacyFilterPipelineError.engineUnavailable("model missing")
-        #expect(
-            engineErr.localizedDescription.contains("Settings"),
-            "engineUnavailable should point the user at Settings"
-        )
-    }
-
-    /// `engineUnavailable` and `scrubNoOp` are distinct values so the
-    /// chat layer can branch on them if it ever wants to.
-    @Test func errorCases_distinctValues() {
-        #expect(
-            PrivacyFilterPipelineError.engineUnavailable("a")
-                != PrivacyFilterPipelineError.engineUnavailable("b")
-        )
-        #expect(
-            PrivacyFilterPipelineError.scrubNoOp(approvedCount: 1)
-                != PrivacyFilterPipelineError.scrubNoOp(approvedCount: 2)
-        )
-        #expect(
-            PrivacyFilterPipelineError.reviewCanceled
-                != PrivacyFilterPipelineError.engineUnavailable("x")
-        )
-    }
-
     /// End-to-end: when the registered presenter calls `state.cancel()`
     /// (as the Cancel-send button does), the review outcome propagates
     /// as `.canceled` from `PrivacyReviewService.review`. This is the

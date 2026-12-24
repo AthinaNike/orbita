@@ -109,44 +109,6 @@ struct SubagentModelResolutionTests {
 
     // MARK: - resolve invariants
 
-    @Test("the eval seam forces the model and bypasses residency entirely")
-    func resolveEvalBypassesResidency() async throws {
-        let resolved = try await SubagentModelResolution.resolve(
-            capabilityId: SubagentCapabilityRegistry.spawn.id,
-            agentId: nil,
-            evalModel: "eval/forced-model",
-            invokingParentModelName: nil,
-            idleWaitSeconds: 30,
-            deniedMessage: "denied",
-            unavailableMessage: "unavailable",
-            defaultModel: { "must-not-be-used" }
-        )
-        #expect(resolved.model == "eval/forced-model")
-        // Uniform invariant: eval never depends on live GPU residency.
-        #expect(resolved.decision.isLocal == false)
-        #expect(resolved.decision.plan.shouldUnload == false)
-    }
-
-    @Test("with no override an unknown agent uses the default model; a remote default needs no swap")
-    func resolveFallsBackToDefault() async throws {
-        // `agentId: nil` → no settings, so no per-agent override regardless of
-        // global config; the default closure supplies the model. A remote-looking
-        // default is not an installed local bundle, so residency stays in place.
-        let resolved = try await SubagentModelResolution.resolve(
-            capabilityId: SubagentCapabilityRegistry.computerUse.id,
-            agentId: nil,
-            evalModel: nil,
-            invokingParentModelName: nil,
-            idleWaitSeconds: 30,
-            deniedMessage: "denied",
-            unavailableMessage: "unavailable",
-            defaultModel: { "remote/frontier-model" }
-        )
-        #expect(resolved.model == "remote/frontier-model")
-        #expect(resolved.decision.isLocal == false)
-        #expect(resolved.decision.plan.shouldUnload == false)
-    }
-
     @Test("no resolvable model throws the kind's unavailable message")
     func resolveThrowsWhenNoModel() async {
         do {
@@ -154,9 +116,6 @@ struct SubagentModelResolutionTests {
                 capabilityId: SubagentCapabilityRegistry.computerUse.id,
                 agentId: nil,
                 evalModel: nil,
-                invokingParentModelName: nil,
-                idleWaitSeconds: 30,
-                deniedMessage: "denied",
                 unavailableMessage: "no model here",
                 defaultModel: { nil }
             )
@@ -198,9 +157,6 @@ struct SubagentModelResolutionTests {
                 capabilityId: SubagentCapabilityRegistry.spawn.id,
                 agentId: Agent.defaultId,
                 evalModel: nil,
-                invokingParentModelName: nil,
-                idleWaitSeconds: 30,
-                deniedMessage: "denied",
                 unavailableMessage: "configured override unavailable",
                 defaultModel: { "local/should-not-run" }
             )
@@ -237,9 +193,6 @@ struct SubagentModelResolutionTests {
                 capabilityId: SubagentCapabilityRegistry.computerUse.id,
                 agentId: nil,
                 evalModel: nil,
-                invokingParentModelName: nil,
-                idleWaitSeconds: 30,
-                deniedMessage: "denied",
                 unavailableMessage: "generic",
                 assignedUnavailableMessage: { "missing \($0)" },
                 defaultModel: { "remote/chat-model-should-not-run" }
@@ -276,13 +229,10 @@ struct SubagentModelResolutionTests {
             capabilityId: SubagentCapabilityRegistry.spawn.id,
             agentId: Agent.defaultId,
             evalModel: nil,
-            invokingParentModelName: nil,
-            idleWaitSeconds: 30,
-            deniedMessage: "denied",
             unavailableMessage: "unavailable",
             honorConfiguredOverride: false,
             defaultModel: { "remote/locked-model" }
         )
-        #expect(resolved.model == "remote/locked-model")
+        #expect(resolved == "remote/locked-model")
     }
 }

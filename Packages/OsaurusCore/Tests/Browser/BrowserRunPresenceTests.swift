@@ -141,6 +141,10 @@ struct BrowserRunPresenceTests {
     }
 
     @Test func aLiveRunOpensItsRowAndTheActivityGroupAroundIt() async throws {
+        // Default-on, but an interrupted run on this machine may have left it
+        // off in the test domain.
+        UserDefaults.standard.removeObject(forKey: ContentBlock.ActivityRollupSetting.defaultsKey)
+        ContentBlock.ActivityRollupSetting.invalidate()
         try await ChatHistoryTestStorage.run {
             let session = ChatSession()
             let assistant = ChatTurn(role: .assistant, content: "")

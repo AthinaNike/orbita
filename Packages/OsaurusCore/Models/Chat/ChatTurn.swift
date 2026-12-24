@@ -77,9 +77,6 @@ final class ChatTurn: ObservableObject, Identifiable {
     /// Equal-length status updates (e.g. 10/16 → 11/16) still change the text.
     private(set) var contentRevision: UInt64 = 0
 
-    /// A reply another device is streaming into this chat, shown until its
-    /// message arrives. Never saved.
-    var isRemotePreview = false
     /// Cached `visibleContent` — the display cleaners (leaked action JSON,
     /// Gemini metadata, channel label) are O(n·braces) and the property is
     /// read several times per block build on the main thread. Invalidated
@@ -356,12 +353,9 @@ final class ChatTurn: ObservableObject, Identifiable {
     var inputTokenCount: Int? = nil
     var cachedInputTokenCount: Int? = nil
     /// Prompt-cache read count for the footer chip. Prefers the provider's
-    /// own stats hint (direct BYOK: OpenAI / Anthropic / Gemini); falls back
-    /// to the Router billing split, which is the authoritative number on the
-    /// paid path. `nil` when neither source reported a positive count.
+    /// own stats hint (direct BYOK: OpenAI / Anthropic / Gemini). `nil` when it was not reported as a positive count.
     var effectiveCachedInputTokens: Int? {
         if let cachedInputTokenCount, cachedInputTokenCount > 0 { return cachedInputTokenCount }
-        if let billed = routerBilling?.cachedInputTokens, billed > 0 { return billed }
         return nil
     }
     /// Keeps an abandoned protocol attempt visible in the transcript while
@@ -390,12 +384,6 @@ final class ChatTurn: ObservableObject, Identifiable {
     /// agent, channel sender, the owner in a hosted chat). Nil for ordinary
     /// one-person chats. See `ChatTurnData.author`.
     var author: ParticipantRef? = nil
-    /// Id of the host's `osaurus_participant_message` this turn shows, so a
-    /// replayed stream doesn't show it twice. Not persisted.
-    var remoteParticipantMessageId: String? = nil
-    /// On a user turn sent to an agent hosted on another device: the run
-    /// request. See `ChatTurnData.hostRun`.
-    var hostRun: HostRunRequest? = nil
     /// See `ChatTurnData.origin`.
     var origin: ChatTurnOrigin? = nil
     /// See `ChatTurnData.runLocation`.
@@ -462,14 +450,6 @@ final class ChatTurn: ObservableObject, Identifiable {
     /// Ephemeral phase, separate from whether this turn contains reasoning.
     /// Later reasoning can resume after a confirmed content/tool boundary.
     var isReasoningActive: Bool { thinkingStartedAt != nil }
-    /// Request-owned prompt progress; never restored as a live phase.
-    var prefillProgress: PrefillProgressState?
-    /// True while this turn's request waits on a cold model load; never saved.
-    var isLoadingModel = false
-    /// Why that model left memory, when it is loading again; never saved.
-    var modelReloadCause: ModelUnloadCause?
-    /// The diffusion step an on-device image run is on; never saved.
-    var imageStep: (step: Int, total: Int)?
     /// Tool name detected during streaming before the full invocation is ready.
     var pendingToolName: String? = nil {
         didSet {
@@ -558,15 +538,6 @@ final class ChatTurn: ObservableObject, Identifiable {
         }
     }
     private var liveRunOutcome: ChatRunOutcome?
-    /// Osaurus Router billing snapshot captured from the in-stream summary
-    /// frame (cost, token counts, status). Persisted so a reloaded chat still
-    /// shows a billed-but-empty turn (and its "you were charged" notice)
-    /// instead of a silent gap. Nil for local models and non-router providers.
-    var routerBilling: RouterBillingSummary?
-    /// Ledger entry ids recorded during this live run. Ephemeral - not persisted;
-    /// the ledger owns the rows. A single assistant turn can contain multiple
-    /// router requests in agent/tool loops, so cleanup finalizes every billed row.
-    var billingEntryIds: Set<String> = []
 
     private static let maxArgPreviewLength = 500
     private static let maxFullArgAccumulation = 262_144
@@ -696,43 +667,6 @@ final class ChatTurn: ObservableObject, Identifiable {
         remoteToolActivityTick &+= 1
     }
 
-    /// The remote host's owner is deciding on one of its tool calls
-    /// (`osaurus_owner_approval`): a row that shimmers "Waiting for @owner to
-    /// approve <tool>" and settles to approved / declined.
-    @MainActor
-    func noteRemoteOwnerApproval(_ status: StreamingOwnerApprovalHint.Status) {
-        let rowId = "owner-approval-\(status.approvalId)"
-        var fields = ["owner": status.owner, "tool": status.name]
-        if status.phase != "waiting" { fields["phase"] = status.phase }
-        let arguments =
-            (try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]))
-            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        let call = ToolCall(
-            id: rowId,
-            type: "function",
-            function: ToolCallFunction(name: ToolDisplayName.ownerApprovalRowName, arguments: arguments)
-        )
-        if let index = remoteToolActivity.firstIndex(where: { $0.id == rowId }) {
-            remoteToolActivity[index] = call
-        } else {
-            remoteToolActivity.append(call)
-        }
-        switch status.phase {
-        case "waiting":
-            remoteToolResults.removeValue(forKey: rowId)
-        case "approved":
-            remoteToolResults[rowId] = L("Allowed by \(status.owner).")
-        default:
-            remoteToolResults[rowId] = ToolEnvelope.failure(
-                kind: .executionError,
-                message: status.phase == "timed_out"
-                    ? "The owner didn't answer in time." : "The owner denied this tool call.",
-                tool: status.name
-            )
-        }
-        remoteToolActivityTick &+= 1
-    }
-
     /// Settle observation of still-running remote tools as explicitly unknown.
     /// Called when a Mode 2 stream ends (or is cancelled) so a missing terminal
     /// trace can't leave a row shimmering forever. Missing completion is
@@ -744,12 +678,7 @@ final class ChatTurn: ObservableObject, Identifiable {
         for call in remoteToolActivity
             where remoteToolResults[call.id] == nil && remoteToolUnobservedResults[call.id] == nil
         {
-            if call.function.name == ToolDisplayName.ownerApprovalRowName {
-                remoteToolResults[call.id] = ToolEnvelope.failure(
-                    kind: .executionError, message: "The run ended before the owner answered.", tool: nil)
-            } else {
-                remoteToolUnobservedResults[call.id] = reason
-            }
+            remoteToolUnobservedResults[call.id] = reason
             changed = true
         }
         if changed { remoteToolActivityTick &+= 1 }
@@ -866,7 +795,6 @@ extension ChatTurn {
         var injectedContextPrefix: String? = nil
         var modelContextExcluded: Bool? = nil
         var author: ParticipantRef? = nil
-        var remoteParticipantMessageId: String? = nil
         var reasoningItemId: String? = nil
         var reasoningEncrypted: String? = nil
         var responsesOutputItems: [JSONValue]? = nil
@@ -889,7 +817,6 @@ extension ChatTurn {
             injectedContextPrefix: injectedContextPrefix,
             modelContextExcluded: modelContextExcluded ? true : nil,
             author: author,
-            remoteParticipantMessageId: remoteParticipantMessageId,
             reasoningItemId: reasoningItemId,
             reasoningEncrypted: reasoningEncrypted,
             responsesOutputItems: responsesOutputItems.isEmpty ? nil : responsesOutputItems,
@@ -920,7 +847,6 @@ extension ChatTurn {
         turn.injectedContextPrefix = p.injectedContextPrefix
         turn.modelContextExcluded = p.modelContextExcluded ?? false
         turn.author = p.author
-        turn.remoteParticipantMessageId = p.remoteParticipantMessageId
         turn.reasoningItemId = p.reasoningItemId
         turn.reasoningEncrypted = p.reasoningEncrypted
         turn.responsesOutputItems = p.responsesOutputItems ?? []

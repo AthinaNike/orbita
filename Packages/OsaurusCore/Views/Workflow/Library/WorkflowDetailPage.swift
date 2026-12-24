@@ -22,7 +22,6 @@ import SwiftUI
 struct WorkflowDetailPage<Actions: View>: View {
     @Environment(\.theme) private var theme
     @ObservedObject private var store = InstalledWorkflowStore.shared
-    @ObservedObject private var registryRecords = WorkflowRegistryRecordStore.shared
     @ObservedObject private var highlight = SettingsHighlightCoordinator.shared
     @StateObject private var model: WorkflowDetailModel
 
@@ -31,8 +30,6 @@ struct WorkflowDetailPage<Actions: View>: View {
     let onSetUp: (InstalledWorkflow) -> Void
     let onRun: (InstalledWorkflow) -> Void
     let onOpenRun: (UUID) -> Void
-    /// Share: the chooser before publishing, the dashboard after.
-    let onShare: (InstalledWorkflow) -> Void
     /// Every run of it (Activity, filtered to this workflow).
     let onSeeAllRuns: (InstalledWorkflow) -> Void
     /// What the page was opened to do (the automate popover, Home), once.
@@ -46,7 +43,7 @@ struct WorkflowDetailPage<Actions: View>: View {
     /// Settings-search results that open More Options.
     static var moreOptionsAnchors: Set<String> {
         [
-            "workflows.orchestratorVisible", "workflows.teammatesCanRun", "workflows.selfHeal",
+            "workflows.orchestratorVisible", "workflows.selfHeal",
             "workflows.savedAnswers", "workflows.storedData", "workflows.tags", "workflows.moreOptions",
         ]
     }
@@ -57,7 +54,6 @@ struct WorkflowDetailPage<Actions: View>: View {
         onSetUp: @escaping (InstalledWorkflow) -> Void,
         onRun: @escaping (InstalledWorkflow) -> Void,
         onOpenRun: @escaping (UUID) -> Void,
-        onShare: @escaping (InstalledWorkflow) -> Void,
         onSeeAllRuns: @escaping (InstalledWorkflow) -> Void,
         takeIntent: @escaping () -> WorkflowAutomationIntent? = { nil },
         actionMenu: @escaping (InstalledWorkflow) -> Actions
@@ -67,7 +63,6 @@ struct WorkflowDetailPage<Actions: View>: View {
         self.onSetUp = onSetUp
         self.onRun = onRun
         self.onOpenRun = onOpenRun
-        self.onShare = onShare
         self.onSeeAllRuns = onSeeAllRuns
         self.takeIntent = takeIntent
         self.actionMenu = actionMenu
@@ -141,9 +136,6 @@ struct WorkflowDetailPage<Actions: View>: View {
     /// while something blocks the run. Everything else is in ⋯.
     private func header(_ workflow: InstalledWorkflow, needsSetup: Bool) -> some View {
         WorkflowPageHeader(title: workflow.name, subtitle: workflow.summary) {
-            if let published = registryRecords.record(for: workflow.templateID) {
-                publishedChip(published, workflow: workflow)
-            }
         } actions: {
             if needsSetup {
                 SettingsButton(.primary, "Set Up…", icon: "wrench.and.screwdriver", help: "Finish setup so it can run") {
@@ -162,35 +154,6 @@ struct WorkflowDetailPage<Actions: View>: View {
             .settingsLandingAnchor("workflows.rename")
         } status: {
             WorkflowDetailStatusLine(workflow: workflow, needsSetup: needsSetup, lastRun: model.recordedRuns.first)
-        }
-    }
-
-    /// Only once it is published: who can see it, and whether the store's
-    /// review wants something. Click to manage.
-    @ViewBuilder
-    private func publishedChip(_ published: WorkflowRegistryRecord, workflow: InstalledWorkflow) -> some View {
-        let review = PublishReviewState(record: published)
-        Button {
-            onShare(workflow)
-        } label: {
-            StatusChip(
-                WorkflowShareCopy.status(published, includesReview: false), tone: .neutral,
-                icon: published.isLive ? published.visibility.symbol : "eye.slash")
-        }
-        .buttonStyle(.plain)
-        .pointingHandCursor()
-        .help(
-            !published.isLive
-                ? L("Taken down. Click to publish again.")
-                : review.chipText != nil ? L("\(review.detail()) Click to manage.") : L("Published. Click to manage."))
-        if published.isLive, review.chipText != nil || review.unseen {
-            Button {
-                onShare(workflow)
-            } label: {
-                PublishReviewChip(record: published)
-            }
-            .buttonStyle(.plain)
-            .pointingHandCursor()
         }
     }
 
@@ -547,17 +510,6 @@ struct WorkflowDetailPage<Actions: View>: View {
                     get: { workflow.orchestratorVisible },
                     set: { on in
                         WorkflowErrorText.saving(L("Couldn’t save the setting")) { try store.setOrchestratorVisible(on, id: workflow.id) }
-                    }
-                )
-            )
-            SettingsToggle(
-                title: "Teammates can run this",
-                description: "People using an agent you shared can start it. It runs on this Mac and asks you first.",
-                anchorId: "workflows.teammatesCanRun",
-                isOn: Binding(
-                    get: { workflow.teammatesCanRun },
-                    set: { on in
-                        WorkflowErrorText.saving(L("Couldn’t save the setting")) { try store.setTeammatesCanRun(on, id: workflow.id) }
                     }
                 )
             )

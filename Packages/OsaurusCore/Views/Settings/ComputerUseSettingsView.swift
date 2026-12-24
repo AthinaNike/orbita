@@ -15,12 +15,11 @@ import SwiftUI
 
 /// Drill-in pages of Computer Use. Raw values are stable deep-link
 /// ids (`computerUseSubTabRequest`). `setup` lands on the overview (where
-/// setup now lives); `models` forwards to Local Models → Computer Use.
+/// setup now lives).
 enum ComputerUseTab: String, CaseIterable, SettingsDrillInItem {
     case setup = "Setup"
     case autonomy = "Autonomy"
     case screenContext = "Screen Context"
-    case models = "Models"
 
     var id: String { rawValue }
 
@@ -31,7 +30,6 @@ enum ComputerUseTab: String, CaseIterable, SettingsDrillInItem {
         case .setup: return L("Setup")
         case .autonomy: return L("Autonomy")
         case .screenContext: return L("Screen Context")
-        case .models: return L("Computer Use Models")
         }
     }
 
@@ -40,7 +38,6 @@ enum ComputerUseTab: String, CaseIterable, SettingsDrillInItem {
         case .setup: return "checklist"
         case .autonomy: return "slider.horizontal.3"
         case .screenContext: return "rectangle.on.rectangle.angled"
-        case .models: return "arrow.down.circle"
         }
     }
 
@@ -49,7 +46,6 @@ enum ComputerUseTab: String, CaseIterable, SettingsDrillInItem {
         case .setup: return ""
         case .autonomy: return L("How much an agent may do on its own; per-app rules, allowlist and cloud vision.")
         case .screenContext: return L("Share a text snapshot of your open windows at the start of each chat.")
-        case .models: return L("Download on-device models for Computer Use.")
         }
     }
 }
@@ -75,8 +71,6 @@ struct ComputerUseSettingsView: View {
     @State private var showAdvanced = false
 
     @State private var selection: ComputerUseTab?
-    /// Installed Computer Use catalog models, for the models row badge.
-    @State private var installedModelCount = 0
 
     var body: some View {
         SettingsDrillInHost(rootTitle: L("Computer Use"), selection: $selection) {
@@ -87,10 +81,6 @@ struct ComputerUseSettingsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.surface.canvas)
         .environment(\.theme, themeManager.currentTheme)
-        .task { installedModelCount = ComputerUseModelCatalog.installedModels().count }
-        .onReceive(NotificationCenter.default.publisher(for: .localModelsChanged)) { _ in
-            installedModelCount = ComputerUseModelCatalog.installedModels().count
-        }
         .onChange(of: managementState.computerUseSubTabRequest) { _, _ in
             applySubTabRequestIfNeeded()
         }
@@ -108,7 +98,6 @@ struct ComputerUseSettingsView: View {
         managementState.computerUseSubTabRequest = nil
         switch ComputerUseTab(rawValue: requested) {
         case .setup: selection = nil
-        case .models: managementState.openLocalModels(kind: .computerUse)
         case let tab?: selection = tab
         case nil: break
         }
@@ -137,13 +126,12 @@ struct ComputerUseSettingsView: View {
             SettingsSection(title: "Settings") {
                 SettingsDrillInRows(items: ComputerUseTab.drillInItems) { selection = $0 }
                 SettingsNavigationRow(
-                    icon: ComputerUseTab.models.icon,
-                    title: ComputerUseTab.models.title,
-                    subtitle: ComputerUseTab.models.subtitle,
-                    badge: installedModelCount,
+                    icon: ManagementTab.modelDefaults.icon,
+                    title: "Computer Use Model",
+                    subtitle: "Which model operates your apps.",
                     anchorId: "computerUse.models"
                 ) {
-                    managementState.openLocalModels(kind: .computerUse)
+                    managementState.selectedTab = .modelDefaults
                 }
             }
             howItWorksCard

@@ -30,12 +30,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
     /// clicks inside our own windows, so this fills the gap for outside clicks.
     private var popoverDismissMonitor: Any?
     private var cancellables: Set<AnyCancellable> = []
-    /// Set when a silent (login-item/CLI) launch skipped the telemetry consent
-    /// prompt; consumed on the next foreground activation, which is the first
-    /// moment there is a window to host the alert.
-    private var telemetryConsentDeferredToActivation = false
-    let updater = UpdaterViewModel()
-
     private var activityDot: NSView?
     private var vadDot: NSView?
     private var pendingPopoverAction: (@MainActor () -> Void)?
@@ -63,14 +57,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
     public func applicationWillFinishLaunching(_ notification: Notification) {
         // First, so the launch itself lands in tmp/osaurus.log (debug only).
         ConsoleLogFile.start()
-        #if DEBUG
-            // Per-token label trace for the OpenAI privacy model, into the same
-            // log: shows whether the model predicts nothing or the decoder drops
-            // it. Prints the first 80 chars of each scanned segment, so debug
-            // only; set OSAURUS_PRIVACY_TRACE=0 in the scheme to silence it.
-            PrivacyFilterKitDiagnostics.traceInference =
-                ProcessInfo.processInfo.environment["OSAURUS_PRIVACY_TRACE"] != "0"
-        #endif
         UncaughtExceptionLogger.install()
 
         AppDelegate.shared = self
@@ -205,8 +191,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // The verdict lands in `last-exit-verdict.json` + a breadcrumb, so
         // the next "app restarts silently with no crash report" report is
         // attributable instead of unfalsifiable.
-        let exitVerdict = TerminationForensics.evaluateAtLaunch()
-        let interruptedRun = InFlightRunMarker.shared.evaluateAtLaunch(verdict: exitVerdict)
+        _ = TerminationForensics.evaluateAtLaunch()
 
         // sequoia fallback. Tahoe already ran this in
         // `applicationWillFinishLaunching`.
@@ -215,28 +200,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             NSApp.setActivationPolicy(hideDockIcon ? .accessory : .regular)
         }
 
-        // A first-time redeem code is valid only when redemption is the
-        // wallet's first signed Router action. Prepare this persisted gate
-        // before any launch subsystem can attempt a signed request.
-        RouterCreditAcquisitionCoordinator.shared.prepareForLaunch(
-            isFreshInstall: OnboardingService.shared.isFreshInstall
-        )
-
         // Consolidate any agent records stranded in the legacy `Personas/`
         // directory into `agents/` before the first agent load. Enabling a
         // per-agent Database (or writing a custom avatar) creates `agents/`,
         // which used to flip path resolution away from `Personas/` and make
         // those agents vanish from Settings. Idempotent + conflict-safe.
         OsaurusPaths.migrateLegacyPersonasIfNeeded()
-
-        // Make MLX C++ errors recoverable instead of process-fatal. Must run
-        // before any model load can call into MLX so the first forward pass
-        // is already protected. See `MLXErrorRecovery` for the rationale and
-        // the specific crash class this prevents.
-        MLXErrorRecovery.installGlobalHandler()
-
-        // INVARIANT: SSD quota and storage UI share the nonblocking volume cache.
-        VolumeAvailableCapacityCache.installAsDiskCacheFreeSpaceProvider()
 
         // Register in-tree document format adapters before any file-ingress
         // path can run. Idempotent; safe if a future migration moves this.
@@ -249,35 +218,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // `ConfigurationDomainBootstrap`.
         ConfigurationDomainBootstrap.registerBuiltIns()
 
-        // Teammates' shared agents join the Orchestrator's delegation pool as
-        // rosters load (removals persist as tombstones; unshared agents are
-        // pruned). Installed here rather than in the store so unit tests
-        // that replay roster fixtures never write the delegation config.
-        WorkspaceRosterStore.installSpawnPoolAutoJoin()
-        // Own agents shared into a workspace bill that workspace's pool by
-        // default (opt-out via the "Bill the workspace pool" switch). Same
-        // reasoning for installing here: roster fixtures in tests must not
-        // write the billing preference.
-        WorkspaceRosterStore.installDefaultPoolBilling()
-        // One `GET /workspaces` feeds both the chat roster and the Settings
-        // Workspaces list; the Settings service never refetches on the same
-        // trigger.
-        WorkspaceRosterStore.installWorkspaceListSync()
-
-        // A phone paired with the 6-digit code before this launch: take the
-        // keep-awake assertion and keep agents created from now on reachable
-        // over the relay (the service's init does both). Kept beside Sync, also
-        // after an iPhone has joined Sync, so an iPhone still on Classic can pair;
-        // the first time one joins, the migration undoes the old pairing's
-        // tunnels and key. Keep-awake holds while an iPhone syncs.
-        _ = MobilePairingService.shared
-        MobileConnectMigration.start()
         // Phone chats from before they were titled by content, once. Waits for
         // the off-main store open so the list it scans is the real one and
         // `shared` isn't first created on main against an unopened store.
         Task { @MainActor in
             await ChatSessionsManager.prewarmShared()
-            ChatSessionsManager.shared.retitleLegacyPhoneChats()
         }
 
         // Warm the GitHub API token cache off the main thread so the first
@@ -285,70 +230,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // (and so an in-app token authenticates the very first request).
         GitHubAuth.preloadInBackground()
 
-        // Warm the memoized default-models-directory resolution off the main
-        // thread. Its first access enumerates candidate folders (and can stall
-        // on iCloud-synced ~/Documents); paying that on a utility queue here
-        // means the first main-thread caller hits the cache.
-        DispatchQueue.global(qos: .utility).async {
-            _ = DirectoryPickerService.defaultModelsDirectory()
-        }
-
-        // Same for the Hugging Face token: the Models → Catalog card reads its
-        // presence synchronously at view-init (on the main thread), so warm the
-        // cache here rather than racing that read from `ModelDownloadService`.
-        HuggingFaceAuth.preloadInBackground()
-
-        // The menu-only launch may never create a Chat or Models view. Start
-        // the shared metadata scheduler here too; its first sweep is delayed
-        // and respects the persisted opt-out. No model weights are loaded.
-        _ = ModelManager.shared
-
         // Warm the chat-history database too: the first chat window's
         // synchronous session load otherwise pays the encrypted SQLite open
         // on the main thread during launch.
         ChatSessionStore.preloadInBackground()
 
-        // Stamp the install's first-launch date BEFORE analytics come up so
-        // the baseline `app_launched` can carry the install-cohort/age
-        // retention dimensions. One-shot: fresh installs record now,
-        // existing installs are back-dated from the data roots' birth times.
-        FeatureTelemetry.stampFirstLaunchIfNeeded()
-
-        // Bring up analytics early so the launch + onboarding funnel is
-        // captured. No-ops silently when no Aptabase key is configured.
-        var launchProps = FeatureTelemetry.installProps() ?? [:]
-        // Lets the fresh-install funnel exclude onboarding runs in test Instances.
-        // The property keeps the name it had when they were called Spaces.
-        launchProps["space"] = InstanceRegistry.isDefaultActive ? "default" : "custom"
-        TelemetryService.shared.configure(launchProps: launchProps)
-
-        // Once-per-local-day retention signal (the cohort-retention
-        // numerator/denominator). Consent-gated like every other event.
-        FeatureTelemetry.dailyActive()
-        if let interruptedRun {
-            FeatureTelemetry.runOutcome(
-                ChatRunOutcome(interrupted: interruptedRun), local: true, phase: interruptedRun.phase.rawValue)
-        }
-
-        // Attribute the `brain_source` dimension for installs that completed
-        // onboarding before the choice existed: stamp `pre_choice` once so
-        // their chat sends land in a named bucket instead of the historical
-        // unattributable coverage gap.
-        FeatureTelemetry.stampLegacyBrainSourceIfNeeded()
-
-        // Install the crash + app-hang handler as early as possible so it
-        // covers the rest of launch. Crash reporting is opt-out (on unless the
-        // user turned it off, independent of analytics); no-ops only when
-        // disabled or when no Sentry DSN is configured.
-        CrashReportingService.shared.startIfConsented()
-
         // Detect repeated startup crashes and enter safe mode if needed
         LaunchGuard.checkOnLaunch()
-
-        // Migrate legacy → vmlx runtime settings. Deferred out of
-        // `ServerController.init()` so it doesn't run before the app
-        // is fully launched. See `bootstrapRuntimeSettings()`.
-        serverController.bootstrapRuntimeSettings()
 
         // Load the chat configuration cache now, at a predictable point in
         // launch, rather than lazily from whichever caller touches it first
@@ -363,11 +251,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         Task.detached(priority: .background) {
             await StorageMaintenance.shared.start()
         }
-
-        // DSV4 cache topology is owned by vmlx-swift. Leave
-        // `DSV4_KV_MODE` unset here so the library default uses its
-        // production SWA+CSA+HSA hybrid cache; explicit operator env vars
-        // remain honored by vmlx for diagnostics.
 
         // App has launched
         NSLog("Osaurus server app launched")
@@ -394,15 +277,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // Configure local notifications
         NotificationService.shared.configureOnLaunch()
         AttentionCenter.shared.installDefaultChannels()
-
-        // Store review decisions arrive while a submission is pending.
-        RegistryReviewWatcher.shared.start()
-
-        // Welcome-credit auto-claim: instantiating the singleton installs its
-        // identity/app-activation observers, and the bootstrap retries a
-        // claim a previous (e.g. offline) session couldn't finish. The claim
-        // is wallet-signed and idempotent server-side.
-        WelcomeCreditService.shared.bootstrapAtLaunch()
 
         // Set up observers for server state changes
         setupObservers()
@@ -436,14 +310,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         MainThreadWatchdog.shared.start()
 
         // Respond to macOS memory pressure: free reconstructible UI caches on
-        // warning, and additionally unload idle (lease-free) model weights on
-        // critical, so local models never push the system into swap while
-        // sitting unused.
+        // warning, and additionally unload idle voice models on critical.
         MemoryPressureResponder.shared.start()
-        ModelResidencyWakeObserver.shared.start()
-
-        // Initialize directory access early so security-scoped bookmark is active
-        _ = DirectoryPickerService.shared
 
         let shouldLoadPluginsAtStartup = !keychainDisabledTestMode && !LaunchGuard.shouldSkip(.plugins)
         shouldLoadPluginsAfterFirstServerStart = shouldLoadPluginsAtStartup
@@ -509,12 +377,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             MasterKey.warmExistsCacheInBackground()
         }
 
-        // Seed channel credential availability (Keychain bot-token probes +
-        // the iMessage helper digest check) off-main so the first prompt
-        // preview / Settings recompute reads a cached answer instead of
-        // paying a synchronous SecItemCopyMatching on the main thread.
-        AgentChannelCredentialAvailability.shared.seedAllInBackground()
-
         // Resolve the user's login-shell PATH off-main now so host MCP servers and the Claude Code launcher
         // see version-manager toolchains (mise / nvm / asdf) without waiting on the probe later (#3024).
         LoginShellPath.prewarm()
@@ -563,7 +425,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             // Tools/ scan runs off-main). Shows the one-time notice. No
             // Keychain involved.
             await AppleAppsPluginMigration.migrateIfNeededAtLaunch()
-            await MediaGenerationCoordinator.shared.refreshCloudCatalog()
             await MediaGenerationCoordinator.shared.resumePendingJobs()
             await ModelPickerItemCache.shared.prewarmModelCache()
         }
@@ -698,10 +559,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
                 // loop escalated past the distillation threshold.
                 if !LaunchGuard.shouldSkip(.distillation) {
                     await MemoryConsolidator.shared.start()
-                    // Large local core models fail the launch drain's
-                    // residency gate; re-drain whenever the model
-                    // actually gets loaded (see MemoryService).
-                    await MemoryService.shared.armResidencyDrainOnModelLoad()
                 }
             }
         }
@@ -719,6 +576,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // widget fits its output; a Start card or walkthrough left from an
         // earlier build gives way to Start here.
         TeamSeeder.upgradeUneditedDefaultWorkflows()
+        TeamSeeder.translateDefaultWorkflows()
         HomeStartCardRetirement.run()
 
         Task { @MainActor in
@@ -745,9 +603,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             KnowledgeManager.shared.scheduleIndexAll()
             KnowledgeFolderWatcher.shared.start()
         }
-
-        // Bundles added or removed in Finder refresh the Local Models lists.
-        LocalModelsFolderWatcher.shared.start()
 
         // Setup global hotkey for Chat overlay (configured)
         applyChatHotkey()
@@ -789,18 +644,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             }
         }
 
-        // Workspaces: pair with every shared agent the user hasn't connected
-        // to yet, so a teammate who opens Osaurus finds the roster ready to
-        // chat without visiting the tab. Deferred past the launch burst; the
-        // sweep itself is a no-op without the Router or an identity, and
-        // re-runs (throttled) on app activation.
-        if !keychainDisabledTestMode {
-            Task { @MainActor in
-                try? await Task.sleep(for: .seconds(8))
-                WorkspaceSyncService.shared.start()
-            }
-        }
-
         // Start sandbox tool registrar. Internally awaits container
         // auto-start before the initial `registerTools` call, so the first
         // compose for the active agent sees real sandbox tools instead of
@@ -828,17 +671,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         //    the time our window is on screen, Cmd+, routes through
         //    `settingsCommand` and AppKit won't auto-present the
         //    placeholder again.
-        // Full-distribution installs carry Raptor 0.7 inside the app bundle.
-        // Seed it into the models directory now (an APFS clone, so normally
-        // milliseconds) so onboarding's Create Agent step can skip the brain
-        // download. No-op on the light build and on later launches.
-        Task.detached(priority: .utility) {
-            BundledModelSeeder.seedIfNeeded()
-        }
-        // Agents on a retired Raptor move to Raptor 0.7 once the download
-        // the Classic upgrade screen started has landed.
-        RaptorUpgrade.start()
-
         let presentOnboarding = OnboardingService.shared.shouldShowOnboarding
         // Login-item and CLI launches stay hidden in the menu bar (#2609).
         let silentLaunch = isSilentLaunch
@@ -875,44 +707,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
 
             if !keychainDisabledTestMode {
                 ToastWindowController.shared.setup()
-            }
-            if DevelopmentDesignInspector.isAvailable {
-                DevelopmentDesignInspector.show()
-            }
-
-            // Existing users who upgraded from a build without the onboarding
-            // consent step never made a telemetry choice, so nothing is sent
-            // for them. Ask once now (the toast overlay host is up) rather than
-            // silently deciding for them. New users / re-onboarders made the
-            // choice in onboarding, so this is gated to the no-onboarding path.
-            if !keychainDisabledTestMode && !presentOnboarding {
-                if silentLaunch {
-                    // No window to host the alert yet; ask on the first
-                    // foreground activation instead so upgraders whose only
-                    // launches are login-item/CLI still get the one-time ask.
-                    self.telemetryConsentDeferredToActivation = true
-                } else {
-                    maybePromptForTelemetryConsent()
-                }
-
-                // Router-served announcements (launches, events). Fetched
-                // ~2s after launch, past the consent prompt's own 900ms
-                // settle so the two can never race for a scope; if consent
-                // is still pending the eligibility gate defers to the next
-                // activation. Silent launches skip it here;
-                // `applicationDidBecomeActive` re-checks on the next
-                // foreground activation (throttled by the service).
-                if !silentLaunch {
-                    Task { @MainActor [weak self] in
-                        try? await Task.sleep(for: .seconds(2))
-                        await AnnouncementsService.shared.refreshIfDue(trigger: .launch)
-                        self?.presentAnnouncementIfEligible()
-                        // Help replies: a request only while the user has a
-                        // report that is not closed, so the rail's Help dot
-                        // is right without them opening the page.
-                        await SupportService.shared.refreshIfDue(trigger: .launch)
-                    }
-                }
             }
 
             // tear down the Tahoe placeholder observers
@@ -976,147 +770,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             }
         }
 
-        // Start Sparkle at launch so update checks run whenever the app is
-        // open. First access instantiates the lazy updater controller, which
-        // also arms Sparkle's own 24h scheduled check cycle for long-running
-        // sessions. Delayed a few seconds so it stays clear of the busy
-        // launch window (server bind, prewarms, database opens). After that
-        // settle, wait until a real chat window has been shown (or 60s) so
-        // the Sparkle alert appears over chat, not Settings.
-        if !keychainDisabledTestMode {
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(5))
-                // Sparkle's first XPC/installer-status setup runs on the main
-                // thread and has hung for seconds on memory-starved machines.
-                // Wait out resource pressure before arming the check cycle.
-                while Self.isUnderResourcePressure {
-                    try? await Task.sleep(for: .seconds(30))
-                }
-                var waited: TimeInterval = 0
-                while !SparkleChatGate.chatHasBeenShown && waited < 60 {
-                    try? await Task.sleep(for: .seconds(1))
-                    waited += 1
-                }
-                self?.updater.checkForUpdatesInBackground()
-            }
-        }
-    }
-
-    /// One-time telemetry consent prompt for users upgrading from a build that
-    /// predates the onboarding consent step. Their decision is `undecided`, so
-    /// nothing is sent yet; this asks explicitly rather than ever defaulting
-    /// them on. No-ops on keyless builds and once any choice is recorded
-    /// (`needsConsentDecision`), so it shows at most once and never to users
-    /// who already chose.
-    ///
-    /// Hosted in the user's landing app window (a chat window)
-    /// so it behaves like an app modal and recedes when Osaurus is deactivated,
-    /// falling back to the screen-level toast overlay only if no app window is
-    /// up. Any dismissal (the "Not Now" button or a tap outside) records a
-    /// decline: we treat "didn't say yes" as off.
-    @MainActor
-    private func maybePromptForTelemetryConsent() {
-        let telemetry = TelemetryService.shared
-        guard telemetry.needsConsentDecision else { return }
-
-        Task { @MainActor in
-            // Let the initial window settle so the alert has somewhere to
-            // render and isn't lost in the launch churn.
-            try? await Task.sleep(nanoseconds: 900_000_000)  // 900ms
-            guard telemetry.needsConsentDecision else { return }
-
-            // Host the prompt inside whatever app window the user landed on
-            // (a chat window) so it behaves like an app modal —
-            // recedes when Osaurus is deactivated — rather than the toast
-            // overlay panel, which sits at status-bar level across all spaces
-            // and would hover above other apps. The toast scope is only a
-            // last-resort fallback if no app window is up.
-            let scope: ThemedAlertScope
-            if let chatId = ChatWindowManager.shared.lastFocusedWindowId,
-                ChatWindowManager.shared.windowExists(id: chatId) {
-                scope = .chat(chatId)
-            } else {
-                scope = .toastOverlay
-            }
-            let requestId = UUID()
-            ThemedAlertCenter.shared.present(
-                ThemedAlertRequest(
-                    id: requestId,
-                    title: "Help improve Osaurus",
-                    message: L(
-                        "Osaurus can send anonymous usage data to help us understand how it's used and improve it."
-                    ),
-                    accessory: AnyView(TelemetryConsentDetails()),
-                    buttons: [
-                        .cancel(L("Not Now")) {
-                            telemetry.setEnabled(false)
-                        },
-                        .primary(L("Share Anonymous Data")) {
-                            telemetry.setEnabled(true)
-                        },
-                    ],
-                    width: 420,
-                    onDismiss: { [weak self] in
-                        ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
-                        // On an upgrade launch this prompt precedes the
-                        // first-run announcement, which defers while it is up
-                        // and otherwise waits for the next activation. Chain
-                        // it so it lands in the same session.
-                        self?.presentAnnouncementIfEligible()
-                    }
-                ),
-                scope: scope
-            )
-        }
-    }
-
-    /// The body of the consent prompt below its one-line summary: the privacy
-    /// guarantees as a scannable icon list (one per line) followed by a quiet
-    /// caption pointing to where the choice can be changed. Lifting these out
-    /// of a dense paragraph keeps each promise legible at a glance.
-    private struct TelemetryConsentDetails: View {
-        @Environment(\.theme) private var theme
-
-        private struct Point: Identifiable {
-            let id = UUID()
-            let icon: String
-            let text: LocalizedStringKey
-        }
-
-        private let points: [Point] = [
-            Point(icon: "lock.shield", text: "No chats, prompts, files, or keys"),
-            Point(icon: "person.crop.circle.badge.xmark", text: "No accounts or device profiles"),
-            Point(icon: "eye.slash", text: "Nothing is tied to you"),
-        ]
-
-        var body: some View {
-            VStack(spacing: theme.space.s20) {
-                // Leading-aligned + fixed-width icons so the symbols form a
-                // tidy column; `fixedSize` shrinks the block to its widest row
-                // so the outer frame can center it as a unit.
-                VStack(alignment: .leading, spacing: theme.space.s14) {
-                    ForEach(points) { point in
-                        HStack(spacing: theme.space.s12) {
-                            Image(systemName: point.icon)
-                                .glyphSize(.body, weight: .medium)
-                                .foregroundColor(theme.text.link)
-                                .frame(width: 22)
-                            Text(point.text, bundle: .module)
-                                .font(SettingsFont.caption)
-                                .foregroundColor(theme.text.secondary)
-                        }
-                    }
-                }
-                .fixedSize(horizontal: true, vertical: false)
-
-                Text("You can change this anytime in Settings → Privacy.", bundle: .module)
-                    .font(SettingsFont.rowDescription)
-                    .foregroundColor(theme.text.tertiary)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, theme.space.s6)
-        }
     }
 
     /// Present whatever window makes sense on a launch (or dock-icon reopen)
@@ -1411,34 +1064,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         return false
     }
 
-    /// Foreground activation. Many users leave the app running for days, so
-    /// time-window features (router announcements) must re-check here — a
-    /// launch-only check would miss them. `AnnouncementsService`'s own
-    /// throttle and seen keys make this a cheap no-op when nothing is live
-    /// or everything has been dismissed.
-    public func applicationDidBecomeActive(_ notification: Notification) {
-        let promptForConsent = telemetryConsentDeferredToActivation
-        telemetryConsentDeferredToActivation = false
-
-        // Give the activation (window ordering, focus restoration) a beat to
-        // settle so the alert lands in the window the user actually sees.
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 500_000_000)  // 500ms
-            if promptForConsent {
-                self?.maybePromptForTelemetryConsent()
-            }
-            // Foreground activation is the second natural fetch trigger for
-            // announcements; the service throttles it (30 min) so rapid app
-            // switching never turns into a stream of feed requests.
-            await AnnouncementsService.shared.refreshIfDue(trigger: .activation)
-            self?.presentAnnouncementIfEligible()
-            // Replies to the user's open Help reports, at most once per 5
-            // minutes, then polled while the app stays in front. No open
-            // report, no request.
-            await SupportService.shared.refreshIfDue(trigger: .activation)
-            SupportService.shared.startPolling { NSApp.isActive }
-        }
-    }
 
     // MARK: - Dock Menu
 
@@ -1461,13 +1086,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
                 NSMenuItem(title: "Replay Onboarding Intro", action: #selector(dockReplayOnboarding), keyEquivalent: "")
             )
             menu.addItem(onboardingDebugMenu())
-            menu.addItem(
-                NSMenuItem(
-                    title: "Reset Announcements & Fetch",
-                    action: #selector(dockResetAnnouncements),
-                    keyEquivalent: ""
-                )
-            )
             menu.addItem(
                 NSMenuItem(
                     title: "Reset & Test Import History Prompt",
@@ -1627,42 +1245,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             }
         }
 
-        /// Forget the seen flags of every cached announcement, force an
-        /// immediate refetch (bypassing the launch/activation throttles),
-        /// and run the normal eligibility/presentation path — including all
-        /// onboarding/modal/active-work deferrals — so the debug run
-        /// exercises the production coordination against the configured
-        /// router (point `ai.osaurus.router.baseURL` at staging to test a
-        /// draft campaign). Dismissing re-persists seen; pick this item
-        /// again to test another pass.
-        @objc private func dockResetAnnouncements() {
-            Task { @MainActor [weak self] in
-                let service = AnnouncementsService.shared
-                service.resetForDebugTesting()
-                await service.refreshIfDue(trigger: .debug)
-                // Seen flags of slugs that only arrived with this fetch.
-                service.resetForDebugTesting()
-                guard let self else { return }
-                self.debugReportAnnouncementDeferral(
-                    self.presentAnnouncementIfEligible(), cached: service.announcements.count)
-            }
-        }
-
-        /// The production presenter defers silently by design (the next
-        /// activation rechecks). For the dock test item that reads as
-        /// "nothing happened", so name the gate in a toast + log. The
-        /// flags stay cleared, so fixing the blocker and picking the item
-        /// again (or just re-activating the app) shows the dialog.
-        private func debugReportAnnouncementDeferral(_ reason: String?, cached: Int) {
-            guard let reason else { return }
-            NSLog("[Announcements] dialog deferred: \(reason) (\(cached) cached)")
-            ToastManager.shared.warning(
-                "Announcement deferred",
-                message: "\(reason) — \(cached) live on the router. Resolve it and pick the dock item again, or re-activate the app.",
-                timeout: 8
-            )
-        }
-
         /// Clear the import prompt's seen flag and run the normal
         /// eligibility/presentation path — including the modal/alert
         /// deferrals — without requiring a fresh install or a full
@@ -1779,7 +1361,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             EventManager.shared.stop()
             TaskStore.shared.flush()
             KnowledgeFolderWatcher.shared.stop()
-            LocalModelsFolderWatcher.shared.stop()
             // Detach the sandbox registrar from the container status stream
             // BEFORE phase 2 stops the VM. Otherwise the `.running -> .stopped`
             // edge from `stopContainer` re-enters `registerTools`, which
@@ -1816,15 +1397,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             }
             SpeechService.shared.unloadModel()
 
-            // ── Phase 1: must-not-orphan — stop new GPU work + kill children ──
-            // Cancel in-flight model generations first. This ends the SSE
-            // producers that keep NIO child channels open, so the bounded
-            // server shutdown in phase 2 can drain promptly. Buffers are NOT
-            // freed here — `clearAll(quit:)` does that in phase 3.
-            await runWithDeadline(seconds: 3) {
-                await ModelRuntime.shared.cancelAllGenerations()
-            }
-
+            // ── Phase 1: must-not-orphan — kill children ──
             // Kill orphan-prone child processes: live exec jobs (background
             // `shell_run` / `sandbox_exec`) and MCP stdio runners, then MCP
             // servers. SIGKILL is effectively instant, so these budgets are
@@ -1860,21 +1433,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
                 await HostAPIBridgeServer.shared.stop()
             }
 
-            // ── Phase 3: abandonable — OS reclaims RAM/GPU on exit ──
-            // Drain debounced memory sessions before MLX teardown so the user
-            // doesn't lose pending signals to the 60s debounce race. Bounded
+            // ── Phase 3: abandonable — OS reclaims RAM on exit ──
+            // Drain debounced memory sessions so the user doesn't lose pending signals to the 60s debounce race. Bounded
             // internally (5s) and here (belt + braces).
             await runWithDeadline(seconds: 6) {
                 await MemoryService.shared.flushAllPending(timeoutSeconds: 5)
             }
-            // Free MLX / GPU buffers. `quit: true` caps the lease drain, skips
-            // the cooperative cold-load join, and refuses to free buffers a
-            // stuck lease still references (UAF guard) so a wedged generation
-            // can't hang exit or crash the Metal teardown.
-            await runWithDeadline(seconds: 6) {
-                await ModelRuntime.shared.clearAll(quit: true)
-            }
-
             replyToTerminationOnce()
         }
         return .terminateLater
@@ -1930,20 +1494,15 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // drain concurrently and the quit pays only the slowest one, capped
         // by the group deadline below.
         //
-        // Aptabase rides along: it batches analytics in memory and its own
-        // `willTerminate` flush is async, which `_exit(0)` would skip.
-        // `prepareQuitFlush` reads the consent gates on main and hands back the
-        // blocking send-and-wait for a worker thread while the group waits.
-        //
         // Budgets: the two 3.0s-default drains (Keychain, ConfigDiskWriter)
         // get an explicit sub-cap so they can finish inside the group deadline
         // — a slow securityd write that lands at 2.4s must still be honored,
         // not cut off by `_exit`. The deadline itself stays under the 3.0s
-        // app-hang watchdog so a timed-out flush isn't filed as a hang. No-op unless telemetry is consented.
+        // app-hang watchdog so a timed-out flush isn't filed as a hang.
         let flushGroup = DispatchGroup()
         let flushWorkers = DispatchQueue.global(qos: .userInitiated)
         let retainedTabs = BackgroundTaskManager.shared
-        var flushes: [@Sendable () -> Void] = [
+        let flushes: [@Sendable () -> Void] = [
             {
                 if !retainedTabs.flushRetainedTabWrites(timeout: 2.5) {
                     NSLog("Osaurus retained Activity tab flush timed out; writes may still be pending")
@@ -1960,9 +1519,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             { Keychain.flushPendingWrites(timeout: 2.5) },
             { LocalConversationStore.shared.drain(timeout: 1.5) },
         ]
-        if let telemetryFlush = TelemetryService.shared.prepareQuitFlush() {
-            flushes.append(telemetryFlush)
-        }
         for flush in flushes {
             flushGroup.enter()
             flushWorkers.async {
@@ -2354,7 +1910,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // neither. Available here counts free + inactive + speculative +
         // purgeable, so a healthy machine with a big file cache still
         // prewarms as before.
-        return ChatResidencyHandoff.availableMemoryBytes() < 2 * 1024 * 1024 * 1024
+        return HostMemory.availableMemoryBytes() < 2 * 1024 * 1024 * 1024
     }
 
     @MainActor func prewarmStatusPanel() {
@@ -2489,9 +2045,6 @@ extension AppDelegate {
     fileprivate static let controlToolsReloadNotification = Notification.Name(
         "it.orbita.control.toolsReload"
     )
-    static let controlModelsReloadNotification = Notification.Name(
-        "it.orbita.control.modelsReload"
-    )
     fileprivate static let controlServeNotification = Notification.Name(
         "it.orbita.control.serve"
     )
@@ -2526,12 +2079,6 @@ extension AppDelegate {
             self,
             selector: #selector(handleToolsReloadCommand(_:)),
             name: Self.controlToolsReloadNotification,
-            object: nil
-        )
-        center.addObserver(
-            self,
-            selector: #selector(handleModelsReloadCommand(_:)),
-            name: Self.controlModelsReloadNotification,
             object: nil
         )
     }
@@ -2623,19 +2170,14 @@ extension AppDelegate {
         let targetPort = request.port ?? serverController.configuration.port
         guard (1 ..< 65536).contains(targetPort) else { return }
 
-        var settings = serverController.runtimeSettings
-        settings.network.port = targetPort
-        if let expose = request.expose {
-            settings.network.host = expose ? "0.0.0.0" : "127.0.0.1"
-        }
-        let changed =
-            targetPort != serverController.configuration.port
-            || request.expose.map { $0 != serverController.configuration.exposeToNetwork } == true
+        var updated = serverController.configuration
+        updated.port = targetPort
+        if let expose = request.expose { updated.exposeToNetwork = expose }
 
         Task { @MainActor in
-            // Saves both stores and restarts a running server when the
-            // port or exposure changed.
-            if changed { await serverController.saveRuntimeSettings(settings) }
+            // Saves and restarts a running server when the port or exposure
+            // changed.
+            await serverController.applyConfiguration(updated)
             await serverController.startServer()
         }
     }
@@ -2656,21 +2198,6 @@ extension AppDelegate {
         Task { @MainActor in
             await PluginManager.shared.loadAll(forceReload: true)
         }
-    }
-
-    @objc private func handleModelsReloadCommand(_ note: Notification) {
-        Task { @MainActor in
-            Self.reloadLocalModelsAfterCLIInstall()
-        }
-    }
-
-    /// Local process notification only: no HTTP server or access key required.
-    static func reloadLocalModelsAfterCLIInstall(
-        invalidateCache: () -> Void = { ModelManager.invalidateLocalModelsCache() },
-        notifications: NotificationCenter = .default
-    ) {
-        invalidateCache()
-        notifications.post(name: .localModelsChanged, object: nil)
     }
 }
 
@@ -2707,14 +2234,11 @@ extension AppDelegate {
             // Only `orbita://` is registered with the system; an `osaurus://`
             // link reaches ORBITA only when opened from inside it.
             handleOsaurusDeepLink(url)
-        case "huggingface":
-            handleHuggingFaceDeepLink(url)
         default:
             return
         }
     }
 
-    /// `osaurus://<addr>?pair=<base64url(invite)>` — incoming agent share link.
     /// `osaurus://plugins-install?tool=<plugin_id>` — open Plugins tab on a plugin's detail page.
     /// `osaurus://themes-install?hash=<sha256>` — retired theme share link; opens General → Themes.
     /// `osaurus://templates-import?url=<registry template URL>` — download a workflow from the
@@ -2725,23 +2249,10 @@ extension AppDelegate {
     /// (`osaurus://workflows/workspaces` for what your workspaces share).
     /// `osaurus://chats/all[?agent=<agent id>]` — the All chats page, optionally
     /// filtered to one agent.
-    /// `osaurus://workspaces/activate?code=<code>` — activate a Workspaces subscription purchased on osaurus.ai.
-    /// `osaurus://workspaces/join?code=<code>` — join a workspace through an invite link.
-    /// (`osaurus://teams/...` is the pre-rename host and is still routed to Workspaces.)
     /// `osaurus://settings?tab=<tab>` — open Settings on a tab
     /// (used by the in-chat osaurus_config result card's "Open in Settings"
     /// links for rows the user must finish by hand).
-    /// `osaurus://open_from_hf?model=<org/repo>[&file=<path>]` — the link
-    /// Hugging Face's "Use this model" menu generates for Osaurus; same
-    /// handling as `huggingface://?model=…` (see `HuggingFaceModelDeepLink`).
-    /// `osaurus://auth/authorize?client_id=…&redirect_uri=…&state=…&nonce=…` —
-    /// "Log in with Osaurus" from a first-party website (see `LoginWithOsaurusService`).
     func handleOsaurusDeepLink(_ url: URL) {
-        if HuggingFaceModelDeepLink.matches(url) {
-            handleHuggingFaceDeepLink(url)
-            return
-        }
-
         Task { @MainActor in
             NSApp.activate(ignoringOtherApps: true)
 
@@ -2765,11 +2276,6 @@ extension AppDelegate {
                 return
             }
 
-            if url.host?.lowercased() == TemplateImportRouter.deepLinkHost {
-                TemplateImportRouter.handleDeepLink(url)
-                return
-            }
-
             if url.host?.lowercased() == "settings" {
                 let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                     .queryItems?
@@ -2785,23 +2291,7 @@ extension AppDelegate {
                 return
             }
 
-            if WorkspacesDeepLinkRouter.claims(url) {
-                showManagementWindow(initialTab: .workspaces)
-                _ = WorkspacesDeepLinkRouter.handle(url)
-                return
-            }
-
-            // Claimed even when malformed so `auth` is never read as a
-            // pairing address below.
-            if LoginWithOsaurusRequest.claims(url) {
-                await LoginWithOsaurusService.shared.handle(url)
-                return
-            }
-
-            // default: pairing. bring Settings forward as the anchor
-            // the approval is presented as its own NSPanel via PairingPromptService
-            showManagementWindow(initialTab: .agents)
-            _ = PairingDeepLinkRouter.handle(url)
+            log.info("Ignored an unknown orbita:// link")
         }
     }
 
@@ -2812,46 +2302,6 @@ extension AppDelegate {
         // there.
         ManagementStateManager.shared.pendingToolsSubTab = ToolsTab.nativePlugins.rawValue
         showManagementWindow(initialTab: .tools)
-    }
-
-    /// `huggingface://?model=<org/repo>[&file=<path>]` and
-    /// `osaurus://open_from_hf?model=<org/repo>[&file=<path>]` — open the
-    /// Model Manager on that repository after checking it is MLX-compatible.
-    fileprivate func handleHuggingFaceDeepLink(_ url: URL) {
-        guard let link = HuggingFaceModelDeepLink.parse(url) else {
-            // No model id provided; ignore silently
-            return
-        }
-        let modelId = link.modelId
-        let file = link.file
-
-        // Resolve to ensure it appears in the UI; enforce MLX-only via metadata
-        Task { @MainActor in
-            let resolution = await ModelManager.shared.resolveModelForDeepLink(byRepoId: modelId)
-            if case .image = resolution {
-                ManagementStateManager.shared.imageGenerationSubTabRequest = ImageGenerationTab.models.rawValue
-                showManagementWindow(initialTab: .imageGeneration)
-                return
-            }
-            // The Models tab is reached through shared state. The requests
-            // are set after the Settings call so a freshly mounted view
-            // replays them and a mounted one receives them as changes.
-            if case .model = resolution {
-                showManagementWindow(initialTab: .models)
-                let state = ManagementStateManager.shared
-                state.pendingModelDeepLink = .init(modelId: modelId, file: file)
-                // Linked model's detail sheet (and its Download button) up.
-                state.pendingModelDetailId = modelId
-                return
-            }
-
-            guard HuggingFaceDeepLinkAlert.present(resolution, modelId: modelId) == .addToken else { return }
-            showManagementWindow(initialTab: .models)
-            let state = ManagementStateManager.shared
-            state.pendingModelDeepLink = .init(modelId: modelId, file: file)
-            state.pendingDeepLinkRetryModelId = modelId
-            state.pendingHuggingFaceTokenPrompt = true
-        }
     }
 }
 
@@ -2947,14 +2397,6 @@ extension AppDelegate {
         ModelPickerItemCache.shared.invalidateCache()
         let opened: @MainActor () -> Void = { [weak self] in
             self?.chatOverlayDidShow()
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(1))
-                // Fresh installs deferred any live announcement behind
-                // onboarding; recheck now that the chat window is up
-                // to host it. Its guard defers again while the import
-                // prompt is on screen.
-                self?.presentAnnouncementIfEligible()
-            }
         }
         if ChatWindowManager.shared.windowCount == 0 {
             OnboardingHandoff.run(from: window, opened: opened)
@@ -2962,10 +2404,6 @@ extension AppDelegate {
             window.close()
             ChatWindowManager.shared.showHomeSurface()
             chatOverlayDidShow()
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(1))
-                self?.presentAnnouncementIfEligible()
-            }
         }
     }
 
@@ -3183,8 +2621,7 @@ extension AppDelegate {
     /// of the chat window, like Workflows; the name predates that.
     @MainActor public func showManagementWindow(
         initialTab: ManagementTab? = nil,
-        deeplinkAgentId: UUID? = nil,
-        deeplinkRemoteAgentId: UUID? = nil
+        deeplinkAgentId: UUID? = nil
     ) {
         if initialTab == .workflows {
             ChatWindowManager.shared.showWorkflowsSurface()
@@ -3202,18 +2639,7 @@ extension AppDelegate {
         if let deeplinkAgentId, AgentManager.shared.agent(for: deeplinkAgentId)?.isBuiltIn == false {
             state.pendingAgentDetailId = deeplinkAgentId
         }
-        if let deeplinkRemoteAgentId {
-            state.pendingRemoteAgentDetailId = deeplinkRemoteAgentId
-        }
         closePopoverAndPerform {
-            // The Models grid would otherwise not notice external models
-            // the user deleted on disk while the app stayed running. Prune
-            // them off the main thread; the same refresh also invalidates
-            // cached availability when an external source disappears or
-            // returns.
-            Task.detached(priority: .utility) {
-                ExternalModelLocator.pruneMissing()
-            }
             ChatWindowManager.shared.showSettingsSurface(tab: initialTab)
         }
     }
@@ -3256,151 +2682,6 @@ extension AppDelegate {
     }
 }
 
-// MARK: - Router Announcements Dialog
-extension AppDelegate {
-    /// Present the first unseen router-served announcement (launches,
-    /// events, heads-ups — see `AnnouncementsService`) when its own
-    /// gates allow it AND nothing critical is in progress. A blocked attempt
-    /// does NOT consume eligibility — the next launch/foreground activation
-    /// or onboarding completion simply rechecks while the announcement is
-    /// still live on the router.
-    ///
-    /// Presents from the service's cache only; the launch and activation
-    /// call sites refresh the feed first (`refreshIfDue`), the chained
-    /// first-run dialogs just recheck.
-    ///
-    /// Returns `nil` when a dialog was presented, otherwise a short,
-    /// developer-facing token naming the gate that deferred it. Production
-    /// callers ignore it; the DEBUG dock item surfaces it so a silent
-    /// deferral is diagnosable instead of looking like a no-op.
-    @MainActor
-    @discardableResult
-    func presentAnnouncementIfEligible() -> String? {
-        // Headless keychain-free live-proof launches never show UI; the
-        // keychain-free UI-proof mode (`OSAURUS_KEYCHAIN_FREE_SHOW_UI=1`)
-        // does, and is how this dialog is exercised without a signed build.
-        guard !keychainDisabledTestMode || keychainDisabledUIPresentationMode else {
-            return "keychain-free headless mode"
-        }
-
-        let service = AnnouncementsService.shared
-        guard let announcement = service.eligibleAnnouncement else {
-            return service.isPresenting ? "already presenting" : "no eligible announcement (none live or all seen)"
-        }
-
-        // Defer instead of stacking: onboarding flow (fresh installs see the
-        // dialog after it completes, via the onboarding-completion recheck),
-        // the pending telemetry-consent prompt, any AppKit modal or attached
-        // sheet, any themed alert anywhere, a blocking in-chat or Computer
-        // Use prompt awaiting the user, a streaming chat turn, or an active
-        // background agent task (the current Work Mode equivalent).
-        guard !OnboardingService.shared.shouldShowOnboarding else { return "onboarding pending" }
-        guard !TelemetryService.shared.needsConsentDecision else { return "telemetry consent pending" }
-        guard NSApp.modalWindow == nil else { return "AppKit modal window up" }
-        guard !NSApp.windows.contains(where: { $0.attachedSheet != nil }) else { return "attached sheet up" }
-        guard !ThemedAlertCenter.shared.hasAnyActiveAlert else { return "another themed alert is active" }
-        guard ComputerUsePromptQueue.shared.pending.isEmpty,
-            ComputerUsePromptQueue.shared.pendingConsent.isEmpty
-        else { return "Computer Use prompt pending" }
-        guard !ChatWindowManager.shared.isAnySessionStreaming else { return "a chat session is streaming" }
-        guard !ChatWindowManager.shared.hasAnyBlockingPromptOverlay else { return "blocking in-chat prompt up" }
-        guard !BackgroundTaskManager.shared.backgroundTasks.values.contains(where: { $0.status.isActive })
-        else { return "background agent task active" }
-
-        // Host in the user's landing window (same routing as the telemetry
-        // consent prompt) so the dialog behaves like an app modal and recedes
-        // when Osaurus deactivates. A chat window that exists but is hidden
-        // (Esc / hotkey toggle orders it out) must not host it — the alert
-        // would sit invisibly until the user happened to reopen that window
-        // — so fall through to the screen-level toast overlay instead.
-        let scope: ThemedAlertScope
-        if let chatId = ChatWindowManager.shared.lastFocusedWindowId,
-            ChatWindowManager.shared.getNSWindow(id: chatId)?.isVisible == true {
-            scope = .chat(chatId)
-        } else {
-            scope = .toastOverlay
-        }
-
-        // Seen is persisted at presentation time, so even a force-quit while
-        // the dialog is up can't make it reappear.
-        service.willPresent(announcement)
-        let slug = announcement.slug
-        FeatureTelemetry.announcementShown(slug: slug)
-
-        // The dismiss button carries the cancel role so Escape and an outside
-        // click follow the same permanent-dismiss path. With CTAs it is
-        // promoted to the corner X; alone it renders inline as the primary
-        // "Got it" and also takes Return.
-        let ctas = announcement.actionableCTAs
-        let dismissButton = AlertButtonConfig.cancel(ctas.isEmpty ? L("Got it") : L("Close")) {
-            service.markSeen(slug)
-            FeatureTelemetry.announcementClicked(slug: slug, action: "dismiss")
-        }
-
-        // Primary-styled CTA first: the dialog accent-styles (and binds
-        // Return to) the first role-nil button.
-        let ordered = ctas.enumerated().sorted { lhs, rhs in
-            if lhs.element.isPrimary != rhs.element.isPrimary { return lhs.element.isPrimary }
-            return lhs.offset < rhs.offset
-        }
-        var buttons: [AlertButtonConfig] = [dismissButton]
-        var seenLabels: Set<String> = [dismissButton.title]
-        for (index, cta) in ordered where cta.resolvedURL != nil {
-            // Button rows are keyed by title; a duplicate label would
-            // collapse two CTAs into one.
-            var label = cta.label
-            while !seenLabels.insert(label).inserted { label += " " }
-            buttons.append(
-                .primary(label) { [weak self] in
-                    service.markSeen(slug)
-                    FeatureTelemetry.announcementClicked(
-                        slug: slug, action: "cta", ctaKind: cta.kind, ctaIndex: index)
-                    self?.openAnnouncementCTA(cta)
-                })
-        }
-
-        let requestId = UUID()
-        ThemedAlertCenter.shared.present(
-            ThemedAlertRequest(
-                id: requestId,
-                title: announcement.title,
-                message: nil,
-                accessory: AnyView(
-                    AnnouncementDialogContent(
-                        body: announcement.body,
-                        imageURL: announcement.resolvedImageURL
-                    )
-                ),
-                buttons: buttons,
-                showsCloseButton: !ctas.isEmpty,
-                width: 400,
-                onDismiss: {
-                    service.didDismiss()
-                    ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
-                }
-            ),
-            scope: scope
-        )
-        return nil
-    }
-
-    /// An announcement button, from the dialog or from Help.
-    func openAnnouncementCTA(_ cta: OsaurusRouterAnnouncement.CTA) {
-        guard let url = cta.resolvedURL else { return }
-        if cta.isDeepLink {
-            handleOsaurusDeepLink(url)
-        } else {
-            // `open` makes a synchronous XPC round-trip to LaunchServices
-            // that can block for seconds while the browser cold-launches and
-            // hang the main thread; NSWorkspace is thread-safe, so fire it
-            // off main.
-            DispatchQueue.global(qos: .userInitiated).async {
-                NSWorkspace.shared.open(url)
-            }
-        }
-    }
-}
-
 // MARK: - Import History Prompt
 extension AppDelegate {
     /// Present the one-time post-onboarding "import your chat history"
@@ -3436,11 +2717,9 @@ extension AppDelegate {
         // Seen is persisted at presentation time, so even a force-quit
         // while the dialog is up can't make it reappear.
         gate.willPresent()
-        FeatureTelemetry.importHistoryPromptShown()
 
         let requestId = UUID()
         let sheet = ImportGuideSheet(showsSkipToggle: false) {
-            FeatureTelemetry.importHistoryPromptClicked(action: "import")
             ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
             // nil agent = default agent. `onOpen` stays nil: post-onboarding
             // there is no sidebar selection to route through; imported
@@ -3459,7 +2738,6 @@ extension AppDelegate {
                 // alert directly, so the two actions can't double-fire.
                 buttons: [
                     .cancel(L("Skip")) {
-                        FeatureTelemetry.importHistoryPromptClicked(action: "skip")
                     }
                 ],
                 showsCloseButton: true,
@@ -3468,9 +2746,6 @@ extension AppDelegate {
                 onDismiss: { [weak self] in
                     gate.didDismiss()
                     ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
-                    // Run the next first-run dialog (if any) straight after
-                    // this one.
-                    self?.presentAnnouncementIfEligible()
                 }
             ),
             scope: scope

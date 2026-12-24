@@ -41,10 +41,8 @@ struct Issue3657AndAPISurfaceTests {
         for modelId in ["ollama/qwen3.5:4b", "ollama/qwen4:35b-a3b-nvfp4"] {
             let choices = AgentGenerationReasoningChoices.resolved(
                 modelID: modelId,
-                localCapability: .none,
                 efforts: ModelProfileRegistry.reasoningCapabilities(for: modelId),
                 options: ModelProfileRegistry.options(for: modelId),
-                isLocal: false,
                 ollamaCapabilities: nil,
                 isOpenWorldRemote: true
             )
@@ -60,10 +58,8 @@ struct Issue3657AndAPISurfaceTests {
         // Non-thinking Ollama model (`capabilities: ["completion", "tools"]`) rejects Thinking toggle.
         let nonThinking = AgentGenerationReasoningChoices.resolved(
             modelID: "ollama/llama3.2:3b",
-            localCapability: .none,
             efforts: ModelProfileRegistry.reasoningCapabilities(for: "ollama/llama3.2:3b"),
             options: ModelProfileRegistry.options(for: "ollama/llama3.2:3b"),
-            isLocal: false,
             ollamaCapabilities: ["completion", "tools"],
             isOpenWorldRemote: true
         )
@@ -78,10 +74,8 @@ struct Issue3657AndAPISurfaceTests {
         // Uncatalogued custom Ollama model whose `/api/show` advertises `"thinking"` accepts toggle + effort.
         let discoveredThinking = AgentGenerationReasoningChoices.resolved(
             modelID: "ollama/custom-finetune-reasoner:8b",
-            localCapability: .none,
             efforts: nil,
             options: [],
-            isLocal: false,
             ollamaCapabilities: ["completion", "tools", "thinking"],
             isOpenWorldRemote: true
         )
@@ -98,10 +92,8 @@ struct Issue3657AndAPISurfaceTests {
         )
         let gptOss = AgentGenerationReasoningChoices.resolved(
             modelID: "ollama/gpt-oss:20b",
-            localCapability: .none,
             efforts: effortOnlyLevels,
             options: [],
-            isLocal: false,
             ollamaCapabilities: ["completion", "tools", "thinking"],
             isOpenWorldRemote: true
         )
@@ -109,19 +101,6 @@ struct Issue3657AndAPISurfaceTests {
         try gptOss.validate(settings: AgentGenerationSettings(reasoningEffort: "medium"))
         #expect(throws: ChatTurnOverrides.ValidationError.self) {
             try gptOss.validate(settings: AgentGenerationSettings(enableThinking: false))
-        }
-
-        // Local MLX model without a toggleable template continues to reject Thinking toggle strictly.
-        let localNoToggle = AgentGenerationReasoningChoices.resolved(
-            modelID: "local-non-thinking-bundle",
-            localCapability: .none,
-            efforts: nil,
-            options: [],
-            isLocal: true
-        )
-        #expect(!localNoToggle.supportsThinking)
-        #expect(throws: ChatTurnOverrides.ValidationError.self) {
-            try localNoToggle.validate(settings: AgentGenerationSettings(enableThinking: false))
         }
     }
 
@@ -562,46 +541,6 @@ struct Issue3657AndAPISurfaceTests {
     }
 
     // MARK: - Sentry & Migration Hardening (`ModelPrefillTuningStore` & `CalculatorEngine`)
-
-    @Test func prefillTuningStoreInvalidatesCrossChipAndOutOfRangeRecords() throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("prefill-chip-guard-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let url = dir.appendingPathComponent("prefill-tuning.json")
-
-        try ModelPrefillTuningStore.$fileURLOverrideForTests.withValue(url) {
-            try ModelPrefillTuningStore.save(
-                record: .init(
-                    prefillStepSize: 4096, chip: "Apple M5 Max",
-                    measuredAt: "2026-12-01", benchTTFTMs: 120),
-                for: "migrated-moe-model")
-            try ModelPrefillTuningStore.save(
-                record: .init(
-                    prefillStepSize: 0, chip: "Apple M1",
-                    measuredAt: "2026-12-01", benchTTFTMs: 120),
-                for: "corrupt-zero-step")
-            try ModelPrefillTuningStore.save(
-                record: .init(
-                    prefillStepSize: 65_536, chip: "Apple M1",
-                    measuredAt: "2026-12-01", benchTTFTMs: 120),
-                for: "corrupt-huge-step")
-            try ModelPrefillTuningStore.save(
-                record: .init(
-                    prefillStepSize: 512, chip: "Apple M1",
-                    measuredAt: "2026-12-01", benchTTFTMs: 340),
-                for: "native-m1-model")
-
-            ModelPrefillTuningStore.$currentChipOverrideForTests.withValue("Apple M1") {
-                #expect(ModelPrefillTuningStore.tunedStepSize(for: "migrated-moe-model") == nil)
-                #expect(ModelPrefillTuningStore.tunedStepSize(for: "corrupt-zero-step") == nil)
-                #expect(ModelPrefillTuningStore.tunedStepSize(for: "corrupt-huge-step") == nil)
-                #expect(ModelPrefillTuningStore.tunedStepSize(for: "native-m1-model") == 512)
-            }
-            ModelPrefillTuningStore.$currentChipOverrideForTests.withValue("Apple M5 Max") {
-                #expect(ModelPrefillTuningStore.tunedStepSize(for: "migrated-moe-model") == 4096)
-            }
-        }
-    }
 
     @Test func calculatorEngineRejectsZeroArgAggregatesWithoutTrapping() {
         let engine = CalculatorEngine()

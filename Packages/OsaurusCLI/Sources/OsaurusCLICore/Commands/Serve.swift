@@ -190,7 +190,6 @@ public struct ServeCommand: Command {
             requestedPort: port,
             includeSignatureChecks: false,
             startupAttempted: true,
-            includeModelInventory: false,
             includeComprehensiveAppSearch: false
         )
         if diagnostic.serverHealthy {

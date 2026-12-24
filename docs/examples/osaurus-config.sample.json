@@ -10,7 +10,12 @@
       "name": "Pi",
       "kind": "pi_rpc",
       "executable": "pi",
-      "arguments": ["--mode", "rpc", "--session-id", "{chat_id}"],
+      "arguments": [
+        "--mode",
+        "rpc",
+        "--session-id",
+        "{chat_id}"
+      ],
       "environment": {}
     }
   ],
@@ -28,7 +33,10 @@
     "system_prompt": "Prefer the smallest change that does what I asked."
   },
   "new_chat_agent": "default",
-  "model_defaults": { "core_model": "foundation", "compaction_model": null },
+  "model_defaults": {
+    "core_model": "foundation",
+    "compaction_model": null
+  },
   "chat": {
     "smooth_streaming": true,
     "group_activity": true,
@@ -39,7 +47,11 @@
     "clipboard_monitoring": true,
     "keep_mac_awake": true
   },
-  "app": { "hotkey": "cmd+option+;", "start_at_login": false, "show_notifications": true },
+  "app": {
+    "hotkey": "cmd+option+;",
+    "start_at_login": false,
+    "show_notifications": true
+  },
   "agents": [
     {
       "name": "Research Agent",
@@ -59,11 +71,30 @@
         "apple_apps": [],
         "relay_enabled": false
       },
-      "tools": { "mode": "manual", "enabled": ["get_current_time", "web_search"] },
-      "mcp_servers": { "enabled": [], "disabled": [] },
-      "plugins": { "enabled": [] },
-      "sandbox": { "enabled": true, "network_enabled": true, "allowed_domains": [] },
-      "subagents": { "enabled": false, "agents": [], "models": [] },
+      "tools": {
+        "mode": "manual",
+        "enabled": [
+          "get_current_time",
+          "web_search"
+        ]
+      },
+      "mcp_servers": {
+        "enabled": [],
+        "disabled": []
+      },
+      "plugins": {
+        "enabled": []
+      },
+      "sandbox": {
+        "enabled": true,
+        "network_enabled": true,
+        "allowed_domains": []
+      },
+      "subagents": {
+        "enabled": false,
+        "agents": [],
+        "models": []
+      },
       "working_folder": null
     }
   ],
@@ -77,17 +108,15 @@
   },
   "delegation": {
     "local_text_enabled": true,
-    "spawnable_agents": ["Research Agent"],
-    "spawnable_workspace_agents": [],
-    "workspace_auto_join": {},
+    "spawnable_agents": [
+      "Research Agent"
+    ],
     "permission_defaults": {
-      "spawn": "always_allow",
-      "spawn_workspace": "ask"
+      "spawn": "always_allow"
     },
     "budget_max_tokens": 8192,
     "budget_max_turns": 24,
-    "budget_max_seconds": 900,
-    "ram_safety_preflight": true
+    "budget_max_seconds": 900
   },
   "commands": [
     {
@@ -103,18 +132,16 @@
       "folder_path": "~/Documents/TeamDocs",
       "summary": "Internal team documentation",
       "enabled": true,
-      "include_globs": ["**/*.md"],
-      "exclude_globs": ["**/drafts/**"]
+      "include_globs": [
+        "**/*.md"
+      ],
+      "exclude_globs": [
+        "**/drafts/**"
+      ]
     }
   ],
   "channels": {
-    "write_enabled": true,
-    "telegram": {
-      "default_read_limit": 25,
-      "sender_allowlist": ["123456789"],
-      "require_mention": true,
-      "bot_token_ref": "env:TELEGRAM_BOT_TOKEN"
-    }
+    "write_enabled": true
   },
   "mcp_servers": [
     {
@@ -129,7 +156,10 @@
       "name": "Filesystem",
       "transport": "stdio",
       "command": "/usr/local/bin/mcp-filesystem",
-      "args": ["--root", "~/Projects"],
+      "args": [
+        "--root",
+        "~/Projects"
+      ],
       "env": {
         "NODE_ENV": "production"
       },
@@ -140,8 +170,9 @@
       "enabled": true
     }
   ],
-  "models": ["mlx-community/Qwen2.5-7B-Instruct-4bit"],
-  "plugins": ["osaurus.fetch"],
+  "plugins": [
+    "osaurus.fetch"
+  ],
   "providers": [
     {
       "name": "Anthropic",
@@ -152,7 +183,10 @@
     }
   ],
   "search_providers": {
-    "ranking": ["tavily", "ddg_scrape"],
+    "ranking": [
+      "tavily",
+      "ddg_scrape"
+    ],
     "providers": [
       {
         "id": "tavily",

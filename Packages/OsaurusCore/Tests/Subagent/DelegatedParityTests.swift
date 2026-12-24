@@ -20,7 +20,7 @@ import Testing
 struct DelegatedParityTests {
 
     private func localItem(_ id: String) -> ModelPickerItem {
-        ModelPickerItem(id: id, displayName: id, source: .local)
+        ModelPickerItem(id: id, displayName: id, source: .ollamaFixture)
     }
 
     private func makeAgent(defaultModel: String) -> (agent: Agent, cleanup: () async -> Void) {
@@ -139,15 +139,4 @@ struct DelegatedParityTests {
         ])
     }
 
-    /// MTP POLICY PARITY: the resolution snapshot is keyed ONLY by resident
-    /// model name — `ModelRuntime.mtpResolution(forModel:)` has no session,
-    /// source, or spawn parameter, so a spawned child of model M and a chat
-    /// with model M read the identical resolution. With no resident model,
-    /// resolution is nil ("unavailable"), which callers must never read as
-    /// "MTP off".
-    @Test func mtpResolutionHasNoSpawnDimension() async {
-        let missing = await ModelRuntime.mtpResolution(
-            forModel: "mlx-test/never-resident-\(UUID().uuidString)")
-        #expect(missing == nil, "unresolvable model must be nil, not a fabricated 'off'")
-    }
 }

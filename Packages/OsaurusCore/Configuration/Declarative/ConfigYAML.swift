@@ -227,6 +227,17 @@ public enum ConfigYAML {
         }
     }
 
+    private static let retiredKeys: [String: Set<String>] = [
+        "": ["models"],
+        "agents[]": ["shared_tool_approval"],
+        "agents[].capabilities": ["relay_enabled"],
+        "channels": ["discord", "slack", "telegram", "imessage", "whatsapp"],
+        "delegation": [
+            "local_text_enabled", "ram_safety_preflight", "coexistence_enabled",
+            "budget_max_remote_parallel_spawns", "spawnable_workspace_agents", "workspace_auto_join",
+        ],
+    ]
+
     private static func checkMapping(
         _ mapping: [AnyHashable: Any],
         path: String,
@@ -248,6 +259,9 @@ public enum ConfigYAML {
             if path == "default_agent", keyString == "disable_tools" {
                 continue
             }
+            // Settings of removed features. Configuration history and exports
+            // from before still carry them.
+            if retiredKeys[path]?.contains(keyString) == true { continue }
             // `active_agent` is the legacy spelling of `new_chat_agent`; the
             // document decoder reads both.
             if path.isEmpty, keyString == OsaurusConfigDocument.legacyNewChatAgentKey {

@@ -118,50 +118,6 @@ struct ModelDetails: Codable, Sendable {
     let quantization_level: String?
 }
 
-extension ModelDetails {
-    /// Ollama-compatible details for local MLX models.
-    ///
-    /// Prefer resolved bundle metadata when the model id maps to a downloaded
-    /// directory. Fall back to strict family-name helpers for local aliases
-    /// such as `_dsv4_band_pe2`, because `/api/tags` is often used by clients
-    /// before the user loads the model and those aliases still need honest
-    /// family metadata instead of `unknown`.
-    static func localMLXModelDetails(for modelId: String) -> ModelDetails {
-        let modelInfo = ModelInfo.load(modelId: modelId)
-        let family = localMLXFamily(for: modelId, architecture: modelInfo?.model.architecture)
-
-        return ModelDetails(
-            parent_model: "",
-            format: "safetensors",
-            family: family,
-            families: [family],
-            parameter_size: modelInfo?.model.parameters ?? ModelMetadataParser.parameterCount(from: modelId) ?? "",
-            quantization_level: modelInfo?.model.quantization ?? ModelMetadataParser.quantizationOllama(from: modelId)
-                ?? ""
-        )
-    }
-
-    private static func localMLXFamily(for modelId: String, architecture: String?) -> String {
-        if let architecture,
-            !architecture.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            architecture.lowercased() != "unknown"
-        {
-            return architecture
-        }
-
-        if ModelFamilyNames.isDSV4Family(modelId) { return "deepseek_v4" }
-        if ModelFamilyNames.isQwenFamily(modelId) { return "qwen" }
-        if ModelFamilyNames.isGemmaFamily(modelId) { return "gemma" }
-        if ModelFamilyNames.isMiniMaxFamily(modelId) { return "minimax" }
-        if ModelFamilyNames.isLingFamily(modelId) { return "ling" }
-        if ModelFamilyNames.isZayaVLFamily(modelId) { return "zaya_vl" }
-        if ModelFamilyNames.isZayaFamily(modelId) { return "zaya" }
-        if ModelFamilyNames.isNemotronOmniFamily(modelId) { return "nemotron_omni" }
-
-        return "unknown"
-    }
-}
-
 /// Response for /models endpoint
 struct ModelsResponse: Codable, Sendable {
     var object: String = "list"
@@ -188,22 +144,6 @@ struct ModelsResponse: Codable, Sendable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(object, forKey: .object)
         try container.encode(data, forKey: .data)
-    }
-}
-
-struct LocalAudioSamples: Sendable, Equatable {
-    let samples: [Float]
-    let sampleRate: Int
-    let preencodedAttachmentId: UUID?
-
-    init(
-        samples: [Float],
-        sampleRate: Int,
-        preencodedAttachmentId: UUID? = nil
-    ) {
-        self.samples = samples
-        self.sampleRate = sampleRate
-        self.preencodedAttachmentId = preencodedAttachmentId
     }
 }
 
@@ -308,11 +248,6 @@ struct ChatMessage: Codable, Sendable {
     let content: String?
     /// Multimodal content parts (images, text) - populated when content is an array
     let contentParts: [MessageContentPart]?
-    /// In-process live voice samples aligned to audio input parts. This is
-    /// deliberately not Codable: OpenAI-compatible JSON keeps the portable
-    /// `input_audio` payload, while local MLX requests can bypass the
-    /// WAV/base64/temp-file round trip.
-    let localAudioSamples: [LocalAudioSamples?]
     /// Present when assistant requests tool invocations
     let tool_calls: [ToolCall]?
     /// Required for role=="tool" messages to associate with a prior tool call
@@ -365,18 +300,9 @@ struct ChatMessage: Codable, Sendable {
     /// WAV data can bypass temp-file materialization, and fallback containers
     /// pass the format through to the temp-file extension for AVAudioConverter.
     var audioInputs: [(data: String, format: String)] {
-        audioInputsWithLocalSamples.map { (data: $0.data, format: $0.format) }
-    }
-
-    var audioInputsWithLocalSamples: [(data: String, format: String, localSamples: LocalAudioSamples?)] {
         guard let parts = contentParts else { return [] }
-        var audioIndex = 0
         return parts.compactMap { part in
-            if case .audioInput(let data, let format) = part {
-                let local = audioIndex < localAudioSamples.count ? localAudioSamples[audioIndex] : nil
-                audioIndex += 1
-                return (data, format, local)
-            }
+            if case .audioInput(let data, let format) = part { return (data, format) }
             return nil
         }
     }
@@ -391,6 +317,12 @@ struct ChatMessage: Codable, Sendable {
             return nil
         }
     }
+}
+
+extension CodingUserInfoKey {
+    /// `true` writes prior-turn reasoning as `reasoning`, the only field
+    /// Ollama's `/v1/chat/completions` reads, instead of `reasoning_content`.
+    static let reasoningAsOllamaField = CodingUserInfoKey(rawValue: "it.orbita.reasoningAsOllamaField")!
 }
 
 // Allow decoding OpenAI-style array-of-parts content while preserving string encoding
@@ -429,7 +361,6 @@ extension ChatMessage {
         // Responses-only carriers; never present in OpenAI chat-completions JSON.
         self.reasoning_item_id = nil
         self.reasoning_encrypted = nil
-        self.localAudioSamples = []
 
         if let stringContent = try? container.decode(String.self, forKey: .content) {
             self.content = stringContent
@@ -475,7 +406,12 @@ extension ChatMessage {
         try container.encodeIfPresent(tool_calls, forKey: .tool_calls)
         try container.encodeIfPresent(tool_call_id, forKey: .tool_call_id)
         // Stripped at the transport layer for providers that don't need it.
-        try container.encodeIfPresent(reasoning_content, forKey: .reasoning_content)
+        if encoder.userInfo[.reasoningAsOllamaField] as? Bool == true {
+            var alternate = encoder.container(keyedBy: AltReasoningCodingKeys.self)
+            try alternate.encodeIfPresent(reasoning_content, forKey: .reasoning)
+        } else {
+            try container.encodeIfPresent(reasoning_content, forKey: .reasoning_content)
+        }
     }
 }
 
@@ -484,7 +420,6 @@ extension ChatMessage {
         self.role = role
         self.content = content
         self.contentParts = nil
-        self.localAudioSamples = []
         self.tool_calls = nil
         self.tool_call_id = nil
         self.reasoning_content = nil
@@ -511,7 +446,6 @@ extension ChatMessage {
         self.role = role
         self.content = content
         self.contentParts = nil
-        self.localAudioSamples = []
         self.tool_calls = tool_calls
         self.tool_call_id = tool_call_id
         self.reasoning_content = reasoning_content
@@ -528,7 +462,6 @@ extension ChatMessage {
         self.role = role
         self.content = content
         self.contentParts = contentParts
-        self.localAudioSamples = []
         self.tool_calls = nil
         self.tool_call_id = nil
         self.reasoning_content = nil
@@ -555,7 +488,6 @@ extension ChatMessage {
 
         self.contentParts = parts.isEmpty ? nil : parts
         self.content = text.isEmpty ? nil : text
-        self.localAudioSamples = []
         self.tool_calls = nil
         self.tool_call_id = nil
         self.reasoning_content = nil
@@ -575,7 +507,6 @@ extension ChatMessage {
         text: String,
         imageData: [Data],
         audios: [(data: Data, format: String)],
-        localAudioSamples: [LocalAudioSamples?] = [],
         videos: [(data: Data, mimeSubtype: String)]
     ) {
         self.role = role
@@ -611,7 +542,6 @@ extension ChatMessage {
 
         self.contentParts = parts.isEmpty ? nil : parts
         self.content = text.isEmpty ? nil : text
-        self.localAudioSamples = localAudioSamples
         self.tool_calls = nil
         self.tool_call_id = nil
         self.reasoning_content = nil
@@ -748,38 +678,6 @@ struct ChatCompletionRequest: Codable, Sendable {
     /// vmlx-swift's `CacheCoordinator` is content-addressed and discovers
     /// reusable prefixes autonomously.
     var session_id: String? = nil
-    /// Osaurus Connect: continue one of the Mac's own chat sessions — its
-    /// turns become the model context and the new turns are appended back
-    /// (docs/MOBILE_PROTOCOL.md §14.5). Owner callers only.
-    var osaurus_session_id: String? = nil
-    /// Osaurus Connect: `osaurus_session_id` names a chat the phone starts
-    /// with this run; the Mac creates it when it has no such chat
-    /// (docs/MOBILE_PROTOCOL.md §14.5). The owner's paired phone only.
-    var osaurus_create_session: Bool? = nil
-    /// Osaurus Connect: the phone's name for this run. The owner's phone run
-    /// keeps going when its connection drops, and the phone rejoins it by
-    /// this id (docs/MOBILE_PROTOCOL.md §6.4). Owner callers only.
-    var osaurus_run_id: String? = nil
-    /// Osaurus Connect: this run is a turn of a voice call on the phone. It
-    /// keeps the call's turns lean (no web search for local models, the
-    /// call's warm model kept). The phone sends its own spoken-reply note as
-    /// a system message; the Mac adds none (docs/MOBILE_PROTOCOL.md §6.5).
-    /// Owner callers only.
-    var osaurus_voice_call: Bool? = nil
-    /// Osaurus Connect: how the Privacy Filter treats this voice-call turn,
-    /// as the user chose when the call started: `off` sends it as written,
-    /// `auto` redacts every detection without a review. Honoured only from
-    /// the owner on the Secure Channel
-    /// (docs/MOBILE_PROTOCOL.md §6.5).
-    var osaurus_privacy: String? = nil
-    /// Shared-agent runs: `"host"` means the caller sends only its new
-    /// message with `session_id`, and the host's transcript of that
-    /// conversation is the history (docs/MOBILE_PROTOCOL.md §21.3). Absent:
-    /// the caller replays the conversation, as before.
-    var osaurus_history: String? = nil
-    /// Shared-agent runs: a colleague's agent identifying itself, signed by
-    /// its agent key (docs/MOBILE_PROTOCOL.md §21.5).
-    var osaurus_caller: OsaurusCallerDeclaration? = nil
     /// Deterministic-sampling seed (OpenAI v1.x). When set, identical
     /// requests should yield identical completions on the same backend.
     var seed: Int? = nil
@@ -831,13 +729,6 @@ struct ChatCompletionRequest: Codable, Sendable {
     var thinking_token_budget: Int? = nil
     /// Request-local variables rendered by the active bundle's chat template.
     var chat_template_kwargs: [String: JSONValue]? = nil
-    /// Local-only marker for app/UI requests whose sampling values came from
-    /// profile defaults. Not decoded from OpenAI JSON and not forwarded to
-    /// remote providers.
-    var samplingParametersAreImplicit: Bool {
-        get { inferenceContext.samplingParametersAreImplicit }
-        set { inferenceContext.samplingParametersAreImplicit = newValue }
-    }
     /// Local-only marker set by agent-driven surfaces (the `/agents/{id}/run`
     /// endpoint, dispatch, and agent-bound Chat sessions) so `message_sent`
     /// telemetry can label the turn `is_agent`. Not decoded from OpenAI JSON
@@ -854,109 +745,6 @@ struct ChatCompletionRequest: Codable, Sendable {
         get { inferenceContext.idempotencyKey }
         set { inferenceContext.idempotencyKey = newValue }
     }
-    /// Local-only marker set by a chat session that targets a paired/discovered
-    /// remote Osaurus *agent* (Mode 2). When true the request is routed to the
-    /// remote `/agents/{address}/run` endpoint so the agent runs fully
-    /// server-side (its own model + context + tools) and only text deltas
-    /// stream back. When false an `.osaurus` provider is used as a plain
-    /// OpenAI-compatible inference backend (`/chat/completions`, Mode 1). Not
-    /// decoded from OpenAI JSON and not forwarded to remote providers.
-    var runAsRemoteAgent: Bool {
-        get { inferenceContext.runAsRemoteAgent }
-        set { inferenceContext.runAsRemoteAgent = newValue }
-    }
-    /// Local-only: the remote agent's live effective model (the model the peer
-    /// will actually run), carried purely so the Insights log records *that*
-    /// instead of the local prefixed fallback (e.g. `coco/foundation`) the
-    /// picker pinned when the agent's real model isn't in the device catalog.
-    /// Only meaningful for Mode 2 (`runAsRemoteAgent`); over the wire Mode 2
-    /// omits `model` entirely (the peer resolves its own effective model).
-    /// Not decoded from OpenAI JSON and not forwarded to remote providers.
-    var remoteAgentLogModel: String? {
-        get { inferenceContext.remoteAgentLogModel }
-        set { inferenceContext.remoteAgentLogModel = newValue }
-    }
-    /// Local-only: the `RemoteProvider` id of the remote agent this Mode 2 run
-    /// targets. With `runAsRemoteAgent`, `ChatEngine` routes directly to this
-    /// provider's service instead of by model string, so a stale `selectedModel`
-    /// (e.g. a leftover prefix like `fugu/...`) can't redirect an agent run to a
-    /// different provider. Not decoded from OpenAI JSON, not sent to providers.
-    var remoteAgentProviderId: UUID? {
-        get { inferenceContext.remoteAgentProviderId }
-        set { inferenceContext.remoteAgentProviderId = newValue }
-    }
-    /// Local-only, Mode 2: the local agent on whose behalf the remote agent
-    /// runs, so the request carries an `osaurus_caller` signed by that
-    /// agent. Not decoded from OpenAI JSON, not sent to providers.
-    var remoteAgentCallerId: UUID? {
-        get { inferenceContext.remoteAgentCallerId }
-        set { inferenceContext.remoteAgentCallerId = newValue }
-    }
-    /// Local-only: when true, model-load and prefill progress are not surfaced
-    /// through `InferenceProgressManager` (background warm-up requests).
-    var suppressProgressUI: Bool {
-        get { inferenceContext.suppressProgressUI }
-        set { inferenceContext.suppressProgressUI = newValue }
-    }
-    /// Local-only: when true, the prompt is truncated to the processor's
-    /// canonical history cache boundary (rendered without the generation
-    /// prompt) before prefill. Background warm-up requests set this so the
-    /// KV the engine stores is an exact token-prefix of the next real send —
-    /// required for sliding-window models whose caches cannot be trimmed to
-    /// a boundary at store time.
-    var warmupPrefill: Bool {
-        get { inferenceContext.warmupPrefill }
-        set { inferenceContext.warmupPrefill = newValue }
-    }
-    /// Local-only: byte-exact reusable leading system-prompt text from
-    /// `SystemPromptComposer.staticPrefix`. vmlx uses this only as a
-    /// tokenizer-validated SSD-prefix boundary hint after the full prompt has
-    /// already been rendered; it is not decoded from OpenAI JSON and is not
-    /// forwarded to remote providers.
-    var cacheStableSystemPrefix: String? {
-        get { inferenceContext.cacheStableSystemPrefix }
-        set { inferenceContext.cacheStableSystemPrefix = newValue }
-    }
-    /// Local admission contract, checked against exact prepared tokens before prefill.
-    var admissionPositionLimit: Int? {
-        get { inferenceContext.admissionPositionLimit }
-        set { inferenceContext.admissionPositionLimit = newValue }
-    }
-    /// Internal delegation ceiling, not a user output reservation. Never decoded from API JSON.
-    var admissionOutputTokensAreImplicit: Bool {
-        get { inferenceContext.admissionOutputTokensAreImplicit }
-        set { inferenceContext.admissionOutputTokensAreImplicit = newValue }
-    }
-    /// Local-only: when true, this request's model load must not disturb a model
-    /// that is already resident or already loading — the runtime refuses the load
-    /// instead of evicting. Set by housekeeping that nobody is waiting on
-    /// (speculative warm-up, transcript cleanup, memory distillation). Never
-    /// set for a request a human is waiting on: those are
-    /// entitled to the GPU.
-    ///
-    /// Not decoded from OpenAI JSON, not sent to providers.
-    var backgroundModelLoad: Bool {
-        get { inferenceContext.backgroundModelLoad }
-        set { inferenceContext.backgroundModelLoad = newValue }
-    }
-    /// Internal direct-Send capability, never decoded from or encoded to the wire.
-    var alignmentRepairModel: String? {
-        get { inferenceContext.alignmentRepairModel }
-        set { inferenceContext.alignmentRepairModel = newValue }
-    }
-    /// Local-only: a nested subagent may reuse a model that another surface
-    /// already owns (for example an HTTP API model under manual multi-model
-    /// residency). In that case the child request must not relabel the
-    /// resident as Chat UI-owned, because the surrounding chat handoff would
-    /// then be allowed to unload unrelated API/plugin work. New child-loaded
-    /// models still acquire the normal Chat UI ownership marker.
-    ///
-    /// Not decoded from OpenAI JSON, not sent to providers.
-    var preserveExistingResidencyOwner: Bool {
-        get { inferenceContext.preserveExistingResidencyOwner }
-        set { inferenceContext.preserveExistingResidencyOwner = newValue }
-    }
-
     /// Resolved max tokens, preferring max_tokens then max_completion_tokens.
     var resolvedMaxTokens: Int? { max_tokens ?? max_completion_tokens }
 
@@ -968,13 +756,6 @@ struct ChatCompletionRequest: Codable, Sendable {
         case seed, response_format, stream_options
         case logprobs, top_logprobs
         case enable_thinking, reasoning_effort, chat_template_kwargs
-    }
-
-    /// Osaurus Connect fields, decoded only: they belong to this Mac and are
-    /// never encoded into a request forwarded to a provider.
-    private enum OsaurusCodingKeys: String, CodingKey {
-        case osaurus_session_id, osaurus_create_session, osaurus_run_id, osaurus_voice_call, osaurus_privacy
-        case osaurus_history, osaurus_caller
     }
 
     /// vLLM / SGLang / vmlx-py carry template switches in `chat_template_kwargs`.
@@ -1121,16 +902,14 @@ extension ChatCompletionRequest {
         // the effort with `chat_template_kwargs.reasoning_effort`. Without this the
         // kwargs were dropped and an explicit `false` still rendered the thinking
         // rail. The top-level fields win when both are sent. Other families keep
-        // their request contract unchanged. V4.1 is detected from the installed
-        // bundle's `model_type` (name fallback), and only when the kwargs would
-        // change something, so other requests never touch the bundle lookup.
+        // their request contract unchanged.
         let kwargsContainer = try decoder.container(keyedBy: TemplateKwargsCodingKeys.self)
         if let kwargs = try? kwargsContainer.decodeIfPresent(
             [String: JSONValue].self, forKey: .chat_template_kwargs),
             (enable_thinking == nil
                 && (kwargs["enable_thinking"] != nil || kwargs["thinking"] != nil))
                 || (reasoning_effort == nil && kwargs["reasoning_effort"] != nil),
-            DSV41ModelDetection.isDSV41(modelId: model)
+            ModelFamilyNames.isDSV41Family(model)
         {
             if enable_thinking == nil {
                 if case .bool(let enabled)? = kwargs["enable_thinking"] {
@@ -1170,24 +949,15 @@ extension ChatCompletionRequest {
             throw DecodingError.dataCorruptedError(forKey: .thinking_token_budget, in: budgetContainer,
                 debugDescription: reason)
         }
-        let osaurus = try decoder.container(keyedBy: OsaurusCodingKeys.self)
-        osaurus_session_id = try osaurus.decodeIfPresent(String.self, forKey: .osaurus_session_id)
-        osaurus_create_session = try osaurus.decodeIfPresent(Bool.self, forKey: .osaurus_create_session)
-        osaurus_run_id = try osaurus.decodeIfPresent(String.self, forKey: .osaurus_run_id)
-        osaurus_voice_call = try osaurus.decodeIfPresent(Bool.self, forKey: .osaurus_voice_call)
-        osaurus_privacy = try osaurus.decodeIfPresent(String.self, forKey: .osaurus_privacy)
-        osaurus_history = try osaurus.decodeIfPresent(String.self, forKey: .osaurus_history)
-        osaurus_caller = try? osaurus.decodeIfPresent(OsaurusCallerDeclaration.self, forKey: .osaurus_caller)
     }
 }
 
 /// OpenAI output-format envelope. Preserve the full schema for validation
-/// and request-local constrained decoding rather than dropping unknown fields.
+/// rather than dropping unknown fields.
 struct ResponseFormat: Codable, Sendable, Equatable {
     let type: String
-    /// Set only for `type == "json_schema"`: API callers asking the local
-    /// runtime for constrained decoding, and workflow inference nodes
-    /// forwarding their output schema to a cloud provider.
+    /// Set only for `type == "json_schema"`: workflow inference nodes
+    /// forwarding their output schema to a provider.
     var json_schema: ResponseJSONSchema? = nil
 
     /// The strict provider-wire form of a workflow node schema (see
@@ -1205,12 +975,6 @@ struct ResponseJSONSchema: Codable, Sendable, Equatable {
     var description: String? = nil
     let schema: JSONValue
     var strict: Bool? = nil
-
-    func encodedSchema() throws -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        return String(decoding: try encoder.encode(schema), as: UTF8.self)
-    }
 }
 
 /// OpenAI `stream_options` shape. Today we only honor `include_usage`.
@@ -1433,24 +1197,6 @@ struct ChatCompletionChunk: Codable, Sendable {
     /// Final usage chunk (OpenAI `stream_options.include_usage`). Populated
     /// only on the dedicated penultimate SSE chunk; nil on every other.
     var usage: Usage? = nil
-    /// Osaurus extension chunk for determinate local prefill progress. Emitted
-    /// with empty choices before the first token when the runtime reports it.
-    var osaurus_prefill: PrefillProgressState? = nil
-    /// Osaurus extension chunk on `/agents/{id}/run`: a step that has to load
-    /// its local model first says so (`loading`), then `ready` once it is
-    /// in memory, so a client can say why the reply hasn't started.
-    var osaurus_model_load: ModelLoadState? = nil
-    /// Osaurus extension chunk on a hosted `/agents/{id}/run`: the small
-    /// files the agent shared with `share_artifact`, emitted once with empty
-    /// choices right before the finish chunk (see `RemoteRunArtifacts`).
-    var osaurus_artifacts: [RemoteRunArtifact]? = nil
-}
-
-/// `osaurus_model_load` on an agent run's stream (MOBILE_PROTOCOL §6.5).
-struct ModelLoadState: Codable, Sendable, Equatable {
-    /// `loading` or `ready`.
-    let state: String
-    let model: String
 }
 
 // MARK: - Error Response
@@ -1759,7 +1505,6 @@ extension JSONValue {
 }
 
 extension ToolFunction {
-    /// Convert to MLXLMCommon.ToolSpec-compatible function dictionary
     fileprivate func toFunctionSpec() -> [String: any Sendable] {
         var fn: [String: any Sendable] = [
             "name": name
@@ -1775,24 +1520,13 @@ extension ToolFunction {
 }
 
 extension Tool {
-    /// Convert to Tokenizers.ToolSpec (`[String: any Sendable]`) for MLX chat templates.
-    ///
-    /// The dictionary is normalised via `canonicalize` so every leaf is
-    /// JSON-encodable and the values bridge cleanly through Foundation.
-    /// Byte-stability of the resulting `<tools>` block in the rendered
-    /// prompt is enforced at *encode time* by `JSONEncoder.osaurusCanonical()`
-    /// / `.osaurusCanonical` writing options (see
-    /// `docs/JSON_DETERMINISM.md`). Without those, key iteration order
-    /// from a fresh dictionary literal silently invalidates the MLX paged
-    /// KV cache prefix.
+    /// The tool as a plain dictionary, normalised via `canonicalize` so every
+    /// leaf is JSON-encodable (see `docs/JSON_DETERMINISM.md`).
     func toTokenizerToolSpec() -> [String: any Sendable] {
-        var raw: [String: any Sendable] = [
+        let raw: [String: any Sendable] = [
             "type": type,
             "function": function.toFunctionSpec(),
         ]
-        if let order = ToolWirePropertyOrder.order(for: function.name), !order.isEmpty {
-            raw[ToolWirePropertyOrder.localTemplateSidecarKey] = order
-        }
         return Self.canonicalize(raw) ?? raw
     }
 

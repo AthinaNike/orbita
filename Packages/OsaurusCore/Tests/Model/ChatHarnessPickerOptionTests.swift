@@ -51,17 +51,6 @@ struct ChatHarnessPickerOptionTests {
                 == ChatHarnessPickerOption.id(runtimeId: pi.id, claudeModel: nil))
     }
 
-    @Test func harnessColumnsFollowModelProvidersAheadOfInactiveEntries() {
-        let harnesses = ChatModelPickerProvider.harnessProviders(runtimes: [claude, pi])
-        let groups = ChatModelPickerProvider.groups(from: [.foundation()], harnesses: harnesses)
-        #expect(groups.map(\.kind) == [.local, .harness(.claudeCode), .harness(.piRPC), .osaurusCloud])
-        #expect(groups.map(\.title) == ["Local", "Claude Code", "Spotlight", "Osaurus Cloud"])
-        let claudeColumn = groups[1]
-        #expect(claudeColumn.isActive && claudeColumn.isHarness)
-        #expect(claudeColumn.models.isEmpty, "harness rows never become routable model ids")
-        #expect(claudeColumn.rowCount == 4)
-    }
-
     @Test func onlyTheCurrentRuntimeGetsTheExtraModelRow() {
         let harnesses = ChatModelPickerProvider.harnessProviders(
             runtimes: [claude, HarnessRuntime(name: "Work Claude", kind: .claudeCode)],

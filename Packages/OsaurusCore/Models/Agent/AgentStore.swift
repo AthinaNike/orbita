@@ -123,7 +123,7 @@ public enum AgentStore {
         decoder.dateDecodingStrategy = .iso8601
         let builtInIds: Set<UUID> = [Agent.defaultId, Agent.architectId]
         var custom: [UUID: Agent] = [:]
-        for file in files where file.pathExtension == "json" {
+        for file in files where isAgentFile(file) {
             do {
                 let agent = try decodeAgent(Data(contentsOf: file), at: file, using: decoder)
                 if !builtInIds.contains(agent.id) { custom[agent.id] = agent }
@@ -169,7 +169,7 @@ public enum AgentStore {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
 
-        for file in files where file.pathExtension == "json" {
+        for file in files where isAgentFile(file) {
             do {
                 let data = try Data(contentsOf: file)
                 let agent = try decodeAgent(data, at: file, using: decoder)
@@ -225,6 +225,11 @@ public enum AgentStore {
     /// disk (by filename). Catches out-of-band file adds/removes; an
     /// out-of-band content edit of an existing record is only picked up on
     /// the next cold launch, as before the memo existed.
+    /// The agents folder also holds the pending-setup list, which is no agent.
+    private nonisolated static func isAgentFile(_ file: URL) -> Bool {
+        file.pathExtension == "json" && file.lastPathComponent != SetupStateStore.fileURL.lastPathComponent
+    }
+
     private static func cachedListingMatchesDisk(_ cached: [UUID: Agent]) -> Bool {
         guard
             let files = try? FileManager.default.contentsOfDirectory(
@@ -232,7 +237,7 @@ public enum AgentStore {
         else { return cached.isEmpty }
         let builtInNames = Set(Agent.builtInAgents.map { "\($0.id.uuidString).json" })
         var onDisk = Set<String>()
-        for file in files where file.pathExtension == "json" {
+        for file in files where isAgentFile(file) {
             let name = file.lastPathComponent
             if !builtInNames.contains(name) { onDisk.insert(name) }
         }

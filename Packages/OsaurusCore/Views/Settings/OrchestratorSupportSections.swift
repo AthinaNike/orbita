@@ -537,33 +537,19 @@ struct OrchestratorDelegationsSection: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var backgroundTasks = BackgroundTaskManager.shared
 
-    @State private var direction: DelegationRecord.Direction = .sent
-    @State private var sent: [DelegationRecord] = []
-    @State private var received: [DelegationRecord] = []
+    @State private var rows: [DelegationRecord] = []
     @State private var refreshTick = 0
 
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
-    private var rows: [DelegationRecord] { direction == .sent ? sent : received }
-
     var body: some View {
         SettingsSection(
             title: "Delegations",
-            subtitle: direction == .sent
-                ? "Every task the Orchestrator (or a custom agent) handed to a subagent. Open a chat to read the full worker transcript."
-                : "Runs of your shared agents that teammates' ORBITA instances dispatched to this Mac over a workspace relay."
+            subtitle:
+                "Every task the Orchestrator (or a custom agent) handed to a subagent. Open a chat to read the full worker transcript."
         ) {
             VStack(alignment: .leading, spacing: theme.space.s12) {
                 HStack {
-                    AssignedBaseSegmentedPicker(
-                        selection: $direction,
-                        options: [
-                            .init(DelegationRecord.Direction.sent, L("Sent"), verbatim: true),
-                            .init(DelegationRecord.Direction.received, L("Received"), verbatim: true),
-                        ]
-                    )
-                    .accessibilityLabel(Text("Delegations", bundle: .module))
-                    .accessibilityIdentifier("orchestrator.delegations.direction")
                     Spacer()
                     SettingsIconButton("arrow.clockwise", help: "Refresh", size: .compact) {
                         reload()
@@ -574,7 +560,7 @@ struct OrchestratorDelegationsSection: View {
                 if rows.isEmpty {
                     SettingsEmptyState(
                         inline: "arrow.triangle.branch",
-                        title: direction == .sent ? "No delegations yet" : "No received runs yet"
+                        title: "No delegations yet"
                     )
                 } else {
                     VStack(spacing: theme.space.s6) {
@@ -600,9 +586,7 @@ struct OrchestratorDelegationsSection: View {
     }
 
     private func reload() {
-        let loaded = DelegationRecordLoader.load()
-        sent = loaded.sent
-        received = loaded.received
+        rows = DelegationRecordLoader.load()
     }
 
     private func delegationRow(_ row: DelegationRecord) -> some View {
@@ -618,16 +602,6 @@ struct OrchestratorDelegationsSection: View {
                         .font(SettingsFont.compactLabel)
                         .foregroundColor(theme.text.primary)
                         .lineLimit(1)
-                    if let workspace = row.workspaceName {
-                        Text(verbatim: "@\(workspace)")
-                            .font(SettingsFont.footnote)
-                            .foregroundColor(theme.text.secondary)
-                    }
-                    if let caller = row.callerLabel {
-                        Text(verbatim: L("from \(caller)"))
-                            .font(SettingsFont.footnote)
-                            .foregroundColor(theme.text.secondary)
-                    }
                     if row.needsInput {
                         StatusChip(L("Needs input"), tone: .warning)
                     }

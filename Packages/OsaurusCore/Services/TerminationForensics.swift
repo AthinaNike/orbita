@@ -106,12 +106,6 @@ public enum TerminationForensics {
             try? data.write(to: url(verdictName), options: .atomic)
         }
 
-        if verdict == .unattributed {
-            CrashReportingService.recordBreadcrumb(
-                category: "lifecycle.termination",
-                message: "previous instance ended without an intentional exit (no crash report expected — SIGKILL/watchdog/unmarked path)"
-            )
-        }
         return verdict
     }
 }

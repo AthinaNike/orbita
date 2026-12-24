@@ -195,12 +195,6 @@ struct MemoryView: View {
                         // just swap the in-memory selection.
                         selectedAgent = newAgent
                     },
-                    onSwitchRemoteAgent: { remoteId in
-                        // Memory has no remote-agent surface of its own, so hand
-                        // off to the Agents tab and let it open the remote detail.
-                        ManagementStateManager.shared.pendingRemoteAgentDetailId = remoteId
-                        ManagementStateManager.shared.selectedTab = .agents
-                    },
                     showSuccess: { msg in
                         showToast(msg)
                     }
@@ -465,32 +459,37 @@ struct MemoryView: View {
             }
         } content: {
             if let identity, !identity.content.isEmpty {
-                VStack(alignment: .leading, spacing: theme.space.s8) {
-                    Text(identity.content)
-                        .catalogTypography(.body, theme: theme, fallback: SettingsFont.body)
-                        .foregroundColor(theme.text.secondary)
-                        .lineLimit(6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, theme.space.s12).padding(.vertical, theme.space.s12)
-                        .settingsChrome(.control)
+                HStack(alignment: .top, spacing: theme.space.s24) {
+                    VStack(alignment: .leading, spacing: theme.space.s8) {
+                        Text(identity.content)
+                            .catalogTypography(.body, theme: theme, fallback: SettingsFont.body)
+                            .foregroundColor(theme.text.secondary)
+                            .lineLimit(6)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, theme.space.s12).padding(.vertical, theme.space.s12)
+                            .settingsChrome(.control)
 
-                    HStack(spacing: theme.space.s12) {
-                        if identity.version > 0 {
-                            metadataTag("v\(identity.version)")
-                        }
-                        metadataTag(pluralizedMemory(identity.tokenCount, "token"))
-                        if !identity.model.isEmpty {
-                            metadataTag(identity.model)
-                        }
+                        HStack(spacing: theme.space.s12) {
+                            if identity.version > 0 {
+                                metadataTag("v\(identity.version)")
+                            }
+                            metadataTag(pluralizedMemory(identity.tokenCount, "token"))
+                            if !identity.model.isEmpty {
+                                metadataTag(identity.model)
+                            }
 
-                        Spacer()
+                            Spacer()
 
-                        if !identity.generatedAt.isEmpty {
-                            Text(Self.formatRelativeDate(identity.generatedAt))
-                                .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
-                                .foregroundColor(theme.text.tertiary)
-                                .help(identity.generatedAt)
+                            if !identity.generatedAt.isEmpty {
+                                Text(Self.formatRelativeDate(identity.generatedAt))
+                                    .catalogTypography(.body, theme: theme, fallback: SettingsFont.rowDescription)
+                                    .foregroundColor(theme.text.tertiary)
+                                    .help(identity.generatedAt)
+                            }
                         }
+                    }
+                    if config.enabled {
+                        PlanciaProfileDial(tokens: identity.tokenCount, budget: config.memoryBudgetTokens)
                     }
                 }
             } else {

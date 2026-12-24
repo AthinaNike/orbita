@@ -8,7 +8,7 @@ Osaurus includes built-in developer tools for debugging, monitoring, and testing
 
 **Insights** is the activity log: one row for every interaction Osaurus
 performs — local model requests, cloud provider calls, web searches, URL
-fetches, MCP tool calls, channel deliveries, Router calls, inbound API
+fetches, MCP tool calls, channel deliveries, inbound API
 requests, plugin host calls, embeddings, transcriptions, speech synthesis,
 media generation — plus chain-of-custody events about the log itself. Each
 row is marked **Local** (data stayed on this Mac) or **Cloud** (data left
@@ -139,9 +139,7 @@ Privacy → **Activity Log**: *Keep Activity History* (7 / 30 / 90 days,
 
 Provider `/models` and test-connection probes, OAuth flows, MCP capability
 probes, Browser Use page traffic, channel polling / inbound receipt,
-workspace handshake and keep-alives, the unauthenticated Router announcements
-feed and health probe, skill / plugin / sandbox downloads,
-telemetry, crash reports, updates and model downloads do not produce rows. The full list and rationale: [ACTIVITY_LOG.md §9](ACTIVITY_LOG.md#9-what-is-not-captured).
+and skill / plugin / sandbox / voice downloads do not produce rows. The full list and rationale: [ACTIVITY_LOG.md §9](ACTIVITY_LOG.md#9-what-is-not-captured).
 
 ---
 
@@ -377,7 +375,7 @@ Set either variable to point tests or local builds at a specific executable:
 The `test-core` job caches `~/Library/Developer/Xcode/DerivedData` keyed on Swift sources, manifests, resources, the pinned Xcode version, and a manual `CACHE_SALT`. Two recovery levers when you suspect a bad cache:
 
 1. **One-shot cold build**: trigger CI manually via the **Run workflow** button on the [CI workflow](../.github/workflows/ci.yml) page and check `clear_cache`. Skips the restore for that one run.
-2. **Permanent bust**: change `CACHE_SALT` (currently `v2-vmlx-5b84387`) at the top of `.github/workflows/ci.yml` and merge. Every cache key invalidates immediately.
+2. **Permanent bust**: change `CACHE_SALT` at the top of `.github/workflows/ci.yml` and merge. Every cache key invalidates immediately.
 
 The cache only **saves** on `main` pushes — PRs read from it but never overwrite, so a half-baked branch can't poison everyone.
 
@@ -390,26 +388,10 @@ The full xcodebuild output is collapsed into expandable groups by `xcbeautify`. 
 
 A passing run produces ~1–2k log lines instead of the historical ~30k, and individual tests that hang are killed in ~2 min by `-test-timeouts-enabled YES` (default 60s, max 120s per test). The whole `test-core` job is capped at 45 minutes via `timeout-minutes`.
 
-### Deferred follow-up
-
-Test wall-time is now bounded by the build-from-scratch cost of the full `OsaurusCore` package. The biggest remaining lever is splitting `OsaurusCore` into focused SPM targets (`OsaurusFoundation`, `OsaurusInference`, `OsaurusVoice`, `OsaurusUpdater`, `OsaurusSandbox`, `OsaurusUI`) so a Foundation-only PR doesn't rebuild MLX / FluidAudio / Sparkle / VecturaKit. File-coupling counts that justify the split:
-
-- MLX/MLXLLM/MLXVLM/MLXLMCommon/Tokenizers: ~10 files, all in `Services/ModelRuntime*`, `Managers/Model/ModelManager.swift`, `Models/Configuration/VLMDetection.swift`, `Utils/StreamingDeltaProcessor.swift`, `Views/Chat/ChatView.swift`.
-- `FluidAudio`: 3 files (`Managers/SpeechService.swift`, `Managers/Model/SpeechModelManager.swift`, `Managers/TTS/PocketTTSEngine.swift`).
-- `Sparkle`: 1 file (`Services/UpdaterService.swift`).
-- `AAInfographics`: 1 file (`Views/Chat/NativeChartView.swift`).
-- `VecturaKit`: 7 files in `Services/{Memory,Method,Skill,Tool}/*`.
-- `Containerization`: 1 file (`Services/Sandbox/SandboxManager.swift`).
-- `P256K`, `Highlightr`, `SwiftMath`: 1 file each.
-
-Yet **64 of 70 test files use `@testable import OsaurusCore`**, so even tiny tests rebuild the heavy graph today. The one boundary leak that needs cleaning before the split: `Models/Configuration/VLMDetection.swift` imports `MLXVLM` from the otherwise-pure `Models/` tree.
-
 ---
 
 ## Related Documentation
 
 - [Activity Log specification](ACTIVITY_LOG.md) — Schema, hash chain, limits, threat model, offline verification
-- [Inference Runtime](INFERENCE_RUNTIME.md) — Single MLX path through vmlx-swift's BatchEngine, model leases, and the one max-batch-size knob
 - [OpenAI API Guide](OpenAI_API_GUIDE.md) — API usage and examples
-- [FEATURES.md](FEATURES.md) — Feature inventory
 - [README](../README.md) — Quick start guide

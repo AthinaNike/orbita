@@ -62,32 +62,6 @@ struct ResponsesItemPrivacyTests {
         #expect(call["call_id"] == .string("call_original") && call["id"] == .string("fc_original"))
     }
 
-    @Test func scrubbingPreservesRealMediaPartsAndLocalAudioOwnership() async throws {
-        let samples = LocalAudioSamples(samples: [0.1, 0.2, -0.3], sampleRate: 16000)
-        var before = ChatMessage(
-            role: "user", text: "contact alice@example.com", imageData: [Data([1, 2, 3])],
-            audios: [(Data([4, 5]), "wav")], localAudioSamples: [samples],
-            videos: [(Data([6, 7]), "mp4")]
-        )
-        let media: JSONValue = .object([
-            "type": .string("message"), "role": .string("user"), "id": .string("input_original"),
-            "content": .array([
-                .object(["type": .string("input_text"), "text": .string("contact alice@example.com")]),
-                .object(["type": .string("input_image"), "image_url": .string("data:image/png;base64,AQID")]),
-            ]),
-        ])
-        before.responses_output_items = [media]
-        let after = try #require([before].applyingScrub(approved: [await detection()]).first)
-        #expect(after.content == "contact [EMAIL_1]")
-        #expect(after.imageUrls == before.imageUrls)
-        #expect(after.audioInputsWithLocalSamples.count == 1)
-        #expect(after.localAudioSamples == before.localAudioSamples)
-        #expect(after.videoUrls == before.videoUrls)
-        #expect(after.responses_output_items?.count == 1)
-        #expect(![after].scrubbableConcat().contains("alice@example.com"))
-        #expect(![after].scrubbableConcat().contains("data:image/png;base64,AQID"))
-    }
-
     @Test func inboundCompleteEventsRestorePayloadWithoutRewritingOpaqueIdentity() async throws {
         let map = RedactionMap(conversationID: UUID())
         _ = await map.intern("alice@example.com", as: .email)

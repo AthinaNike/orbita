@@ -245,7 +245,7 @@ struct WorkflowDependencyTests {
     ) -> SetupChecker.Environment {
         var env = SetupChecker.Environment(
             registeredToolNames: ["shell_run"],
-            modelCatalog: ConfigModelReference.Catalog(localModelIds: [], providers: []),
+            modelCatalog: ConfigModelReference.Catalog(providers: []),
             isPermissionGranted: { _ in true }, bookmarkResolves: { _ in true },
             knowledgeCollectionExists: { _ in true })
         env.sandboxStatus = sandbox

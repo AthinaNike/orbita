@@ -103,17 +103,13 @@ struct ChatTurnGenerationControls: Sendable, Equatable, Codable {
         )
     }
 
-    /// Recover persisted explicit Thinking/effort choices when launch-time UI
-    /// normalization raced the cold local-model capability cache. The caller
-    /// supplies the already-read versioned payload and the off-main resolver,
-    /// keeping this policy deterministic in tests. Unrelated model options
-    /// and already-live reasoning choices do not wait for discovery.
+    /// Recover persisted explicit Thinking/effort choices that the active
+    /// options do not carry.
     static func captureForSend(
         modelId: String?,
         activeModelOptions: [String: ModelOptionValue],
-        storedExplicitOptions: [String: ModelOptionValue]?,
-        resolveCapability: @Sendable (String) async -> Void
-    ) async -> ChatTurnGenerationControls {
+        storedExplicitOptions: [String: ModelOptionValue]?
+    ) -> ChatTurnGenerationControls {
         guard activeModelOptions["disableThinking"] == nil,
             activeModelOptions["reasoningEffort"] == nil,
             let modelId,
@@ -124,7 +120,6 @@ struct ChatTurnGenerationControls: Sendable, Equatable, Codable {
             return capture(activeModelOptions: activeModelOptions)
         }
 
-        await resolveCapability(modelId)
         let validated = ModelProfileRegistry.normalizedOptions(
             for: modelId,
             persisted: storedExplicitOptions
@@ -152,8 +147,6 @@ struct ChatTurnGenerationControls: Sendable, Equatable, Codable {
         if let enabled = overrides.enableThinking { request.enable_thinking = enabled }
         request.chat_template_kwargs = overrides.templateKwargs ?? agentSettings?.templateKwargs
         request.inferenceContext.agentReasoningDefaults = AgentReasoningDefaults(settings: agentSettings, overrides: overrides)
-        request.inferenceContext.speculativeDecoding = agentSettings?.speculativeDecoding
-        request.inferenceContext.keepCacheInRAM = agentSettings?.keepCacheInRAM
     }
 
     func apply(to request: inout ResponsesInferenceRequest) {
@@ -168,8 +161,6 @@ struct ChatTurnGenerationControls: Sendable, Equatable, Codable {
         agentSettings?.apply(to: &request.generation)
         overrides.apply(to: &request)
         request.context.agentReasoningDefaults = AgentReasoningDefaults(settings: agentSettings, overrides: overrides)
-        request.context.speculativeDecoding = agentSettings?.speculativeDecoding
-        request.context.keepCacheInRAM = agentSettings?.keepCacheInRAM
     }
 }
 

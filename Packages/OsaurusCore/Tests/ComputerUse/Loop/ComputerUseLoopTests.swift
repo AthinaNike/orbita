@@ -34,9 +34,9 @@ final class ComputerUsePolicySummaryTests: XCTestCase {
         let policy = AutonomyPolicy(globalPreset: .cautious, allowlist: ["Safari", "Notes"])
         let ceiling = AutonomyCeiling.cappedAt(.balanced)
         let summary = ComputerUseTool.policySummary(policy: policy, ceiling: ceiling)
-        XCTAssertTrue(summary.contains("Cautious"))
+        XCTAssertTrue(summary.contains(AutonomyPreset.cautious.displayLabel))
         XCTAssertTrue(summary.contains("Safari, Notes"))
-        XCTAssertTrue(summary.contains("Balanced"))
+        XCTAssertTrue(summary.contains(AutonomyPreset.balanced.displayLabel))
     }
 
     func testSummaryWithoutAllowlistOrCeiling() {
@@ -44,7 +44,7 @@ final class ComputerUsePolicySummaryTests: XCTestCase {
             policy: AutonomyPolicy(globalPreset: .balanced),
             ceiling: nil
         )
-        XCTAssertTrue(summary.contains("Balanced"))
+        XCTAssertTrue(summary.contains(AutonomyPreset.balanced.displayLabel))
         XCTAssertFalse(summary.contains("Only these apps"))
         XCTAssertFalse(summary.contains("capped at"))
     }

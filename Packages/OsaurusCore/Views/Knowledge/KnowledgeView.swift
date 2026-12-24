@@ -1931,13 +1931,3 @@ private struct KnowledgeCollectionDetailSheet: View {
         }
     }
 }
-
-#if OSAURUS_DESIGN_INSPECTOR
-extension KnowledgeView {
-    static func inspectionPopulatedCard(_ indexing: Bool) -> some View {
-        var card = KnowledgeCollectionCard(collection: KnowledgeCollection(id: UUID(uuidString: "ABC00000-0000-4000-8000-000000000053")!, name: "Local reference library", summary: "Populated original knowledge card. Local display only; no collection, folder grant or index is created.", folderPath: "/private/tmp/osaurus-inspector-nonexistent-collection"), animationDelay: 0, hasAppeared: true, onToggle: { _ in }, onReindex: {}, isIndexing: indexing, onSync: {}, onEdit: {}, onDelete: {}, onOpenDetail: {})
-        card.inspectionDisplayOnly = true
-        return card.allowsHitTesting(false)
-    }
-}
-#endif

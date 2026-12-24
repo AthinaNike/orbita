@@ -25,13 +25,13 @@
           "when": { "model": "none" },
           "tone": "warning",
           "text": "ORBITA needs a model to plan your workflow, and none is picked yet.",
-          "offer": "osaurusCloud"
+          "offer": "largestLocal"
         },
         {
           "when": { "model": "noTools" },
           "tone": "warning",
           "text": "This model can't use tools, and planning a workflow needs them. Try a different model.",
-          "offer": "osaurusCloud"
+          "offer": "largestLocal"
         },
         {
           "when": {
@@ -42,7 +42,7 @@
           },
           "tone": "warning",
           "text": "This model is small for planning workflows and may leave steps out. A bigger model works better here.",
-          "offer": "osaurusCloud"
+          "offer": "largestLocal"
         }
       ],
       "completeWhen": { "increased": "workflows" }
