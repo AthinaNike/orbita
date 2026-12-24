@@ -188,6 +188,26 @@ struct StructuredOutputSchemaTests {
         #expect(seen.objectValue?["properties"]?.objectValue?["value"] == scalar)
         #expect(try StructuredOutputSchema.decode(text, schema: scalar) == .string("a"))
     }
+
+    /// A reasoning model on this Mac could spend a step's whole output limit
+    /// thinking and send no answer, which read as "not JSON".
+    @Test
+    func aStepOnThisMacAnswersWithoutReasoningAndNeverHalfWritten() async throws {
+        func parameters(local: Bool) -> GenerationParameters {
+            CoreModelService.nodeParameters(
+                local: local, temperature: 0.2, maxTokens: 4096, requestSource: .httpAPI, privacyReviewMode: .autoScrub)
+        }
+        #expect(RemoteReasoningPolicy.requestsReasoningOff(parameters(local: true).modelOptions))
+        #expect(parameters(local: false).modelOptions.isEmpty, "a cloud model keeps its own default")
+        #expect(parameters(local: true).requireCompleteOutput)
+        #expect(parameters(local: false).requireCompleteOutput)
+
+        let recorder = SchemaRecordingService(id: "recorder")
+        _ = try await CoreModelService(localServices: [recorder]).generateStructured(
+            model: "recorder", prompt: "pick", systemPrompt: nil,
+            schema: .object(["type": .string("string")]), timeout: 5)
+        #expect(await recorder.requiredCompleteOutput == true)
+    }
 }
 
 /// A backend that records the `responseSchema` it was handed and answers
@@ -195,6 +215,7 @@ struct StructuredOutputSchemaTests {
 private actor SchemaRecordingService: ModelService {
     nonisolated let id: String
     private(set) var lastSchema: JSONValue?
+    private(set) var requiredCompleteOutput: Bool?
 
     init(id: String) { self.id = id }
 
@@ -205,6 +226,7 @@ private actor SchemaRecordingService: ModelService {
         async throws -> String
     {
         lastSchema = parameters.responseSchema
+        requiredCompleteOutput = parameters.requireCompleteOutput
         return #"{"value": "a"}"#
     }
 

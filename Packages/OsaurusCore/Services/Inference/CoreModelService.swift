@@ -291,12 +291,9 @@ public actor CoreModelService {
             purpose: purpose,
             attribution: InsightsService.ActivityAttribution.current()
         )
-        var params = GenerationParameters(
-            temperature: temperature.map { Float($0) },
-            maxTokens: maxTokens,
-            modelOptions: [:],
-            requestSource: requestSource,
-            privacyReviewMode: privacyReviewMode)
+        var params = Self.nodeParameters(
+            local: RemoteProviderManager.runsOnThisMac(pickerModelId: model), temperature: temperature,
+            maxTokens: maxTokens, requestSource: requestSource, privacyReviewMode: privacyReviewMode)
         // Scalar and array roots are wrapped here, once, so every backend
         // (a provider's `strictWire` and Foundation Models'
         // `GenerationSchema`, which takes the schema as is) returns the
@@ -315,8 +312,6 @@ public actor CoreModelService {
     /// contract as `generateStructured` (exactly the bound model, one
     /// attempt, no fallback, no breaker) without a response schema, so the
     /// model writes its answer as text rather than inside a JSON string.
-    /// A model on this Mac answers without its reasoning, which would only
-    /// spend the step's output limit. A reply cut off by the output budget throws.
     func generateNodeText(
         model: String,
         prompt: String,
@@ -334,20 +329,31 @@ public actor CoreModelService {
             purpose: purpose,
             attribution: InsightsService.ActivityAttribution.current()
         )
-        let local = RemoteProviderManager.runsOnThisMac(pickerModelId: model)
-        let params = GenerationParameters(
-            temperature: temperature.map { Float($0) },
-            maxTokens: maxTokens,
-            modelOptions: local ? ["disableThinking": .bool(true)] : [:],
-            requestSource: requestSource,
-            privacyReviewMode: privacyReviewMode,
-            requireCompleteOutput: true
-        )
+        let params = Self.nodeParameters(
+            local: RemoteProviderManager.runsOnThisMac(pickerModelId: model), temperature: temperature,
+            maxTokens: maxTokens, requestSource: requestSource, privacyReviewMode: privacyReviewMode)
         return try await withTimeout(seconds: timeout) {
             try await self.executeModelCall(
                 model: model, messages: messages, params: params, intent: .interactive,
                 applyFirstTokenDeadline: false, activity: activity, onDelta: onDelta)
         }
+    }
+
+    /// What every one-shot node call asks for, with or without a schema. A
+    /// model on this Mac answers without its reasoning, which can spend the
+    /// step's whole output limit before the answer starts. A reply cut off
+    /// by that limit throws instead of reaching the decoder half written.
+    static func nodeParameters(
+        local: Bool, temperature: Double?, maxTokens: Int, requestSource: RequestSource,
+        privacyReviewMode: PrivacyReviewMode
+    ) -> GenerationParameters {
+        GenerationParameters(
+            temperature: temperature.map { Float($0) },
+            maxTokens: maxTokens,
+            modelOptions: local ? ["disableThinking": .bool(true)] : [:],
+            requestSource: requestSource,
+            privacyReviewMode: privacyReviewMode,
+            requireCompleteOutput: true)
     }
 
     /// Which model a `runWithRetries` pass is running. Decides the retry
