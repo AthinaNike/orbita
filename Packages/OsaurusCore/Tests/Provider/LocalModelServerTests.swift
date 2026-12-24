@@ -34,7 +34,7 @@ struct LocalModelServerTests {
     }
 
     private func withProvider(
-        host: String, port: Int?, _ body: @MainActor (RemoteProviderManager, RemoteProvider) async -> Void
+        host: String, port: Int?, _ body: @MainActor @Sendable (RemoteProviderManager, RemoteProvider) async -> Void
     ) async {
         await RemoteProviderTestLock.shared.run {
             let manager = RemoteProviderManager.shared
