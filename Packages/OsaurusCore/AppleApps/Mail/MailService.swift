@@ -583,7 +583,8 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
     static let columnsTimeout: TimeInterval = 45
     static let readTimeout: TimeInterval = 45
     /// Extra column reads when the mailbox changed during the first.
-    static let misalignedRereads = 2
+    static let misalignedRereads = 3
+    static let misalignedRereadDelay: Duration = .seconds(2)
     static func rowsTimeout(_ count: Int) -> TimeInterval { min(90, 15 + Double(count) * 0.4) }
 
     /// RFC Message-ID → (mailbox path, Mail internal id), shared by every
@@ -964,10 +965,12 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
         path: String, fields: [MailScripts.Column], limit: Int, where matches: (MailScripts.ColumnEntry) -> Bool
     ) async throws -> MailListing {
         var entries = try await columns(path: path, fields: fields)
-        // Mail that arrives between two column reads leaves them misaligned
-        // and the filter without its column. Read again; an empty listing
+        // Mail that arrives between two column reads, as it does right after
+        // Mail opens, leaves them misaligned and the filter without its
+        // column. Let it settle and read again; an empty listing
         // would pass for "no mail".
         for _ in 0 ..< Self.misalignedRereads where MailScripts.lacksColumn(entries, fields: fields) {
+            try await Task.sleep(for: Self.misalignedRereadDelay)
             entries = try await columns(path: path, fields: fields)
         }
         guard !MailScripts.lacksColumn(entries, fields: fields) else {
