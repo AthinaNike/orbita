@@ -4100,7 +4100,7 @@ public enum SettingsSearchIndex {
                 "onboarding", "first time",
             ],
             subTab: "workflows",
-            disambiguation: "The card at the top of Workflows Home on a new setup: three steps, each with one button, that check themselves off when they happen anywhere in ORBITA. Try a workflow (Run Morning Brief, or Set Up when it needs setup first), Let one run on its own (Turn it on makes the suggested schedule, with Undo), and Describe your own (New Workflow). It shows how many are done; × hides it for good, and it says You're all set once all three are done, then leaves after the next relaunch. For a guided walk through building one, use the Creating a Workflow lesson (Home ▸ Start here ▸ Set Up a Workflow, or the Lessons window). Done steps and the hide stay on this Mac."
+            disambiguation: "The card at the top of Workflows Home on a new setup: three steps, each with one button, that check themselves off when they happen anywhere in ORBITA. Try a workflow (Run Riepilogo del mattino, or Set Up when it needs setup first), Let one run on its own (Turn it on makes the suggested schedule, with Undo), and Describe your own (New Workflow). It shows how many are done; × hides it for good, and it says You're all set once all three are done, then leaves after the next relaunch. For a guided walk through building one, use the Creating a Workflow lesson (Home ▸ Start here ▸ Set Up a Workflow, or the Lessons window). Done steps and the hide stay on this Mac."
         ),
         .init(
             id: "workflows.yourWorkflows",
@@ -4149,7 +4149,7 @@ public enum SettingsSearchIndex {
                 "stop an automation", "pause automation", "how it last went", "all activity",
             ],
             subTab: "workflows",
-            disambiguation: "On Workflows Home once you have an automation: every automation that starts a workflow, as a sentence (Mail Triage runs every weekday at 8:00 AM), how it last went, and a switch to turn it on or off. Click a row to open the workflow's page with that automation highlighted; See all opens Activity on what ran on its own. Automations that run an agent instead are in Settings → Automations (All Automations in Home's ⋯ menu)."
+            disambiguation: "On Workflows Home once you have an automation: every automation that starts a workflow, as a sentence (Smistamento della posta runs every weekday at 8:00 AM), how it last went, and a switch to turn it on or off. Click a row to open the workflow's page with that automation highlighted; See all opens Activity on what ran on its own. Automations that run an agent instead are in Settings → Automations (All Automations in Home's ⋯ menu)."
         ),
         .init(
             id: "workflows.waysToAutomate",

@@ -521,7 +521,7 @@ struct WorkflowsWindowRenderTests {
             for entry in HomeBoardStarters.seed([], seeded: [], workflows: all).entries {
                 board.add(entry.workflowID, widgetID: entry.widgetID, size: entry.size, to: .home)
             }
-            let research = HomeBoardStarters.firstEntry(try #require(all.first { $0.name == "Research Brief" }))
+            let research = HomeBoardStarters.firstEntry(try #require(all.first { $0.name == "Ricerca su un tema" }))
             board.add(research.workflowID, widgetID: research.widgetID, size: .full, to: .home)
             try await renderLooks("21-home-board-first-day", width: HomeLayout.leftLaneWidth, height: 640) {
                 ScrollView {

@@ -125,8 +125,8 @@ struct BundledTeamTests {
         let workflows = TeamSeeder.bundledDefaultWorkflows()
         #expect(
             workflows.map(\.name) == [
-                "Morning Brief", "Meeting Prep", "Mail Triage", "New Download", "End of Day", "Research Brief",
-                "Repo Digest",
+                "Riepilogo del mattino", "Preparazione riunioni", "Smistamento della posta", "Nuovo download", "Fine giornata", "Ricerca su un tema",
+                "Riepilogo del repository",
             ]
         )
         let teammateIDs = Set(Teammate.allCases.map(\.templateID.uuidString))
@@ -149,7 +149,7 @@ struct BundledTeamTests {
             }
             #expect(def.modelSlots.map(\.locality) == [.localOnly], "\(template.name)")
             let required = def.inputSchema.objectValue?["required"]?.arrayValue ?? []
-            #expect(required.isEmpty == (template.name != "Research Brief"), "\(template.name)")
+            #expect(required.isEmpty == (template.name != "Ricerca su un tema"), "\(template.name)")
         }
     }
 
@@ -186,12 +186,12 @@ struct BundledTeamTests {
         let noKeeper = TeamSeeder.Options(developerMac: true, brainIsLocal: true, excludedTeammates: .names(["keeper"]))
         #expect(noKeeper.teammates == [.planner, .courier, .scout, .builder])
         let names = TeamSeeder.defaultWorkflowTemplates(noKeeper).map(\.name)
-        #expect(names == ["Morning Brief", "Mail Triage", "End of Day", "Research Brief", "Repo Digest"])
+        #expect(names == ["Riepilogo del mattino", "Smistamento della posta", "Fine giornata", "Ricerca su un tema", "Riepilogo del repository"])
 
         let noPlannerOrScout = TeamSeeder.Options(
             developerMac: false, brainIsLocal: true, excludedTeammates: .names(["planner", "scout"]))
         #expect(noPlannerOrScout.teammates == [.courier, .keeper])
-        #expect(TeamSeeder.defaultWorkflowTemplates(noPlannerOrScout).map(\.name) == ["Mail Triage", "New Download"])
+        #expect(TeamSeeder.defaultWorkflowTemplates(noPlannerOrScout).map(\.name) == ["Smistamento della posta", "Nuovo download"])
 
         let none = TeamSeeder.Options(developerMac: true, brainIsLocal: true, excludedTeammates: .all)
         #expect(none.teammates.isEmpty)
@@ -329,7 +329,7 @@ struct TeamSeedingTests {
             #expect(TeamSeeder.hasSeeded(defaults))
 
             let installed = InstalledWorkflowStore.shared.workflows.filter { !before.contains($0.id) }
-            #expect(Set(installed.map(\.name)).isSuperset(of: ["Morning Brief", "Research Brief", "New Download"]))
+            #expect(Set(installed.map(\.name)).isSuperset(of: ["Riepilogo del mattino", "Ricerca su un tema", "Nuovo download"]))
             #expect(!installed.contains { $0.templateID == TeamSeeder.repoDigestTemplateID })
             #expect(installed.allSatisfy { $0.orchestratorVisible })
 
@@ -375,8 +375,8 @@ struct TeamSeedingTests {
             #expect(created.compactMap(\.teammate) == [.planner, .courier, .scout])
             #expect(!teammates().contains { $0.teammate == .keeper })
             let installed = InstalledWorkflowStore.shared.workflows.filter { !before.contains($0.id) }
-            #expect(!installed.contains { $0.name == "New Download" || $0.name == "Meeting Prep" })
-            #expect(installed.contains { $0.name == "Morning Brief" })
+            #expect(!installed.contains { $0.name == "Nuovo download" || $0.name == "Preparazione riunioni" })
+            #expect(installed.contains { $0.name == "Riepilogo del mattino" })
             for workflow in installed { InstalledWorkflowStore.shared.delete(id: workflow.id) }
         }
     }

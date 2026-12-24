@@ -576,6 +576,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // widget fits its output; a Start card or walkthrough left from an
         // earlier build gives way to Start here.
         TeamSeeder.upgradeUneditedDefaultWorkflows()
+        TeamSeeder.translateDefaultWorkflows()
         HomeStartCardRetirement.run()
 
         Task { @MainActor in
