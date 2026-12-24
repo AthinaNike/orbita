@@ -173,6 +173,23 @@ struct PlanciaTests {
         #expect(Arrangement.fitting(560) != .threeColumns)
         #expect(Arrangement.fitting(560).orbitSide(in: 560, height: 1200) <= 560)
         #expect(Arrangement.fitting(560).orbitSide(in: 560, height: 300) == 280)
+        #expect(
+            Arrangement.stacked.orbitSide(in: 880, height: 820)
+                <= 820 - Arrangement.belowOrbit - Arrangement.stackedHeader)
+    }
+
+    @Test func theRingTurnsOnlyWhenAsked() {
+        let ring = PlanciaRingView()
+        ring.setTurning(true)
+        #expect(ring.isTurning)
+        ring.setTurning(false)
+        #expect(!ring.isTurning)
+    }
+
+    @Test func aWeekdayScheduleReadsAsWords() {
+        let weekdays = ScheduleFrequency.cron(expression: "0 8 * * 1-5").displayDescription
+        #expect(!weekdays.contains("Cron"))
+        #expect(ScheduleFrequency.cron(expression: "*/7 * * * *").displayDescription.contains("*/7"))
     }
 
     // MARK: Titles

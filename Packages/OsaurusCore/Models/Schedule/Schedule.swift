@@ -61,6 +61,9 @@ public enum ScheduleFrequency: Codable, Sendable, Equatable, Hashable {
             return L("Yearly on \(date) at \(timeString(hour: hour, minute: minute))")
 
         case .cron(let expression):
+            if case .weekdays(let hour, let minute) = ScheduleCronShape.recognize(self) {
+                return L("Weekdays at \(timeString(hour: hour, minute: minute))")
+            }
             return "Cron: \(expression)"
         }
     }

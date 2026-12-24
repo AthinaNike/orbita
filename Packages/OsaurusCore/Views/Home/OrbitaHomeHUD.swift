@@ -167,13 +167,16 @@ struct OrbitaHomeHUD: View {
         /// What the message box, the line under it and the page's margins
         /// need below the orbit.
         static let belowOrbit: CGFloat = 260
+        /// The greeting and its button, which sit above the orbit when stacked.
+        static let stackedHeader: CGFloat = 130
 
         /// The square the orbit is drawn in: never wider than its design,
         /// and small enough to keep the message box in view.
         func orbitSide(in width: CGFloat, height: CGFloat) -> CGFloat {
             let room = self == .threeColumns
                 ? width - Self.sideWidth - Self.instrumentsWidth - 2 * Self.gap : width
-            return min(max(min(room, height - Self.belowOrbit), 280), 620)
+            let taken = Self.belowOrbit + (self == .stacked ? Self.stackedHeader : 0)
+            return min(max(min(room, height - taken), 280), 620)
         }
     }
 

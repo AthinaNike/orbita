@@ -7,6 +7,8 @@
 //  drawing is laid out for a 580-point square and scales with `side`.
 //
 
+import AppKit
+import QuartzCore
 import SwiftUI
 
 struct PlanciaOrbit: View {
@@ -139,33 +141,128 @@ private struct PlanciaSatellite<Picture: View>: View {
 }
 
 /// VEGA's ring: a ticked circle and three arcs, turning once in three
-/// minutes unless Reduce Motion is on.
+/// minutes unless Reduce Motion is on; still while the window is in the
+/// background.
 private struct PlanciaRing: View {
     let palette: PlanciaPalette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.controlActiveState) private var activeState
 
     var body: some View {
-        // Slow enough that ten frames a second look continuous; still while
-        // the window is in the background.
-        TimelineView(.animation(minimumInterval: 0.1, paused: reduceMotion || activeState == .inactive)) { timeline in
-            let turn = reduceMotion
-                ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 180) / 180
-            ZStack {
-                PlanciaTicks(count: 72, length: 10)
-                    .stroke(palette.accent.opacity(0.55), lineWidth: 1.5)
-                ForEach(0..<3, id: \.self) { index in
-                    Circle()
-                        .trim(from: 0, to: 0.187)
-                        .stroke(palette.accent, lineWidth: 2)
-                        .rotationEffect(.degrees(Double(index) * 120))
-                        .padding(17)
-                }
-            }
-            .rotationEffect(.degrees(turn * 360))
+        PlanciaRingSurface(color: NSColor(palette.accent), turns: !reduceMotion && activeState != .inactive)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+}
+
+private struct PlanciaRingSurface: NSViewRepresentable {
+    let color: NSColor
+    let turns: Bool
+
+    func makeNSView(context: Context) -> PlanciaRingView { PlanciaRingView() }
+
+    func updateNSView(_ view: PlanciaRingView, context: Context) {
+        view.paint(color)
+        view.setTurning(turns)
+    }
+}
+
+/// The ring as layers. Core Animation turns it, so Home is not laid out and
+/// drawn again for every frame.
+final class PlanciaRingView: NSView {
+    static let period: CFTimeInterval = 180
+    private static let turnKey = "plancia.turn"
+
+    private let ring = CALayer()
+    private let ticks = CAShapeLayer()
+    private let arcs = (0..<3).map { _ in CAShapeLayer() }
+    private var drawnSize = CGSize.zero
+
+    override var isFlipped: Bool { true }
+
+    var isTurning: Bool { ring.animation(forKey: Self.turnKey) != nil }
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        ticks.lineWidth = 1.5
+        arcs.forEach { $0.lineWidth = 2 }
+        for shape in [ticks] + arcs {
+            shape.fillColor = nil
+            ring.addSublayer(shape)
         }
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
+        layer?.addSublayer(ring)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        guard bounds.size != drawnSize, bounds.width > 0 else { return }
+        drawnSize = bounds.size
+        let square = CGRect(origin: .zero, size: bounds.size)
+        withoutImplicitAnimation {
+            ring.bounds = square
+            ring.position = CGPoint(x: square.midX, y: square.midY)
+            for shape in [ticks] + arcs { shape.frame = square }
+            ticks.path = PlanciaTicks(count: 72, length: 10).path(in: square).cgPath
+            for (index, arc) in arcs.enumerated() {
+                let start = CGFloat(index) * 2 * .pi / 3
+                let path = CGMutablePath()
+                path.addArc(
+                    center: CGPoint(x: square.midX, y: square.midY),
+                    radius: max(0, min(square.width, square.height) / 2 - 17),
+                    startAngle: start, endAngle: start + 0.187 * 2 * .pi, clockwise: false)
+                arc.path = path
+            }
+        }
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        let scale = window?.backingScaleFactor ?? 2
+        withoutImplicitAnimation {
+            for shape in [ticks] + arcs { shape.contentsScale = scale }
+        }
+    }
+
+    func paint(_ color: NSColor) {
+        withoutImplicitAnimation {
+            ticks.strokeColor = color.withAlphaComponent(0.55).cgColor
+            arcs.forEach { $0.strokeColor = color.cgColor }
+        }
+    }
+
+    /// Starts or stops the turn, holding the angle it stopped at.
+    func setTurning(_ turning: Bool) {
+        guard turning != isTurning else { return }
+        let key = "transform.rotation.z"
+        guard turning else {
+            let angle = ring.presentation()?.value(forKeyPath: key) as? CGFloat ?? 0
+            withoutImplicitAnimation { ring.setValue(angle, forKeyPath: key) }
+            ring.removeAnimation(forKey: Self.turnKey)
+            return
+        }
+        let turn = CABasicAnimation(keyPath: key)
+        let angle = ring.value(forKeyPath: key) as? CGFloat ?? 0
+        turn.fromValue = angle
+        turn.toValue = angle + 2 * .pi
+        turn.duration = Self.period
+        turn.repeatCount = .infinity
+        turn.isRemovedOnCompletion = false
+        // Slow enough that ten frames a second look continuous.
+        turn.preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: 15, preferred: 10)
+        ring.add(turn, forKey: Self.turnKey)
+    }
+
+    private func withoutImplicitAnimation(_ change: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        change()
+        CATransaction.commit()
     }
 }
 
