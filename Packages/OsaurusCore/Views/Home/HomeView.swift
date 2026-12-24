@@ -22,6 +22,7 @@ struct HomeView: View {
     @ObservedObject private var lessons = LessonProgressStore.shared
 
     @State private var width: CGFloat = 0
+    @State private var viewportHeight: CGFloat = 900
     @State private var customizing = false
     @State private var editingBoard = false
     @State private var addingWidget = false
@@ -31,7 +32,9 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: theme.space.s0) {
                 // ORBITA: the Plancia in place of the Osaurus greeting. It
                 // is wider than the reading column the sections keep.
-                OrbitaHomeHUD(windowState: windowState, onCustomize: { customizing = true })
+                OrbitaHomeHUD(
+                    windowState: windowState, viewportHeight: viewportHeight, onCustomize: { customizing = true }
+                )
                     .homeDimmed(editingBoard)
                     .frame(maxWidth: OrbitaHomeHUD.maxWidth)
                     .padding(.horizontal, MainPageLayout.horizontalInset(theme))
@@ -43,6 +46,7 @@ struct HomeView: View {
             }
         }
         .scrollIndicators(.automatic)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
         .background(OrbitaSpaceBackdrop(pulled: false, pointer: nil, theme: theme))
         .sheet(isPresented: $customizing) {
             CustomizeHomeSheet { customizing = false }

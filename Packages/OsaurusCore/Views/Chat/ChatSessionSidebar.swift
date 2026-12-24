@@ -1737,7 +1737,7 @@ private struct SessionRow: View {
         let theme = environmentTheme
         let trailingControl = theme.assignedMetric(
             SettingsButtonSize.extraSmall.assignment("height"), fallback: theme.space.s24)
-        let title = session.title.isEmpty ? L("New chat") : session.title
+        let title = AllChatsModel.shownTitle(session.title)
         return HStack(spacing: theme.space.s10) {
             if let selection {
                 ZStack {
@@ -1876,7 +1876,7 @@ private struct SessionRow: View {
     }
 
     private func selectionCheckbox(_ selection: SessionRowSelection) -> some View {
-        let title = session.title.isEmpty ? L("New chat") : session.title
+        let title = AllChatsModel.shownTitle(session.title)
         return ChatSelectionCheckbox(
             isChecked: selection.isChecked,
             accessibilityLabel: selection.isChecked ? L("Deselect \(title)") : L("Select \(title)"),
@@ -1943,7 +1943,7 @@ private struct SessionRow: View {
                     .animation(navigatorActivityAnimation, value: activityStatus)
                     .padding(.leading, NavigatorRowMetrics.leadingInset)
                     .padding(.trailing, NavigatorRowMetrics.iconGap)
-                    Text(session.title.isEmpty ? L("New chat") : session.title)
+                    Text(AllChatsModel.shownTitle(session.title))
                         .textStyle(.label)
                         .foregroundStyle(
                             isSelected || activityStatus == .waitingForInput

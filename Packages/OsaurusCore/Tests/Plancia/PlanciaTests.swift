@@ -163,4 +163,23 @@ struct PlanciaTests {
                 .init(name: "Altro", count: 3),
             ])
     }
+
+    // MARK: Home
+
+    @Test func orbitLeavesRoomForTheMessageBox() {
+        typealias Arrangement = OrbitaHomeHUD.Arrangement
+        #expect(Arrangement.threeColumns.orbitSide(in: 1600, height: 1200) == 620)
+        #expect(Arrangement.threeColumns.orbitSide(in: 1600, height: 820) <= 820 - Arrangement.belowOrbit)
+        #expect(Arrangement.fitting(560) != .threeColumns)
+        #expect(Arrangement.fitting(560).orbitSide(in: 560, height: 1200) <= 560)
+        #expect(Arrangement.fitting(560).orbitSide(in: 560, height: 300) == 280)
+    }
+
+    // MARK: Titles
+
+    @Test func theStoredDefaultTitleIsShownInTheAppLanguage() {
+        #expect(AllChatsModel.shownTitle("New Chat") == L("New Chat"))
+        #expect(AllChatsModel.shownTitle("  ") == L("New Chat"))
+        #expect(AllChatsModel.shownTitle("Spesa") == "Spesa")
+    }
 }

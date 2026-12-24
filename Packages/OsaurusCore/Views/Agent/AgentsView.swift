@@ -1681,10 +1681,8 @@ struct AgentDetailView: View {
                 Button(localized: "Cancel", role: .cancel) {}
             } message: {
                 Text(
-                    "This permanently erases the encrypted SQLite database, all "
-                        + "schema artifacts, all scheduled / pause state, and the run "
-                        + "history for this agent. The agent itself stays. This can't "
-                        + "be undone."
+                    "This permanently erases the encrypted SQLite database, all schema artifacts, all scheduled / pause state, and the run history for this agent. The agent itself stays. This can't be undone.",
+                    bundle: .module
                 )
             }
             .sheet(

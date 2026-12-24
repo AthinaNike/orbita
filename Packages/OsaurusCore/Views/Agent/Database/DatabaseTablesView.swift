@@ -164,8 +164,8 @@ struct DatabaseTablesView: View {
             Button(localized: "Cancel", role: .cancel) {}
         } message: {
             Text(
-                "These rows are marked deleted, not permanently removed. "
-                    + "Switch the filter to \"Deleted\" to restore them later."
+                "These rows are marked deleted, not permanently removed. Switch the filter to \"Deleted\" to restore them later.",
+                bundle: .module
             )
         }
     }

@@ -126,11 +126,6 @@ public struct AgentQuickAction: Codable, Identifiable, Sendable, Equatable {
                 prompt: L("What's currently configured in Osaurus?")
             ),
             AgentQuickAction(
-                icon: "arrow.down.circle",
-                text: L("Download a model"),
-                prompt: L("Help me download a local model.")
-            ),
-            AgentQuickAction(
                 icon: "cloud",
                 text: L("Add a provider"),
                 prompt: L("Help me add a cloud AI provider.")

@@ -469,7 +469,7 @@ struct ChatTabStripView: View {
         let menu = NSMenu()
         for tab in hiddenTabs {
             let title = tab.workflowID.map { InstalledWorkflowStore.shared.workflow(id: $0)?.name ?? L("Workflow") }
-                ?? (tab.session.title.isEmpty ? L("New Chat") : tab.session.title)
+                ?? AllChatsModel.shownTitle(tab.session.title)
             let item = NSMenuItem(
                 title: title,
                 action: #selector(TabMenuTarget.select(_:)), keyEquivalent: "")
@@ -569,14 +569,14 @@ private struct ChatTabItemView: View {
         let stored = session.title.trimmingCharacters(in: .whitespacesAndNewlines)
         // A hibernated tab has no turns in memory but is a saved
         // conversation: show its title, not "New Chat".
-        if isHibernated, !stored.isEmpty { return stored }
+        if isHibernated, !stored.isEmpty { return AllChatsModel.shownTitle(stored) }
         // A dispatched run carries its task title (schedule name, channel
         // thread…) before its first turn lands; a user's untouched tab is a
         // "New Chat".
         if stored.isEmpty || (session.turns.isEmpty && session.source == .chat) {
             return L("New Chat")
         }
-        return stored
+        return AllChatsModel.shownTitle(stored)
     }
 
     /// Origin glyph for runs that didn't start from the composer (scheduled,

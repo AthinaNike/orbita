@@ -45,6 +45,26 @@
         }
       }
     },
+    "%@ restarts in the new folder without its earlier context, because this runtime's arguments don't resume sessions (add --session-id {chat_id}). The ORBITA transcript is kept." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ riparte nella nuova cartella senza il contesto precedente, perché gli argomenti di questo runtime non riprendono le sessioni (aggiungi --session-id {chat_id}). La conversazione in ORBITA resta."
+          }
+        }
+      }
+    },
+    "%@ runs this agent's chats as a process on this Mac, with its own model, tools, and conversation history. ORBITA sends each message and shows the reply; ORBITA abilities, memory, and the sandbox don't apply." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ esegue le chat di questo agente come processo su questo Mac, con modello, strumenti e cronologia propri. ORBITA invia ogni messaggio e mostra la risposta; le capacità di ORBITA, la memoria e la sandbox non valgono."
+          }
+        }
+      }
+    },
     "%lld more questions after this" : {
       "localizations" : {
         "it" : {
@@ -95,6 +115,16 @@
         }
       }
     },
+    "A fixed seed requests repeatable sampling; results also depend on the backend." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un seme fisso chiede risultati ripetibili; dipendono anche dal programma che esegue il modello."
+          }
+        }
+      }
+    },
     "A helper that sorts my receipts and tracks what I spend each month…" : {
       "localizations" : {
         "it" : {
@@ -135,12 +165,32 @@
         }
       }
     },
+    "A workflow that logs in to a service asks for it while you set it up." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un workflow che accede a un servizio lo chiede durante la configurazione."
+          }
+        }
+      }
+    },
     "A writing partner that turns my notes into friendly, clear emails" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un compagno di scrittura che trasforma i miei appunti in email chiare e cordiali"
+          }
+        }
+      }
+    },
+    "Accent" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colore principale"
           }
         }
       }
@@ -225,12 +275,32 @@
         }
       }
     },
+    "Add to chat" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi alla chat"
+          }
+        }
+      }
+    },
     "Adds or removes this answer." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiunge o rimuove questa risposta."
+          }
+        }
+      }
+    },
+    "Allow ORBITA configuration changes" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti modifiche alla configurazione di ORBITA"
           }
         }
       }
@@ -265,6 +335,36 @@
         }
       }
     },
+    "Ask ORBITA" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi a ORBITA"
+          }
+        }
+      }
+    },
+    "Ask ORBITA to Fix It" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi a ORBITA di correggerlo"
+          }
+        }
+      }
+    },
+    "Ask the agent in chat to remember or track something — it sets up its own tables, and they show up here." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi all'agente in chat di ricordare o seguire qualcosa: crea da solo le sue tabelle, che compaiono qui."
+          }
+        }
+      }
+    },
     "Aspect ratio" : {
       "localizations" : {
         "it" : {
@@ -275,12 +375,82 @@
         }
       }
     },
+    "Backup & Transfer" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup e trasferimento"
+          }
+        }
+      }
+    },
+    "Browse Tables" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sfoglia le tabelle"
+          }
+        }
+      }
+    },
+    "Built-in helpers for working through a task." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aiuti integrati per portare avanti un compito."
+          }
+        }
+      }
+    },
+    "Buttons, links and focus. Any color is adjusted to stay readable." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsanti, link e selezione. Ogni colore viene adattato per restare leggibile."
+          }
+        }
+      }
+    },
     "Change any part of the card yourself. Nothing is saved until you click Create Agent, and you can change anything later in the agent's settings." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifica tu stesso qualsiasi parte della scheda. Niente viene salvato finché non fai clic su Crea agente, e potrai cambiare tutto più tardi nelle impostazioni dell'agente."
+          }
+        }
+      }
+    },
+    "Change Input" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia i dati"
+          }
+        }
+      }
+    },
+    "Change Source" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia origine"
+          }
+        }
+      }
+    },
+    "Changes preview across ORBITA while this is open." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modifiche si vedono in tutta ORBITA finché questa finestra è aperta."
           }
         }
       }
@@ -335,12 +505,122 @@
         }
       }
     },
+    "Clarifying Questions" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domande di chiarimento"
+          }
+        }
+      }
+    },
+    "Clear selection" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla la selezione"
+          }
+        }
+      }
+    },
     "Close Session" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chiudi sessione"
+          }
+        }
+      }
+    },
+    "Code blocks and terminal output" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocchi di codice e output del terminale"
+          }
+        }
+      }
+    },
+    "Code Can Use ORBITA" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il codice può usare ORBITA"
+          }
+        }
+      }
+    },
+    "Code Font" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carattere del codice"
+          }
+        }
+      }
+    },
+    "Code Mode" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modalità codice"
+          }
+        }
+      }
+    },
+    "Colors, type and readability for every window" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colori, caratteri e leggibilità di ogni finestra"
+          }
+        }
+      }
+    },
+    "Comma-separated (e.g. api.github.com, *.example.com). When set, this agent reaches only these domains and the ones its plugins declare, over HTTP and HTTPS through a filtering proxy. Other connections, such as SSH, are blocked." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separati da virgole (per esempio api.github.com, *.example.com). Se impostati, l'agente raggiunge solo questi domini e quelli dichiarati dai suoi plugin, in HTTP e HTTPS attraverso un proxy che filtra. Le altre connessioni, come SSH, sono bloccate."
+          }
+        }
+      }
+    },
+    "Contrast" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrasto"
+          }
+        }
+      }
+    },
+    "Corners" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angoli"
+          }
+        }
+      }
+    },
+    "Couldn't read the database" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile leggere il database"
           }
         }
       }
@@ -375,12 +655,92 @@
         }
       }
     },
+    "Creates the Planner, Courier, Keeper, and Scout teammates (and Builder on a developer Mac) on your current model and adds them here." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea gli agenti Planner, Courier, Keeper e Scout (e Builder su un Mac da sviluppo) con il tuo modello attuale e li aggiunge qui."
+          }
+        }
+      }
+    },
+    "Deselect all" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deseleziona tutto"
+          }
+        }
+      }
+    },
     "Discard Draft…" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scarta bozza…"
+          }
+        }
+      }
+    },
+    "Dismiss notification" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi l'avviso"
+          }
+        }
+      }
+    },
+    "Drop tokens below this fraction of the most likely token's probability." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarta i token sotto questa frazione della probabilità del token più probabile."
+          }
+        }
+      }
+    },
+    "e.g. cooling off after an error" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "per esempio, pausa dopo un errore"
+          }
+        }
+      }
+    },
+    "Every %@ at %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni %1$@ alle %2$@"
+          }
+        }
+      }
+    },
+    "Every %lld minutes" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni %lld minuti"
+          }
+        }
+      }
+    },
+    "Exact arithmetic for agents that work with numbers: totals, percentages, budgets, conversions." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calcoli esatti per gli agenti che lavorano con i numeri: totali, percentuali, budget, conversioni."
           }
         }
       }
@@ -465,6 +825,16 @@
         }
       }
     },
+    "Facts promoted from your chats once they come up often enough. The agent always keeps these in mind." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatti presi dalle tue chat quando ricorrono abbastanza spesso. L'agente li tiene sempre presenti."
+          }
+        }
+      }
+    },
     "Fills in the tool names and arguments for a known server" : {
       "localizations" : {
         "de" : {
@@ -505,6 +875,66 @@
         }
       }
     },
+    "Find and mask names, emails, phone numbers, and other personal data in files of the working folder." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova e nasconde nomi, email, numeri di telefono e altri dati personali nei file della cartella di lavoro."
+          }
+        }
+      }
+    },
+    "Fine-tune any color, size or font token. Values are kept within safe ranges." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regola ogni colore, dimensione o carattere. I valori restano entro limiti sicuri."
+          }
+        }
+      }
+    },
+    "Finish It" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completalo"
+          }
+        }
+      }
+    },
+    "Fires only while ORBITA is running; an app opened or quit while ORBITA was closed does not run it. Switching back and forth while a run is going skips the extra events." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parte solo mentre ORBITA è aperta: un'app aperta o chiusa a ORBITA chiusa non la avvia. Se passi avanti e indietro durante un'esecuzione, gli eventi in più vengono saltati."
+          }
+        }
+      }
+    },
+    "Fix It" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correggilo"
+          }
+        }
+      }
+    },
+    "Follow-Up Suggestions" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggerimenti per continuare"
+          }
+        }
+      }
+    },
     "Has its own generation settings." : {
       "localizations" : {
         "it" : {
@@ -531,6 +961,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nascondi strumenti"
+          }
+        }
+      }
+    },
+    "High raises text and border contrast to 7:1" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alto porta il contrasto di testo e bordi a 7:1"
+          }
+        }
+      }
+    },
+    "Hourly at :%@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni ora, al minuto %@"
+          }
+        }
+      }
+    },
+    "How much of the desktop shows through the icon rail and title bar" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto si vede la scrivania attraverso la barra delle icone e quella del titolo"
           }
         }
       }
@@ -595,12 +1055,72 @@
         }
       }
     },
+    "Import a Workflow" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa un workflow"
+          }
+        }
+      }
+    },
+    "Import…" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa…"
+          }
+        }
+      }
+    },
+    "Information" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informazioni"
+          }
+        }
+      }
+    },
     "Instruments" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strumenti"
+          }
+        }
+      }
+    },
+    "Interface Font" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carattere dell'interfaccia"
+          }
+        }
+      }
+    },
+    "Its runs are gone with it." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con lui sono state eliminate anche le sue esecuzioni."
+          }
+        }
+      }
+    },
+    "Its template is still under New Workflow, ready to add again." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suo modello è ancora in Nuovo workflow, pronto da aggiungere di nuovo."
           }
         }
       }
@@ -725,6 +1245,36 @@
         }
       }
     },
+    "Larger chat and body text. Stacks with Text Size." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testo più grande in chat e nelle pagine. Si somma a Dimensione testo."
+          }
+        }
+      }
+    },
+    "Larger Controls" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlli più grandi"
+          }
+        }
+      }
+    },
+    "Launch ORBITA when you sign in" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre ORBITA quando accedi al Mac"
+          }
+        }
+      }
+    },
     "Leave empty to only read from the server" : {
       "localizations" : {
         "de" : {
@@ -765,12 +1315,102 @@
         }
       }
     },
+    "Let commands in this agent's sandbox run model completions, start agent tasks, and register plugins through ORBITA (osaurus-host inference, agent dispatch, plugin create). Off by default." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permette ai comandi nella sandbox di questo agente di usare i modelli, avviare compiti e registrare plugin attraverso ORBITA (osaurus-host inference, agent dispatch, plugin create). Di norma è disattivato."
+          }
+        }
+      }
+    },
+    "Let the agent act between your messages and run code." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permette all'agente di agire tra un tuo messaggio e l'altro e di eseguire codice."
+          }
+        }
+      }
+    },
+    "Let the agent keep a visible checklist for multi-step work and close out a blocked task." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permette all'agente di tenere un elenco visibile per i lavori in più passaggi e di chiudere un compito bloccato."
+          }
+        }
+      }
+    },
+    "Let the agent pause and ask you a question when a task is ambiguous." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permette all'agente di fermarsi e farti una domanda quando un compito non è chiaro."
+          }
+        }
+      }
+    },
+    "Let the agent post finished files, images, and reports as cards in the chat." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permette all'agente di mostrare file, immagini e rapporti finiti come schede nella chat."
+          }
+        }
+      }
+    },
+    "Let the agent schedule its own follow-up runs and send you notifications. Run frequency and limits are under Scheduling on this agent's General tab." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permette all'agente di programmare da solo le esecuzioni successive e di inviarti notifiche. Frequenza e limiti sono in Pianificazione, nella scheda Generali dell'agente."
+          }
+        }
+      }
+    },
+    "Let the agent search its own memory mid-conversation to pull up past details on demand, and save a fact when you ask it to remember something. Separate from Memory above, which only auto-injects and saves." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permette all'agente di cercare nella sua memoria durante la conversazione e di salvare un fatto quando gli chiedi di ricordarlo. È separato da Memoria qui sopra, che aggiunge e salva solo in automatico."
+          }
+        }
+      }
+    },
     "Limit for this Mac's memory" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limite per la memoria di questo Mac"
+          }
+        }
+      }
+    },
+    "Line Spacing" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interlinea"
+          }
+        }
+      }
+    },
+    "Loading voice model…" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento del modello vocale…"
           }
         }
       }
@@ -811,6 +1451,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅限本機 MCP 伺服器"
+          }
+        }
+      }
+    },
+    "Lock this theme to light or dark, or follow the Appearance setting" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fissa questo tema su chiaro o scuro, oppure segue l'impostazione Aspetto"
+          }
+        }
+      }
+    },
+    "Manage Runtimes" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci i runtime"
           }
         }
       }
@@ -975,6 +1635,36 @@
         }
       }
     },
+    "Monthly on the %@ at %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni mese, il %1$@ alle %2$@"
+          }
+        }
+      }
+    },
+    "Move Down" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta giù"
+          }
+        }
+      }
+    },
+    "Multiplicative penalty on tokens already used. 1.0 means off." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penalità moltiplicativa sui token già usati. 1.0 la disattiva."
+          }
+        }
+      }
+    },
     "No %@ tool is configured." : {
       "localizations" : {
         "de" : {
@@ -1011,6 +1701,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未設定%@工具。"
+          }
+        }
+      }
+    },
+    "No chats match" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna chat corrisponde"
+          }
+        }
+      }
+    },
+    "No draft." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna bozza."
+          }
+        }
+      }
+    },
+    "No identity yet. Chat with ORBITA and the memory system will build your identity from session distillations." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nessun profilo. Parla con ORBITA e la memoria lo costruirà dai riassunti delle sessioni."
           }
         }
       }
@@ -1055,6 +1775,16 @@
         }
       }
     },
+    "No model is set up yet, so ORBITA can't draft with you." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c'è ancora un modello, quindi ORBITA non può preparare la bozza con te."
+          }
+        }
+      }
+    },
     "No model is set up yet, so Osaurus can't draft with you." : {
       "localizations" : {
         "en" : {
@@ -1067,6 +1797,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non è ancora configurato nessun modello, quindi ORBITA non può scrivere con te."
+          }
+        }
+      }
+    },
+    "No workflows on yet" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun workflow attivo"
+          }
+        }
+      }
+    },
+    "Nothing stored yet" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora niente di salvato"
+          }
+        }
+      }
+    },
+    "Offer a few suggested next questions under this agent's replies. Turn off for agents that end their turns by asking you something. Applies only while Suggest Follow-Up Questions is on in Chat settings." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propone qualche domanda successiva sotto le risposte di questo agente. Disattivalo per gli agenti che finiscono chiedendoti qualcosa. Vale solo se i suggerimenti di domande sono attivi nelle impostazioni Chat."
+          }
+        }
+      }
+    },
+    "Once on %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una volta, %@"
+          }
+        }
+      }
+    },
+    "Open ORBITA from anywhere" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre ORBITA da qualsiasi app"
           }
         }
       }
@@ -1107,6 +1887,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開工具"
+          }
+        }
+      }
+    },
+    "ORBITA (built-in)" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA (integrato)"
+          }
+        }
+      }
+    },
+    "ORBITA adds these as you talk, or add them yourself." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA li aggiunge mentre parli, oppure aggiungili tu."
+          }
+        }
+      }
+    },
+    "ORBITA already tried again on its own. You can try once more, or cancel the install." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ha già riprovato da sola. Puoi riprovare ancora o annullare l'installazione."
+          }
+        }
+      }
+    },
+    "ORBITA answers 202 with a run id, and the run shows up under Runs below. JSON fields reach the agent as {{webhook.body.<field>}}." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA risponde 202 con l'identificativo dell'esecuzione, che compare qui sotto in Esecuzioni. I campi JSON arrivano all'agente come {{webhook.body.<field>}}."
+          }
+        }
+      }
+    },
+    "ORBITA needs an AI to work — either a cloud provider or a local model." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ha bisogno di un'IA per funzionare: un modello locale o un provider cloud."
+          }
+        }
+      }
+    },
+    "ORBITA needs microphone access to transcribe speech. Enable it in System Settings → Privacy & Security → Microphone, then try again." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA ha bisogno del microfono per trascrivere la voce. Attivalo in Impostazioni di Sistema → Privacy e sicurezza → Microfono, poi riprova."
+          }
+        }
+      }
+    },
+    "ORBITA stays connected while the automation is on and reconnects after drops, resuming from the last event id the server sent. Stream data is treated as untrusted." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA resta collegata mentre l'automazione è attiva e si ricollega dopo un'interruzione, dall'ultimo evento inviato dal server. I dati ricevuti sono considerati non affidabili."
+          }
+        }
+      }
+    },
+    "ORBITA will get these ready for you" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA prepara questi elementi per te"
           }
         }
       }
@@ -1153,6 +2013,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ORBITA 記憶"
+          }
+        }
+      }
+    },
+    "Penalizes tokens in proportion to how often they've appeared." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penalizza i token in proporzione a quante volte sono comparsi."
+          }
+        }
+      }
+    },
+    "Penalizes tokens that have appeared at least once." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penalizza i token comparsi almeno una volta."
+          }
+        }
+      }
+    },
+    "Pin a saved view to see its latest results here at a glance." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fissa una vista salvata per vedere qui i suoi ultimi risultati."
           }
         }
       }
@@ -1207,12 +2097,72 @@
         }
       }
     },
+    "Quick prompts shown under the composer in a new chat." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richieste rapide mostrate sotto la casella dei messaggi in una nuova chat."
+          }
+        }
+      }
+    },
     "Quiz me" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Interrogami"
+          }
+        }
+      }
+    },
+    "Randomness of token choice. Lower is more focused, higher is more varied." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casualità nella scelta dei token. Più bassa è più precisa, più alta è più varia."
+          }
+        }
+      }
+    },
+    "Read Only" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sola lettura"
+          }
+        }
+      }
+    },
+    "Readability" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggibilità"
+          }
+        }
+      }
+    },
+    "Readable families such as Atkinson Hyperlegible or Lexend appear once installed" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I caratteri ad alta leggibilità, come Atkinson Hyperlegible o Lexend, compaiono dopo l'installazione"
+          }
+        }
+      }
+    },
+    "Reading Size" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensione di lettura"
           }
         }
       }
@@ -1267,12 +2217,82 @@
         }
       }
     },
+    "Recent conversations with this agent. Open one to pick up where you left off." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversazioni recenti con questo agente. Aprine una per riprendere da dove eri."
+          }
+        }
+      }
+    },
+    "Redaction Tools" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti per nascondere i dati"
+          }
+        }
+      }
+    },
+    "Remove image attachment" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi l'immagine allegata"
+          }
+        }
+      }
+    },
+    "Remove this agent and any sandbox resources it uses. This can't be undone." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove questo agente e le risorse della sandbox che usa. Non si può annullare."
+          }
+        }
+      }
+    },
+    "Rename or remove sessions, and choose which agent uses which." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinomina o rimuovi le sessioni e scegli quale agente usa quale."
+          }
+        }
+      }
+    },
     "Research a topic" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Approfondisci un argomento"
+          }
+        }
+      }
+    },
+    "Reset to Preferences" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina le preferenze"
+          }
+        }
+      }
+    },
+    "Resetting ORBITA" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristino di ORBITA in corso"
           }
         }
       }
@@ -1328,12 +2348,202 @@
         }
       }
     },
+    "Run a workflow, an agent, or one model answer on a schedule, when files change, or when a URL is called" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia un workflow, un agente o una risposta del modello a orario, quando cambiano dei file o quando viene chiamato un URL"
+          }
+        }
+      }
+    },
+    "Run one now, or open it to see what it does." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eseguine uno ora, o aprilo per vedere cosa fa."
+          }
+        }
+      }
+    },
+    "Runs here, with this agent's own keys first, then the shared ones." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viene eseguito qui, prima con le chiavi di questo agente e poi con quelle condivise."
+          }
+        }
+      }
+    },
+    "Sample only from the K most likely tokens." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sceglie solo tra i K token più probabili."
+          }
+        }
+      }
+    },
+    "Sample only from tokens within this cumulative probability (0–1)." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sceglie solo tra i token entro questa probabilità cumulativa (0–1)."
+          }
+        }
+      }
+    },
+    "Saved views you pinned, with their latest results." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le viste salvate che hai fissato, con gli ultimi risultati."
+          }
+        }
+      }
+    },
+    "Say what the agent should do in your own words. ORBITA asks only what it needs and fills in the agent's card beside the chat: its name, instructions, tools and model." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiega con parole tue cosa deve fare l'agente. ORBITA chiede solo quello che serve e compila la scheda accanto alla chat: nome, istruzioni, strumenti e modello."
+          }
+        }
+      }
+    },
+    "Say what you want done in your own words. ORBITA builds the workflow, tries it with you, and adds it to your workflows when you're happy." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiega con parole tue cosa vuoi ottenere. ORBITA costruisce il workflow, lo prova con te e lo aggiunge ai tuoi quando ti convince."
+          }
+        }
+      }
+    },
+    "Screenshot captured from chat" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schermata presa dalla chat"
+          }
+        }
+      }
+    },
+    "Share Artifacts" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi i risultati"
+          }
+        }
+      }
+    },
+    "Short summaries the agent distills after each chat so it can recall past sessions." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brevi riassunti che l'agente ricava da ogni chat per ricordare le sessioni passate."
+          }
+        }
+      }
+    },
+    "Show Action Bar" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra la barra delle azioni"
+          }
+        }
+      }
+    },
+    "Show Follow-Up Suggestions" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra i suggerimenti per continuare"
+          }
+        }
+      }
+    },
     "Show Instruments" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra strumenti"
+          }
+        }
+      }
+    },
+    "Show More" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra altro"
+          }
+        }
+      }
+    },
+    "Show token count, tokens per second and timing under each response. Inspect response always has them." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra numero di token, token al secondo e tempi sotto ogni risposta. In Ispeziona risposta ci sono sempre."
+          }
+        }
+      }
+    },
+    "Start every chat on a lean coding setup: write, edit, and run code in the working folder, or in the sandbox when there is none. Web search loads only when a task asks for it." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia ogni chat con una configurazione essenziale per il codice: scrive, modifica ed esegue codice nella cartella di lavoro, o nella sandbox se non c'è. La ricerca web si carica solo quando serve."
+          }
+        }
+      }
+    },
+    "Stop adding this workflow" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrompi l'aggiunta di questo workflow"
+          }
+        }
+      }
+    },
+    "Stopped before completing." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrotto prima della fine."
+          }
+        }
+      }
+    },
+    "Stronger Outlines" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contorni più marcati"
           }
         }
       }
@@ -1374,6 +2584,66 @@
         }
       }
     },
+    "Switch to All and turn on the workflows this agent may call." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passa a Tutti e attiva i workflow che questo agente può usare."
+          }
+        }
+      }
+    },
+    "System (managed by ORBITA)" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistema (gestito da ORBITA)"
+          }
+        }
+      }
+    },
+    "Tables the agent created to keep notes, lists, and records." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tabelle create dall'agente per appunti, elenchi e registri."
+          }
+        }
+      }
+    },
+    "Taller buttons, fields and rows" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsanti, campi e righe più alti"
+          }
+        }
+      }
+    },
+    "Task Checklist" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenco dei passaggi"
+          }
+        }
+      }
+    },
+    "Task Tools" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti per i compiti"
+          }
+        }
+      }
+    },
     "Terms to avoid" : {
       "localizations" : {
         "it" : {
@@ -1394,6 +2664,76 @@
         }
       }
     },
+    "The agent can read and search its working folder but never writes, edits, copies, undoes, redacts, or runs commands there. Workflow steps that run as this agent follow the same rule." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'agente può leggere e cercare nella sua cartella di lavoro, ma non scrive, modifica, copia, annulla, nasconde dati o esegue comandi. Vale anche per i passaggi dei workflow eseguiti da questo agente."
+          }
+        }
+      }
+    },
+    "The Orchestrator configures ORBITA and delegates work to your agents. It doesn't use the sandbox or a working folder. Click to open its settings." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VEGA configura ORBITA e affida il lavoro ai tuoi agenti. Non usa la sandbox né una cartella di lavoro. Fai clic per aprire le sue impostazioni."
+          }
+        }
+      }
+    },
+    "The tint of backgrounds and borders" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tinta di sfondi e bordi"
+          }
+        }
+      }
+    },
+    "These generation defaults apply to ORBITA (built-in). The selected external runtime owns its generation settings." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questi valori valgono per ORBITA (integrato). Il runtime esterno scelto usa le proprie impostazioni di generazione."
+          }
+        }
+      }
+    },
+    "These rows are marked deleted, not permanently removed. Switch the filter to \"Deleted\" to restore them later." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queste righe sono segnate come eliminate, non cancellate per sempre. Imposta il filtro su \"Eliminato\" per ripristinarle."
+          }
+        }
+      }
+    },
+    "Thicker borders and focus rings" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bordi e anelli di selezione più spessi"
+          }
+        }
+      }
+    },
+    "This permanently erases the encrypted SQLite database, all schema artifacts, all scheduled / pause state, and the run history for this agent. The agent itself stays. This can't be undone." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella per sempre il database SQLite cifrato, gli schemi, le pianificazioni e le pause, e la cronologia delle esecuzioni di questo agente. L'agente resta. Non si può annullare."
+          }
+        }
+      }
+    },
     "This request is too long for this Mac's memory with a local model. Ask for a smaller part, start a new chat, or set Context Window Cap (Settings → Server → Server Settings → Context Window) to choose the limit yourself." : {
       "localizations" : {
         "it" : {
@@ -1404,12 +2744,82 @@
         }
       }
     },
+    "Tone" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonalità"
+          }
+        }
+      }
+    },
+    "Tool Settings" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni degli strumenti"
+          }
+        }
+      }
+    },
+    "Transparency" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trasparenza"
+          }
+        }
+      }
+    },
     "Transparent backgrounds always save as PNG." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gli sfondi trasparenti vengono sempre salvati in PNG."
+          }
+        }
+      }
+    },
+    "Try a different name." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova con un altro nome."
+          }
+        }
+      }
+    },
+    "Upper limit on tokens generated in one response, including reasoning." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numero massimo di token per risposta, ragionamento compreso."
+          }
+        }
+      }
+    },
+    "Use it to set things up when ORBITA opens, or to run once right after you turn the automation on or change it." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usalo per preparare qualcosa all'apertura di ORBITA, o per eseguire una volta subito dopo aver attivato o modificato l'automazione."
+          }
+        }
+      }
+    },
+    "Use ORBITA Tools" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa gli strumenti di ORBITA"
           }
         }
       }
@@ -1450,6 +2860,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opzioni video"
+          }
+        }
+      }
+    },
+    "Voice input (speak to type)" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettatura (parla per scrivere)"
+          }
+        }
+      }
+    },
+    "Voice Model" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modello vocale"
           }
         }
       }
@@ -1495,12 +2925,102 @@
         }
       }
     },
+    "What a new chat with this agent shows before the first message." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa mostra una nuova chat con questo agente prima del primo messaggio."
+          }
+        }
+      }
+    },
+    "What ORBITA remembers about you, your agents and your projects" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa ricorda ORBITA di te, dei tuoi agenti e dei tuoi progetti"
+          }
+        }
+      }
+    },
+    "What should the agent do when it wakes up?" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa deve fare l'agente quando si riattiva?"
+          }
+        }
+      }
+    },
+    "What the agent can look up and keep." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa può cercare e conservare l'agente."
+          }
+        }
+      }
+    },
+    "When the agent works on a schedule or automation, each run shows up here." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando l'agente lavora a orario o con un'automazione, ogni esecuzione compare qui."
+          }
+        }
+      }
+    },
+    "When you ask in chat, ORBITA may start it." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ORBITA può avviarlo quando lo chiedi in chat."
+          }
+        }
+      }
+    },
+    "While you're using ORBITA, its own cards and toasts show what's needed" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentre usi ORBITA, le sue schede e i suoi avvisi mostrano cosa serve"
+          }
+        }
+      }
+    },
+    "Work this agent hands to a dedicated model, app or helper agent." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavoro che questo agente affida a un modello, un'app o un agente di supporto."
+          }
+        }
+      }
+    },
     "Write friendly emails" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scrivi email cordiali"
+          }
+        }
+      }
+    },
+    "Yearly on %@ at %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni anno, il %1$@ alle %2$@"
           }
         }
       }
@@ -6859,6 +8379,16 @@
         }
       }
     },
+    "Your memories are intact. This database was written by a newer version of ORBITA, and this build is older than the format it uses. Update ORBITA to open it again, and don't reset the store." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi ricordi sono intatti. Questo database è stato scritto da una versione più recente di ORBITA. Aggiorna ORBITA per riaprirlo e non azzerare l'archivio."
+          }
+        }
+      }
+    },
     "Your Plan" : {
       "localizations" : {
         "de" : {
@@ -11255,6 +12785,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "页面"
+          }
+        }
+      }
+    },
+    "Your Workflows" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi workflow"
           }
         }
       }
@@ -107449,46 +108989,6 @@
         }
       }
     },
-    "Download a model" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modell herunterladen"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scarica un modello"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모델 다운로드"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скачать модель"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载模型"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下載模型"
-          }
-        }
-      }
-    },
     "Download and manage on-device speech models." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -136958,46 +138458,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aiutami a creare un nuovo agente."
-          }
-        }
-      }
-    },
-    "Help me download a local model." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hilf mir, ein lokales Modell herunterzuladen."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aiutami a scaricare un modello locale."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "로컬 모델 다운로드를 도와주세요."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Помогите мне скачать локальную модель."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "帮我下载一个本地模型。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "幫我下載一個本地模型。"
           }
         }
       }

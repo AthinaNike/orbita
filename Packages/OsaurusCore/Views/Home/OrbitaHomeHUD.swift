@@ -164,11 +164,16 @@ struct OrbitaHomeHUD: View {
             width >= 980 ? .threeColumns : .stacked
         }
 
-        /// The square the orbit is drawn in, never wider than its design.
-        func orbitSide(in width: CGFloat) -> CGFloat {
+        /// What the message box, the line under it and the page's margins
+        /// need below the orbit.
+        static let belowOrbit: CGFloat = 260
+
+        /// The square the orbit is drawn in: never wider than its design,
+        /// and small enough to keep the message box in view.
+        func orbitSide(in width: CGFloat, height: CGFloat) -> CGFloat {
             let room = self == .threeColumns
                 ? width - Self.sideWidth - Self.instrumentsWidth - 2 * Self.gap : width
-            return min(max(room, 280), 620)
+            return min(max(min(room, height - Self.belowOrbit), 280), 620)
         }
     }
 
@@ -176,6 +181,8 @@ struct OrbitaHomeHUD: View {
     static let maxWidth: CGFloat = 1160
 
     let windowState: ChatWindowState
+    /// The height Home is shown in.
+    var viewportHeight: CGFloat = 900
     var onCustomize: () -> Void = {}
 
     @ObservedObject private var servers = OrbitaLocalServersMonitor.shared
@@ -191,7 +198,7 @@ struct OrbitaHomeHUD: View {
 
     var body: some View {
         let arrangement = Arrangement.fitting(width)
-        let side = arrangement.orbitSide(in: width)
+        let side = arrangement.orbitSide(in: width, height: viewportHeight)
         Group {
             switch arrangement {
             case .threeColumns:
@@ -224,7 +231,9 @@ struct OrbitaHomeHUD: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        // `minWidth: 0` keeps the measured width the window's own: without
+        // it the columns hold it at their width and never stack.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onAppear { servers.start() }
         .onDisappear { servers.stop() }
@@ -529,7 +538,7 @@ struct OrbitaAccessPanel: View {
         case .reminders: return "Promemoria"
         case .contacts: return "Contatti"
         case .automationMail: return "Posta"
-        case .disk: return "Accesso completo al disco"
+        case .disk: return "Accesso al disco"
         case .microphone: return "Microfono"
         case .screenRecording: return "Registrazione schermo"
         case .accessibility: return "Accessibilità"

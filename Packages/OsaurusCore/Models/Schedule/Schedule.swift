@@ -32,36 +32,33 @@ public enum ScheduleFrequency: Codable, Sendable, Equatable, Hashable {
 
     /// Human-readable description of the frequency
     public var displayDescription: String {
-        let calendar = Calendar.current
+        let style = AutomationSentence.Style.current
 
         switch self {
         case .once(let date):
             let formatter = DateFormatter()
             formatter.dateStyle = .medium
             formatter.timeStyle = .short
-            return "Once on \(formatter.string(from: date))"
+            return L("Once on \(formatter.string(from: date))")
 
         case .everyNMinutes(let minutes):
-            return "Every \(minutes) minutes"
+            return L("Every \(minutes) minutes")
 
         case .hourly(let minute):
-            return "Hourly at :\(String(format: "%02d", minute))"
+            return L("Hourly at :\(String(format: "%02d", minute))")
 
         case .daily(let hour, let minute):
-            return "Daily at \(timeString(hour: hour, minute: minute))"
+            return L("Daily at \(timeString(hour: hour, minute: minute))")
 
         case .weekly(let dayOfWeek, let hour, let minute):
-            let dayName = calendar.weekdaySymbols[dayOfWeek - 1]
-            return "Every \(dayName) at \(timeString(hour: hour, minute: minute))"
+            return L("Every \(style.weekdayName(dayOfWeek)) at \(timeString(hour: hour, minute: minute))")
 
         case .monthly(let dayOfMonth, let hour, let minute):
-            let suffix = daySuffix(dayOfMonth)
-            return "Monthly on the \(dayOfMonth)\(suffix) at \(timeString(hour: hour, minute: minute))"
+            return L("Monthly on the \(style.ordinal(dayOfMonth)) at \(timeString(hour: hour, minute: minute))")
 
         case .yearly(let month, let day, let hour, let minute):
-            let monthName = calendar.monthSymbols[month - 1]
-            let suffix = daySuffix(day)
-            return "Yearly on \(monthName) \(day)\(suffix) at \(timeString(hour: hour, minute: minute))"
+            let date = style.monthDay(month: month, day: day, template: "MMMMd")
+            return L("Yearly on \(date) at \(timeString(hour: hour, minute: minute))")
 
         case .cron(let expression):
             return "Cron: \(expression)"
@@ -430,15 +427,6 @@ public enum ScheduleFrequency: Codable, Sendable, Equatable, Hashable {
 
         // Fallback
         return String(format: "%d:%02d", hour, minute)
-    }
-
-    private func daySuffix(_ day: Int) -> String {
-        switch day {
-        case 1, 21, 31: return "st"
-        case 2, 22: return "nd"
-        case 3, 23: return "rd"
-        default: return "th"
-        }
     }
 
     private func daysInMonth(year: Int, month: Int) -> Int {

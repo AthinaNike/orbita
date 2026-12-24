@@ -10579,7 +10579,7 @@ struct ChatView: View {
 
     private var chatHeaderTitle: String {
         let title = observedSession.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return title.isEmpty ? L("New Chat") : title
+        return AllChatsModel.shownTitle(title)
     }
 
     /// The strip at the top of the chat that holds the window controls and
