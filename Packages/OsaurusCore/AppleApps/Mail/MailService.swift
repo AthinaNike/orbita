@@ -474,6 +474,20 @@ enum MailScripts {
         }
     }
 
+    /// Whether `decodeColumns` dropped the dates or one of `fields` as
+    /// misaligned.
+    static func lacksColumn(_ entries: [ColumnEntry], fields: [Column]) -> Bool {
+        guard let first = entries.first else { return false }
+        if entries.count > 1, entries.allSatisfy({ $0.received == nil }) { return true }
+        return fields.contains { field in
+            switch field {
+            case .read: first.isRead == nil
+            case .subject: first.subject == nil
+            case .sender: first.sender == nil
+            }
+        }
+    }
+
     /// `yyyymmdd:seconds` (local calendar date, seconds since local
     /// midnight) back to a `Date` in `calendar`'s time zone. Built in the
     /// script from the date's own properties: date arithmetic there would
@@ -568,6 +582,8 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
     /// about 4 s.
     static let columnsTimeout: TimeInterval = 45
     static let readTimeout: TimeInterval = 45
+    /// Extra column reads when the mailbox changed during the first.
+    static let misalignedRereads = 2
     static func rowsTimeout(_ count: Int) -> TimeInterval { min(90, 15 + Double(count) * 0.4) }
 
     /// RFC Message-ID → (mailbox path, Mail internal id), shared by every
@@ -947,7 +963,18 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
     private func listing(
         path: String, fields: [MailScripts.Column], limit: Int, where matches: (MailScripts.ColumnEntry) -> Bool
     ) async throws -> MailListing {
-        let entries = try await columns(path: path, fields: fields)
+        var entries = try await columns(path: path, fields: fields)
+        // Mail that arrives between two column reads leaves them misaligned
+        // and the filter without its column. Read again; an empty listing
+        // would pass for "no mail".
+        for _ in 0 ..< Self.misalignedRereads where MailScripts.lacksColumn(entries, fields: fields) {
+            entries = try await columns(path: path, fields: fields)
+        }
+        guard !MailScripts.lacksColumn(entries, fields: fields) else {
+            throw AppleToolError.unavailable(
+                "Mail changed while it was being read, so the messages could not be filtered. Try again.",
+                retryable: true)
+        }
         let selection = MailScripts.newest(entries, limit: limit, where: matches)
         return MailListing(try await rows(selection.picked, path: path), scanned: entries.count, matched: selection.matched)
     }

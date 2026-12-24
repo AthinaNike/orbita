@@ -300,6 +300,7 @@ public actor CoreModelService {
         // `{value: …}` shape `StructuredOutputSchema.decode` unwraps.
         params.responseSchema = StructuredOutputSchema.objectRoot(schema)
         let finalParams = params
+        await LocalModelServer.ensureRunning(forModel: model)
         return try await withTimeout(seconds: timeout) {
             try await self.executeModelCall(
                 model: model, messages: messages, params: finalParams, intent: .interactive,
@@ -332,6 +333,7 @@ public actor CoreModelService {
         let params = Self.nodeParameters(
             local: RemoteProviderManager.runsOnThisMac(pickerModelId: model), temperature: temperature,
             maxTokens: maxTokens, requestSource: requestSource, privacyReviewMode: privacyReviewMode)
+        await LocalModelServer.ensureRunning(forModel: model)
         return try await withTimeout(seconds: timeout) {
             try await self.executeModelCall(
                 model: model, messages: messages, params: params, intent: .interactive,

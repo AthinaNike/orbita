@@ -113,6 +113,12 @@ struct MailScriptsTests {
         let entries = MailScripts.decodeColumns(out, fields: [.subject])
         #expect(entries.map(\.internalId) == [1, 2])
         #expect(entries.allSatisfy { $0.subject == nil && $0.received != nil })
+        #expect(MailScripts.lacksColumn(entries, fields: [.subject]), "read again, not taken for no match")
+        #expect(!MailScripts.lacksColumn(entries, fields: []))
+        #expect(!MailScripts.lacksColumn([], fields: [.read]), "an empty mailbox is not misaligned")
+        let undated = MailScripts.decodeColumns(
+            ["INBOX", "1\(rs)2", "20260301:0", "true\(rs)false"].joined(separator: fs), fields: [.read])
+        #expect(MailScripts.lacksColumn(undated, fields: [.read]), "misaligned dates would fail every `since`")
     }
 
     @Test("decodeDay maps the script's local date and time back to the same wall clock")

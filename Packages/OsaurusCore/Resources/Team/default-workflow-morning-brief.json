@@ -3,8 +3,8 @@
   "format_version": 7,
   "id": "0f5c1a4e-6b7d-4c1a-9a01-000000000201",
   "kind": "workflow",
-  "version": 5,
-  "changelog": "The brief still comes together from your calendar when Reminders is not allowed.",
+  "version": 6,
+  "changelog": "Il riepilogo guarda solo le email non lette degli ultimi 3 giorni.",
   "name": "Riepilogo del mattino",
   "summary": "La tua giornata in una pagina: gli eventi di oggi, le scadenze e le email che aspettano una risposta.",
   "author": {"name": "ORBITA"},
@@ -60,7 +60,7 @@
         "name": "Work out today",
         "kind": "code",
         "code": {
-          "source": "function run() { const s = new Date(); s.setHours(0, 0, 0, 0); const e = new Date(s); e.setHours(23, 59, 59, 0); return { start: s.toISOString(), end: e.toISOString() }; }"
+          "source": "function run() { const s = new Date(); s.setHours(0, 0, 0, 0); const e = new Date(s); e.setHours(23, 59, 59, 0); return { start: s.toISOString(), end: e.toISOString(), mail_since: new Date(Date.now() - 3 * 86400000).toISOString() }; }"
         }
       },
       {
@@ -83,7 +83,7 @@
         "name": "Read unread mail",
         "kind": "tool",
         "tool": {"name": "mail_list", "agent": "8CF2099B-10C7-48EB-BB04-390CAD06273A"},
-        "input": {"unread_only": true, "limit": 20},
+        "input": {"unread_only": true, "since": "{{nodes.range.output.mail_since}}", "limit": 20},
         "on_error": "continue"
       },
       {
@@ -140,6 +140,7 @@
     "edges": [
       {"from": "range", "to": "events"},
       {"from": "range", "to": "due"},
+      {"from": "range", "to": "mail"},
       {"from": "events", "to": "agenda"},
       {"from": "due", "to": "agenda", "on": "always"},
       {"from": "mail", "to": "agenda", "on": "always"},

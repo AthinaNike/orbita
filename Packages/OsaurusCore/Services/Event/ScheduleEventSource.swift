@@ -3,11 +3,12 @@
 //  osaurus
 //
 //  Calendar source: one timer armed for the soonest due schedule event,
-//  plus a launch pass for slots missed while the app was closed. A slot is
+//  plus a pass at launch and on wake for slots missed meanwhile. A slot is
 //  consumed when it comes due, whether or not the event was free to run,
 //  so a busy event skips that slot instead of re-firing in a loop.
 //
 
+import AppKit
 import Foundation
 
 @MainActor
@@ -16,6 +17,7 @@ final class ScheduleEventSource: EventSourceAdapter {
     private unowned let manager: EventManager
     private var timerTask: Task<Void, Never>?
     private var timezoneObserver: NSObjectProtocol?
+    private var wakeObserver: NSObjectProtocol?
     private var stopped = false
 
     init(manager: EventManager) {
@@ -26,6 +28,16 @@ final class ScheduleEventSource: EventSourceAdapter {
             Task { @MainActor in
                 guard let self else { return }
                 self.reconcile(self.manager.events)
+            }
+        }
+        // The timer does not run while the Mac sleeps, so a slot that came
+        // due meanwhile is caught up on wake rather than hours later.
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, !self.stopped, self.manager.isStarted else { return }
+                self.fireMissed()
             }
         }
     }
@@ -57,6 +69,10 @@ final class ScheduleEventSource: EventSourceAdapter {
         if let timezoneObserver {
             NotificationCenter.default.removeObserver(timezoneObserver)
             self.timezoneObserver = nil
+        }
+        if let wakeObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
+            self.wakeObserver = nil
         }
     }
 
@@ -93,7 +109,9 @@ final class ScheduleEventSource: EventSourceAdapter {
     }
 
     /// Fires (or, per the event's policy, skips) the latest slot each event
-    /// missed while the app was closed.
+    /// missed while the app was closed or the Mac asleep. An event that has
+    /// never fired counts slots from its last edit, so its first one is
+    /// caught up too and one that passed before it existed is not.
     func fireMissed() {
         let now = Date()
         for event in manager.events where event.sourceKind == .schedule && event.isEnabled {
@@ -104,7 +122,7 @@ final class ScheduleEventSource: EventSourceAdapter {
             } else if timing.executionAnchor != nil {
                 slot = timing.latestDueSlot(asOf: now)
             } else {
-                slot = nil
+                slot = timing.frequency.latestDueSlot(after: max(event.createdAt, event.updatedAt), asOf: now).slot
             }
             guard let slot else { continue }
             switch event.delivery.missedFirePolicy {

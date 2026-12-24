@@ -95,8 +95,9 @@ public final class RemoteProviderManager: ObservableObject {
     }
 
     /// Connectivity-driven offline mode, fed by the network path monitor
-    /// below. While true, the manager exposes no remote chat services or
-    /// cached remote models, so cloud entries vanish from every model picker
+    /// below. While true, the manager exposes no chat services or cached
+    /// models of providers off this Mac (Ollama and LM Studio on localhost
+    /// need no network), so cloud entries vanish from every model picker
     /// and chat routing without disconnecting providers or erasing their
     /// catalogs — they come back as-is on the recovery edge. Starts false
     /// (the monitor's baseline reading arrives asynchronously) so launch
@@ -1023,13 +1024,18 @@ public final class RemoteProviderManager: ObservableObject {
         return services[providerId]
     }
 
-    /// Get all connected services. Empty while offline: a remote request
-    /// cannot succeed without a network path, so chat routing sees no remote
-    /// services instead of dispatching a send that is guaranteed to fail.
+    /// Get all connected services. While offline only those on this Mac: a
+    /// remote request cannot succeed without a network path, so chat routing
+    /// sees no remote services instead of dispatching a send that is
+    /// guaranteed to fail.
     public func connectedServices() -> [RemoteProviderService] {
-        guard !isOffline else { return [] }
-        return Array(services.values)
+        guard isOffline else { return Array(services.values) }
+        return configuration.providers.filter(\.isOnThisMac).compactMap { services[$0.id] }
     }
+
+    /// Whether a request to `provider` has a path: a server on this Mac
+    /// needs no network.
+    private func hasPath(to provider: RemoteProvider) -> Bool { !isOffline || provider.isOnThisMac }
 
     /// Get all available models across all connected providers (with prefixes)
     public func allAvailableModels() -> [String] {
@@ -1141,16 +1147,15 @@ public final class RemoteProviderManager: ObservableObject {
         }
     }
 
-    /// Get all available models synchronously from cached state. Empty while
-    /// offline so the model picker (via `ModelPickerItemCache`) hides every
-    /// cloud model and chat sessions fall back to Foundation/local; the
+    /// Get all available models synchronously from cached state. While
+    /// offline only models on this Mac, so the model picker (via
+    /// `ModelPickerItemCache`) hides every cloud model; the
     /// underlying provider states are untouched, so the same models reappear
     /// on the connectivity-recovery edge.
     public func cachedAvailableModels() -> [CachedProviderModels] {
-        guard !isOffline else { return [] }
         var result: [CachedProviderModels] = []
 
-        for provider in configuration.providers {
+        for provider in configuration.providers where hasPath(to: provider) {
             if let state = providerStates[provider.id], state.isConnected {
                 // Create prefixed model names. This remains the normal chat
                 // picker contract; spawn persistence uses the separate
@@ -1202,9 +1207,9 @@ public final class RemoteProviderManager: ObservableObject {
     /// Current spawn-only remote catalog. A connected state without its live
     /// service is not dispatchable, so it is deliberately omitted.
     func connectedSpawnModelTargets() -> [ConnectedSpawnModelTarget] {
-        guard !isOffline else { return [] }
-        return configuration.providers.flatMap { provider -> [ConnectedSpawnModelTarget] in
+        configuration.providers.flatMap { provider -> [ConnectedSpawnModelTarget] in
             guard
+                hasPath(to: provider),
                 providerStates[provider.id]?.isConnected == true,
                 services[provider.id] != nil,
                 let models = providerStates[provider.id]?.discoveredModels
@@ -1237,7 +1242,6 @@ public final class RemoteProviderManager: ObservableObject {
     /// Memoized: rebuilt only after provider configuration, connection state,
     /// services, or offline mode changes.
     func connectedSpawnModelTargetIndex() -> ConnectedSpawnModelTargetIndex {
-        guard !isOffline else { return .empty }
         if let cached = cachedConnectedSpawnModelTargetIndex { return cached }
         let index = ConnectedSpawnModelTargetIndex(targets: connectedSpawnModelTargets())
         cachedConnectedSpawnModelTargetIndex = index
@@ -1801,7 +1805,7 @@ extension RemoteProviderManager {
     /// Nil when `provider` has a live service; `.stillConnecting` while a
     /// connect for it is under way; else why it has none.
     private func readiness(of provider: RemoteProvider) -> RemoteProviderUnavailable.Reason? {
-        guard !isOffline else { return .offline }
+        guard hasPath(to: provider) else { return .offline }
         if services[provider.id] != nil { return nil }
         guard provider.enabled else { return .disabled }
         let state = providerStates[provider.id]

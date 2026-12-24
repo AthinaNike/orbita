@@ -454,6 +454,24 @@ struct ScheduleEventSourceTests {
         try? await Task.sleep(nanoseconds: 50_000_000)
         #expect(runner.fired.isEmpty)
     }
+
+    /// The Mac was off at the first slot after the schedule was made.
+    @Test func neverFiredRecurringScheduleCatchesUpItsFirstSlot() async throws {
+        let (manager, runner) = try EventPipelineFixtures.manager()
+        let made = Date().addingTimeInterval(-3 * 3600)
+        let event = manager.create(
+            OsaurusEvent(
+                name: "First slot missed", source: .schedule(ScheduleSourceConfig(frequency: .hourly(minute: 0))),
+                action: EventPipelineFixtures.agentAction(), createdAt: made, updatedAt: made))
+        // `create` stamps the edit time; the slot counts from it.
+        manager.updateState(event.id) { $0.updatedAt = made }
+        manager.scheduleSource.fireMissed()
+        await runner.waitForFires(1)
+        manager.scheduleSource.fireMissed()
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        #expect(runner.fired.count == 1, "caught up once, and only the latest slot")
+        #expect(manager.event(for: event.id)?.lastFiredAt != nil)
+    }
 }
 
 // MARK: - Folder source

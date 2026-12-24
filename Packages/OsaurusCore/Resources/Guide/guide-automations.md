@@ -79,7 +79,7 @@ The editor reads **When → Only When → Do → Queue**. In **Queue**:
 
 - **Queue**: where its runs wait for a free slot — **Default**, or a queue you made with **Developer Tools → Tasks → Add Queue**. The picker appears once a second queue exists. The queue's **Max Concurrent Tasks** (Default: 20) caps how many tasks on it run at once, across every automation, background chat and plugin dispatch on that queue; each agent still runs at most 5 tasks at a time.
 - **Allow Overlapping Runs**: off (the default) runs one at a time. On, runs overlap; for webhooks with conversation keys, different conversations run side by side, each in order.
-- **Ignore repeats within** N minutes, and for schedules **If the App Was Closed** — *Run once on launch*, *Skip*, or *Run every missed time* (each missed slot once, newest 24 at most).
+- **Ignore repeats within** N minutes, and for schedules **If the App Was Closed** — *Run once on launch*, *Skip*, or *Run every missed time* (each missed slot once, newest 24 at most). The same applies to a time that passed while the Mac was asleep, and to a new schedule's first time.
 
 Older config files' `delivery:` (`mode`, `max_concurrent`, `max_queued`) still apply; `delivery.queue` names a queue by slug and `delivery.allow_overlapping_runs` sets the toggle. Every run is a task: see **Tasks** for what is running, waiting, or done.
 

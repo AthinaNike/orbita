@@ -38,6 +38,7 @@ enum AgenticNodeExecutor {
 
         static let live = Runtime(
             step: { model, messages, tools in
+                await LocalModelServer.ensureRunning(forModel: model)
                 // A local model loads under the run's owner, like a generate
                 // step's; never `.httpAPI`, which gates Router spend.
                 let owner = RequestSource.httpAPI
