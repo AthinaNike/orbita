@@ -33454,7 +33454,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld provider%2$@ collegati • %3$lld fonti integrate di riserva"
+            "value" : "%1$lld provider collegati • %3$lld fonti integrate di riserva"
           }
         },
         "ko" : {
